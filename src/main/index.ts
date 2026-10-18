@@ -1,8 +1,12 @@
 import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
+import { FileGrants } from './file-grants'
+import { registerIpcHandlers } from './ipc-handlers'
+import { RecentFilesStore } from './recent-files'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
+import { SettingsStore } from './settings-store'
 
 const devOrigin =
   !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
@@ -31,9 +35,16 @@ function createMainWindow(): BrowserWindow {
 
 app
   .whenReady()
-  .then(() => {
+  .then(async () => {
     hardenDefaultSession(devOrigin)
     handleAppProtocol(join(__dirname, '../renderer'))
+
+    const userData = app.getPath('userData')
+    const settings = new SettingsStore(userData)
+    const recent = new RecentFilesStore(userData)
+    await Promise.all([settings.load(), recent.load()])
+    registerIpcHandlers({ grants: new FileGrants(), recent, settings, devOrigin })
+
     createMainWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow()

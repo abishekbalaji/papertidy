@@ -23,9 +23,13 @@ test('renderer has no Node access', async () => {
   const result = await win.evaluate(() => ({
     require: typeof (globalThis as Record<string, unknown>)['require'],
     process: typeof (globalThis as Record<string, unknown>)['process'],
-    bridge: Object.keys(window.folio as object)
+    bridge: Object.keys(window.folio).sort()
   }))
-  expect(result).toEqual({ require: 'undefined', process: 'undefined', bridge: ['platform'] })
+  expect(result).toEqual({
+    require: 'undefined',
+    process: 'undefined',
+    bridge: ['files', 'platform', 'recent', 'settings']
+  })
 })
 
 // Playwright's evaluate() runs over CDP, which Chromium exempts from the page's

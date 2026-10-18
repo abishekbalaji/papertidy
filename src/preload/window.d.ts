@@ -1,4 +1,4 @@
-import type { FolioApi } from '@shared/api'
+import type { FolioApi } from '../shared/api'
 
 declare global {
   interface Window {

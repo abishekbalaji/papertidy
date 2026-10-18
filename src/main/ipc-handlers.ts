@@ -1,0 +1,147 @@
+import { promises as fsp } from 'node:fs'
+import { extname, isAbsolute } from 'node:path'
+import {
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  type IpcMainInvokeEvent,
+  type OpenDialogOptions,
+  type SaveDialogOptions
+} from 'electron'
+import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult } from '@shared/ipc'
+import { writeFileAtomic } from './atomic-write'
+import { describeSaveError } from './save-errors'
+import type { FileGrants } from './file-grants'
+import type { RecentFilesStore } from './recent-files'
+import { APP_ORIGIN } from './security-policy'
+import type { SettingsStore } from './settings-store'
+
+export interface IpcDeps {
+  readonly grants: FileGrants
+  readonly recent: RecentFilesStore
+  readonly settings: SettingsStore
+  readonly devOrigin: string | undefined
+}
+
+type Handler<C extends IpcChannel> = (
+  event: IpcMainInvokeEvent,
+  ...args: unknown[]
+) => Promise<IpcContract[C]['result']> | IpcContract[C]['result']
+
+class IpcArgError extends Error {}
+
+const PDF_FILTERS = [{ name: 'PDF documents', extensions: ['pdf'] }]
+
+export function registerIpcHandlers(deps: IpcDeps): void {
+  const { grants, recent, settings } = deps
+
+  function handle<C extends IpcChannel>(channel: C, fn: Handler<C>): void {
+    ipcMain.handle(channel, (event, ...args: unknown[]) => {
+      if (!isTrustedSender(event, deps.devOrigin)) throw new Error(`Untrusted IPC sender for ${channel}`)
+      return fn(event, ...args)
+    })
+  }
+
+  async function grantAndRemember(path: string): Promise<FileHandle> {
+    const h = grants.grant(path)
+    await recent.add(h.path, settings.get().recentFilesLimit)
+    return h
+  }
+
+  handle('files:openDialog', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = { properties: ['openFile', 'multiSelections'], filters: PDF_FILTERS }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled) return []
+    return Promise.all(res.filePaths.map(grantAndRemember))
+  })
+
+  handle('files:grantDropped', async (_e, path) => {
+    const p = expectString(path)
+    if (!isAbsolute(p) || extname(p).toLowerCase() !== '.pdf') return null
+    if (!(await isFile(p))) return null
+    return grantAndRemember(p)
+  })
+
+  handle('files:openRecent', async (_e, path) => {
+    const p = expectString(path)
+    if (!recent.has(p) || !(await isFile(p))) return null
+    return grantAndRemember(p)
+  })
+
+  handle('files:read', async (_e, id) => {
+    const h = grants.get(expectString(id))
+    if (!h) throw new Error('File was not opened through Folio')
+    const buf = await fsp.readFile(h.path)
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+  })
+
+  handle('files:save', async (_e, id, bytes) => {
+    const h = grants.get(expectString(id))
+    if (!h) return { ok: false, code: 'NOT_GRANTED', message: 'File was not opened through Folio' }
+    return saveTo(h, expectArrayBuffer(bytes))
+  })
+
+  handle('files:saveAsDialog', async (event, bytes, suggestedName) => {
+    const data = expectArrayBuffer(bytes)
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: SaveDialogOptions = { defaultPath: expectString(suggestedName), filters: PDF_FILTERS }
+    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return null
+    return saveTo(grants.grant(res.filePath), data)
+  })
+
+  handle('recent:list', () => recent.get())
+  handle('recent:clear', async () => {
+    await recent.clear()
+    return undefined
+  })
+
+  handle('settings:get', () => settings.get())
+  handle('settings:update', (_e, patch) => {
+    if (patch === null || typeof patch !== 'object') throw new IpcArgError('Expected a settings object')
+    return settings.update(patch)
+  })
+
+  async function saveTo(h: FileHandle, bytes: ArrayBuffer): Promise<SaveResult> {
+    try {
+      const { backupPath } = await writeFileAtomic(h.path, new Uint8Array(bytes), {
+        keepBackup: settings.get().keepBackupOnSave
+      })
+      await recent.add(h.path, settings.get().recentFilesLimit)
+      return { ok: true, handle: h, backupPath }
+    } catch (err) {
+      return { ok: false, ...describeSaveError(err) }
+    }
+  }
+}
+
+export function sendToRenderer<E extends keyof IpcEvents>(
+  win: BrowserWindow,
+  channel: E,
+  payload: IpcEvents[E]
+): void {
+  win.webContents.send(channel, payload)
+}
+
+function isTrustedSender(event: IpcMainInvokeEvent, devOrigin: string | undefined): boolean {
+  const url = event.senderFrame?.url ?? ''
+  return url.startsWith(APP_ORIGIN + '/') || (devOrigin !== undefined && url.startsWith(devOrigin + '/'))
+}
+
+function expectString(v: unknown): string {
+  if (typeof v !== 'string' || v.length === 0 || v.length > 32_768) throw new IpcArgError('Expected a string')
+  return v
+}
+
+function expectArrayBuffer(v: unknown): ArrayBuffer {
+  if (!(v instanceof ArrayBuffer)) throw new IpcArgError('Expected an ArrayBuffer')
+  return v
+}
+
+async function isFile(p: string): Promise<boolean> {
+  return fsp.stat(p).then(
+    (s) => s.isFile(),
+    () => false
+  )
+}

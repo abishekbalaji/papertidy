@@ -1,0 +1,64 @@
+/**
+ * IPC contract between renderer (via preload) and main. Every channel is
+ * listed here with its argument and result types; main validates arguments
+ * at runtime because the renderer is untrusted.
+ */
+
+/**
+ * A file the main process has granted the renderer access to. The renderer
+ * never names arbitrary paths: it gets handles from dialogs, drag-drop, the
+ * command line or the recent list, and refers to them by `id`.
+ */
+export interface FileHandle {
+  readonly id: string
+  readonly path: string
+  readonly name: string
+}
+
+export interface RecentFile {
+  readonly path: string
+  readonly name: string
+  readonly openedAt: number
+}
+
+export type ThemeSetting = 'system' | 'light' | 'dark'
+
+export interface Settings {
+  /** Rule 1: copy the previous version to `<file>.bak` on save. */
+  readonly keepBackupOnSave: boolean
+  /** Memory budget for the page render cache (M1). */
+  readonly renderCacheMB: number
+  readonly theme: ThemeSetting
+  readonly recentFilesLimit: number
+}
+
+export type SettingsPatch = Partial<Settings>
+
+export type SaveResult =
+  | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
+  | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
+
+export type SaveErrorCode = 'NOT_GRANTED' | 'LOCKED' | 'NO_PERMISSION' | 'NO_SPACE' | 'IO_ERROR'
+
+export interface IpcContract {
+  'files:openDialog': { args: []; result: FileHandle[] }
+  'files:grantDropped': { args: [path: string]; result: FileHandle | null }
+  'files:openRecent': { args: [path: string]; result: FileHandle | null }
+  'files:read': { args: [id: string]; result: ArrayBuffer }
+  'files:save': { args: [id: string, bytes: ArrayBuffer]; result: SaveResult }
+  'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
+  'recent:list': { args: []; result: RecentFile[] }
+  'recent:clear': { args: []; result: undefined }
+  'settings:get': { args: []; result: Settings }
+  'settings:update': { args: [patch: SettingsPatch]; result: Settings }
+}
+
+export type IpcChannel = keyof IpcContract
+
+/** Main → renderer push events. */
+export interface IpcEvents {
+  /** Files to open that arrived outside the renderer (argv, second instance, macOS open-file). */
+  'files:openRequested': FileHandle[]
+}
+
+export type IpcEventChannel = keyof IpcEvents

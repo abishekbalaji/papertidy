@@ -1,0 +1,112 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { launchApp, makeTempDir, stubDialogs } from './launch'
+
+test('userData follows --user-data-dir', async () => {
+  const userData = makeTempDir('folio-ud-')
+  const app = await launchApp({ userDataDir: userData })
+  try {
+    expect(await app.evaluate(({ app: a }) => a.getPath('userData'))).toBe(userData)
+  } finally {
+    await app.close()
+  }
+})
+
+test('settings persist across restarts', async () => {
+  const userData = makeTempDir('folio-ud-')
+  const first = await launchApp({ userDataDir: userData })
+  const win1 = await first.firstWindow()
+  expect(await win1.evaluate(() => window.folio.settings.get())).toMatchObject({ keepBackupOnSave: true })
+  await win1.evaluate(() => window.folio.settings.update({ theme: 'dark', keepBackupOnSave: false }))
+  await first.close()
+
+  const second = await launchApp({ userDataDir: userData })
+  const win2 = await second.firstWindow()
+  expect(await win2.evaluate(() => window.folio.settings.get())).toMatchObject({
+    theme: 'dark',
+    keepBackupOnSave: false
+  })
+  await second.close()
+})
+
+test('open → read → save writes atomically with .bak and records a recent file', async () => {
+  const dir = makeTempDir('folio-files-')
+  const pdf = join(dir, 'doc.pdf')
+  writeFileSync(pdf, '%PDF-1.7 original')
+
+  const app = await launchApp()
+  try {
+    const win = await app.firstWindow()
+    await stubDialogs(app, { open: [pdf] })
+
+    const handles = await win.evaluate(() => window.folio.files.openDialog())
+    expect(handles).toHaveLength(1)
+    const handle = handles[0]
+    if (!handle) throw new Error('no handle')
+    expect(handle.name).toBe('doc.pdf')
+
+    const text = await win.evaluate(
+      async (id) => new TextDecoder().decode(await window.folio.files.read(id)),
+      handle.id
+    )
+    expect(text).toBe('%PDF-1.7 original')
+
+    const result = await win.evaluate(
+      (id) => window.folio.files.save(id, new TextEncoder().encode('%PDF-1.7 edited').buffer),
+      handle.id
+    )
+    expect(result).toMatchObject({ ok: true, backupPath: `${pdf}.bak` })
+    expect(readFileSync(pdf, 'utf8')).toBe('%PDF-1.7 edited')
+    expect(readFileSync(`${pdf}.bak`, 'utf8')).toBe('%PDF-1.7 original')
+
+    const recent = await win.evaluate(() => window.folio.recent.list())
+    expect(recent.map((r) => r.name)).toEqual(['doc.pdf'])
+  } finally {
+    await app.close()
+  }
+})
+
+test('save as writes a new file', async () => {
+  const dir = makeTempDir('folio-files-')
+  const target = join(dir, 'copy.pdf')
+  const app = await launchApp()
+  try {
+    const win = await app.firstWindow()
+    await stubDialogs(app, { save: target })
+    const result = await win.evaluate(() =>
+      window.folio.files.saveAsDialog(new TextEncoder().encode('%PDF copy').buffer, 'copy.pdf')
+    )
+    expect(result).toMatchObject({ ok: true, backupPath: null })
+    expect(readFileSync(target, 'utf8')).toBe('%PDF copy')
+  } finally {
+    await app.close()
+  }
+})
+
+test('the renderer cannot reach files it was not granted', async () => {
+  const dir = makeTempDir('folio-files-')
+  const notRecent = join(dir, 'other.pdf')
+  writeFileSync(notRecent, '%PDF')
+
+  const app = await launchApp()
+  try {
+    const win = await app.firstWindow()
+    const outcome = await win.evaluate(async (notRecent) => {
+      const readUnknown = await window.folio.files.read('not-a-real-id').then(
+        () => 'read',
+        () => 'rejected'
+      )
+      const save = await window.folio.files.save('not-a-real-id', new ArrayBuffer(1))
+      const recent = await window.folio.files.openRecent(notRecent)
+      const dropped = await window.folio.files.grantDropped(new File(['x'], 'x.txt'))
+      return { readUnknown, saveOk: save.ok, recent, dropped }
+    }, notRecent)
+    expect(outcome.readUnknown).toBe('rejected')
+    expect(outcome.saveOk).toBe(false)
+    expect(outcome.recent).toBeNull()
+    expect(outcome.dropped).toBeNull()
+  } finally {
+    await app.close()
+  }
+})

@@ -1,10 +1,48 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { FolioApi } from '@shared/api'
+import type { FileHandle, IpcChannel, IpcContract } from '@shared/ipc'
 
-// The only bridge between renderer and main. Keep it typed and minimal;
-// slice 3 fills in the IPC contract.
+// The only bridge between renderer and main. Typed and minimal: the renderer
+// can call the channels in IpcContract and nothing else.
+
+function invoke<C extends IpcChannel>(
+  channel: C,
+  ...args: IpcContract[C]['args']
+): Promise<IpcContract[C]['result']> {
+  return ipcRenderer.invoke(channel, ...args) as Promise<IpcContract[C]['result']>
+}
+
 const api: FolioApi = {
-  platform: process.platform
+  platform: process.platform,
+  files: {
+    openDialog: () => invoke('files:openDialog'),
+    grantDropped: (file) => {
+      // Empty for File objects that don't come from disk (e.g. created in JS).
+      const path = webUtils.getPathForFile(file)
+      return path ? invoke('files:grantDropped', path) : Promise.resolve(null)
+    },
+    openRecent: (path) => invoke('files:openRecent', path),
+    read: (id) => invoke('files:read', id),
+    save: (id, bytes) => invoke('files:save', id, bytes),
+    saveAsDialog: (bytes, name) => invoke('files:saveAsDialog', bytes, name),
+    onOpenRequested: (listener) => {
+      const wrapped = (_e: IpcRendererEvent, files: FileHandle[]): void => {
+        listener(files)
+      }
+      ipcRenderer.on('files:openRequested', wrapped)
+      return () => {
+        ipcRenderer.removeListener('files:openRequested', wrapped)
+      }
+    }
+  },
+  recent: {
+    list: () => invoke('recent:list'),
+    clear: () => invoke('recent:clear')
+  },
+  settings: {
+    get: () => invoke('settings:get'),
+    update: (patch) => invoke('settings:update', patch)
+  }
 }
 
 contextBridge.exposeInMainWorld('folio', api)
