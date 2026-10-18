@@ -5,7 +5,6 @@
     { "path": "./tsconfig.web.json" },
     { "path": "./tsconfig.e2e.json" }
   ],
-  // Duplicated from tsconfig.web.json so the shadcn CLI can resolve aliases.
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/renderer/src/*"]

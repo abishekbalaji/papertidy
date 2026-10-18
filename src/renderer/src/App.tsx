@@ -1,14 +1,316 @@
-import { FileText } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, FileText, FolderOpen, Lock, TriangleAlert, X } from 'lucide-react'
+import { toast, Toaster } from 'sonner'
+import type { RecentFile } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { PageCanvas } from './components/PageCanvas'
+import { PasswordDialog } from './components/PasswordDialog'
+import type { EngineHost } from './engine-host/engine-host'
+import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
-export function App(): React.JSX.Element {
+interface Props {
+  readonly host: EngineHost
+  readonly docs: DocumentController
+}
+
+export function App({ host, docs }: Props): React.JSX.Element {
+  const tabs = useDocuments((s) => s.tabs)
+  const activeId = useDocuments((s) => s.activeId)
+  const active = tabs.find((t) => t.id === activeId) ?? null
+  const [dragging, setDragging] = useState(false)
+
+  // Files from main (menu, argv, second instance, open-file) and menu commands.
+  useEffect(() => {
+    const offOpen = window.folio.files.onOpenRequested((files) => void docs.open(files))
+    const offMenu = window.folio.onMenuCommand((cmd) => {
+      if (cmd === 'closeTab') docs.closeActive()
+      else docs.cycle(cmd === 'nextTab' ? 1 : -1)
+    })
+    void window.folio.files.takePending().then((files) => docs.open(files))
+    return () => {
+      offOpen()
+      offMenu()
+    }
+  }, [docs])
+
+  async function onDrop(e: React.DragEvent): Promise<void> {
+    e.preventDefault()
+    setDragging(false)
+    for (const file of Array.from(e.dataTransfer.files)) {
+      const handle = await window.folio.files.grantDropped(file)
+      if (handle) await docs.open([handle])
+      else toast.error(`Can't open “${file.name}”`, { description: 'Only PDF files can be opened.' })
+    }
+  }
+
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-4 bg-background text-foreground">
-      <FileText className="size-12 text-muted-foreground" aria-hidden />
-      <h1 className="text-2xl font-semibold" data-testid="app-title">
-        Folio
-      </h1>
-      <Button disabled>Open PDF…</Button>
-    </main>
+    <div
+      className="flex h-screen flex-col bg-background text-foreground"
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragging(false)
+      }}
+      onDrop={(e) => void onDrop(e)}
+    >
+      {tabs.length > 0 && <TabBar tabs={tabs} activeId={activeId} docs={docs} />}
+      <main className="relative min-h-0 flex-1">
+        {active ? (
+          <ErrorBoundary
+            key={active.id}
+            fallback={(error, reset) => (
+              <ErrorPanel
+                title="This tab hit a problem"
+                message={error.message}
+                actions={
+                  <>
+                    <Button variant="outline" onClick={reset}>
+                      Try again
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        docs.close(active.id)
+                      }}
+                    >
+                      Close tab
+                    </Button>
+                  </>
+                }
+              />
+            )}
+          >
+            <DocumentPane tab={active} host={host} docs={docs} />
+          </ErrorBoundary>
+        ) : (
+          <Welcome docs={docs} />
+        )}
+        {dragging && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center border-4 border-dashed border-ring bg-background/70 text-lg font-medium">
+            Drop PDFs to open
+          </div>
+        )}
+      </main>
+      <Toaster richColors closeButton position="bottom-right" />
+    </div>
+  )
+}
+
+function TabBar({
+  tabs,
+  activeId,
+  docs
+}: {
+  tabs: readonly Tab[]
+  activeId: string | null
+  docs: DocumentController
+}): React.JSX.Element {
+  return (
+    <nav className="flex h-10 shrink-0 items-end gap-1 overflow-x-auto border-b bg-muted px-2" role="tablist">
+      {tabs.map((t) => (
+        <div
+          key={t.id}
+          role="tab"
+          data-testid="tab"
+          aria-selected={t.id === activeId}
+          title={t.handle.path}
+          className={cn(
+            'group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-2 rounded-t-md border border-b-0 px-3 text-sm',
+            t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
+          )}
+          onMouseDown={(e) => {
+            if (e.button === 1) docs.close(t.id)
+            else docs.activate(t.id)
+          }}
+        >
+          {t.status.kind === 'password' ? (
+            <Lock className="size-3.5" aria-label="Locked" />
+          ) : t.status.kind === 'error' ? (
+            <TriangleAlert className="size-3.5 text-destructive" aria-label="Error" />
+          ) : (
+            <FileText className="size-3.5" aria-hidden />
+          )}
+          <span className="truncate">{t.handle.name}</span>
+          <button
+            type="button"
+            className="rounded p-0.5 opacity-60 hover:bg-accent hover:opacity-100"
+            aria-label={`Close ${t.handle.name}`}
+            onMouseDown={(e) => {
+              e.stopPropagation()
+            }}
+            onClick={() => {
+              docs.close(t.id)
+            }}
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+function DocumentPane({
+  tab,
+  host,
+  docs
+}: {
+  tab: Tab
+  host: EngineHost
+  docs: DocumentController
+}): React.JSX.Element {
+  const { status } = tab
+  switch (status.kind) {
+    case 'loading':
+      return <p className="p-8 text-sm text-muted-foreground">Opening {tab.handle.name}…</p>
+    case 'password':
+      return (
+        <>
+          <p className="p-8 text-sm text-muted-foreground">“{tab.handle.name}” is password protected.</p>
+          <PasswordDialog
+            key={tab.id}
+            fileName={tab.handle.name}
+            error={status.error}
+            submitting={status.submitting}
+            onSubmit={(pw) => void docs.submitPassword(tab.id, pw)}
+            onCancel={() => {
+              docs.close(tab.id)
+            }}
+          />
+        </>
+      )
+    case 'error':
+      return (
+        <ErrorPanel
+          title={`Couldn't open “${tab.handle.name}”`}
+          message={status.error.message}
+          actions={
+            <>
+              {status.canReopen && <Button onClick={() => void docs.reopen(tab.id)}>Reopen</Button>}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  docs.close(tab.id)
+                }}
+              >
+                Close tab
+              </Button>
+            </>
+          }
+        />
+      )
+    case 'ready': {
+      const { pageCount } = status.info
+      return (
+        <div className="flex h-full flex-col">
+          <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-sm">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Previous page"
+              disabled={tab.page === 0}
+              onClick={() => {
+                docs.setPage(tab.id, tab.page - 1)
+              }}
+            >
+              <ChevronLeft />
+            </Button>
+            <span data-testid="page-indicator" className="tabular-nums">
+              {tab.page + 1} / {pageCount}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Next page"
+              disabled={tab.page >= pageCount - 1}
+              onClick={() => {
+                docs.setPage(tab.id, tab.page + 1)
+              }}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+          <div className="flex min-h-0 flex-1 justify-center overflow-auto bg-muted p-6">
+            <PageCanvas host={host} docId={tab.id} page={tab.page} zoom={1} />
+          </div>
+        </div>
+      )
+    }
+  }
+}
+
+function Welcome({ docs }: { docs: DocumentController }): React.JSX.Element {
+  const [recent, setRecent] = useState<readonly RecentFile[]>([])
+  useEffect(() => {
+    void window.folio.recent.list().then(setRecent)
+  }, [])
+
+  return (
+    <div data-testid="welcome" className="flex h-full flex-col items-center justify-center gap-6">
+      <div className="flex flex-col items-center gap-2">
+        <FileText className="size-12 text-muted-foreground" aria-hidden />
+        <h1 className="text-2xl font-semibold" data-testid="app-title">
+          Folio
+        </h1>
+        <p className="text-sm text-muted-foreground">Open a PDF, or drop one anywhere in this window.</p>
+      </div>
+      <Button onClick={() => void window.folio.files.openDialog().then((h) => docs.open(h))}>
+        <FolderOpen /> Open PDF…
+      </Button>
+      {recent.length > 0 && (
+        <section className="w-full max-w-md">
+          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Recent</h2>
+          <ul className="divide-y rounded-md border">
+            {recent.map((r) => (
+              <li key={r.path}>
+                <button
+                  type="button"
+                  data-testid="recent-item"
+                  className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-accent"
+                  title={r.path}
+                  onClick={() =>
+                    void window.folio.files.openRecent(r.path).then((h) => {
+                      if (h) return docs.open([h])
+                      toast.error(`“${r.name}” is no longer available`)
+                      return undefined
+                    })
+                  }
+                >
+                  <span className="text-sm">{r.name}</span>
+                  <span className="max-w-full truncate text-xs text-muted-foreground">{r.path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function ErrorPanel({
+  title,
+  message,
+  actions
+}: {
+  title: string
+  message: string
+  actions: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div
+      data-testid="tab-error"
+      className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
+      role="alert"
+    >
+      <TriangleAlert className="size-10 text-destructive" aria-hidden />
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="max-w-md text-sm text-muted-foreground">{message}</p>
+      <div className="flex gap-2">{actions}</div>
+    </div>
   )
 }

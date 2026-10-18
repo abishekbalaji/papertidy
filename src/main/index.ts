@@ -1,13 +1,16 @@
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
+import { TEST_HOOKS_FLAG } from '@shared/constants'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { FileGrants } from './file-grants'
+import { FileIntake } from './file-intake'
 import { registerIpcHandlers } from './ipc-handlers'
+import { installMenu, sendCommand } from './menu'
+import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
 import { SettingsStore } from './settings-store'
-import { TEST_HOOKS_FLAG } from '@shared/constants'
 
 const devOrigin =
   !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
@@ -17,52 +20,128 @@ const devOrigin =
 /** E2E tests pass this to expose window.__folioTest (engine probes for the M0 spikes). */
 const testHooks = process.argv.includes(TEST_HOOKS_FLAG)
 
-registerAppScheme()
-installSecurity(devOrigin)
-
-function createMainWindow(): BrowserWindow {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    show: false,
-    title: 'Folio',
-    webPreferences: {
-      ...SECURE_WEB_PREFERENCES,
-      preload: join(__dirname, '../preload/index.js'),
-      additionalArguments: testHooks ? [TEST_HOOKS_FLAG] : []
-    }
-  })
-
-  win.once('ready-to-show', () => {
-    win.show()
-  })
-
-  void win.loadURL(devOrigin ?? `${APP_ORIGIN}/index.html`)
-  return win
+// One running Folio per user profile: a second launch forwards its files here and exits.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  start()
 }
 
-app
-  .whenReady()
-  .then(async () => {
-    hardenDefaultSession(devOrigin)
-    handleAppProtocol(join(__dirname, '../renderer'))
+function start(): void {
+  registerAppScheme()
+  installSecurity(devOrigin)
 
-    const userData = app.getPath('userData')
-    const settings = new SettingsStore(userData)
-    const recent = new RecentFilesStore(userData)
-    await Promise.all([settings.load(), recent.load()])
-    registerIpcHandlers({ grants: new FileGrants(), recent, settings, devOrigin })
+  let mainWindow: BrowserWindow | null = null
+  let intake: FileIntake | null = null
+  // Command-line files, plus macOS open-file events that arrive before ready.
+  const earlyPaths: string[] = extractPdfPaths(process.argv, process.cwd(), app.isPackaged)
 
-    createMainWindow()
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+  app.on('open-file', (event, path) => {
+    event.preventDefault()
+    if (intake) void intake.deliver([path])
+    else earlyPaths.push(path)
+  })
+
+  app.on('second-instance', (_event, argv, cwd) => {
+    if (!intake) return
+    const paths = extractPdfPaths(argv, cwd, app.isPackaged)
+    if (paths.length > 0) void intake.deliver(paths)
+    else intake.focus()
+  })
+
+  function createMainWindow(): BrowserWindow {
+    const win = new BrowserWindow({
+      width: 1280,
+      height: 860,
+      show: false,
+      title: 'Folio',
+      webPreferences: {
+        ...SECURE_WEB_PREFERENCES,
+        preload: join(__dirname, '../preload/index.js'),
+        additionalArguments: testHooks ? [TEST_HOOKS_FLAG] : []
+      }
     })
-  })
-  .catch((err: unknown) => {
-    console.error('Fatal error during startup:', err)
-    app.exit(1)
-  })
+    win.once('ready-to-show', () => {
+      win.show()
+    })
+    win.on('closed', () => {
+      if (mainWindow === win) mainWindow = null
+    })
+    intake?.attach(win)
+    void win.loadURL(devOrigin ?? `${APP_ORIGIN}/index.html`)
+    mainWindow = win
+    return win
+  }
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+  app
+    .whenReady()
+    .then(async () => {
+      hardenDefaultSession(devOrigin)
+      handleAppProtocol(join(__dirname, '../renderer'))
+
+      const userData = app.getPath('userData')
+      const settings = new SettingsStore(userData)
+      const recent = new RecentFilesStore(userData)
+      await Promise.all([settings.load(), recent.load()])
+      const grants = new FileGrants()
+
+      const rebuildMenu = (): void => {
+        installMenu(
+          recent.get(),
+          {
+            openDialog: () => {
+              void showOpenDialog()
+            },
+            openRecent: (path) => {
+              void fileIntake.deliver([path])
+            },
+            clearRecent: () => {
+              void recent.clear().then(rebuildMenu)
+            },
+            command: (cmd) => {
+              sendCommand(mainWindow, cmd)
+            }
+          },
+          !app.isPackaged
+        )
+      }
+      const fileIntake = new FileIntake(grants, recent, settings, rebuildMenu)
+      intake = fileIntake
+
+      async function showOpenDialog(): Promise<void> {
+        const opts: OpenDialogOptions = {
+          properties: ['openFile', 'multiSelections'],
+          filters: [{ name: 'PDF documents', extensions: ['pdf'] }]
+        }
+        const res = mainWindow
+          ? await dialog.showOpenDialog(mainWindow, opts)
+          : await dialog.showOpenDialog(opts)
+        if (!res.canceled) await fileIntake.deliver(res.filePaths)
+      }
+
+      registerIpcHandlers({
+        grants,
+        recent,
+        settings,
+        intake: fileIntake,
+        devOrigin,
+        onRecentChanged: rebuildMenu
+      })
+      rebuildMenu()
+
+      createMainWindow()
+      if (earlyPaths.length > 0) await fileIntake.deliver(earlyPaths.splice(0))
+
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+      })
+    })
+    .catch((err: unknown) => {
+      console.error('Fatal error during startup:', err)
+      app.exit(1)
+    })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

@@ -42,6 +42,8 @@ export type SaveErrorCode = 'NOT_GRANTED' | 'LOCKED' | 'NO_PERMISSION' | 'NO_SPA
 
 export interface IpcContract {
   'files:openDialog': { args: []; result: FileHandle[] }
+  /** Called once the renderer can receive files; returns those that arrived before (argv, open-file). */
+  'files:takePending': { args: []; result: FileHandle[] }
   'files:grantDropped': { args: [path: string]; result: FileHandle | null }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
   'files:read': { args: [id: string]; result: ArrayBuffer }
@@ -59,6 +61,10 @@ export type IpcChannel = keyof IpcContract
 export interface IpcEvents {
   /** Files to open that arrived outside the renderer (argv, second instance, macOS open-file). */
   'files:openRequested': FileHandle[]
+  'menu:command': MenuCommand
 }
+
+/** Menu items handled in the renderer. */
+export type MenuCommand = 'closeTab' | 'nextTab' | 'prevTab'
 
 export type IpcEventChannel = keyof IpcEvents

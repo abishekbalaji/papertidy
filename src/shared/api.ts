@@ -1,4 +1,12 @@
-import type { FileHandle, IpcContract, RecentFile, SaveResult, Settings, SettingsPatch } from './ipc'
+import type {
+  FileHandle,
+  IpcContract,
+  MenuCommand,
+  RecentFile,
+  SaveResult,
+  Settings,
+  SettingsPatch
+} from './ipc'
 
 /** Shape of `window.folio`, exposed by the preload script. */
 export interface FolioApi {
@@ -13,9 +21,13 @@ export interface FolioApi {
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
     saveAsDialog(bytes: ArrayBuffer, suggestedName: string): Promise<SaveResult | null>
-    /** Files pushed from main (argv, second instance, macOS open-file). Returns an unsubscribe function. */
+    /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */
+    takePending(): Promise<FileHandle[]>
+    /** Files pushed from main (menu, second instance, open-file). Returns an unsubscribe function. */
     onOpenRequested(listener: (files: FileHandle[]) => void): () => void
   }
+  /** Menu items handled by the renderer. Returns an unsubscribe function. */
+  onMenuCommand(listener: (cmd: MenuCommand) => void): () => void
   readonly recent: {
     list(): Promise<RecentFile[]>
     clear(): Promise<IpcContract['recent:clear']['result']>

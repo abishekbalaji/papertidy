@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { FolioApi } from '@shared/api'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
-import type { FileHandle, IpcChannel, IpcContract } from '@shared/ipc'
+import type { FileHandle, IpcChannel, IpcContract, MenuCommand } from '@shared/ipc'
 
 // The only bridge between renderer and main. Typed and minimal: the renderer
 // can call the channels in IpcContract and nothing else.
@@ -18,6 +18,7 @@ const api: FolioApi = {
   testHooks: process.argv.includes(TEST_HOOKS_FLAG),
   files: {
     openDialog: () => invoke('files:openDialog'),
+    takePending: () => invoke('files:takePending'),
     grantDropped: (file) => {
       // Empty for File objects that don't come from disk (e.g. created in JS).
       const path = webUtils.getPathForFile(file)
@@ -35,6 +36,15 @@ const api: FolioApi = {
       return () => {
         ipcRenderer.removeListener('files:openRequested', wrapped)
       }
+    }
+  },
+  onMenuCommand: (listener) => {
+    const wrapped = (_e: IpcRendererEvent, cmd: MenuCommand): void => {
+      listener(cmd)
+    }
+    ipcRenderer.on('menu:command', wrapped)
+    return () => {
+      ipcRenderer.removeListener('menu:command', wrapped)
     }
   },
   recent: {

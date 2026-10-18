@@ -1,0 +1,95 @@
+import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import type { MenuCommand, RecentFile } from '@shared/ipc'
+
+export interface MenuActions {
+  openDialog(): void
+  openRecent(path: string): void
+  clearRecent(): void
+  command(cmd: MenuCommand): void
+}
+
+/** Builds and installs the application menu. Call again when recent files change. */
+export function installMenu(recent: readonly RecentFile[], actions: MenuActions, isDev: boolean): void {
+  const isMac = process.platform === 'darwin'
+  const recentItems: MenuItemConstructorOptions[] =
+    recent.length === 0
+      ? [{ label: 'No recent files', enabled: false }]
+      : [
+          ...recent.map((r, i) => ({
+            id: `file-recent-${i}`,
+            label: r.name,
+            sublabel: r.path,
+            click: () => {
+              actions.openRecent(r.path)
+            }
+          })),
+          { type: 'separator' as const },
+          {
+            label: 'Clear Recent',
+            click: () => {
+              actions.clearRecent()
+            }
+          }
+        ]
+
+  const template: MenuItemConstructorOptions[] = [
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    {
+      label: '&File',
+      submenu: [
+        {
+          id: 'file-open',
+          label: 'Open…',
+          accelerator: 'CmdOrCtrl+O',
+          click: () => {
+            actions.openDialog()
+          }
+        },
+        { id: 'file-open-recent', label: 'Open Recent', submenu: recentItems },
+        { type: 'separator' },
+        {
+          id: 'file-close-tab',
+          label: 'Close Tab',
+          accelerator: 'CmdOrCtrl+W',
+          click: () => {
+            actions.command('closeTab')
+          }
+        },
+        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
+      ]
+    },
+    { role: 'editMenu' },
+    {
+      label: '&View',
+      submenu: [
+        {
+          id: 'view-next-tab',
+          label: 'Next Tab',
+          accelerator: 'Ctrl+Tab',
+          click: () => {
+            actions.command('nextTab')
+          }
+        },
+        {
+          id: 'view-prev-tab',
+          label: 'Previous Tab',
+          accelerator: 'Ctrl+Shift+Tab',
+          click: () => {
+            actions.command('prevTab')
+          }
+        },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+        ...(isDev
+          ? [{ type: 'separator' as const }, { role: 'reload' as const }, { role: 'toggleDevTools' as const }]
+          : [])
+      ]
+    },
+    { role: 'windowMenu' }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+export function sendCommand(win: BrowserWindow | null, cmd: MenuCommand): void {
+  if (win && !win.isDestroyed()) win.webContents.send('menu:command', cmd)
+}

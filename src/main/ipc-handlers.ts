@@ -12,6 +12,7 @@ import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult } from 
 import { writeFileAtomic } from './atomic-write'
 import { describeSaveError } from './save-errors'
 import type { FileGrants } from './file-grants'
+import type { FileIntake } from './file-intake'
 import type { RecentFilesStore } from './recent-files'
 import { APP_ORIGIN } from './security-policy'
 import type { SettingsStore } from './settings-store'
@@ -20,7 +21,9 @@ export interface IpcDeps {
   readonly grants: FileGrants
   readonly recent: RecentFilesStore
   readonly settings: SettingsStore
+  readonly intake: FileIntake
   readonly devOrigin: string | undefined
+  readonly onRecentChanged: () => void
 }
 
 type Handler<C extends IpcChannel> = (
@@ -45,6 +48,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   async function grantAndRemember(path: string): Promise<FileHandle> {
     const h = grants.grant(path)
     await recent.add(h.path, settings.get().recentFilesLimit)
+    deps.onRecentChanged()
     return h
   }
 
@@ -55,6 +59,8 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (res.canceled) return []
     return Promise.all(res.filePaths.map(grantAndRemember))
   })
+
+  handle('files:takePending', () => deps.intake.takePending())
 
   handle('files:grantDropped', async (_e, path) => {
     const p = expectString(path)
@@ -94,6 +100,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('recent:list', () => recent.get())
   handle('recent:clear', async () => {
     await recent.clear()
+    deps.onRecentChanged()
     return undefined
   })
 
@@ -109,6 +116,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
         keepBackup: settings.get().keepBackupOnSave
       })
       await recent.add(h.path, settings.get().recentFilesLimit)
+      deps.onRecentChanged()
       return { ok: true, handle: h, backupPath }
     } catch (err) {
       return { ok: false, ...describeSaveError(err) }
