@@ -1,0 +1,3 @@
+allowBuilds:
+  # Squirrel installer support; we build NSIS, so its postinstall is not needed.
+  electron-winstaller: false

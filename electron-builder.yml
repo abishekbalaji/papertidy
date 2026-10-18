@@ -1,0 +1,32 @@
+appId: app.folio.desktop
+productName: Folio
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asar: true
+fileAssociations:
+  - ext: pdf
+    name: PDF Document
+    role: Editor
+    mimeType: application/pdf
+win:
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.productivity
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Office
+publish: null

@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.node",
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@engine/*": ["./src/engine/*"]
+    }
+  },
+  "include": [
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/shared/**/*",
+    "src/engine/**/*",
+    "scripts/**/*",
+    "tests/**/*"
+  ]
+}

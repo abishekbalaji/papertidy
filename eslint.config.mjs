@@ -1,0 +1,60 @@
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
+import reactHooks from 'eslint-plugin-react-hooks'
+import prettier from 'eslint-config-prettier'
+import globals from 'globals'
+
+export default tseslint.config(
+  {
+    ignores: [
+      'out/**',
+      'release/**',
+      'node_modules/**',
+      'tests/fixtures/generated/**',
+      'test-results/**',
+      'playwright-report/**'
+    ]
+  },
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
+    rules: {
+      // Rule 9: an `any` must carry an eslint-disable comment that says why.
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }]
+    },
+    linterOptions: { reportUnusedDisableDirectives: 'error' }
+  },
+  {
+    files: ['src/main/**', 'src/preload/**', 'scripts/**', 'tests/**', '*.config.*'],
+    languageOptions: { globals: globals.node }
+  },
+  {
+    files: ['src/renderer/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules
+  },
+  {
+    // The renderer must never import the PDF engine directly (the project guide).
+    files: ['src/renderer/src/**/*.{ts,tsx}'],
+    ignores: ['src/renderer/src/workers/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'mupdf', message: 'Only workers may import mupdf.' }] }
+      ]
+    }
+  },
+  {
+    files: ['**/*.mjs'],
+    ...tseslint.configs.disableTypeChecked
+  },
+  prettier
+)
