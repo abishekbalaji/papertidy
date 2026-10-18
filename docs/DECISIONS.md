@@ -40,7 +40,7 @@ Entry template:
 
 ### D-003: MuPDF.js capability audit
 
-- **Status:** Provisional · 2026-10-18 · M0. Confirmed or amended by the M0 spikes.
+- **Status:** Accepted · 2026-10-19 · M0. Confirmed by spikes S1–S10, with the amendments listed after the table.
 - **Method:** Read `mupdf@1.28.1` `dist/mupdf.d.ts` and `dist/mupdf.js`, scanned strings in `mupdf-wasm.wasm`, and checked the docs at mupdf.readthedocs.io (pages titled 1.28.5).
 - **Key finding:** the npm WASM build is a **subset** of the MuPDF JavaScript API. Everything the docs mark "only mutool run" is absent:
   - signatures: `PDFWidget.sign/verify/isSigned/checkDigest/...` and `PDFPage.createSignature`
@@ -58,10 +58,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | M0 Foundation         | W     | `Document.openDocument`, `needsPassword`, `authenticatePassword`, `wasRepaired`, `Page.toPixmap`, `Pixmap.getPixels`                                                                                                                                            | WASM loading: set `globalThis.$libmupdf_wasm_Module = { locateFile \| instantiateWasm }` before import. CSP needs `'wasm-unsafe-eval'`. Serve from a privileged custom protocol or local file.                                                                                                                       |
 | M1 Viewer             | N     | `toPixmap`, `getBounds(box)`, `loadOutline`/`outlineIterator`, `getLinks`, `Link.isExternal`, `resolveLinkDestination`, `getLabel`                                                                                                                              | ImageBitmap creation is a browser API (`createImageBitmap(ImageData)`)                                                                                                                                                                                                                                               |
 | M2 Text/search        | N     | `toStructuredText(opts)`, `StructuredText.walk` (`onChar` with quad), `snap`, `highlight`, `copy`, `search(needle, opts)`. Option strings present: `ignore-case`, `ignore-diacritics`, `regexp`, `dehyphenate`, `preserve-ligatures`, `preserve-whitespace`     | Whole-word matching is a post-filter on our side                                                                                                                                                                                                                                                                     |
-| M3 Save/undo          | N     | `saveToBuffer("incremental")`, `canBeSavedIncrementally`, `countVersions`, `hasUnsavedChanges`, journal: `enableJournal`, `beginOperation`, `endOperation`, `undo`, `redo`                                                                                      | Atomic write happens in main. Incremental save from a buffer-opened doc needs spike S5.                                                                                                                                                                                                                              |
+| M3 Save/undo          | N     | `saveToBuffer("incremental")`, `canBeSavedIncrementally`, `countVersions`, `hasUnsavedChanges`, journal: `enableJournal`, `beginOperation`, `endOperation`, `undo`, `redo`                                                                                      | Atomic write happens in main. Incremental save from a buffer-opened doc works (S5).                                                                                                                                                                                                                                     |
 | M4 Annotations        | W     | `createAnnotation` (every listed type), `setQuadPoints`, `setInkList`, `setVertices`, `setLine`, `setLineEndingStyles`, `setIcon` (standard stamp names), `setStampImage`, `setPopup`, `setDefaultAppearance`, `update()` (builds appearance streams), `bake()` | No XFDF support, so we write our own XFDF reader/writer. `IRT` reply threads are set through `getObject().put`. `bake()` flattens everything, so flattening only selected annotations needs a workaround: temporarily detach the others from `/Annots`.                                                              |
 | M5 Organizer          | W     | `rearrangePages`, `graftPage`/`newGraftMap`, `insertPage`, `deletePage`, `addPage`, `setPageBox`, `setPageLabels`, `OutlineIterator.insert/update/delete`                                                                                                       | N-up and resize-to-size: wrap the page as a Form XObject through PDFObject. Auto-crop: a custom JS `Device` collects the content bbox. Split by max size is iterative. Removed pages stay in the file until a `garbage` save.                                                                                        |
-| M6 Forms              | W     | `getWidgets`, `getFieldType`, `setTextValue`, `setChoiceValue`, `toggle`, `getOptions`, `getMaxLen`, `isComb`, `resetForm`, `bake(false, true)`                                                                                                                 | FDF/XFDF/JSON import and export are ours. XFA detection reads `/AcroForm/XFA` through PDFObject (`wasPureXFA` is unavailable). Form designer (Part B): no widget-creation API, so we build the field and widget dicts through PDFObject, then call `update()`.                                                       |
+| M6 Forms              | W     | `getWidgets`, `getFieldType`, `setTextValue`, `setChoiceValue`, `toggle`, `getOptions`, `getMaxLen`, `isComb`, `resetForm`, `bake(false, true)`                                                                                                                 | FDF/XFDF/JSON import and export are ours. XFA detection reads `/AcroForm/XFA` through PDFObject (`wasPureXFA` is unavailable). Form designer (Part B): `createAnnotation('Widget')` works; field keys go through PDFObject, then `update()` (proven by the forms fixture).                                                       |
 | M7 Fill & Sign        | N     | `createAnnotation("Stamp")`, `setStampImage`, `Image(pixmap, mask)`, `bake`                                                                                                                                                                                     | White-background removal is our own pixel loop                                                                                                                                                                                                                                                                       |
 | M8 Add content        | W     | `addFont`, `addSimpleFont`, `addCJKFont`, `addImage`, `addStream`, `createLink`, `deleteLink`, `Font.encodeCharacter`                                                                                                                                           | No insert-text or insert-image helpers, so we write content-stream operators ourselves. Deleting or replacing existing images needs our own content-stream tokenizer, because `page.process` is unavailable. The watermark OCG is written through PDFObject.                                                         |
 | M9 Digital signatures | L     | `validateChangeHistory`, `countVersions`, PDFObject (signature field and placeholder dict), incremental save                                                                                                                                                    | No sign/verify APIs in the WASM build. `@signpdf/signpdf` and `@signpdf/signer-p12` (MIT, 3.3.0) sign. `pkijs` (BSD-3, 3.4.1) verifies CMS.                                                                                                                                                                          |
@@ -79,6 +79,15 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | X1 Edit text          | W     | `Font.encodeCharacter` (glyph availability), Redact plus new text (fallback)                                                                                                                                                                                    | Needs our content-stream tokenizer and rewriter                                                                                                                                                                                                                                                                      |
 | X2 PDF to DOCX        | L     |                                                                                                                                                                                                                                                                 | Options to evaluate: a custom MuPDF WASM build with `extract` enabled, a native `mutool convert -F docx` sidecar, LibreOffice, or a hand-built simple DOCX                                                                                                                                                           |
 
+**Amendments from the M0 spikes:**
+
+- **Widgets:** `createAnnotation('Widget')` is supported, which makes M6 Part B easier than first assessed.
+- **Search:** case-sensitive by default. The `ignore-case`, `regexp` and `ignore-diacritics` options work (S10). Folio's `Engine.searchPages` defaults to case-insensitive.
+- **`setPageBox(box, rect)`:** takes the rect in MuPDF page space (rotated, y down), not PDF user space (S7). To set raw boxes, write `/CropBox` through PDFObject.
+- **Redaction:** `REDACT_IMAGE_PIXELS` removes only the covered pixels of a partially covered image; the rest of the image is untouched. `REDACT_LINE_ART_REMOVE_IF_COVERED` removes fully covered paths. Text and hidden text are gone from both extraction and the decompressed bytes (S4).
+- **Appearance streams:** all 13 annotation types MuPDF creates get `/AP /N` from `update()` and render (S3).
+- **Rendering cost:** dominated by anti-aliased rasterization, not parsing. Display lists don't speed up re-renders of vector-heavy pages (S2, D-011).
+
 **Known quirks in `mupdf@1.28.1`:**
 
 - `Document.PERMISSION_EDIT` is `"eedit"` at runtime, a typo. Use the string literal `"edit"`, which the `DocumentPermission` type allows.
@@ -86,6 +95,15 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - `DisplayList.toStructuredText`, `Page.search` and others type their options as `any`, so wrap them in our own typed option builders.
 - The default WASM heap ceiling is 2 GiB per instance.
 - Single-threaded: one long synchronous call blocks every other request queued on that worker.
+- **`PDFObject.put(key, "text")` writes a PDF *Name* (`/text`), not a String.** Use `doc.newString()` for strings: field names and values, `/DA`, `/Opt`, `/CA`. See `toPdfValue` in `scripts/fixtures/builders.ts`.
+- **`needsPassword()` is false for owner-restricted files** (empty user password). Detect encryption with `getMetaData('encryption')`, which returns `"None"` or e.g. `"Standard V5 R6 256-bit AES"`.
+- **A locked document still lets `loadPage()` through** (with garbage content), so the engine gates on authentication itself.
+- **`Pixmap.getPixels()` is a view into the WASM heap,** valid only until the pixmap is freed. Copy it first.
+- **`abandonOperation()` rolls back the PDF objects but leaves MuPDF's cached page stale** (its annotation list still shows the abandoned annotation). Cancel with `endOperation()` + `undo()`, which re-syncs.
+- **Markup annotations (Highlight etc.) have no Rect:** `getRect()` throws. Use `getBounds()`.
+- **`OutlineIterator.insert()` adds the item *before* the iterator's position** and leaves the iterator where it was.
+- **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.
+- **MuPDF reports repair warnings through `setLog`.** Workers route warnings to nowhere and errors to `console.warn`.
 
 ### D-004: One view worker per open document
 
@@ -97,7 +115,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-005: Use the MuPDF journal for in-document undo
 
-- **Status:** Proposed · 2026-10-18 · M3 (decide in M0, spike S9)
+- **Status:** Proposed · 2026-10-18 · M3. Spike S9 passed (D-009), so the owner decides at M3 planning.
 - **Context:** A hand-written inverse for every command (annotations, page ops, form values, content) is a lot of code and a frequent source of bugs. MuPDF.js ships a journal: `enableJournal`, `beginOperation(label)`, `endOperation`, `undo` and `redo`.
 - **Decision:** Keep the command bus and its labels, but implement each command's `do` as a journal operation, and `undo`/`redo` as journal undo/redo. Destructive ops that replace the document bytes keep the snapshot approach.
 - **Consequences:** Reloading bytes from `jobWorker` resets the journal, so the command stack must handle a document-replaced boundary.
@@ -126,22 +144,90 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Context:** `PDFPage.process` is unavailable in WASM. M8 (image delete/replace, added text), M10 sanitize (hidden text, layers), M11 (OCR text layer), M5 (N-up/resize) and X1 all need to read or write content streams.
 - **Decision:** Build one `engine/content/` module before M8: a tokenizer, an operator model with a graphics-state tracker, a writer and a filter. Each feature reuses it.
 
+### D-009: M0 spike results
+
+- **Status:** Accepted · 2026-10-19 · M0
+- **Evidence:** `tests/spikes/*.spike.test.ts` (Node) and `tests/e2e/spikes.spec.ts` (built and packaged app). Numbers are in `tests/fixtures/generated/spikes/spike-results-*.json`. Measured on the Windows 11 dev machine, `devicePixelRatio` 1, so 2× is simulated with scale 2.
+
+| Spike | Result | Numbers / notes |
+|---|---|---|
+| S1 WASM in a Worker, dev + packaged | **Pass** (Windows) | Packaged `Folio.exe` passes all 33 E2E tests. WASM is served from `folio://app` inside app.asar, compiled once and instantiated per worker. CSP is `script-src 'self' 'wasm-unsafe-eval'`. macOS and Linux are configured but not built yet. |
+| S2 HiDPI render speed | **Partial** | Text page at 2×: median 9–10 ms (target ≤ 60). First page of the 1500-page file visible about 150 ms after choosing it (target < 1 s). Dense vector page at 2×: median **~300 ms (target ≤ 250: missed)**, ~135 ms at 0.5×. See D-011. |
+| S3 Annotation appearance streams | **Pass** | 13 types: Highlight, Underline, StrikeOut, Squiggly, Ink, Square, Circle, Line, PolyLine, Polygon, FreeText, Text, Stamp. Output `spikes/s3-annotations.pdf` is waiting for the owner's interop check. |
+| S4 Redaction apply | **Pass** | Text and hidden text gone from extraction and the decompressed bytes. Covered vector box removed. Half-covered image: covered pixels gone, the other half byte-identical. |
+| S5 Incremental save | **Pass** | Output starts with the original bytes unchanged; `countVersions` +1; stacks a second revision. Repaired files report `canBeSavedIncrementally() = false`. `incremental` + `garbage` throws. |
+| S6 Encryption | **Pass** | AES-256 with user/owner passwords. Permission bits honoured for the user and all granted for the owner. `encrypt=none` removes it. Changing encryption can't be incremental. Output `spikes/s6-encrypted-user-open-me.pdf` is for the interop check. |
+| S7 Coordinate spaces | **Pass** | See "Coordinate spaces" below. |
+| S8 Memory / crash containment | **Pass** | 8000×8000 image page renders in ~450 ms. Exhausting one worker's heap returns `OUT_OF_MEMORY`; that worker is recycled and only its tab errors; it reopens on a fresh worker. |
+| S9 Journal undo/redo | **Pass, with a quirk** | Undo/redo of add-annotation, page `/Rotate` and `rearrangePages`. Saving mid-history is valid. Use end + undo instead of `abandonOperation` (stale page cache). Supports D-005. |
+| S10 Responsive search | **Pass** | 1500-page search ≈ 1.9 ms/page. With 25-page chunks (~60 ms each), render latency during a search: p95 ~40 ms; cancel takes effect in ~10–30 ms. |
+
+### D-010: Search runs in 25-page chunks driven by the renderer
+
+- **Status:** Accepted · 2026-10-19 · M0 (used by M2)
+- **Context:** A MuPDF call can't be interrupted, and a worker serves one call at a time.
+- **Decision:** `Engine.searchPages(docId, needle, from, to)` searches a page range. The renderer asks for 25 pages at a time, interleaves renders, and cancels by not asking for the next chunk. Results stream to the UI per chunk.
+- **Consequences:** A worst-case page (huge text) can still make one chunk slow; M2 can adapt the chunk size to the measured per-page time.
+
+### D-011: Progressive rendering and stuck-render handling (for M1)
+
+- **Status:** Accepted · 2026-10-19 · M1
+- **Context:** S2 missed its 250 ms target on a dense vector page (~300 ms at 2×). The `vectorPathological` fixture (30k page-spanning curves) takes ~33 s. Neither a render nor its cookie can be aborted from MuPDF.js.
+- **Decision (for M1):**
+  - Render a low-res pass (≤ 0.5×) first, then the sharp pass.
+  - Cache rendered pages (LRU) and prefetch neighbours.
+  - Tile at high zoom so each render is bounded.
+  - If a render exceeds a deadline (e.g. 3 s), terminate that document's worker and reopen it from the bytes the renderer holds, skipping the slow page, so the tab stays usable.
+- **Alternatives:** A custom MuPDF WASM build that exposes `fz_cookie` abort. That's possible later, but means maintaining our own build.
+
+### D-012: Test hooks behind a command-line flag
+
+- **Status:** Accepted · 2026-10-19 · M0
+- **Decision:** `--folio-test-hooks` (main → `additionalArguments` → preload → `window.folio.testHooks`) installs `window.__folioTest`: engine probes, worker stats and an out-of-memory trigger. E2E tests always pass the flag; normal launches never do.
+- **Consequences:** The hooks are compiled into the packaged app, so E2E tests the real artifact. Revisit in M20: strip them from release builds, or keep them (they're local-only and opt-in).
+
+### D-013: Renderer reads files only through main-issued grants
+
+- **Status:** Accepted · 2026-10-19 · M0
+- **Decision:** The renderer never sends arbitrary paths. Main hands out `FileHandle` ids from:
+  - dialogs
+  - the command line, a second instance, `open-file`
+  - the recent list (path must be in it)
+  - drag-drop (absolute `.pdf` file paths only)
+
+  `files:read`/`files:save` take an id. IPC senders must be the app origin.
+- **Consequences:** A compromised renderer could still read any `.pdf` by forging a drop, which is accepted. Arbitrary non-PDF files are unreachable.
+
 ---
 
 ## Coordinate spaces
 
-To be filled in by M0 spike S7.
+Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedCropped` fixture: `/Rotate` 0/90/180/270, a CropBox, an offset MediaBox, and rotate + crop.
 
-Documented: **MuPDF page space** has a top-left origin, y increasing downward, at 72 dpi. **PDF user space** has an arbitrary origin, y increasing upward, in UserUnit. `PDFPage.getTransform()` maps between them.
+**MuPDF page space:**
+- origin at the top-left of the visible box (CropBox, otherwise MediaBox)
+- y increases downward; 1 unit = 1 pt
+- **`/Rotate` already applied**, so a `/Rotate 90` Letter page is 792 × 612
+- `Page.getBounds()` is always `[0, 0, w, h]`
 
-| API                                         | Space          | Rotation applied? | CropBox offset applied? | Verified by |
-| ------------------------------------------- | -------------- | ----------------- | ----------------------- | ----------- |
-| `Page.getBounds`                            |                |                   |                         |             |
-| `toPixmap` matrix                           |                |                   |                         |             |
-| `StructuredText` quads                      |                |                   |                         |             |
-| `PDFAnnotation.getRect/setRect`, quads, ink |                |                   |                         |             |
-| `Link.getBounds`                            |                |                   |                         |             |
-| raw PDFObject `/Rect`, content streams      | PDF user space | no                | no                      |             |
+**PDF user space:** what's written in the file (raw `/Rect`, `/MediaBox`, content streams): y up, any origin, unrotated. `PDFPage.getTransform()` maps PDF user space to page space. Examples:
+- `[1,0,0,-1,0,792]` for a plain Letter page
+- `[1,0,0,-1,-50,752]` with CropBox `[50 40 562 752]`
+- `[0,1,1,0,0,0]` for `/Rotate 90`
+
+**Screen pixels:** page space × `viewMatrix(zoom × dpr, viewRotation)`, shifted so the bitmap's top-left is (0, 0) (`renderBox`). The engine renders with the same functions from `src/shared/geometry.ts`, so `pageToPixel`/`pixelToPage` match the bitmap exactly.
+
+| API | Space | `/Rotate` applied? | CropBox/MediaBox offset applied? | Verified by |
+|---|---|---|---|---|
+| `Page.getBounds` | page space | yes | yes (origin is 0,0) | S7 bounds table |
+| `Page.run` / `toPixmap` matrix | page space → device | yes | yes | S7 glyph-hit test, 4 view rotations |
+| `StructuredText` quads, `Page.search` | page space | yes | yes | S7 glyph-hit test |
+| `PDFAnnotation.getBounds`, `setRect`, quads, ink, vertices | page space | yes | yes | S7 annotation test |
+| `PDFAnnotation.getRect` | page space; throws for markup types | yes | yes | S7 |
+| `Page.createLink` / `Link.getBounds` | page space | yes | yes | S7 link test |
+| `PDFPage.setPageBox` | **page space** (converted to user space on write) | yes | yes | S7 setPageBox test |
+| raw PDFObject `/Rect`, `/CropBox`, content streams | PDF user space | no | no | S7: `getTransform()` maps raw `/Rect` to `getBounds()` |
+| `DocumentWriter` device | page space (y down) | n/a | n/a | non-Latin fixture |
 
 ---
 
@@ -149,7 +235,7 @@ Documented: **MuPDF page space** has a top-left origin, y increasing downward, a
 
 | Package                                                                                                 | Version                                         | License           | Why                                                             | Module | Added   |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------- | --------------------------------------------------------------- | ------ | ------- |
-| mupdf                                                                                                   | 1.28.1 (exact)                                  | AGPL-3.0-or-later | The only PDF engine                                             | M0     | planned |
+| mupdf                                                                                                   | 1.28.1 (exact)                                  | AGPL-3.0-or-later | The only PDF engine                                             | M0     | slice 4 |
 | react, react-dom                                                                                        | 19.3.1                                          | MIT               | UI                                                              | M0     | slice 1 |
 | zustand                                                                                                 | 5.0.15                                          | MIT               | UI state                                                        | M0     | slice 1 |
 | lucide-react                                                                                            | 1.59.0                                          | ISC               | Icons                                                           | M0     | slice 1 |
@@ -167,3 +253,10 @@ Documented: **MuPDF page space** has a top-left origin, y increasing downward, a
 | vitest (dev)                                                                                            | 5.0.5                                           | MIT               | Unit and engine tests                                           | M0     | slice 1 |
 | @playwright/test (dev)                                                                                  | 1.64.1                                          | Apache-2.0        | E2E via `_electron`                                             | M0     | slice 1 |
 | @types/node, @types/react, @types/react-dom (dev)                                                       | 24.19.2, 19.3.0, 19.3.0                         | MIT               | Types                                                           | M0     | slice 1 |
+| comlink | 4.4.2 | Apache-2.0 | Typed RPC to the view and job workers | M0 | slice 4 |
+| sonner | 2.0.8 | MIT | Toasts | M0 | slice 7 |
+| tsx (dev) | 4.23.15 | MIT | Runs TS scripts (`pnpm fixtures`, `test:e2e:packaged`). Its esbuild postinstall is allowed in `pnpm-workspace.yaml` | M0 | slice 5 |
+
+Notes:
+- The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.
+- electron-winstaller's postinstall is denied (we build NSIS, not Squirrel).

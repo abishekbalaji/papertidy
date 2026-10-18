@@ -20,27 +20,27 @@ Every module follows the workflow in the project guide:
 **Goal:** the app shell opens a PDF and renders it, with all the plumbing in place and the riskiest technical assumptions proven.
 
 **Setup**
-- [ ] Scaffold: electron-vite + React + TS strict + Tailwind + shadcn/ui, pnpm, ESLint + Prettier, Vitest, Playwright `_electron`
-- [ ] Security baseline: context isolation, sandbox, CSP, navigation/new-window blocking
+- [x] Scaffold: electron-vite + React + TS strict + Tailwind + shadcn/ui, pnpm, ESLint + Prettier, Vitest, Playwright `_electron`
+- [x] Security baseline: context isolation, sandbox, CSP, navigation/new-window blocking
 
 **Plumbing**
-- [ ] Typed IPC contract in `shared/`: open dialog, read file, atomic save, recent files, settings
-- [ ] `viewWorker` and `jobWorker` loading MuPDF.js WASM from the local bundle, with Comlink APIs. Minimum: `open(bytes, password?) → DocInfo`, `renderPage(docId, page, scale, rotation) → ImageBitmap`
-- [ ] Settings store (JSON in `userData`) and recent files
+- [x] Typed IPC contract in `shared/`: open dialog, read file, atomic save, recent files, settings
+- [x] `viewWorker` and `jobWorker` loading MuPDF.js WASM from the local bundle, with Comlink APIs (one view worker per document, D-004). Minimum: `open(bytes, password?) → DocInfo`, `renderPage(docId, page, scale, rotation) → ImageBitmap`
+- [x] Settings store (JSON in `userData`) and recent files
 
 **Opening files**
-- [ ] Open via menu, drag-and-drop, command-line argument and OS "Open with" (macOS `open-file` event); single-instance lock forwards files to the running app
-- [ ] Tabs: multiple documents open, each tab owns a `docId`
-- [ ] Password prompt for encrypted PDFs; wrong password handled
-- [ ] Error boundary + toast system; engine errors mapped to readable messages
+- [x] Open via menu, drag-and-drop, command-line argument and OS "Open with" (macOS `open-file` event); single-instance lock forwards files to the running app (macOS `open-file` and a real file drop are manual QA)
+- [x] Tabs: multiple documents open, each tab owns a `docId`
+- [x] Password prompt for encrypted PDFs; wrong password handled
+- [x] Error boundary + toast system; engine errors mapped to readable messages
 
 **Spikes** (record results in DECISIONS.md)
-- [ ] MuPDF.js WASM loads in a Worker in dev **and** in a packaged build on the current OS
-- [ ] Coordinate spaces used by MuPDF.js APIs (origin, y-direction, rotation handling)
-- [ ] Capability audit: which later modules MuPDF.js supports natively vs needs a workaround or extra library
+- [x] MuPDF.js WASM loads in a Worker in dev **and** in a packaged build on the current OS (Windows; D-009)
+- [x] Coordinate spaces used by MuPDF.js APIs (origin, y-direction, rotation handling)
+- [x] Capability audit: which later modules MuPDF.js supports natively vs needs a workaround or extra library
 
 **Test corpus** (`scripts/make-fixtures.ts`, run with `pnpm fixtures`)
-- [ ] Generate with MuPDF.js:
+- [x] Generate with MuPDF.js:
   - simple text
   - 500-page and 1500-page docs
   - mixed page sizes
@@ -54,7 +54,7 @@ Every module follows the workflow in the project guide:
   - image-only "scanned" doc (render text pages to images, rebuild as PDF)
   - huge embedded images
   - known "secret" strings (for redaction tests)
-- [ ] Manually added (document source and license):
+- [ ] Manually added (document source and license): **open**, see `tests/fixtures/README.md`
   - a real scanned document
   - a truncated/corrupted file
   - non-Latin fonts
