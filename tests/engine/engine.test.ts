@@ -122,7 +122,9 @@ describe('renderPage', () => {
     const first = expectOk(engine.renderPage('d', 0, 1, 0))
     const snapshot = first.pixels.slice()
     expectOk(engine.renderPage('d', 1, 3, 0))
-    expect(first.pixels).toEqual(snapshot)
+    // Byte compare: deep-equal on millions of elements is slow enough to time out.
+    const bytes = (a: Uint8ClampedArray): Buffer => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
+    expect(bytes(first.pixels).equals(bytes(snapshot))).toBe(true)
   })
 
   it('refuses renders above the pixel budget instead of exhausting memory', () => {
