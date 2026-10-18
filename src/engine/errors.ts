@@ -1,0 +1,45 @@
+import type { EngineError, EngineErrorCode, EngineResult } from '@shared/engine-types'
+
+const MESSAGES: Record<EngineErrorCode, string> = {
+  PASSWORD_REQUIRED: 'This document is password protected.',
+  WRONG_PASSWORD: 'That password is not correct.',
+  CORRUPT: 'This file is damaged and could not be opened.',
+  NOT_A_PDF: "This file isn't a PDF document.",
+  OUT_OF_MEMORY: 'There is not enough memory to process this document.',
+  RENDER_TOO_LARGE: 'This page is too large to display at this zoom level.',
+  NO_SUCH_DOCUMENT: 'The document is no longer open.',
+  NO_SUCH_PAGE: 'That page does not exist.',
+  WORKER_CRASHED: 'The document engine stopped unexpectedly.',
+  UNKNOWN: 'Something went wrong while processing this document.'
+}
+
+export function engineError(code: EngineErrorCode, detail?: string): EngineError {
+  return detail === undefined ? { code, message: MESSAGES[code] } : { code, message: MESSAGES[code], detail }
+}
+
+export function ok<T>(value: T): EngineResult<T> {
+  return { ok: true, value }
+}
+
+export function fail<T>(code: EngineErrorCode, detail?: string): EngineResult<T> {
+  return { ok: false, error: engineError(code, detail) }
+}
+
+/**
+ * Maps an exception thrown by MuPDF (C errors arrive as plain Error messages)
+ * or by the WASM runtime to an error code.
+ */
+export function classifyError(err: unknown, context: 'open' | 'other'): EngineError {
+  const detail = err instanceof Error ? err.message : String(err)
+  const msg = detail.toLowerCase()
+  if (
+    err instanceof RangeError ||
+    msg.includes('out of memory') ||
+    msg.includes('oom') ||
+    msg.includes('malloc')
+  ) {
+    return engineError('OUT_OF_MEMORY', detail)
+  }
+  if (context === 'open') return engineError('CORRUPT', detail)
+  return engineError('UNKNOWN', detail)
+}

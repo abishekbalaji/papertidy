@@ -11,5 +11,5 @@
       "@engine/*": ["./src/engine/*"]
     }
   },
-  "include": ["./src/renderer/**/*", "src/preload/window.d.ts", "src/shared/**/*"]
+  "include": ["./src/renderer/**/*", "src/engine/**/*", "src/preload/window.d.ts", "src/shared/**/*"]
 }

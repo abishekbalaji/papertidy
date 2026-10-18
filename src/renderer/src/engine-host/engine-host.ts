@@ -1,0 +1,189 @@
+import * as Comlink from 'comlink'
+import type { DocInfo, EngineError, EngineResult, PageSize, ViewRotation } from '@shared/engine-types'
+import type { RenderedBitmap, ViewWorkerApi } from '../workers/api'
+import ViewWorker from '../workers/view.worker?worker'
+import wasmUrl from '@mupdf-dist/mupdf-wasm.wasm?url'
+
+/** Messages match src/engine/errors.ts; duplicated because the renderer must not import the engine. */
+const CRASHED: EngineError = { code: 'WORKER_CRASHED', message: 'The document engine stopped unexpectedly.' }
+
+interface Slot {
+  readonly id: number
+  readonly worker: Worker
+  readonly api: Comlink.Remote<ViewWorkerApi>
+  readonly ready: Promise<void>
+  /** Rejects when the worker dies; every call races against it. */
+  readonly died: Promise<never>
+  readonly docs: Set<string>
+  dead: boolean
+  kill(reason: string): void
+}
+
+export type CrashListener = (docId: string, error: EngineError) => void
+
+export function defaultMaxWorkers(): number {
+  return Math.min(8, Math.max(2, (navigator.hardwareConcurrency || 4) - 1))
+}
+
+let compiled: Promise<WebAssembly.Module> | undefined
+
+/** Fetches and compiles mupdf-wasm.wasm once per renderer; workers only instantiate it. */
+function compileWasm(): Promise<WebAssembly.Module> {
+  compiled ??= WebAssembly.compileStreaming(fetch(wasmUrl))
+  return compiled
+}
+
+/**
+ * Runs MuPDF in view workers, one per open document up to `maxWorkers`; past
+ * that, documents share the least-loaded worker (D-004). A worker that dies or
+ * runs out of memory takes down only the documents on it.
+ */
+export class EngineHost {
+  private readonly slots = new Set<Slot>()
+  private readonly slotOf = new Map<string, Slot>()
+  private readonly crashListeners = new Set<CrashListener>()
+  private nextSlotId = 1
+
+  constructor(private readonly maxWorkers = defaultMaxWorkers()) {}
+
+  onCrash(listener: CrashListener): () => void {
+    this.crashListeners.add(listener)
+    return () => this.crashListeners.delete(listener)
+  }
+
+  async open(docId: string, bytes: ArrayBuffer, password?: string): Promise<EngineResult<DocInfo>> {
+    this.close(docId)
+    const slot = this.pickSlot()
+    slot.docs.add(docId)
+    this.slotOf.set(docId, slot)
+    // Structured clone copies the bytes, so the caller keeps its copy for reopen/recovery.
+    const result = await this.call(slot, () => slot.api.open(docId, bytes, password))
+    if (!result.ok) this.release(docId)
+    return result
+  }
+
+  pageSize(docId: string, pageIndex: number): Promise<EngineResult<PageSize>> {
+    return this.withSlot(docId, (slot) => slot.api.pageSize(docId, pageIndex))
+  }
+
+  renderPage(
+    docId: string,
+    pageIndex: number,
+    scale: number,
+    rotation: ViewRotation
+  ): Promise<EngineResult<RenderedBitmap>> {
+    return this.withSlot(docId, (slot) => slot.api.renderPage(docId, pageIndex, scale, rotation))
+  }
+
+  close(docId: string): void {
+    const slot = this.slotOf.get(docId)
+    if (!slot) return
+    if (!slot.dead) void slot.api.close(docId).catch(() => undefined)
+    this.release(docId)
+  }
+
+  /** Test hook (S8): exhausts the WASM heap of the worker holding `docId`. */
+  exhaustMemory(docId: string): Promise<EngineResult<never>> {
+    return this.withSlot(docId, (slot) => slot.api.exhaustMemory())
+  }
+
+  stats(): { workers: number; docsPerWorker: number[] } {
+    return { workers: this.slots.size, docsPerWorker: [...this.slots].map((s) => s.docs.size) }
+  }
+
+  dispose(): void {
+    for (const slot of this.slots) slot.kill('disposed')
+  }
+
+  private release(docId: string): void {
+    const slot = this.slotOf.get(docId)
+    this.slotOf.delete(docId)
+    if (!slot) return
+    slot.docs.delete(docId)
+    if (slot.docs.size === 0 && !slot.dead) {
+      // Free the worker's whole heap when its last document closes.
+      slot.kill('idle')
+    }
+  }
+
+  private pickSlot(): Slot {
+    const live = [...this.slots].filter((s) => !s.dead)
+    if (live.length < this.maxWorkers) return this.spawn()
+    return live.reduce((a, b) => (b.docs.size < a.docs.size ? b : a))
+  }
+
+  private spawn(): Slot {
+    const id = this.nextSlotId++
+    const worker = new ViewWorker({ name: `folio-view-${id}` })
+    const api = Comlink.wrap<ViewWorkerApi>(worker)
+    let rejectDied: (err: Error) => void = () => undefined
+    const died = new Promise<never>((_, reject) => {
+      rejectDied = reject
+    })
+    died.catch(() => undefined)
+
+    const slot: Slot = {
+      id,
+      worker,
+      api,
+      docs: new Set(),
+      dead: false,
+      died,
+      ready: compileWasm().then((mod) => api.init(mod)),
+      kill: (reason) => {
+        if (slot.dead) return
+        slot.dead = true
+        worker.terminate()
+        api[Comlink.releaseProxy]()
+        this.slots.delete(slot)
+        rejectDied(new Error(reason))
+        if (reason !== 'idle' && reason !== 'disposed') {
+          for (const docId of [...slot.docs]) {
+            this.slotOf.delete(docId)
+            for (const l of this.crashListeners) l(docId, CRASHED)
+          }
+        }
+        slot.docs.clear()
+      }
+    }
+    worker.addEventListener('error', (e) => {
+      console.error(`[engine] view worker ${id} crashed:`, e.message)
+      slot.kill('error')
+    })
+    worker.addEventListener('messageerror', () => {
+      slot.kill('messageerror')
+    })
+    this.slots.add(slot)
+    return slot
+  }
+
+  private withSlot<T>(docId: string, fn: (slot: Slot) => Promise<EngineResult<T>>): Promise<EngineResult<T>> {
+    const slot = this.slotOf.get(docId)
+    if (!slot || slot.dead) {
+      return Promise.resolve({
+        ok: false,
+        error: slot ? CRASHED : { code: 'NO_SUCH_DOCUMENT', message: 'The document is no longer open.' }
+      })
+    }
+    return this.call(slot, () => fn(slot))
+  }
+
+  private async call<T>(slot: Slot, fn: () => Promise<EngineResult<T>>): Promise<EngineResult<T>> {
+    try {
+      await Promise.race([slot.ready, slot.died])
+      const result = await Promise.race([fn(), slot.died])
+      // After an out-of-memory failure the heap can't be trusted: recycle the
+      // worker. Only documents on this worker are affected.
+      if (!result.ok && result.error.code === 'OUT_OF_MEMORY') {
+        queueMicrotask(() => {
+          slot.kill('out-of-memory')
+        })
+      }
+      return result
+    } catch (err) {
+      if (!slot.dead) slot.kill('call failed')
+      console.error('[engine] call failed:', err)
+      return { ok: false, error: CRASHED }
+    }
+  }
+}

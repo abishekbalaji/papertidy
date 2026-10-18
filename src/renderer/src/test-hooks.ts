@@ -1,0 +1,26 @@
+import type { EngineHost } from './engine-host/engine-host'
+import type {} from './test-hooks-types'
+
+export function installTestHooks(host: EngineHost): void {
+  if (!window.folio.testHooks) return
+  const crashed: string[] = []
+  host.onCrash((docId) => crashed.push(docId))
+  window.__folioTest = {
+    open: (docId, bytes, password) => host.open(docId, bytes, password),
+    async render(docId, page, scale, rotation = 0) {
+      const t0 = performance.now()
+      const r = await host.renderPage(docId, page, scale, rotation)
+      if (!r.ok) return r
+      const { width, height, renderMs, bitmap } = r.value
+      bitmap.close()
+      return { ok: true, value: { width, height, renderMs, totalMs: performance.now() - t0 } }
+    },
+    close: (docId) => {
+      host.close(docId)
+    },
+    exhaustMemory: (docId) => host.exhaustMemory(docId),
+    stats: () => host.stats(),
+    crashes: () => [...crashed],
+    devicePixelRatio: () => window.devicePixelRatio
+  }
+}

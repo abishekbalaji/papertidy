@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { FolioApi } from '@shared/api'
+import { TEST_HOOKS_FLAG } from '@shared/constants'
 import type { FileHandle, IpcChannel, IpcContract } from '@shared/ipc'
 
 // The only bridge between renderer and main. Typed and minimal: the renderer
@@ -14,6 +15,7 @@ function invoke<C extends IpcChannel>(
 
 const api: FolioApi = {
   platform: process.platform,
+  testHooks: process.argv.includes(TEST_HOOKS_FLAG),
   files: {
     openDialog: () => invoke('files:openDialog'),
     grantDropped: (file) => {

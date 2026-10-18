@@ -1,0 +1,59 @@
+import * as Comlink from 'comlink'
+import { Engine, type MupdfModule } from '@engine/engine'
+import { classifyError } from '@engine/errors'
+import { loadMupdf } from '@engine/load-mupdf'
+import type { ViewWorkerApi } from './api'
+
+let engine: Engine | undefined
+let mupdfModule: MupdfModule | undefined
+
+function getEngine(): Engine {
+  if (!engine) throw new Error('view worker not initialised')
+  return engine
+}
+
+const api: ViewWorkerApi = {
+  async init(wasmModule) {
+    const mupdf = await loadMupdf({ wasmModule })
+    mupdfModule = mupdf
+    mupdf.setLog({
+      warning: () => undefined,
+      error: (m: string) => {
+        console.warn('[mupdf]', m)
+      }
+    })
+    engine = new Engine(mupdf)
+  },
+
+  open: (docId, bytes, password) => getEngine().open(docId, bytes, password),
+
+  pageSize: (docId, pageIndex) => getEngine().pageSize(docId, pageIndex),
+
+  async renderPage(docId, pageIndex, scale, rotation) {
+    const t0 = performance.now()
+    const r = getEngine().renderPage(docId, pageIndex, scale, rotation)
+    if (!r.ok) return r
+    const { width, height, pixels } = r.value
+    const bitmap = await createImageBitmap(new ImageData(pixels, width, height))
+    const renderMs = performance.now() - t0
+    return Comlink.transfer({ ok: true, value: { width, height, bitmap, renderMs } }, [bitmap])
+  },
+
+  close: (docId) => {
+    getEngine().close(docId)
+  },
+
+  exhaustMemory() {
+    const mupdf = mupdfModule
+    if (!mupdf) throw new Error('view worker not initialised')
+    // Leak 64 MB pixmaps until the 2 GiB WASM heap runs out (S8).
+    const leaked: unknown[] = []
+    try {
+      for (;;) leaked.push(new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 4096, 4096], true))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+}
+
+Comlink.expose(api)

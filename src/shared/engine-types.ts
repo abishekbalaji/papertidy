@@ -1,0 +1,58 @@
+/** Types shared by the engine (workers), the renderer and tests. Plain data only. */
+
+export type EngineErrorCode =
+  | 'PASSWORD_REQUIRED'
+  | 'WRONG_PASSWORD'
+  | 'CORRUPT'
+  | 'NOT_A_PDF'
+  | 'OUT_OF_MEMORY'
+  | 'RENDER_TOO_LARGE'
+  | 'NO_SUCH_DOCUMENT'
+  | 'NO_SUCH_PAGE'
+  | 'WORKER_CRASHED'
+  | 'UNKNOWN'
+
+export interface EngineError {
+  readonly code: EngineErrorCode
+  /** Readable, for the user. */
+  readonly message: string
+  /** Raw engine message, for logs. */
+  readonly detail?: string
+}
+
+/**
+ * Engine calls return results instead of throwing: Comlink only carries an
+ * error's message across the worker boundary, and we need the code.
+ */
+export type EngineResult<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: EngineError }
+
+export type DocumentPermission =
+  'print' | 'copy' | 'edit' | 'annotate' | 'form' | 'accessibility' | 'assemble' | 'print-hq'
+
+export type ViewRotation = 0 | 90 | 180 | 270
+
+export interface DocInfo {
+  readonly docId: string
+  readonly pageCount: number
+  readonly title: string | null
+  readonly encrypted: boolean
+  /** Which password opened it: none needed, the user (open) password, or the owner password. */
+  readonly authenticatedAs: 'none' | 'user' | 'owner'
+  readonly permissions: Readonly<Record<DocumentPermission, boolean>>
+  /** MuPDF had to rebuild a broken xref. Incremental save is not possible. */
+  readonly repaired: boolean
+}
+
+/** Page size in points, in MuPDF page space (see DECISIONS.md, coordinate spaces). */
+export interface PageSize {
+  readonly width: number
+  readonly height: number
+}
+
+export interface RenderedPage {
+  readonly width: number
+  readonly height: number
+  /** RGBA, premultiplied, opaque white background. Length = width × height × 4. */
+  readonly pixels: Uint8ClampedArray<ArrayBuffer>
+}

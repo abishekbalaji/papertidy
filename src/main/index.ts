@@ -7,11 +7,15 @@ import { RecentFilesStore } from './recent-files'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
 import { SettingsStore } from './settings-store'
+import { TEST_HOOKS_FLAG } from '@shared/constants'
 
 const devOrigin =
   !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
     ? new URL(process.env['ELECTRON_RENDERER_URL']).origin
     : undefined
+
+/** E2E tests pass this to expose window.__folioTest (engine probes for the M0 spikes). */
+const testHooks = process.argv.includes(TEST_HOOKS_FLAG)
 
 registerAppScheme()
 installSecurity(devOrigin)
@@ -22,7 +26,11 @@ function createMainWindow(): BrowserWindow {
     height: 860,
     show: false,
     title: 'Folio',
-    webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') }
+    webPreferences: {
+      ...SECURE_WEB_PREFERENCES,
+      preload: join(__dirname, '../preload/index.js'),
+      additionalArguments: testHooks ? [TEST_HOOKS_FLAG] : []
+    }
   })
 
   win.once('ready-to-show', () => {

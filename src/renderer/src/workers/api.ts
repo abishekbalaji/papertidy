@@ -1,0 +1,34 @@
+import type { DocInfo, EngineResult, PageSize, ViewRotation } from '@shared/engine-types'
+
+/** A rendered page as it crosses from the view worker: an ImageBitmap, transferred. */
+export interface RenderedBitmap {
+  readonly width: number
+  readonly height: number
+  readonly bitmap: ImageBitmap
+  /** Time spent in MuPDF + bitmap creation, for perf tracking (S2). */
+  readonly renderMs: number
+}
+
+/** The Comlink API a view worker exposes. Holds one or more open documents. */
+export interface ViewWorkerApi {
+  /** Must be called once before anything else. */
+  init(wasmModule: WebAssembly.Module): Promise<void>
+  open(docId: string, bytes: ArrayBuffer, password?: string): EngineResult<DocInfo>
+  pageSize(docId: string, pageIndex: number): EngineResult<PageSize>
+  renderPage(
+    docId: string,
+    pageIndex: number,
+    scale: number,
+    rotation: ViewRotation
+  ): Promise<EngineResult<RenderedBitmap>>
+  close(docId: string): void
+  /** Test hook for S8: allocates (and leaks) WASM memory until MuPDF fails. */
+  exhaustMemory(): EngineResult<never>
+}
+
+/** The Comlink API of the job worker (long-running jobs; skeleton in M0). */
+export interface JobWorkerApi {
+  init(wasmModule: WebAssembly.Module): Promise<void>
+  /** Opens and re-saves a document. Proves the bytes → job → bytes pipeline. */
+  roundTrip(bytes: ArrayBuffer): EngineResult<ArrayBuffer>
+}

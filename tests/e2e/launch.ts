@@ -20,7 +20,7 @@ export function makeTempDir(prefix: string): string {
 export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronApplication> {
   const userData = opts.userDataDir ?? makeTempDir('folio-e2e-')
   return electron.launch({
-    args: ['.', `--user-data-dir=${userData}`, ...(opts.args ?? [])],
+    args: ['.', `--user-data-dir=${userData}`, '--folio-test-hooks', ...(opts.args ?? [])],
     env: { ...process.env, NODE_ENV: 'test' }
   })
 }

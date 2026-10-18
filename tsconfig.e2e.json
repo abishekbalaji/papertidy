@@ -3,7 +3,19 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
-    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.e2e"
+    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.e2e",
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@engine/*": ["./src/engine/*"]
+    }
   },
-  "include": ["tests/e2e/**/*", "src/main/security-policy.ts", "src/preload/window.d.ts", "src/shared/**/*"]
+  "include": [
+    "tests/e2e/**/*",
+    "tests/support/**/*",
+    "src/engine/**/*",
+    "src/main/security-policy.ts",
+    "src/preload/window.d.ts",
+    "src/renderer/src/test-hooks-types.ts",
+    "src/shared/**/*"
+  ]
 }

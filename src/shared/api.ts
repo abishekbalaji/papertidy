@@ -3,6 +3,8 @@ import type { FileHandle, IpcContract, RecentFile, SaveResult, Settings, Setting
 /** Shape of `window.folio`, exposed by the preload script. */
 export interface FolioApi {
   readonly platform: string
+  /** True only when launched with --folio-test-hooks (E2E). */
+  readonly testHooks: boolean
   readonly files: {
     openDialog(): Promise<FileHandle[]>
     /** For drag-drop: grants access to a dropped `File` (PDFs only). */

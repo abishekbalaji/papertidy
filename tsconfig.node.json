@@ -19,6 +19,7 @@
     "src/engine/**/*",
     "scripts/**/*",
     "tests/unit/**/*",
+    "tests/support/**/*",
     "tests/engine/**/*"
   ]
 }
