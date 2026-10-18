@@ -36,7 +36,7 @@ async function openDoc(docId: string, b64: string, password?: string): Promise<u
   )
 }
 
-test('MuPDF WASM loads in a view worker and renders a page (S1, built app)', async () => {
+test('MuPDF WASM loads in a view worker and renders a page (S1)', async () => {
   expect(await openDoc('a', simple)).toMatchObject({ ok: true, value: { pageCount: 2 } })
   const r = await win.evaluate(() => window.__folioTest?.render('a', 0, 2))
   expect(r).toMatchObject({ ok: true, value: { width: 1224, height: 1584 } })

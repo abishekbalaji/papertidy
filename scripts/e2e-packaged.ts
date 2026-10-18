@@ -1,0 +1,33 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * `pnpm test:e2e:packaged`: runs the Playwright suite against the app built by
+ * `pnpm build:<os>` (release/<version>/<os>-unpacked) instead of out/.
+ */
+const root = join(__dirname, '..')
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+  version: string
+}
+const dir = join(root, 'release', version)
+const candidates: Record<string, string[]> = {
+  win32: [join(dir, 'win-unpacked', 'Folio.exe')],
+  darwin: [
+    join(dir, 'mac-arm64', 'Folio.app', 'Contents', 'MacOS', 'Folio'),
+    join(dir, 'mac', 'Folio.app', 'Contents', 'MacOS', 'Folio')
+  ],
+  linux: [join(dir, 'linux-unpacked', 'folio')]
+}
+const exe = (candidates[process.platform] ?? []).find((p) => existsSync(p))
+if (!exe) {
+  console.error(`No packaged app found under ${dir}. Run pnpm build:<os> first.`)
+  process.exit(1)
+}
+console.log(`E2E against packaged app: ${exe}`)
+const res = spawnSync('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], {
+  stdio: 'inherit',
+  shell: process.platform === 'win32',
+  env: { ...process.env, FOLIO_APP_PATH: exe }
+})
+process.exit(res.status ?? 1)

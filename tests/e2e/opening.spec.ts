@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process'
-import { createRequire } from 'node:module'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp, makeTempDir, stubDialogs } from './launch'
+import { appCommand, launchApp, makeTempDir, stubDialogs } from './launch'
 
 async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
   await app.evaluate(({ Menu }, itemId) => {
@@ -184,10 +183,8 @@ test('a second launch forwards its file to the running app and exits', async () 
   try {
     const win = await app.firstWindow()
     await expect(win.getByTestId('welcome')).toBeVisible()
-    const electronPath = createRequire(__filename)('electron') as unknown as string
-    const second = spawn(electronPath, ['.', `--user-data-dir=${userData}`, fixture('simple').path], {
-      stdio: 'ignore'
-    })
+    const cmd = appCommand([`--user-data-dir=${userData}`, fixture('simple').path])
+    const second = spawn(cmd.command, cmd.args, { stdio: 'ignore' })
     const exitCode = await new Promise<number | null>((resolve) => second.on('exit', resolve))
     expect(exitCode).toBe(0)
     await expect(win.getByTestId('tab')).toHaveText(['simple.pdf'])

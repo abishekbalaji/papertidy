@@ -6,6 +6,8 @@ directories:
 files:
   - out/**
   - package.json
+  # Vite bundles every runtime dependency into out/; main needs only Electron.
+  - '!node_modules/**'
 asar: true
 fileAssociations:
   - ext: pdf
