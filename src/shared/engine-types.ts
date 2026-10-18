@@ -50,6 +50,18 @@ export interface PageSize {
   readonly height: number
 }
 
+export interface SearchHit {
+  readonly page: number
+  /** One quad per line of the match, in MuPDF page space. */
+  readonly quads: readonly (readonly [number, number, number, number, number, number, number, number])[]
+}
+
+export interface SearchOptions {
+  readonly caseSensitive?: boolean
+  readonly regexp?: boolean
+  readonly ignoreDiacritics?: boolean
+}
+
 export interface RenderedPage {
   readonly width: number
   readonly height: number

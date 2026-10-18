@@ -18,7 +18,8 @@
 | attachments | attachments.pdf | notes.txt, data.csv |
 | scanned | scanned-image-only.pdf | Text pages rasterized at 150 dpi; no text layer |
 | hugeImages | huge-images.pdf | 8000×8000 and 12000×6000 RGB images (~80 MB file) |
-| vectorHeavy | vector-heavy.pdf | ~30k stroked curves + 3k filled shapes (render speed) |
+| vectorHeavy | vector-heavy.pdf | 80k short contour segments + 3k small filled shapes (render speed, S2) |
+| vectorPathological | vector-pathological.pdf | 30k page-spanning Béziers; tens of seconds to render (stuck-render handling, M1) |
 | secrets | secrets.pdf | Secret strings in text, hidden text, image pixels, vector art, metadata, an annotation |
 | nonLatinGenerated | non-latin-generated.pdf | Cyrillic, Greek, Polish |
 | truncated | truncated.pdf | simple.pdf cut at 55% |

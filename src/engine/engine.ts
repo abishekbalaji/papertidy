@@ -5,6 +5,8 @@ import type {
   EngineResult,
   PageSize,
   RenderedPage,
+  SearchHit,
+  SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
@@ -157,6 +159,38 @@ export class Engine {
         pixmap.destroy()
       }
     })
+  }
+
+  /**
+   * Searches pages [from, to). Callers search in small chunks (~25 pages,
+   * spike S10) so renders can interleave and cancelling is just "stop asking".
+   */
+  searchPages(
+    docId: string,
+    needle: string,
+    from: number,
+    to: number,
+    options: SearchOptions = {}
+  ): EngineResult<SearchHit[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (needle === '') return ok([])
+    // MuPDF 1.28 search is case-sensitive unless told otherwise.
+    const opts = [
+      options.caseSensitive === true ? '' : 'ignore-case',
+      options.regexp === true ? 'regexp' : '',
+      options.ignoreDiacritics === true ? 'ignore-diacritics' : ''
+    ]
+      .filter(Boolean)
+      .join(',')
+    const hits: SearchHit[] = []
+    const end = Math.min(to, d.info.pageCount)
+    for (let i = Math.max(0, from); i < end; i++) {
+      const r = this.withPage(docId, i, (page) => ok(page.search(needle, opts)))
+      if (!r.ok) return r
+      for (const quads of r.value) hits.push({ page: i, quads })
+    }
+    return ok(hits)
   }
 
   close(docId: string): void {

@@ -1,4 +1,4 @@
-import type { DocInfo, EngineResult, ViewRotation } from '../../shared/engine-types'
+import type { DocInfo, EngineResult, SearchHit, ViewRotation } from '../../shared/engine-types'
 
 /** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
 export interface FolioTestHooks {
@@ -9,6 +9,7 @@ export interface FolioTestHooks {
     scale: number,
     rotation?: ViewRotation
   ): Promise<EngineResult<{ width: number; height: number; renderMs: number; totalMs: number }>>
+  search(docId: string, needle: string, from: number, to: number): Promise<EngineResult<SearchHit[]>>
   close(docId: string): void
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }

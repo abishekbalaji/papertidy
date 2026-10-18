@@ -1,4 +1,11 @@
-import type { DocInfo, EngineResult, PageSize, ViewRotation } from '@shared/engine-types'
+import type {
+  DocInfo,
+  EngineResult,
+  PageSize,
+  SearchHit,
+  SearchOptions,
+  ViewRotation
+} from '@shared/engine-types'
 
 /** A rendered page as it crosses from the view worker: an ImageBitmap, transferred. */
 export interface RenderedBitmap {
@@ -21,6 +28,13 @@ export interface ViewWorkerApi {
     scale: number,
     rotation: ViewRotation
   ): Promise<EngineResult<RenderedBitmap>>
+  searchPages(
+    docId: string,
+    needle: string,
+    from: number,
+    to: number,
+    options?: SearchOptions
+  ): EngineResult<SearchHit[]>
   close(docId: string): void
   /** Test hook for S8: allocates (and leaks) WASM memory until MuPDF fails. */
   exhaustMemory(): EngineResult<never>

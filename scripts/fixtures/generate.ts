@@ -80,6 +80,15 @@ function findRect(mupdf: MupdfModule, bytes: Uint8Array, page: number, text: str
   }
 }
 
+/** Deterministic pseudo-random numbers in [0, n). */
+function lcg(seed: number): (n: number) => number {
+  let x = seed >>> 0
+  return (n) => {
+    x = (x * 1103515245 + 12345) >>> 0
+    return (x / 0xffffffff) * n
+  }
+}
+
 export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
   mkdirSync(GENERATED_DIR, { recursive: true })
   const out: Out = {}
@@ -572,39 +581,65 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
-  // --- heavy vector page (render-speed spike S2) --------------------------------
+  // --- heavy vector pages ------------------------------------------------------
+  // Realistic: dense short segments like a contour map or CAD sheet (spike S2).
   write(
     'vectorHeavy',
     'vector-heavy.pdf',
     withBuilder(mupdf, (b) => {
-      // ~30k stroked curves and 3k filled polygons, like a dense map or CAD drawing.
-      let x = 12345
-      const rnd = (n: number): number => {
-        x = (x * 1103515245 + 12345) >>> 0
-        return (x / 0xffffffff) * n
-      }
-      const parts: string[] = ['0.3 w 1 J']
-      for (let i = 0; i < 30000; i++) {
-        const c = (i % 7) / 7
-        parts.push(
-          `${c.toFixed(2)} 0.2 ${(1 - c).toFixed(2)} RG ${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} m ` +
-            `${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} ${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} ` +
-            `${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} c S`
-        )
+      const rnd = lcg(12345)
+      const parts: string[] = ['0.4 w 1 J 1 j']
+      for (let line = 0; line < 2000; line++) {
+        const c = (line % 7) / 7
+        let px = rnd(612)
+        let py = rnd(792)
+        let seg = `${c.toFixed(2)} 0.25 ${(1 - c).toFixed(2)} RG ${px.toFixed(1)} ${py.toFixed(1)} m`
+        for (let k = 0; k < 40; k++) {
+          px += rnd(8) - 4
+          py += rnd(8) - 4
+          seg += ` ${px.toFixed(1)} ${py.toFixed(1)} l`
+        }
+        parts.push(seg + ' S')
       }
       for (let i = 0; i < 3000; i++) {
         const cx = rnd(612)
         const cy = rnd(792)
         parts.push(
-          `0.9 ${(i % 5) / 5} 0.4 rg ${cx.toFixed(1)} ${cy.toFixed(1)} m ${(cx + rnd(30)).toFixed(1)} ${(cy + rnd(30)).toFixed(1)} l ` +
-            `${(cx - rnd(30)).toFixed(1)} ${(cy + rnd(30)).toFixed(1)} l h f`
+          `0.9 ${(i % 5) / 5} 0.4 rg ${cx.toFixed(1)} ${cy.toFixed(1)} m ${(cx + rnd(12)).toFixed(1)} ${(cy + rnd(12)).toFixed(1)} l ` +
+            `${(cx - rnd(12)).toFixed(1)} ${(cy + rnd(12)).toFixed(1)} l h f`
         )
       }
       b.addRawPage([0, 0, 612, 792], parts.join('\n'))
       return b.save()
     }),
     {
-      description: 'One Letter page with ~30k stroked Bézier curves and 3k filled triangles',
+      description:
+        'One Letter page with 2000 contour polylines (80k short segments) and 3000 small filled triangles',
+      pageCount: 1
+    },
+    out
+  )
+
+  // Worst case: 30k Béziers that each span the whole page. Takes tens of
+  // seconds to render; used to test stuck-render handling (M1).
+  write(
+    'vectorPathological',
+    'vector-pathological.pdf',
+    withBuilder(mupdf, (b) => {
+      const rnd = lcg(999)
+      const parts: string[] = ['0.3 w']
+      for (let i = 0; i < 30000; i++) {
+        parts.push(
+          `${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} m ${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} ` +
+            `${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} ${rnd(612).toFixed(1)} ${rnd(792).toFixed(1)} c S`
+        )
+      }
+      b.addRawPage([0, 0, 612, 792], parts.join('\n'))
+      return b.save()
+    }),
+    {
+      description:
+        'One page with 30k page-spanning Bézier strokes; renders in tens of seconds (stuck-render tests)',
       pageCount: 1
     },
     out

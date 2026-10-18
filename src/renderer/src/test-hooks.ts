@@ -15,6 +15,7 @@ export function installTestHooks(host: EngineHost): void {
       bitmap.close()
       return { ok: true, value: { width, height, renderMs, totalMs: performance.now() - t0 } }
     },
+    search: (docId, needle, from, to) => host.searchPages(docId, needle, from, to),
     close: (docId) => {
       host.close(docId)
     },

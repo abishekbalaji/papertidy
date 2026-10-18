@@ -1,5 +1,13 @@
 import * as Comlink from 'comlink'
-import type { DocInfo, EngineError, EngineResult, PageSize, ViewRotation } from '@shared/engine-types'
+import type {
+  DocInfo,
+  EngineError,
+  EngineResult,
+  PageSize,
+  SearchHit,
+  SearchOptions,
+  ViewRotation
+} from '@shared/engine-types'
 import type { RenderedBitmap, ViewWorkerApi } from '../workers/api'
 import ViewWorker from '../workers/view.worker?worker'
 import wasmUrl from '@mupdf-dist/mupdf-wasm.wasm?url'
@@ -73,6 +81,16 @@ export class EngineHost {
     rotation: ViewRotation
   ): Promise<EngineResult<RenderedBitmap>> {
     return this.withSlot(docId, (slot) => slot.api.renderPage(docId, pageIndex, scale, rotation))
+  }
+
+  searchPages(
+    docId: string,
+    needle: string,
+    from: number,
+    to: number,
+    options?: SearchOptions
+  ): Promise<EngineResult<SearchHit[]>> {
+    return this.withSlot(docId, (slot) => slot.api.searchPages(docId, needle, from, to, options))
   }
 
   close(docId: string): void {

@@ -179,3 +179,22 @@ describe('looksLikePdf', () => {
     expect(looksLikePdf(new Uint8Array(2000).fill(0x20))).toBe(false)
   })
 })
+
+describe('searchPages', () => {
+  it('finds matches in a page range, case-insensitive by default', () => {
+    const engine = new Engine(mupdf)
+    expectOk(
+      engine.open('d', makePdf(mupdf, [{ text: 'Alpha beta' }, { text: 'beta gamma' }, { text: 'BETA' }]))
+    )
+    const all = expectOk(engine.searchPages('d', 'beta', 0, 3))
+    expect(all.map((h) => h.page)).toEqual([0, 1, 2])
+    expect(all[0]?.quads).toHaveLength(1)
+    expect(expectOk(engine.searchPages('d', 'beta', 1, 2)).map((h) => h.page)).toEqual([1])
+    expect(
+      expectOk(engine.searchPages('d', 'BETA', 0, 3, { caseSensitive: true })).map((h) => h.page)
+    ).toEqual([2])
+    expect(expectOk(engine.searchPages('d', 'g.mma', 0, 3, { regexp: true })).map((h) => h.page)).toEqual([1])
+    expect(expectOk(engine.searchPages('d', 'beta', 2, 99))).toHaveLength(1)
+    expect(expectOk(engine.searchPages('d', '', 0, 3))).toEqual([])
+  })
+})

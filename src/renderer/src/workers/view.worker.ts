@@ -39,6 +39,9 @@ const api: ViewWorkerApi = {
     return Comlink.transfer({ ok: true, value: { width, height, bitmap, renderMs } }, [bitmap])
   },
 
+  searchPages: (docId, needle, from, to, options) =>
+    getEngine().searchPages(docId, needle, from, to, options),
+
   close: (docId) => {
     getEngine().close(docId)
   },
