@@ -1,0 +1,614 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type * as Mupdf from 'mupdf'
+import type { MupdfModule } from '../../src/engine/engine'
+import {
+  PdfName,
+  addImagePage,
+  addWidget,
+  DocBuilder,
+  filler,
+  gradientPixmap,
+  pdfString,
+  renderPagesGray
+} from './builders'
+import {
+  FIXTURE_VERSION,
+  type FixtureEntry,
+  type FixtureManifest,
+  type Rect,
+  type SecretSpec
+} from './manifest'
+
+export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
+export const MANIFEST_PATH = join(GENERATED_DIR, 'manifest.json')
+
+type Out = Record<string, FixtureEntry>
+
+function write(
+  name: string,
+  file: string,
+  bytes: Uint8Array,
+  entry: Omit<FixtureEntry, 'file'>,
+  out: Out
+): void {
+  writeFileSync(join(GENERATED_DIR, file), bytes)
+  out[name] = { file, ...entry }
+}
+
+function withBuilder<T>(mupdf: MupdfModule, fn: (b: DocBuilder) => T): T {
+  const b = new DocBuilder(mupdf)
+  try {
+    return fn(b)
+  } finally {
+    b.destroy()
+  }
+}
+
+function longDoc(mupdf: MupdfModule, pages: number): Uint8Array {
+  return withBuilder(mupdf, (b) => {
+    for (let i = 0; i < pages; i++) {
+      const lines = [`Page ${i + 1} of ${pages}`, '']
+      for (let l = 0; l < 30; l++) lines.push(filler(i * 31 + l, 11))
+      b.addTextPage(lines)
+    }
+    // A few outline entries so navigation has something to chew on.
+    const it = b.doc.outlineIterator()
+    for (let i = 0; i < pages; i += Math.max(1, Math.floor(pages / 10))) {
+      it.insert({
+        title: `Section at page ${i + 1}`,
+        uri: b.doc.formatLinkURI(new mupdf.LinkDestination(0, i, 'Fit')),
+        open: false
+      })
+    }
+    return b.save()
+  })
+}
+
+/** Finds the bbox of `text` on a page via search, in MuPDF page space. */
+function findRect(mupdf: MupdfModule, bytes: Uint8Array, page: number, text: string): Rect {
+  const doc = mupdf.Document.openDocument(bytes, 'application/pdf')
+  try {
+    const hits = doc.loadPage(page).search(text, '')
+    const quads = hits[0]
+    if (!quads || quads.length === 0) throw new Error(`fixture bug: "${text}" not found on page ${page}`)
+    const xs = quads.flatMap((q) => [q[0], q[2], q[4], q[6]])
+    const ys = quads.flatMap((q) => [q[1], q[3], q[5], q[7]])
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+  } finally {
+    doc.destroy()
+  }
+}
+
+export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
+  mkdirSync(GENERATED_DIR, { recursive: true })
+  const out: Out = {}
+
+  // --- simple text -----------------------------------------------------
+  const simpleLines = ['Hello Folio', 'The quick brown fox jumps over the lazy dog.', filler(1, 12)]
+  const simple = withBuilder(mupdf, (b) => {
+    b.addTextPage(simpleLines)
+    b.addTextPage(['Second page', filler(2, 12)])
+    b.doc.setMetaData('info:Title', 'Simple text fixture')
+    return b.save()
+  })
+  write(
+    'simple',
+    'simple.pdf',
+    simple,
+    {
+      description: 'Two pages of Helvetica text with a title',
+      pageCount: 2,
+      textByPage: { 0: ['Hello Folio', 'quick brown fox'], 1: ['Second page'] },
+      expect: { title: 'Simple text fixture' }
+    },
+    out
+  )
+
+  // --- long documents ---------------------------------------------------
+  for (const n of [500, 1500]) {
+    write(
+      `pages${n}`,
+      `pages-${n}.pdf`,
+      longDoc(mupdf, n),
+      {
+        description: `${n} text pages with an outline`,
+        pageCount: n,
+        textByPage: { 0: [`Page 1 of ${n}`], [n - 1]: [`Page ${n} of ${n}`] }
+      },
+      out
+    )
+  }
+
+  // --- mixed page sizes -------------------------------------------------
+  const sizes: [string, number, number][] = [
+    ['A4', 595, 842],
+    ['Letter', 612, 792],
+    ['Legal', 612, 1008],
+    ['A3 landscape', 1191, 842],
+    ['Business card', 252, 144],
+    ['Banner 200in', 14400, 720]
+  ]
+  write(
+    'mixedSizes',
+    'mixed-sizes.pdf',
+    withBuilder(mupdf, (b) => {
+      for (const [name, w, h] of sizes) b.addTextPage([name], { width: w, height: h })
+      return b.save()
+    }),
+    {
+      description: 'Pages of different sizes, including a very wide banner',
+      pageCount: sizes.length,
+      expect: { sizes: sizes.map(([name, width, height]) => ({ name, width, height })) }
+    },
+    out
+  )
+
+  // --- rotation and box offsets ------------------------------------------
+  write(
+    'rotatedCropped',
+    'rotated-cropped.pdf',
+    withBuilder(mupdf, (b) => {
+      for (const rot of [0, 90, 180, 270] as const)
+        b.addTextPage([`Rotate ${rot}`, 'TOP-LEFT MARKER'], { rotate: rot })
+      // Non-zero CropBox.
+      const cropIdx = b.addTextPage(['CropBox page', 'TOP-LEFT MARKER'])
+      // PDF user space directly: setPageBox() takes MuPDF page space (S7).
+      b.doc.findPage(cropIdx).put('CropBox', [50, 40, 562, 752])
+      // MediaBox with a non-zero origin.
+      const content = `BT /F1 12 Tf 172 820 Td ${pdfString('Offset MediaBox')} Tj 0 -16 Td ${pdfString('TOP-LEFT MARKER')} Tj ET`
+      b.addRawPage([100, 100, 712, 892], content)
+      // Rotated and cropped together.
+      const both = b.addTextPage(['Rotate 90 + CropBox', 'TOP-LEFT MARKER'], { rotate: 90 })
+      b.doc.findPage(both).put('CropBox', [36, 36, 576, 756])
+      return b.save()
+    }),
+    {
+      description: '/Rotate 0/90/180/270, a non-zero CropBox, an offset MediaBox, and rotate + crop',
+      pageCount: 7,
+      expect: {
+        pages: [
+          { rotate: 0 },
+          { rotate: 90 },
+          { rotate: 180 },
+          { rotate: 270 },
+          { cropBox: [50, 40, 562, 752] },
+          { mediaBox: [100, 100, 712, 892] },
+          { rotate: 90, cropBox: [36, 36, 576, 756] }
+        ],
+        marker: 'TOP-LEFT MARKER'
+      }
+    },
+    out
+  )
+
+  // --- encryption ----------------------------------------------------------
+  write(
+    'userPassword',
+    'encrypted-user.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Encrypted with a user password'])
+      return b.save('compress,garbage,encrypt=aes-256,user-password=folio-user,owner-password=folio-owner')
+    }),
+    {
+      description: 'AES-256, user password "folio-user", owner password "folio-owner"',
+      pageCount: 1,
+      userPassword: 'folio-user',
+      ownerPassword: 'folio-owner',
+      textByPage: { 0: ['Encrypted with a user password'] }
+    },
+    out
+  )
+
+  // permissions=0 → nothing allowed (bits 1-2 reserved).
+  write(
+    'ownerRestricted',
+    'owner-restricted.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Restricted: no print, copy or edit'])
+      return b.save('compress,garbage,encrypt=aes-256,owner-password=folio-owner,permissions=0')
+    }),
+    {
+      description: 'Opens without a password; owner password "folio-owner"; no permissions granted',
+      pageCount: 1,
+      ownerPassword: 'folio-owner',
+      expect: { permissions: { print: false, copy: false, edit: false, annotate: false } }
+    },
+    out
+  )
+
+  // --- forms ---------------------------------------------------------------
+  write(
+    'forms',
+    'forms-all-fields.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Form with every field type'])
+      const page = b.doc.loadPage(0)
+      const da = '/Helv 12 Tf 0 g'
+      const fields: { name: string; type: string }[] = []
+      const add = (rect: Mupdf.Rect, field: Record<string, unknown>, label: string, type: string): void => {
+        addWidget(b, page, rect, { DA: da, ...field })
+        fields.push({ name: label, type })
+      }
+      add([72, 120, 300, 140], { FT: new PdfName('Tx'), T: 'name', V: 'Ada Lovelace' }, 'name', 'text')
+      add(
+        [72, 150, 300, 210],
+        { FT: new PdfName('Tx'), T: 'notes', Ff: 1 << 12, V: 'Line one\nLine two' },
+        'notes',
+        'text-multiline'
+      )
+      add(
+        [72, 220, 232, 240],
+        { FT: new PdfName('Tx'), T: 'zip', Ff: 1 << 24, MaxLen: 8 },
+        'zip',
+        'text-comb'
+      )
+      add([72, 250, 232, 270], { FT: new PdfName('Tx'), T: 'short', MaxLen: 5 }, 'short', 'text-maxlen')
+      const off = new PdfName('Off')
+      add([72, 280, 88, 296], { FT: new PdfName('Btn'), T: 'agree', V: off, AS: off }, 'agree', 'checkbox')
+      add(
+        [72, 340, 232, 360],
+        { FT: new PdfName('Ch'), T: 'color', Ff: 1 << 17, Opt: ['Red', 'Green', 'Blue'], V: 'Green' },
+        'color',
+        'combo'
+      )
+      add(
+        [72, 370, 232, 430],
+        { FT: new PdfName('Ch'), T: 'fruits', Ff: 1 << 21, Opt: ['Apple', 'Banana', 'Cherry'] },
+        'fruits',
+        'listbox'
+      )
+      add([72, 450, 300, 500], { FT: new PdfName('Sig'), T: 'signature' }, 'signature', 'signature')
+      add(
+        [320, 120, 420, 145],
+        { FT: new PdfName('Btn'), T: 'reset', Ff: 1 << 16, MK: { CA: 'Reset' } },
+        'reset',
+        'pushbutton'
+      )
+
+      // Radio group: one parent field, two widget kids.
+      const parent = b.doc.addObject({
+        FT: b.doc.newName('Btn'),
+        T: b.doc.newString('size'),
+        Ff: (1 << 15) | (1 << 14),
+        Kids: [],
+        V: b.doc.newName('Off')
+      })
+      const fieldsArr = b.doc.getTrailer().get('Root').get('AcroForm').get('Fields')
+      fieldsArr.push(parent)
+      for (const [i, opt] of ['Small', 'Large'].entries()) {
+        addWidget(
+          b,
+          page,
+          [72 + i * 60, 310, 88 + i * 60, 326],
+          { DA: da, AS: off, AP: { N: { [opt]: null, Off: null } } },
+          parent
+        )
+      }
+      fields.push({ name: 'size', type: 'radio' })
+
+      for (const w of page.getWidgets()) w.update()
+      return b.save('compress,garbage,appearance=all')
+    }),
+    {
+      description:
+        'AcroForm with text (single, multiline, comb, maxlen), checkbox, radio group, combo, list box, signature field and push button',
+      pageCount: 1,
+      expect: {
+        fields: ['name', 'notes', 'zip', 'short', 'agree', 'color', 'fruits', 'signature', 'reset', 'size'],
+        values: { name: 'Ada Lovelace', color: 'Green' }
+      }
+    },
+    out
+  )
+
+  // --- annotations -----------------------------------------------------------
+  write(
+    'annotated',
+    'annotated.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Annotated document', 'Highlight this sentence please.', filler(5, 12)])
+      const page = b.doc.loadPage(0)
+      const target = page.search('Highlight this sentence', '')
+      const hl = page.createAnnotation('Highlight')
+      hl.setQuadPoints(target[0] ?? [])
+      hl.setColor([1, 1, 0])
+      hl.setAuthor('Fixture')
+      const ink = page.createAnnotation('Ink')
+      ink.setInkList([
+        [
+          [100, 300],
+          [150, 280],
+          [200, 320],
+          [250, 290]
+        ]
+      ])
+      ink.setColor([0, 0, 1])
+      const sq = page.createAnnotation('Square')
+      sq.setRect([300, 300, 400, 380])
+      sq.setColor([1, 0, 0])
+      const ft = page.createAnnotation('FreeText')
+      ft.setRect([72, 400, 300, 440])
+      ft.setContents('Free text note')
+      ft.setDefaultAppearance('Helv', 12, [0, 0, 0])
+      const note = page.createAnnotation('Text')
+      note.setRect([500, 72, 520, 92])
+      note.setContents('Sticky note')
+      note.setAuthor('Fixture')
+      const reply = page.createAnnotation('Text')
+      reply.setRect([500, 72, 520, 92])
+      reply.setContents('A reply')
+      reply.getObject().put('IRT', note.getObject())
+      const stamp = page.createAnnotation('Stamp')
+      stamp.setRect([350, 450, 550, 520])
+      stamp.setIcon('Approved')
+      for (const a of page.getAnnotations()) a.update()
+      return b.save()
+    }),
+    {
+      description: 'Highlight, ink, square, free text, sticky note with a reply (IRT) and an Approved stamp',
+      pageCount: 1,
+      expect: { annotationTypes: ['Highlight', 'Ink', 'Square', 'FreeText', 'Text', 'Text', 'Stamp'] }
+    },
+    out
+  )
+
+  // --- outline -------------------------------------------------------------
+  write(
+    'outline',
+    'outline.pdf',
+    withBuilder(mupdf, (b) => {
+      for (let i = 0; i < 6; i++) b.addTextPage([`Chapter ${i + 1}`, filler(40 + i, 12)])
+      const it = b.doc.outlineIterator()
+      const dest = (p: number): string => b.doc.formatLinkURI(new mupdf.LinkDestination(0, p, 'Fit'))
+      it.insert({ title: 'Part One', uri: dest(0), open: true })
+      it.insert({ title: 'Part Two', uri: dest(3), open: true })
+      // insert() adds before the iterator position and stays there.
+      it.prev()
+      it.prev()
+      it.down()
+      it.insert({ title: 'Chapter 2', uri: dest(1), open: false })
+      it.insert({ title: 'Chapter 3', uri: dest(2), open: false })
+      return b.save()
+    }),
+    {
+      description: 'Six pages with a two-level outline',
+      pageCount: 6,
+      expect: {
+        outline: [
+          { title: 'Part One', page: 0, children: ['Chapter 2', 'Chapter 3'] },
+          { title: 'Part Two', page: 3 }
+        ]
+      }
+    },
+    out
+  )
+
+  // --- attachments ---------------------------------------------------------
+  write(
+    'attachments',
+    'attachments.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Document with attachments'])
+      const when = new Date('2026-01-01T00:00:00Z')
+      for (const [name, mime, body] of [
+        ['notes.txt', 'text/plain', 'Attached notes'],
+        ['data.csv', 'text/csv', 'a,b\n1,2\n']
+      ] as const) {
+        b.doc.insertEmbeddedFile(name, b.doc.addEmbeddedFile(name, mime, body, when, when))
+      }
+      return b.save()
+    }),
+    {
+      description: 'Two embedded files: notes.txt and data.csv',
+      pageCount: 1,
+      expect: { attachments: { 'notes.txt': 'Attached notes', 'data.csv': 'a,b\n1,2\n' } }
+    },
+    out
+  )
+
+  // --- "scanned" (image-only) -----------------------------------------------
+  const scannedSource = withBuilder(mupdf, (b) => {
+    b.addTextPage(['Scanned page one', 'This text exists only as pixels.', filler(9, 10)], { fontSize: 14 })
+    b.addTextPage(['Scanned page two', filler(10, 10)], { fontSize: 14 })
+    return b.save()
+  })
+  write(
+    'scanned',
+    'scanned-image-only.pdf',
+    withBuilder(mupdf, (b) => {
+      for (const pm of renderPagesGray(mupdf, scannedSource, 150)) {
+        try {
+          addImagePage(b, new mupdf.Image(pm), 612, 792)
+        } finally {
+          pm.destroy()
+        }
+      }
+      return b.save()
+    }),
+    {
+      description: 'Two text pages rasterized at 150 dpi grayscale; no text layer',
+      pageCount: 2,
+      expect: { textLayer: false, ocrText: ['Scanned page one', 'Scanned page two'] }
+    },
+    out
+  )
+
+  // --- huge images -----------------------------------------------------------
+  write(
+    'hugeImages',
+    'huge-images.pdf',
+    withBuilder(mupdf, (b) => {
+      for (const [w, h] of [
+        [8000, 8000],
+        [12000, 6000]
+      ] as const) {
+        const pm = gradientPixmap(mupdf, w, h)
+        try {
+          addImagePage(b, new mupdf.Image(pm), 612, (612 * h) / w)
+        } finally {
+          pm.destroy()
+        }
+      }
+      return b.save()
+    }),
+    {
+      description: 'Two pages with 8000×8000 and 12000×6000 RGB images (~190 MB decoded each)',
+      pageCount: 2,
+      expect: {
+        images: [
+          [8000, 8000],
+          [12000, 6000]
+        ]
+      }
+    },
+    out
+  )
+
+  // --- secrets for redaction -------------------------------------------------
+  const secretBytes = withBuilder(mupdf, (b) => {
+    const lines = [
+      'Redaction test document',
+      'Account holder: SECRET-ALPHA-7731 must be removed.',
+      'This line stays.',
+      filler(77, 10)
+    ]
+    // White-on-white hidden text (sanitize, M10) and a red vector box.
+    const extra =
+      `BT 1 1 1 rg /F1 12 Tf 72 500 Td ${pdfString('SECRET-HIDDEN-5520')} Tj ET\n` +
+      '0.8 0 0 rg 72 380 200 60 re f\n'
+    b.addTextPage(lines, { extra })
+    // A page whose image contains secret text as pixels.
+    const imgSrc = withBuilder(mupdf, (ib) => {
+      ib.addTextPage(['SECRET-CHARLIE-9902'], { width: 300, height: 100, fontSize: 18 })
+      return ib.save()
+    })
+    const [pm] = renderPagesGray(mupdf, imgSrc, 144)
+    if (!pm) throw new Error('fixture bug: no pixmap')
+    try {
+      const imgRef = b.doc.addImage(new mupdf.Image(pm))
+      const res = b.doc.addObject({ Font: b.resources.get('Font'), XObject: { Im0: imgRef } })
+      b.addRawPage(
+        [0, 0, 612, 792],
+        `BT /F1 12 Tf 72 720 Td ${pdfString('Image below contains a secret')} Tj ET\nq 300 0 0 100 72 500 cm /Im0 Do Q`,
+        0,
+        res
+      )
+    } finally {
+      pm.destroy()
+    }
+    b.doc.setMetaData('info:Subject', 'SECRET-DELTA-3307')
+    const page0 = b.doc.loadPage(0)
+    const note = page0.createAnnotation('Text')
+    note.setRect([500, 72, 520, 92])
+    note.setContents('SECRET-ECHO-6614')
+    note.update()
+    return b.save()
+  })
+  const secrets: SecretSpec[] = [
+    {
+      text: 'SECRET-ALPHA-7731',
+      kind: 'text',
+      page: 0,
+      rect: findRect(mupdf, secretBytes, 0, 'SECRET-ALPHA-7731')
+    },
+    {
+      text: 'SECRET-HIDDEN-5520',
+      kind: 'hidden-text',
+      page: 0,
+      rect: findRect(mupdf, secretBytes, 0, 'SECRET-HIDDEN-5520')
+    },
+    // Page space: y down. Vector box drawn at user y 380..440 on a 792pt page.
+    { text: '(red box)', kind: 'vector', page: 0, rect: [72, 792 - 440, 272, 792 - 380] },
+    { text: 'SECRET-CHARLIE-9902', kind: 'image-pixels', page: 1, rect: [72, 792 - 600, 372, 792 - 500] },
+    { text: 'SECRET-DELTA-3307', kind: 'metadata', page: null, rect: null },
+    { text: 'SECRET-ECHO-6614', kind: 'annotation', page: 0, rect: [500, 72, 520, 92] }
+  ]
+  write(
+    'secrets',
+    'secrets.pdf',
+    secretBytes,
+    {
+      description:
+        'Known secret strings in text, hidden text, image pixels, vector art, metadata and an annotation',
+      pageCount: 2,
+      secrets
+    },
+    out
+  )
+
+  // --- non-Latin (generated part; CJK/RTL need a real sample) -----------------
+  write(
+    'nonLatinGenerated',
+    'non-latin-generated.pdf',
+    (() => {
+      const buf = new mupdf.Buffer()
+      const writer = new mupdf.DocumentWriter(buf, 'pdf', 'compress')
+      const dev = writer.beginPage([0, 0, 612, 792])
+      const lines: [string, string][] = [
+        ['Times-Roman', 'Привет, мир — Cyrillic'],
+        ['Helvetica', 'Γειά σου κόσμε — Greek'],
+        ['Courier', 'Zażółć gęślą jaźń — Polish']
+      ]
+      lines.forEach(([fontName, text], i) => {
+        const t = new mupdf.Text()
+        // DocumentWriter devices use page space (y down).
+        t.showString(
+          new mupdf.Font(fontName),
+          mupdf.Matrix.concat(mupdf.Matrix.scale(18, -18), mupdf.Matrix.translate(72, 100 + i * 40)),
+          text
+        )
+        dev.fillText(t, mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, [0, 0, 0], 1)
+      })
+      writer.endPage()
+      writer.close()
+      return buf.asUint8Array().slice()
+    })(),
+    {
+      description: 'Cyrillic, Greek and Polish text with embedded fonts and ToUnicode',
+      pageCount: 1,
+      textByPage: { 0: ['Привет, мир', 'Γειά σου κόσμε', 'Zażółć gęślą jaźń'] }
+    },
+    out
+  )
+
+  // --- broken files ------------------------------------------------------------
+  write(
+    'truncated',
+    'truncated.pdf',
+    simple.slice(0, Math.floor(simple.length * 0.55)),
+    {
+      description: 'simple.pdf cut off at 55% (generated stand-in for a real corrupted file)',
+      pageCount: 0
+    },
+    out
+  )
+  write(
+    'notPdf',
+    'not-a-pdf.pdf',
+    new TextEncoder().encode('This is a text file with a .pdf extension.\n'),
+    {
+      description: 'Plain text with a .pdf extension',
+      pageCount: 0
+    },
+    out
+  )
+
+  const manifest: FixtureManifest = {
+    version: FIXTURE_VERSION,
+    generatedAt: new Date().toISOString(),
+    fixtures: out
+  }
+  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2))
+  return manifest
+}
+
+/** Returns the manifest, generating fixtures first if they're missing or out of date. */
+export function readManifest(): FixtureManifest | null {
+  try {
+    const m = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as FixtureManifest
+    return m.version === FIXTURE_VERSION ? m : null
+  } catch {
+    return null
+  }
+}

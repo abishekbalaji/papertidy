@@ -12,6 +12,7 @@
   "include": [
     "tests/e2e/**/*",
     "tests/support/**/*",
+    "scripts/fixtures/**/*",
     "src/engine/**/*",
     "src/main/security-policy.ts",
     "src/preload/window.d.ts",

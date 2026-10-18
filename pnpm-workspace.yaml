@@ -1,3 +1,5 @@
 allowBuilds:
   # Squirrel installer support; we build NSIS, so its postinstall is not needed.
   electron-winstaller: false
+  # tsx's compiler; its postinstall only verifies the platform binary.
+  esbuild: true
