@@ -10,7 +10,12 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts', 'tests/engine/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'tests/unit/**/*.test.ts',
+      'tests/engine/**/*.test.ts',
+      'tests/spikes/**/*.test.ts'
+    ],
     globalSetup: ['tests/support/global-setup.ts'],
     // Engine tests open 1500-page and huge-image fixtures.
     testTimeout: 30_000,

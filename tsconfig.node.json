@@ -20,6 +20,7 @@
     "scripts/**/*",
     "tests/unit/**/*",
     "tests/support/**/*",
+    "tests/spikes/**/*",
     "tests/engine/**/*"
   ]
 }

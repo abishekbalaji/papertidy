@@ -7,6 +7,7 @@ import type {
   RenderedPage,
   ViewRotation
 } from '@shared/engine-types'
+import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
 
 export type MupdfModule = typeof Mupdf
@@ -128,16 +129,10 @@ export class Engine {
   ): EngineResult<RenderedPage> {
     if (!(scale > 0) || !Number.isFinite(scale)) return fail('UNKNOWN', `invalid scale ${scale}`)
     return this.withPage(docId, pageIndex, (page) => {
-      const { Matrix, Rect, Pixmap, ColorSpace, DrawDevice } = this.mupdf
-      const ctm = Matrix.concat(Matrix.scale(scale, scale), Matrix.rotate(rotation))
-      const bbox = Rect.transform(page.getBounds(), ctm)
-      // The epsilon absorbs float noise from rotation matrices (cos 90° ≠ 0 exactly).
-      const ibox: Mupdf.Rect = [
-        Math.floor(bbox[0] + 1e-6),
-        Math.floor(bbox[1] + 1e-6),
-        Math.ceil(bbox[2] - 1e-6),
-        Math.ceil(bbox[3] - 1e-6)
-      ]
+      const { Matrix, Pixmap, ColorSpace, DrawDevice } = this.mupdf
+      // Shared with the renderer so pixel ↔ page conversions match the bitmap exactly.
+      const ctm = viewMatrix(scale, rotation) as Mupdf.Matrix
+      const ibox = renderBox(page.getBounds(), scale, rotation) as Mupdf.Rect
       const width = ibox[2] - ibox[0]
       const height = ibox[3] - ibox[1]
       if (width <= 0 || height <= 0) return fail('UNKNOWN', 'empty page')

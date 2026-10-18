@@ -18,6 +18,7 @@
 | attachments | attachments.pdf | notes.txt, data.csv |
 | scanned | scanned-image-only.pdf | Text pages rasterized at 150 dpi; no text layer |
 | hugeImages | huge-images.pdf | 8000×8000 and 12000×6000 RGB images (~80 MB file) |
+| vectorHeavy | vector-heavy.pdf | ~30k stroked curves + 3k filled shapes (render speed) |
 | secrets | secrets.pdf | Secret strings in text, hidden text, image pixels, vector art, metadata, an annotation |
 | nonLatinGenerated | non-latin-generated.pdf | Cyrillic, Greek, Polish |
 | truncated | truncated.pdf | simple.pdf cut at 55% |
