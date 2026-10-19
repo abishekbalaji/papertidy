@@ -5,8 +5,9 @@ import { App } from './App'
 import { EngineHost } from './engine-host/engine-host'
 import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
-import { edits } from './state/edits'
+import { edits, useEdits } from './state/edits'
 import { startWindowSync } from './state/window-sync'
+import { RecoveryAutosaver } from './state/recovery'
 import { SaveController } from './state/save'
 import { UnsavedGuard } from './state/unsaved'
 import { forgetLinks } from './viewer/links'
@@ -43,6 +44,11 @@ renderService.on((e) => {
 const commands = new CommandBus(engineHost, renderService, documents)
 const saves = new SaveController(engineHost, documents, commands)
 const unsaved = new UnsavedGuard(documents, saves)
+const autosaver = new RecoveryAutosaver(engineHost, documents, commands)
+autosaver.setIntervalSec(30)
+useEdits.subscribe(() => {
+  autosaver.sweepClean()
+})
 window.folio.window.onCloseRequested(() => void unsaved.closeWindow())
 documents.onReleased((docId) => {
   commands.forget(docId)
@@ -54,29 +60,39 @@ documents.onReleased((docId) => {
   if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {
+  autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)
 })
 window.folio.settings.onChanged((s) => {
+  autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)
 })
 const persistence = startViewPersistence()
 documents.onClosing((docId) => {
   persistence.flush(docId)
+  void autosaver.forget(docId)
 })
 // Best effort when the window closes inside the save debounce.
 window.addEventListener('beforeunload', () => {
   for (const docId of Object.keys(useViews.getState().views)) persistence.flush(docId)
 })
 startWindowSync()
-installTestHooks(engineHost, documents, commands)
+installTestHooks(engineHost, documents, commands, autosaver)
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <App render={renderService} docs={documents} commands={commands} saves={saves} unsaved={unsaved} />
+    <App
+      render={renderService}
+      docs={documents}
+      commands={commands}
+      saves={saves}
+      unsaved={unsaved}
+      autosaver={autosaver}
+    />
   </StrictMode>
 )

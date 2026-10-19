@@ -30,6 +30,8 @@ export interface Settings {
   readonly renderCacheMB: number
   readonly theme: ThemeSetting
   readonly recentFilesLimit: number
+  /** Crash recovery: how often unsaved documents are written aside, in seconds (5–600). */
+  readonly recoveryIntervalSec: number
 }
 
 export type SettingsPatch = Partial<Settings>
@@ -63,6 +65,15 @@ export const EMPTY_MENU_STATE: MenuState = {
 }
 
 export type SavePurpose = 'saveAs' | 'saveCopy'
+
+/** Unsaved changes from a run that didn't quit cleanly (crash recovery, M3). */
+export interface RecoveryEntry {
+  readonly id: string
+  readonly path: string
+  readonly name: string
+  readonly savedAt: number
+  readonly size: number
+}
 
 /** The answer to "Save changes before closing?". */
 export type UnsavedChoice = 'save' | 'discard' | 'cancel'
@@ -108,6 +119,18 @@ export interface IpcContract {
   'shell:openExternal': { args: [url: string]; result: boolean }
   /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
   'clipboard:writeText': { args: [text: string]; result: undefined }
+  /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
+  'recovery:write': { args: [fileId: string, bytes: ArrayBuffer]; result: undefined }
+  /** The document was saved or closed: its recovery entry goes. */
+  'recovery:remove': { args: [fileId: string]; result: undefined }
+  /** Entries left by an earlier run that didn't quit cleanly (read at startup). */
+  'recovery:pending': { args: []; result: RecoveryEntry[] }
+  /** Restore an entry: a grant for its original file plus the recovered bytes. */
+  'recovery:restore': {
+    args: [id: string]
+    result: { readonly handle: FileHandle; readonly bytes: ArrayBuffer } | null
+  }
+  'recovery:discard': { args: [id: string]; result: undefined }
   /** Destructive operations (M3): keep a full copy of the document for undo. Returns its id. */
   'snapshot:create': { args: [bytes: ArrayBuffer]; result: string }
   'snapshot:read': { args: [id: string]; result: ArrayBuffer }

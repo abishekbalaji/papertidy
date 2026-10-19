@@ -352,8 +352,9 @@ export class Engine {
   /**
    * Serializes the current state. Incremental appends an update to the
    * original bytes (keeps signatures valid); it falls back to a full rewrite
-   * when MuPDF can't (e.g. repaired files) and after any earlier save of this
-   * document (D-003 quirk: a second incremental save writes a stale /Prev).
+   * when MuPDF can't (e.g. repaired files) and after an earlier incremental
+   * save (D-003 quirk: a second one writes a stale /Prev). Full saves don't
+   * affect later incremental ones.
    * Encryption is kept as it is.
    * The document is only marked clean by markSaved, once the bytes are on disk.
    */
@@ -361,11 +362,11 @@ export class Engine {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
     const used =
-      mode === 'incremental' && !d.track.serialized && d.doc.canBeSavedIncrementally()
+      mode === 'incremental' && !d.track.savedIncrementally && d.doc.canBeSavedIncrementally()
         ? 'incremental'
         : 'full'
     try {
-      d.track.serialized = true
+      if (used === 'incremental') d.track.savedIncrementally = true
       // Not garbage=compact/deduplicate: they renumber objects in the open
       // document and undo past the save stops working (D-003).
       const buf = d.doc.saveToBuffer(used === 'incremental' ? 'incremental' : 'garbage=1,compress')

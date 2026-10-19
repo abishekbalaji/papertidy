@@ -18,6 +18,7 @@ import type {
   IpcContract,
   IpcEvents,
   MenuState,
+  RecoveryEntry,
   SaveResult,
   Settings,
   UnsavedChoice
@@ -33,6 +34,7 @@ import type { FileIntake } from './file-intake'
 import type { RecentFilesStore } from './recent-files'
 import { APP_ORIGIN } from './security-policy'
 import type { SettingsStore } from './settings-store'
+import type { RecoveryStore } from './recovery-store'
 import type { SnapshotStore } from './snapshots'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
@@ -48,6 +50,9 @@ export interface IpcDeps {
   readonly onMenuState: (state: MenuState) => void
   readonly closeGuard: CloseGuard
   readonly snapshots: SnapshotStore
+  readonly recovery: RecoveryStore
+  /** Recovery entries found at startup, before this run wrote any. */
+  readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
 
 type Handler<C extends IpcChannel> = (
@@ -135,6 +140,37 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const h = grants.get(expectString(id))
     const v = sanitizeSavedView(view)
     if (h && v) await deps.viewState.set(h.path, v)
+    return undefined
+  })
+  handle('recovery:write', async (_e, id, bytes) => {
+    const h = grants.get(expectString(id))
+    if (!h) throw new IpcArgError('File was not opened through Folio')
+    await deps.recovery.write(h.path, new Uint8Array(expectArrayBuffer(bytes)))
+    return undefined
+  })
+  handle('recovery:remove', async (_e, id) => {
+    const h = grants.get(expectString(id))
+    if (h) await deps.recovery.remove(h.path)
+    return undefined
+  })
+  handle('recovery:pending', async () => {
+    // Only those still on disk (one may have been restored or discarded since).
+    const now = new Set((await deps.recovery.list()).map((e) => e.id))
+    return (await deps.pendingRecovery).filter((e) => now.has(e.id))
+  })
+  handle('recovery:restore', async (_e, id) => {
+    const entryId = expectString(id)
+    if (!(await deps.pendingRecovery).some((e) => e.id === entryId)) return null
+    const r = await deps.recovery.take(entryId)
+    if (!r) return null
+    return {
+      handle: grants.grant(r.path),
+      bytes: r.bytes.buffer.slice(r.bytes.byteOffset, r.bytes.byteOffset + r.bytes.byteLength)
+    }
+  })
+  handle('recovery:discard', async (_e, id) => {
+    const entryId = expectString(id)
+    if ((await deps.pendingRecovery).some((e) => e.id === entryId)) await deps.recovery.discard(entryId)
     return undefined
   })
   handle('snapshot:create', (_e, bytes) => deps.snapshots.create(new Uint8Array(expectArrayBuffer(bytes))))

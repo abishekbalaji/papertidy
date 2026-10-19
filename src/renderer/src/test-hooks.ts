@@ -1,12 +1,18 @@
 import type { EngineHost } from './engine-host/engine-host'
 import type { CommandBus } from './state/commands'
 import type { DocumentController } from './state/documents'
+import type { RecoveryAutosaver } from './state/recovery'
 import type {} from './test-hooks-types'
 import { useDocuments } from './state/documents'
 import { edits } from './state/edits'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
-export function installTestHooks(host: EngineHost, docs: DocumentController, commands: CommandBus): void {
+export function installTestHooks(
+  host: EngineHost,
+  docs: DocumentController,
+  commands: CommandBus,
+  autosaver: RecoveryAutosaver
+): void {
   if (!window.folio.testHooks) return
   const crashed: string[] = []
   host.onCrash((docId) => crashed.push(docId))
@@ -35,6 +41,7 @@ export function installTestHooks(host: EngineHost, docs: DocumentController, com
       commands.runDestructive(docId, 'Clear Page', (bytes, signal) =>
         host.runJob((api) => api.testClearPage(bytes, docs.passwordOf(docId), page, delayMs), signal)
       ),
+    recoveryTick: () => autosaver.tick(),
     activeDoc: () => useDocuments.getState().activeId,
     edit: (docId) => edits.get(docId),
     canvasPixel(x, y) {

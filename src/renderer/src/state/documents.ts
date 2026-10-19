@@ -47,6 +47,8 @@ export class DocumentController {
   private readonly passwords = new Map<string, string>()
   private readonly releaseListeners = new Set<(docId: string) => void>()
   private readonly closingListeners = new Set<(docId: string) => void>()
+  /** Tabs opened from crash recovery: unsaved once loaded (maybe after a password). */
+  private readonly recovered = new Set<string>()
   private nextId = 1
 
   constructor(
@@ -114,6 +116,35 @@ export class DocumentController {
     }
   }
 
+  /**
+   * Opens recovered bytes for `handle`'s file as an unsaved document. If the
+   * file is already open, its tab shows the recovered version instead.
+   */
+  async openRecovered(handle: FileHandle, bytes: ArrayBuffer): Promise<string> {
+    const existing = this.tabByHandle(handle.id)
+    const id = existing?.id ?? `doc-${this.nextId++}`
+    if (existing) {
+      this.host.close(id)
+      this.emitReleased(id)
+      views.remove(id)
+      patchTab(id, { status: { kind: 'loading' } })
+      this.activate(id)
+    } else {
+      const tab: Tab = { id, handle, status: { kind: 'loading' } }
+      useDocuments.setState((s) => ({ tabs: [...s.tabs, tab], activeId: id }))
+    }
+    // A crashed worker reopens these, not the older file on disk.
+    this.bytes.set(id, bytes)
+    this.recovered.add(id)
+    await this.load(id)
+    return id
+  }
+
+  /** Size of the document's file (crash recovery skips huge ones). */
+  sizeOf(id: string): number {
+    return this.bytes.get(id)?.byteLength ?? 0
+  }
+
   async submitPassword(id: string, password: string): Promise<void> {
     patchTab(id, { status: { kind: 'password', error: null, submitting: true } })
     await this.load(id, password)
@@ -126,6 +157,7 @@ export class DocumentController {
 
   close(id: string): void {
     for (const l of this.closingListeners) l(id)
+    this.recovered.delete(id)
     this.host.close(id)
     this.emitReleased(id)
     this.bytes.delete(id)
@@ -217,6 +249,7 @@ export class DocumentController {
         patchTab(id, { status: { kind: 'error', error: sizes.error, canReopen: true } })
         return
       }
+      if (this.recovered.delete(id)) await this.host.markDirty(id)
       const edit = await this.host.editState(id)
       const editState = edit.ok ? edit.value : INITIAL_EDIT
       edits.set(id, editState)

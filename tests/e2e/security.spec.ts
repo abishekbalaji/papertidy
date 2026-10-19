@@ -36,6 +36,7 @@ test('renderer has no Node access', async () => {
       'onMenuCommand',
       'platform',
       'recent',
+      'recovery',
       'settings',
       'shell',
       'snapshots',

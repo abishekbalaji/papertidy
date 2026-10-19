@@ -37,6 +37,15 @@ describe('settings', () => {
     expect(sanitizeSettings({ renderCacheMB: 1024 }).renderCacheMB).toBe(1024)
   })
 
+  it('recovery interval: 30 s by default, 5–600 s accepted', () => {
+    expect(DEFAULT_SETTINGS.recoveryIntervalSec).toBe(30)
+    expect(sanitizeSettings({ recoveryIntervalSec: 5 }).recoveryIntervalSec).toBe(5)
+    expect(sanitizeSettings({ recoveryIntervalSec: 600 }).recoveryIntervalSec).toBe(600)
+    for (const bad of [4, 601, 30.5, '30', null]) {
+      expect(sanitizeSettings({ recoveryIntervalSec: bad }).recoveryIntervalSec).toBe(30)
+    }
+  })
+
   it('rejects invalid patches without losing current values', async () => {
     const store = new SettingsStore(dir)
     await store.load()

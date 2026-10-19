@@ -102,7 +102,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`abandonOperation()` rolls back the PDF objects but leaves MuPDF's cached page stale** (its annotation list still shows the abandoned annotation). Cancel with `endOperation()` + `undo()`, which re-syncs.
 - **Markup annotations (Highlight etc.) have no Rect:** `getRect()` throws. Use `getBounds()`.
 - **`OutlineIterator.insert()` adds the item *before* the iterator's position** and leaves the iterator where it was.
-- **After any `saveToBuffer`, a later `'incremental'` save is corrupt:** it appends to the original bytes, but its trailer `/Prev` points at the earlier output's xref, so readers have to repair it. The engine saves incrementally only on the first save after opening and uses full saves afterwards (`EditTrack.serialized`, M3 spike).
+- **After an `'incremental'` `saveToBuffer`, a second incremental save is corrupt:** it appends to the original bytes, but its trailer `/Prev` points at the earlier output's xref, so readers have to repair it. The engine saves incrementally only until the first incremental save after opening, then uses full saves (`EditTrack.savedIncrementally`, M3 spike). Full saves (`garbage=1`) leave later incremental saves correct.
 - **`garbage=compact` (and `deduplicate`) renumber objects in the open document,** so journal undo past that save silently does nothing. Full saves use `garbage=1,compress`. Compaction is a destructive job (M12).
 - **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.
 - **MuPDF reports repair warnings through `setLog`.** Workers route warnings to nowhere and errors to `console.warn`.
@@ -307,6 +307,16 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - Snapshots are files in `<temp>/folio-snapshots/<pid>/` (mode 600), readable only by ids main handed out. They are deleted when the document closes or a newer operation replaces them, all at quit, and folders of dead processes at the next start.
   - Each job gets its own job worker (`EngineHost.runJob`), so a crashing or out-of-memory job harms no open document.
 - **Consequences:** A destructive operation costs two full copies on disk while its document is open. Tested with a test-only job (`testClearPage`, reachable only through the E2E hooks).
+
+### D-024: Crash recovery (M3)
+
+- **Status:** Accepted · 2026-10-19 · M3
+- **Decision:**
+  - Every `recoveryIntervalSec` (setting, default 30, valid 5–600), each document with unsaved changes that changed since the last tick is serialized (a full save, through its command queue) and written to `userData/recovery/<sha1(path)>.pdf` + `.json`. The JSON is written last and marks the entry complete. Encrypted documents stay encrypted.
+  - Files over 200 MB are skipped, with a one-time notice ("Save often").
+  - The entry goes when the document is clean again (saved, or undone back) or closed. A clean quit removes this run's entries. If a renderer died during the run, entries are kept even on a normal quit.
+  - At the next start, entries from a run that didn't quit cleanly are offered in a dialog that requires a choice. **Restore** opens each one as an unsaved tab of its original file (Save writes back there); **Discard** deletes them.
+- **Why full saves:** a full save leaves later incremental saves correct (M3 spike, D-003), so autosaving costs Ctrl+S nothing.
 
 ### Amendments to D-014 (viewer) from M2
 

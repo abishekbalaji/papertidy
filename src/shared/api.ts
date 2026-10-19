@@ -4,6 +4,7 @@ import type {
   MenuCommand,
   MenuState,
   RecentFile,
+  RecoveryEntry,
   SavePurpose,
   SaveResult,
   SavedView,
@@ -59,6 +60,13 @@ export interface FolioApi {
     /** The window wants to close with unsaved changes. Returns an unsubscribe function. */
     onCloseRequested(listener: () => void): () => void
     closeResponse(proceed: boolean): Promise<undefined>
+  }
+  readonly recovery: {
+    write(fileId: string, bytes: ArrayBuffer): Promise<undefined>
+    remove(fileId: string): Promise<undefined>
+    pending(): Promise<RecoveryEntry[]>
+    restore(id: string): Promise<{ readonly handle: FileHandle; readonly bytes: ArrayBuffer } | null>
+    discard(id: string): Promise<undefined>
   }
   readonly snapshots: {
     create(bytes: ArrayBuffer): Promise<string>

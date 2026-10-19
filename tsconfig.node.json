@@ -18,6 +18,7 @@
     "src/shared/**/*",
     "src/engine/**/*",
     "src/renderer/src/viewer/core/**/*",
+    "src/renderer/src/state/core/**/*",
     "scripts/**/*",
     "tests/unit/**/*",
     "tests/support/**/*",

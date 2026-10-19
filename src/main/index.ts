@@ -7,6 +7,7 @@ import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
 import { registerIpcHandlers } from './ipc-handlers'
 import { CloseGuard } from './close-guard'
+import { RecoveryStore } from './recovery-store'
 import { SnapshotStore } from './snapshots'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
@@ -39,6 +40,12 @@ function start(): void {
   let intake: FileIntake | null = null
   const closeGuard = new CloseGuard()
   let snapshots: SnapshotStore | null = null
+  let recovery: RecoveryStore | null = null
+  /** A renderer died: keep recovery entries for the next start even on a normal quit. */
+  let rendererLost = false
+  app.on('render-process-gone', () => {
+    rendererLost = true
+  })
   // Command-line files, plus macOS open-file events that arrive before ready.
   const earlyPaths: string[] = extractPdfPaths(process.argv, process.cwd(), app.isPackaged)
 
@@ -147,9 +154,15 @@ function start(): void {
 
       snapshots = new SnapshotStore(join(app.getPath('temp'), 'folio-snapshots'))
       void snapshots.sweepStale()
+      const recoveryStore = new RecoveryStore(join(userData, 'recovery'))
+      recovery = recoveryStore
+      // Read before this run writes anything: these are from a run that didn't quit cleanly.
+      const pendingRecovery = recoveryStore.list()
       registerIpcHandlers({
         closeGuard,
         snapshots,
+        recovery: recoveryStore,
+        pendingRecovery,
         grants,
         recent,
         settings,
@@ -181,6 +194,8 @@ function start(): void {
   // Snapshots are copies of the user's documents: never leave them behind.
   app.on('will-quit', () => {
     snapshots?.clearSync()
+    // A clean quit: the user saved or chose Don't Save for everything.
+    if (!rendererLost) recovery?.clearOwnSync()
   })
 
   app.on('window-all-closed', () => {

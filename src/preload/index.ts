@@ -86,6 +86,13 @@ const api: FolioApi = {
     },
     closeResponse: (proceed) => invoke('window:closeResponse', proceed)
   },
+  recovery: {
+    write: (fileId, bytes) => invoke('recovery:write', fileId, bytes),
+    remove: (fileId) => invoke('recovery:remove', fileId),
+    pending: () => invoke('recovery:pending'),
+    restore: (id) => invoke('recovery:restore', id),
+    discard: (id) => invoke('recovery:discard', id)
+  },
   snapshots: {
     create: (bytes) => invoke('snapshot:create', bytes),
     read: (id) => invoke('snapshot:read', id),

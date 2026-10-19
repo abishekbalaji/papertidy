@@ -15,15 +15,16 @@ export interface EditTrack {
    */
   forceDirty: boolean
   /**
-   * saveToBuffer has run. MuPDF then treats its output as the new base file,
-   * but the next incremental save still appends to the original bytes, with
-   * /Prev pointing into the earlier output (D-003). Later saves are full.
+   * An incremental save has run. MuPDF then treats its output as the new
+   * base file, but the next incremental save still appends to the original
+   * bytes, with /Prev pointing into the earlier output (D-003). Later saves
+   * are full. (Full saves don't have this problem.)
    */
-  serialized: boolean
+  savedIncrementally: boolean
 }
 
 export function newTrack(version = 1): EditTrack {
-  return { version, savedPosition: 0, forceDirty: false, serialized: false }
+  return { version, savedPosition: 0, forceDirty: false, savedIncrementally: false }
 }
 
 type Kind = EditCommand['kind']

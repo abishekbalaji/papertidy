@@ -7,7 +7,8 @@ export const DEFAULT_SETTINGS: Settings = {
   keepBackupOnSave: true,
   renderCacheMB: 512,
   theme: 'system',
-  recentFilesLimit: 20
+  recentFilesLimit: 20,
+  recoveryIntervalSec: 30
 }
 
 const THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark']
@@ -32,6 +33,10 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     recentFilesLimit: pick(
       'recentFilesLimit',
       (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100
+    ),
+    recoveryIntervalSec: pick(
+      'recoveryIntervalSec',
+      (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 5 && v <= 600
     )
   }
 }

@@ -36,6 +36,8 @@ export interface FolioTestHooks {
   ): { x: number; y: number } | null
   /** Runs the test-only destructive job (empties a page) through the command bus. */
   clearPage(docId: string, page: number, delayMs?: number): Promise<EngineResult<EditState>>
+  /** Runs one crash-recovery tick now instead of waiting for the interval. */
+  recoveryTick(): Promise<void>
   /** The id of the active tab (= engine docId), or null. */
   activeDoc(): string | null
   /** The edit state the renderer holds for a document (undo labels, dirty, version). */

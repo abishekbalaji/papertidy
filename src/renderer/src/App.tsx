@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
+import { RecoveryDialog } from './components/RecoveryDialog'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { PresentationMode } from './viewer/PresentationMode'
@@ -19,6 +20,7 @@ import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
+import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
@@ -34,9 +36,10 @@ interface Props {
   readonly commands: CommandBus
   readonly saves: SaveController
   readonly unsaved: UnsavedGuard
+  readonly autosaver: RecoveryAutosaver
 }
 
-export function App({ render, docs, commands, saves, unsaved }: Props): React.JSX.Element {
+export function App({ render, docs, commands, saves, unsaved, autosaver }: Props): React.JSX.Element {
   const tabs = useDocuments((s) => s.tabs)
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
@@ -228,6 +231,7 @@ export function App({ render, docs, commands, saves, unsaved }: Props): React.JS
         )}
       </main>
       <ExternalLinkDialog />
+      <RecoveryDialog docs={docs} autosaver={autosaver} />
       <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

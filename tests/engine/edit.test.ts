@@ -138,6 +138,19 @@ describe('saving (S5 follow-up)', () => {
     expect(mupdf.Document.openDocument(third.bytes, 'application/pdf').asPDF()?.wasRepaired()).toBe(false)
   })
 
+  it('a full save (Save a Copy, recovery) doesn’t stop the next save from being incremental', () => {
+    const original = fixture('simple').bytes()
+    const e = opened('simple')
+    rotate(e, 0)
+    expect(expectOk(e.save('d', 'full')).mode).toBe('full')
+    rotate(e, 1)
+    const inc = expectOk(e.save('d', 'incremental'))
+    expect(inc.mode).toBe('incremental')
+    expect(Buffer.from(inc.bytes.subarray(0, original.length)).equals(Buffer.from(original))).toBe(true)
+    expect(rotations(inc.bytes)).toEqual([90, 90])
+    expect(mupdf.Document.openDocument(inc.bytes, 'application/pdf').asPDF()?.wasRepaired()).toBe(false)
+  })
+
   it('full save rewrites the file with the edits', () => {
     const e = opened('pages500')
     rotate(e, 3)
