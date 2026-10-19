@@ -1,0 +1,128 @@
+import type { PixelRect, ViewRotation } from '@shared/engine-types'
+
+/** Something we can cache and must free: an ImageBitmap in the app, a fake in tests. */
+export interface Bitmap {
+  readonly width: number
+  readonly height: number
+  close(): void
+}
+
+export interface RenderKey {
+  readonly docId: string
+  readonly version: number
+  readonly page: number
+  readonly scale: number
+  readonly rotation: ViewRotation
+  /** Absent for a whole-page render. */
+  readonly tile?: PixelRect
+}
+
+/** Scales are rounded so 1.3333333 and 1.3333334 share an entry. */
+export function keyString(k: RenderKey): string {
+  const tile = k.tile ? k.tile.join(',') : 'full'
+  return `${k.docId}|${k.version}|${k.page}|${k.rotation}|${k.scale.toFixed(4)}|${tile}`
+}
+
+function pageString(k: Pick<RenderKey, 'docId' | 'version' | 'page' | 'rotation'>): string {
+  return `${k.docId}|${k.version}|${k.page}|${k.rotation}`
+}
+
+interface Entry<B extends Bitmap> {
+  readonly key: RenderKey
+  readonly bitmap: B
+  readonly bytes: number
+}
+
+/**
+ * LRU cache of rendered bitmaps with a byte budget (RGBA: 4 bytes/pixel).
+ * Evicted bitmaps are closed, which frees their memory immediately.
+ */
+export class RenderCache<B extends Bitmap = Bitmap> {
+  // Map iteration order is insertion order: re-inserting on access makes it an LRU.
+  private readonly entries = new Map<string, Entry<B>>()
+  private totalBytes = 0
+
+  constructor(private budgetBytes: number) {}
+
+  get(key: RenderKey): B | undefined {
+    const k = keyString(key)
+    const e = this.entries.get(k)
+    if (!e) return undefined
+    this.entries.delete(k)
+    this.entries.set(k, e)
+    return e.bitmap
+  }
+
+  has(key: RenderKey): boolean {
+    return this.entries.has(keyString(key))
+  }
+
+  set(key: RenderKey, bitmap: B): void {
+    const k = keyString(key)
+    const old = this.entries.get(k)
+    if (old) this.remove(k, old)
+    const bytes = bitmap.width * bitmap.height * 4
+    this.entries.set(k, { key, bitmap, bytes })
+    this.totalBytes += bytes
+    this.evict(k)
+  }
+
+  /**
+   * The best whole-page bitmap of a page at any scale, for showing something
+   * (stretched) while the sharp render is on its way. Prefers the largest
+   * scale not above `maxScale`, else the smallest above it.
+   */
+  bestFor(
+    page: Pick<RenderKey, 'docId' | 'version' | 'page' | 'rotation'>,
+    maxScale: number
+  ): { bitmap: B; scale: number } | undefined {
+    const p = pageString(page)
+    let below: Entry<B> | undefined
+    let above: Entry<B> | undefined
+    for (const e of this.entries.values()) {
+      if (e.key.tile || pageString(e.key) !== p) continue
+      if (e.key.scale <= maxScale + 1e-6) {
+        if (!below || e.key.scale > below.key.scale) below = e
+      } else if (!above || e.key.scale < above.key.scale) {
+        above = e
+      }
+    }
+    const best = below ?? above
+    return best ? { bitmap: best.bitmap, scale: best.key.scale } : undefined
+  }
+
+  /** Drops everything for a document (closed, reloaded or new version). */
+  deleteDoc(docId: string, keepVersion?: number): void {
+    for (const [k, e] of [...this.entries]) {
+      if (e.key.docId === docId && e.key.version !== keepVersion) this.remove(k, e)
+    }
+  }
+
+  setBudget(bytes: number): void {
+    this.budgetBytes = bytes
+    this.evict()
+  }
+
+  stats(): { entries: number; bytes: number; budget: number } {
+    return { entries: this.entries.size, bytes: this.totalBytes, budget: this.budgetBytes }
+  }
+
+  clear(): void {
+    for (const [k, e] of [...this.entries]) this.remove(k, e)
+  }
+
+  private evict(keep?: string): void {
+    for (const [k, e] of this.entries) {
+      if (this.totalBytes <= this.budgetBytes) break
+      // Never evict what was just inserted, even if it alone exceeds the budget.
+      if (k === keep) continue
+      this.remove(k, e)
+    }
+  }
+
+  private remove(k: string, e: Entry<B>): void {
+    this.entries.delete(k)
+    this.totalBytes -= e.bytes
+    e.bitmap.close()
+  }
+}

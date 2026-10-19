@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest'
+import type { EngineResult } from '../../../src/shared/engine-types'
+import { RenderCache, type Bitmap, type RenderKey } from '../../../src/renderer/src/viewer/core/render-cache'
+import {
+  RenderScheduler,
+  type RenderJob,
+  type SchedulerEvent,
+  type Timers
+} from '../../../src/renderer/src/viewer/core/scheduler'
+
+class FakeBitmap implements Bitmap {
+  closed = false
+  constructor(
+    readonly width: number,
+    readonly height: number
+  ) {}
+  close(): void {
+    this.closed = true
+  }
+}
+
+const key = (page: number, scale = 1, extra: Partial<RenderKey> = {}): RenderKey => ({
+  docId: 'd',
+  version: 1,
+  page,
+  scale,
+  rotation: 0,
+  ...extra
+})
+
+describe('RenderCache', () => {
+  it('evicts least-recently-used entries over the byte budget and closes them', () => {
+    const cache = new RenderCache<FakeBitmap>(3 * 100 * 100 * 4)
+    const bms = [0, 1, 2, 3].map(() => new FakeBitmap(100, 100))
+    bms.slice(0, 3).forEach((b, i) => {
+      cache.set(key(i), b)
+    })
+    cache.get(key(0)) // touch page 0: page 1 is now the oldest
+    cache.set(key(3), bms[3] ?? new FakeBitmap(1, 1))
+    expect(cache.has(key(1))).toBe(false)
+    expect(bms[1]?.closed).toBe(true)
+    expect([0, 2, 3].every((p) => cache.has(key(p)))).toBe(true)
+    expect(cache.stats().bytes).toBe(3 * 100 * 100 * 4)
+  })
+
+  it('keeps a single entry that alone exceeds the budget', () => {
+    const cache = new RenderCache<FakeBitmap>(10)
+    const big = new FakeBitmap(100, 100)
+    cache.set(key(0), big)
+    expect(cache.has(key(0))).toBe(true)
+    expect(big.closed).toBe(false)
+  })
+
+  it('replacing a key closes the old bitmap', () => {
+    const cache = new RenderCache<FakeBitmap>(1e9)
+    const a = new FakeBitmap(10, 10)
+    cache.set(key(0), a)
+    cache.set(key(0), new FakeBitmap(10, 10))
+    expect(a.closed).toBe(true)
+    expect(cache.stats().entries).toBe(1)
+  })
+
+  it('bestFor prefers the largest scale not above the target, ignoring tiles', () => {
+    const cache = new RenderCache<FakeBitmap>(1e9)
+    cache.set(key(0, 0.35), new FakeBitmap(1, 1))
+    cache.set(key(0, 1), new FakeBitmap(1, 1))
+    cache.set(key(0, 3), new FakeBitmap(1, 1))
+    cache.set(key(0, 2, { tile: [0, 0, 10, 10] }), new FakeBitmap(1, 1))
+    expect(cache.bestFor(key(0), 2)?.scale).toBe(1)
+    expect(cache.bestFor(key(0), 0.1)?.scale).toBe(0.35)
+    expect(cache.bestFor(key(1), 2)).toBeUndefined()
+  })
+
+  it('deleteDoc drops other versions; setBudget shrinks', () => {
+    const cache = new RenderCache<FakeBitmap>(1e9)
+    cache.set(key(0, 1, { version: 1 }), new FakeBitmap(10, 10))
+    cache.set(key(0, 1, { version: 2 }), new FakeBitmap(10, 10))
+    cache.deleteDoc('d', 2)
+    expect(cache.stats().entries).toBe(1)
+    cache.set(key(1, 1, { version: 2 }), new FakeBitmap(10, 10))
+    cache.setBudget(400)
+    expect(cache.stats().entries).toBe(1)
+  })
+})
+
+/** Controllable fake engine + clock. */
+function harness(deadline = 1000) {
+  const pending: { key: RenderKey; resolve: (r: EngineResult<FakeBitmap>) => void }[] = []
+  const restarts: string[] = []
+  let restartResolve: (() => void) | undefined
+  const timers: { fn: () => void; at: number; id: number }[] = []
+  let now = 0
+  let nextId = 1
+  const fakeTimers: Timers = {
+    setTimeout: (fn, ms) => {
+      const id = nextId++
+      timers.push({ fn, at: now + ms, id })
+      return id
+    },
+    clearTimeout: (h) => {
+      const i = timers.findIndex((t) => t.id === h)
+      if (i >= 0) timers.splice(i, 1)
+    }
+  }
+  const cache = new RenderCache<FakeBitmap>(1e9)
+  const scheduler = new RenderScheduler<FakeBitmap>(
+    {
+      render: (k) => new Promise((resolve) => pending.push({ key: k, resolve })),
+      restart: (docId) =>
+        new Promise<void>((resolve) => {
+          restarts.push(docId)
+          restartResolve = resolve
+        })
+    },
+    cache,
+    deadline,
+    fakeTimers
+  )
+  const events: SchedulerEvent[] = []
+  scheduler.on((e) => events.push(e))
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  return {
+    scheduler,
+    cache,
+    pending,
+    restarts,
+    events,
+    flush,
+    finishRestart: () => restartResolve?.(),
+    advance(ms: number) {
+      now += ms
+      for (const t of [...timers].sort((a, b) => a.at - b.at)) {
+        if (t.at <= now) {
+          timers.splice(timers.indexOf(t), 1)
+          t.fn()
+        }
+      }
+    },
+    ok: (w = 10) => ({ ok: true as const, value: new FakeBitmap(w, w) })
+  }
+}
+
+const job = (page: number, priority: number, scale = 1): RenderJob => ({ ...key(page, scale), priority })
+
+describe('RenderScheduler', () => {
+  it('renders one job at a time per document, in priority order', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(2, 3), job(0, 0), job(1, 1)])
+    expect(h.pending.map((p) => p.key.page)).toEqual([0])
+    h.pending[0]?.resolve(h.ok())
+    await h.flush()
+    expect(h.pending.map((p) => p.key.page)).toEqual([0, 1])
+    expect(h.cache.has(key(0))).toBe(true)
+    expect(h.events[0]).toMatchObject({ type: 'rendered', key: { page: 0 } })
+  })
+
+  it('drops stale wants: only the latest set is rendered after the in-flight job', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(0, 0), job(1, 1)])
+    h.scheduler.setWanted('d', [job(50, 0), job(51, 1)]) // user scrolled far away
+    h.pending[0]?.resolve(h.ok())
+    await h.flush()
+    expect(h.pending.map((p) => p.key.page)).toEqual([0, 50])
+  })
+
+  it('skips jobs already cached', async () => {
+    const h = harness()
+    h.cache.set(key(0), new FakeBitmap(1, 1))
+    h.scheduler.setWanted('d', [job(0, 0), job(1, 1)])
+    expect(h.pending.map((p) => p.key.page)).toEqual([1])
+    await h.flush()
+  })
+
+  it('does not retry a failed key in a loop', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(0, 0)])
+    h.pending[0]?.resolve({ ok: false, error: { code: 'RENDER_TOO_LARGE', message: 'x' } })
+    await h.flush()
+    h.scheduler.setWanted('d', [job(0, 0)])
+    expect(h.pending).toHaveLength(1)
+    expect(h.events.at(-1)).toMatchObject({ type: 'failed' })
+  })
+
+  it('a render past the deadline marks the page slow, restarts the worker, then continues', async () => {
+    const h = harness(1000)
+    h.scheduler.setWanted('d', [job(7, 0), job(8, 1)])
+    h.advance(999)
+    expect(h.restarts).toEqual([])
+    h.advance(1)
+    expect(h.restarts).toEqual(['d'])
+    expect(h.scheduler.isSlow('d', 7)).toBe(true)
+    expect(h.events.map((e) => e.type)).toEqual(['slow'])
+    // Nothing new is sent while the worker restarts.
+    expect(h.pending).toHaveLength(1)
+    h.finishRestart()
+    await h.flush()
+    expect(h.events.map((e) => e.type)).toEqual(['slow', 'restarted'])
+    expect(h.pending.map((p) => p.key.page)).toEqual([7, 8])
+
+    // The stuck render's late result is ignored and its bitmap freed.
+    const late = h.ok()
+    h.pending[0]?.resolve(late)
+    await h.flush()
+    expect(late.value.closed).toBe(true)
+    expect(h.cache.has(key(7))).toBe(false)
+  })
+
+  it('"render anyway" renders a slow page without a deadline', async () => {
+    const h = harness(1000)
+    h.scheduler.setWanted('d', [job(7, 0)])
+    h.advance(1000)
+    h.finishRestart()
+    await h.flush()
+    expect(h.pending).toHaveLength(1)
+    h.scheduler.allowSlowPage('d', 7)
+    expect(h.pending).toHaveLength(2)
+    h.advance(60_000)
+    expect(h.restarts).toEqual(['d'])
+    h.pending[1]?.resolve(h.ok())
+    await h.flush()
+    expect(h.cache.has(key(7))).toBe(true)
+    expect(h.scheduler.isSlow('d', 7)).toBe(false)
+  })
+
+  it('documents are independent', () => {
+    const h = harness()
+    h.scheduler.setWanted('a', [{ ...job(0, 0), docId: 'a' }])
+    h.scheduler.setWanted('b', [{ ...job(0, 0), docId: 'b' }])
+    expect(h.pending.map((p) => p.key.docId)).toEqual(['a', 'b'])
+  })
+
+  it('forgetDoc ignores the in-flight result', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(0, 0), job(1, 1)])
+    h.scheduler.forgetDoc('d')
+    const r = h.ok()
+    h.pending[0]?.resolve(r)
+    await h.flush()
+    expect(r.value.closed).toBe(true)
+    expect(h.pending).toHaveLength(1)
+  })
+})
