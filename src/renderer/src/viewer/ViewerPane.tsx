@@ -1,10 +1,11 @@
-import { BookOpen, ChevronLeft, ChevronRight, Columns2, File, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
+import { BookOpen, Columns2, File, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
 import type { ViewRotation } from '@shared/engine-types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { LayoutMode } from './core/layout'
 import type { RenderService } from './render-service'
 import { useViews, views } from './view-store'
+import { PageNav } from './PageNav'
 import { Viewer } from './Viewer'
 import { ZoomControls } from './ZoomControls'
 
@@ -16,7 +17,6 @@ interface Props {
 export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
-  const pageCount = view.sizes.length
   const { mode, coverPage, rotation } = view.layout
 
   const setMode = (m: LayoutMode): void => {
@@ -35,31 +35,7 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
         role="toolbar"
         aria-label="View"
       >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Previous page"
-          disabled={view.page === 0}
-          onClick={() => {
-            views.jumpTo(docId, view.page - 1)
-          }}
-        >
-          <ChevronLeft />
-        </Button>
-        <span data-testid="page-indicator" className="min-w-16 text-center tabular-nums">
-          {view.page + 1} / {pageCount}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Next page"
-          disabled={view.page >= pageCount - 1}
-          onClick={() => {
-            views.jumpTo(docId, view.page + 1)
-          }}
-        >
-          <ChevronRight />
-        </Button>
+        <PageNav docId={docId} view={view} />
 
         <div className="mx-2 h-5 w-px bg-border" />
         <ZoomControls docId={docId} />

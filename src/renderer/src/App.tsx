@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import type { RenderService } from './viewer/render-service'
-import { zoomActions } from './viewer/view-actions'
+import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
@@ -49,6 +49,12 @@ export function App({ render, docs }: Props): React.JSX.Element {
           break
         case 'zoomFitPage':
           if (active) zoomActions.fitPage(active)
+          break
+        case 'viewBack':
+          if (active) navigation.back(active)
+          break
+        case 'viewForward':
+          if (active) navigation.forward(active)
           break
       }
     })

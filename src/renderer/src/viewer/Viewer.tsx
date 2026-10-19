@@ -15,7 +15,8 @@ import {
 import { drawFrame } from './draw'
 import type { RenderService } from './render-service'
 import { takeZoomAnchor, useViews, views } from './view-store'
-import { registerViewerDebug } from './viewer-debug'
+import { navigation } from './view-actions'
+import { registerViewerDebug, registerViewerLocation } from './viewer-debug'
 
 /** Document version for cache keys; bumps on edits from M3 on. */
 const VERSION = 1
@@ -242,7 +243,10 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     const size = view.sizes[jump.page]
     if (!size) return
     const target = scrollToPagePoint(layout, jump.page, size, { x: jump.x, y: jump.y }, viewport)
-    el.scrollTo({ left: target.left, top: view.layout.mode === 'single' && jump.y === null ? 0 : target.top })
+    const box = layout.pages[jump.page]
+    let top = view.layout.mode === 'single' && jump.y === null ? 0 : target.top
+    if (jump.fraction !== null && box) top = box.y + jump.fraction * box.height
+    el.scrollTo({ left: target.left, top })
     requestFrame()
   }, [layout, view, viewport, requestFrame])
 
@@ -261,6 +265,94 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         }
       }),
     [docId, render, requestFrame]
+  )
+
+  // Where we are, for back/forward history.
+  useEffect(
+    () =>
+      registerViewerLocation(docId, () => {
+        const el = scrollRef.current
+        const { layout: l, viewport: vp, view: v } = latest.current
+        if (!el || !l || !v) return { page: v?.page ?? 0, fraction: 0 }
+        const page = v.layout.mode === 'single' ? v.page : currentPage(l, el.scrollTop, vp.height)
+        const box = l.pages[page]
+        const fraction = box ? Math.min(1, Math.max(0, (el.scrollTop - box.y) / box.height)) : 0
+        return { page, fraction }
+      }),
+    [docId]
+  )
+
+  // Single-page mode: scrolling past the end of a page turns the page.
+  const lastTurn = useRef(0)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      const v = views.get(docId)
+      if (e.ctrlKey || v?.layout.mode !== 'single' || performance.now() - lastTurn.current < 350) return
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
+      const atTop = el.scrollTop <= 1
+      if (e.deltaY > 0 && atBottom && v.page < v.sizes.length - 1) {
+        lastTurn.current = performance.now()
+        views.jumpTo(docId, v.page + 1)
+      } else if (e.deltaY < 0 && atTop && v.page > 0) {
+        lastTurn.current = performance.now()
+        views.jumpTo(docId, v.page - 1, null, null, 1)
+      }
+    }
+    el.addEventListener('wheel', onWheel, { passive: true })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+    }
+  }, [docId])
+
+  // Focus the page area so the keyboard works right away.
+  useEffect(() => {
+    scrollRef.current?.focus({ preventScroll: true })
+  }, [docId])
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const v = views.get(docId)
+      const el = scrollRef.current
+      if (!v || !el || e.altKey || e.metaKey) return
+      const last = v.sizes.length - 1
+      const single = v.layout.mode === 'single'
+      const turn = (delta: 1 | -1): void => {
+        e.preventDefault()
+        views.jumpTo(docId, v.page + delta, null, null, delta < 0 && single ? 1 : null)
+      }
+      switch (e.key) {
+        case 'Home':
+          e.preventDefault()
+          navigation.goTo(docId, 0)
+          break
+        case 'End':
+          e.preventDefault()
+          navigation.goTo(docId, last)
+          break
+        case 'PageDown':
+        case ' ':
+          if (e.key === ' ' && e.shiftKey) {
+            if (single && el.scrollTop <= 1 && v.page > 0) turn(-1)
+          } else if (single && el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && v.page < last) {
+            turn(1)
+          }
+          break
+        case 'PageUp':
+          if (single && el.scrollTop <= 1 && v.page > 0) turn(-1)
+          break
+        case 'ArrowRight':
+        case 'ArrowLeft':
+          // With no horizontal scrolling to do, left/right turn pages (as in Acrobat).
+          if (el.scrollWidth <= el.clientWidth + 1) {
+            if (e.key === 'ArrowRight' && v.page < last) turn(1)
+            if (e.key === 'ArrowLeft' && v.page > 0) turn(-1)
+          }
+          break
+      }
+    },
+    [docId]
   )
 
   useEffect(
@@ -326,6 +418,8 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         tabIndex={0}
         className="absolute inset-0 z-10 overflow-auto outline-none"
         onScroll={requestFrame}
+        onKeyDown={onKeyDown}
+        aria-label="Pages"
       >
         <div style={{ width: layout.width, height: layout.height, position: 'relative' }}>
           {visible.map((i) => (

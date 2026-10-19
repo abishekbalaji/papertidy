@@ -16,6 +16,8 @@ export interface TabView {
     readonly page: number
     readonly x: number | null
     readonly y: number | null
+    /** Alternative to x/y: how far down the page the viewport top should be (0..1). */
+    readonly fraction: number | null
     readonly seq: number
   } | null
 }
@@ -56,7 +58,7 @@ export const views = {
       zoomMode: initial.zoomMode ?? 'fit-width',
       page,
       // Always jump once, so the first page is centred horizontally in wide layouts.
-      jump: { page, x: null, y: null, seq: jumpSeq++ }
+      jump: { page, x: null, y: null, fraction: null, seq: jumpSeq++ }
     }
     useViews.setState((s) => ({ views: { ...s.views, [id]: view } }))
   },
@@ -71,11 +73,17 @@ export const views = {
     if (v) views.patch(id, { layout: { ...v.layout, ...patch } })
   },
   /** Ask the viewer to scroll to a page (and optionally a page-space point). */
-  jumpTo(id: string, page: number, x: number | null = null, y: number | null = null): void {
+  jumpTo(
+    id: string,
+    page: number,
+    x: number | null = null,
+    y: number | null = null,
+    fraction: number | null = null
+  ): void {
     const v = useViews.getState().views[id]
     if (!v) return
     const p = Math.min(Math.max(0, page), v.sizes.length - 1)
-    views.patch(id, { page: p, jump: { page: p, x, y, seq: jumpSeq++ } })
+    views.patch(id, { page: p, jump: { page: p, x, y, fraction, seq: jumpSeq++ } })
   },
   /** Sets a custom zoom, optionally anchored at a viewport point (default: the centre). */
   setZoom(id: string, zoom: number, anchor?: { x: number; y: number }): void {

@@ -81,6 +81,23 @@ export function installMenu(recent: readonly RecentFile[], actions: MenuActions,
         { type: 'separator' },
         ...zoomItems(actions),
         { type: 'separator' },
+        {
+          id: 'view-back',
+          label: 'Previous View',
+          accelerator: 'Alt+Left',
+          click: () => {
+            actions.command('viewBack')
+          }
+        },
+        {
+          id: 'view-forward',
+          label: 'Next View',
+          accelerator: 'Alt+Right',
+          click: () => {
+            actions.command('viewForward')
+          }
+        },
+        { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(isDev
           ? [{ type: 'separator' as const }, { role: 'reload' as const }, { role: 'toggleDevTools' as const }]

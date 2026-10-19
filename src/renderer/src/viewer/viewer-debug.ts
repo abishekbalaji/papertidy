@@ -1,3 +1,4 @@
+import type { ViewLocation } from './core/history'
 import type { PageBox, Viewport } from './core/layout'
 
 /** Snapshot of a viewer's state for E2E tests (via window.__folioTest.viewer). */
@@ -26,6 +27,19 @@ export interface ViewerDebug {
 }
 
 const registry = new Map<string, () => ViewerDebug>()
+const locations = new Map<string, () => ViewLocation>()
+
+/** The mounted viewer reports where it is, for view history. */
+export function registerViewerLocation(docId: string, get: () => ViewLocation): () => void {
+  locations.set(docId, get)
+  return () => {
+    if (locations.get(docId) === get) locations.delete(docId)
+  }
+}
+
+export function viewerLocation(docId: string): ViewLocation | null {
+  return locations.get(docId)?.() ?? null
+}
 
 export function registerViewerDebug(docId: string, get: () => ViewerDebug): () => void {
   registry.set(docId, get)
