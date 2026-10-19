@@ -41,6 +41,35 @@ export function viewerLocation(docId: string): ViewLocation | null {
   return locations.get(docId)?.() ?? null
 }
 
+type CharLocator = (
+  page: number,
+  line: number,
+  char: number,
+  edge: 'start' | 'center' | 'end'
+) => {
+  x: number
+  y: number
+} | null
+const charLocators = new Map<string, CharLocator>()
+
+/** Test support: client coordinates of a character (its left edge, centre or right edge, mid-height). */
+export function registerCharLocator(docId: string, f: CharLocator): () => void {
+  charLocators.set(docId, f)
+  return () => {
+    if (charLocators.get(docId) === f) charLocators.delete(docId)
+  }
+}
+
+export function charPoint(
+  docId: string,
+  page: number,
+  line: number,
+  char: number,
+  edge: 'start' | 'center' | 'end'
+): { x: number; y: number } | null {
+  return charLocators.get(docId)?.(page, line, char, edge) ?? null
+}
+
 export function registerViewerDebug(docId: string, get: () => ViewerDebug): () => void {
   registry.set(docId, get)
   return () => {

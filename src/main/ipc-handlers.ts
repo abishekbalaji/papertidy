@@ -2,6 +2,7 @@ import { promises as fsp } from 'node:fs'
 import { extname, isAbsolute } from 'node:path'
 import {
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   shell,
@@ -114,6 +115,12 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   })
   handle('window:setFullScreen', (event, on) => {
     BrowserWindow.fromWebContents(event.sender)?.setFullScreen(on === true)
+    return undefined
+  })
+
+  handle('clipboard:writeText', async (_e, text) => {
+    if (typeof text !== 'string' || text.length > 50_000_000) throw new IpcArgError('Expected text')
+    await clipboard.writeText(text)
     return undefined
   })
 

@@ -64,7 +64,36 @@ export function installMenu(
         ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
       ]
     },
-    { role: 'editMenu' },
+    {
+      label: '&Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        // Copy fires a DOM "copy" event; the viewer copies its own selection from it.
+        { id: 'edit-copy', role: 'copy' },
+        { role: 'paste' },
+        { type: 'separator' },
+        {
+          id: 'edit-select-all',
+          label: 'Select All',
+          accelerator: 'CmdOrCtrl+A',
+          click: () => {
+            actions.command('selectAll')
+          }
+        },
+        { type: 'separator' },
+        {
+          id: 'edit-find',
+          label: 'Find…',
+          accelerator: 'CmdOrCtrl+F',
+          click: () => {
+            actions.command('find')
+          }
+        }
+      ]
+    },
     {
       label: '&View',
       submenu: [

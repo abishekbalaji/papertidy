@@ -308,3 +308,23 @@ test.describe('zoom', () => {
     }
   })
 })
+
+test('fit modes keep one zoom while scrolling through mixed page sizes', async () => {
+  const { app, win } = await openApp('mixedSizes')
+  try {
+    const doc = await docIdOf(win, 0)
+    await win.getByTestId('zoom-select').selectOption('fit-page')
+    const zoom = (await viewer(win, doc)).zoom
+    for (const page of ['3', '4', '5', '2']) {
+      const input = win.getByTestId('page-input')
+      await input.click()
+      await input.fill(page)
+      await input.press('Enter')
+      await expect(win.getByTestId('page-indicator')).toHaveText(`${page} / 6`)
+      await win.waitForTimeout(150)
+      expect((await viewer(win, doc)).zoom).toBe(zoom)
+    }
+  } finally {
+    await app.close()
+  }
+})

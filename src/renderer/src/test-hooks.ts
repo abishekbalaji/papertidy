@@ -1,6 +1,6 @@
 import type { EngineHost } from './engine-host/engine-host'
 import type {} from './test-hooks-types'
-import { viewerDebug } from './viewer/viewer-debug'
+import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
 export function installTestHooks(host: EngineHost): void {
   if (!window.folio.testHooks) return
@@ -25,6 +25,7 @@ export function installTestHooks(host: EngineHost): void {
     crashes: () => [...crashed],
     devicePixelRatio: () => window.devicePixelRatio,
     viewer: (docId) => viewerDebug(docId),
+    charPoint: (docId, page, line, char, edge) => charPoint(docId, page, line, char, edge),
     canvasPixel(x, y) {
       const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="viewer-canvas"]')
       const ctx = canvas?.getContext('2d')

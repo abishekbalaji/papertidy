@@ -29,6 +29,7 @@ test('renderer has no Node access', async () => {
     require: 'undefined',
     process: 'undefined',
     bridge: [
+      'clipboard',
       'files',
       'onMenuCommand',
       'platform',

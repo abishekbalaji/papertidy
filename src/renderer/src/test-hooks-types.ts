@@ -18,6 +18,14 @@ export interface FolioTestHooks {
   devicePixelRatio(): number
   /** The viewer state of an open document, or null. */
   viewer(docId: string): ViewerDebug | null
+  /** Client coordinates of a character in the viewer (page text must be loaded). */
+  charPoint(
+    docId: string,
+    page: number,
+    line: number,
+    char: number,
+    edge: 'start' | 'center' | 'end'
+  ): { x: number; y: number } | null
   /** Reads one pixel of the viewer canvas (device pixels), or null. */
   canvasPixel(x: number, y: number): [number, number, number, number] | null
 }

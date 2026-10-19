@@ -47,6 +47,9 @@ const api: FolioApi = {
       ipcRenderer.removeListener('menu:command', wrapped)
     }
   },
+  clipboard: {
+    writeText: (text) => invoke('clipboard:writeText', text)
+  },
   shell: {
     openExternal: (url) => invoke('shell:openExternal', url)
   },

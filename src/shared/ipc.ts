@@ -61,6 +61,8 @@ export interface IpcContract {
   'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
   /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
   'shell:openExternal': { args: [url: string]; result: boolean }
+  /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
+  'clipboard:writeText': { args: [text: string]; result: undefined }
   /** Presentation mode: full screen on/off for the calling window. */
   'window:setFullScreen': { args: [on: boolean]; result: undefined }
   'viewState:get': { args: [fileId: string]; result: SavedView | null }
@@ -97,5 +99,7 @@ export type MenuCommand =
   | 'toggleSidebar'
   | 'toggleNight'
   | 'presentation'
+  | 'selectAll'
+  | 'find'
 
 export type IpcEventChannel = keyof IpcEvents

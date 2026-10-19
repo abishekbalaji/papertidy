@@ -5,6 +5,7 @@ import { App } from './App'
 import { EngineHost } from './engine-host/engine-host'
 import { DocumentController } from './state/documents'
 import { forgetLinks } from './viewer/links'
+import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { RenderService } from './viewer/render-service'
 import { installTestHooks } from './test-hooks'
 import { setTheme } from './theme'
@@ -21,6 +22,8 @@ const renderService = new RenderService(engineHost, (docId) => documents.restart
 documents.onReleased((docId) => {
   renderService.forgetDoc(docId)
   forgetLinks(docId)
+  forgetPageText(docId)
+  if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {
   renderService.setBudgetMB(s.renderCacheMB)

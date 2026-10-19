@@ -29,6 +29,9 @@ export interface FolioApi {
   }
   /** Menu items handled by the renderer. Returns an unsubscribe function. */
   onMenuCommand(listener: (cmd: MenuCommand) => void): () => void
+  readonly clipboard: {
+    writeText(text: string): Promise<undefined>
+  }
   readonly shell: {
     /** Opens an http(s)/mailto URL outside Folio. Main re-validates it. */
     openExternal(url: string): Promise<boolean>

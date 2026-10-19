@@ -15,11 +15,16 @@ import {
 import type { PageSize } from '@shared/engine-types'
 import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
+import { peekPageText, selection } from './selection/selection'
+import { SelectionOverlay } from './selection/SelectionOverlay'
+import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
 import { useUi } from './ui-store'
 import { takeZoomAnchor, useViews, views } from './view-store'
 import { navigation } from './view-actions'
-import { registerViewerDebug, registerViewerLocation } from './viewer-debug'
+import { registerCharLocator, registerViewerDebug, registerViewerLocation } from './viewer-debug'
+import { pageToPixel } from '@shared/geometry'
+import { CSS_PX_PER_PT } from './core/layout'
 
 /** Document version for cache keys; bumps on edits from M3 on. */
 const VERSION = 1
@@ -87,6 +92,8 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   })
 
   const frameRequested = useRef(false)
+  /** Scroll position set by the last jump; while unchanged, the jump's page stays current. */
+  const jumpHold = useRef<{ left: number; top: number } | null>(null)
   const gestureUntil = useRef(0)
   const frame = useCallback(
     function frameFn(): void {
@@ -148,7 +155,13 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
       }
 
       setVisible((prev) => (prev.length === vis.length && prev.every((p, i) => p === vis[i]) ? prev : vis))
-      if (v.layout.mode !== 'single') {
+      // After a jump the target page stays current until the reader scrolls,
+      // even when the view can't put it at the top (near the end).
+      const held = jumpHold.current
+      const holding =
+        held !== null && Math.abs(held.top - scroll.top) < 1 && Math.abs(held.left - scroll.left) < 1
+      if (!holding) jumpHold.current = null
+      if (v.layout.mode !== 'single' && !holding) {
         const cur = currentPage(l, scroll.top, vp.height)
         if (cur !== v.page) views.patch(docId, { page: cur })
       }
@@ -200,18 +213,26 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     }
   }, [])
 
-  // Fit modes follow the viewport.
+  // Fit modes refit when chosen, on resize, and on layout/rotation changes.
+  // Scrolling must not change the zoom (mixed page sizes would make it jump),
+  // so the current page only matters in single-page mode, where it's the page shown.
+  const zoomMode = view?.zoomMode
+  const fitPage = view?.layout.mode === 'single' ? view.page : -1
+  const layoutMode = view?.layout.mode
+  const coverPage = view?.layout.coverPage
+  const rotation = view?.layout.rotation
   useEffect(() => {
-    if (!view || view.zoomMode === 'custom' || viewport.width === 0) return
+    const v = latest.current.view
+    if (!v || !sizes || zoomMode === undefined || zoomMode === 'custom' || viewport.width === 0) return
     const z = fitZoom(
-      view.zoomMode === 'fit-width' ? 'width' : 'page',
-      view.sizes,
-      view.layout,
+      zoomMode === 'fit-width' ? 'width' : 'page',
+      sizes,
+      v.layout,
       viewport,
-      view.page
+      fitPage >= 0 ? fitPage : v.page
     )
-    if (Math.abs(z - view.layout.zoom) > 1e-4) views.patchLayout(docId, { zoom: z })
-  }, [docId, view, viewport])
+    if (Math.abs(z - v.layout.zoom) > 1e-4) views.patchLayout(docId, { zoom: z })
+  }, [docId, sizes, zoomMode, viewport, fitPage, layoutMode, coverPage, rotation])
 
   // Canvas backing store matches the viewport in device pixels.
   useLayoutEffect(() => {
@@ -260,6 +281,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     el.scrollTo({ left: target.left, top })
     // scrollTo is applied synchronously; its scroll event only arrives next frame.
     lastScroll.current = { left: el.scrollLeft, top: el.scrollTop }
+    jumpHold.current = { left: el.scrollLeft, top: el.scrollTop }
     requestFrame()
   }, [layout, view, viewport, requestFrame])
 
@@ -278,6 +300,40 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         }
       }),
     [docId, render, requestFrame]
+  )
+
+  // Text selection with the pointer (M2).
+  const selectionLive = useCallback(
+    () => ({ layout: latest.current.layout, sizes: latest.current.view?.sizes ?? [] }),
+    []
+  )
+  useTextSelection(scrollRef, docId, render, selectionLive)
+
+  // Test support: where a character is on screen.
+  useEffect(
+    () =>
+      registerCharLocator(docId, (page, line, char, edge) => {
+        const el = scrollRef.current
+        const { layout: l, view: v } = latest.current
+        const text = peekPageText(docId, page)?.lines[line]
+        const box = l?.pages[page]
+        const size = v?.sizes[page]
+        if (!el || !l || !text || !box || !size) return null
+        const q = text.quads.slice(char * 8, char * 8 + 8)
+        const t = edge === 'start' ? 0.15 : edge === 'end' ? 0.85 : 0.5
+        // Along the top edge (ul→ur) at t, then halfway down the glyph.
+        const px = (q[0] ?? 0) + ((q[2] ?? 0) - (q[0] ?? 0)) * t + ((q[4] ?? 0) - (q[0] ?? 0)) * 0.5
+        const py = (q[1] ?? 0) + ((q[3] ?? 0) - (q[1] ?? 0)) * t + ((q[5] ?? 0) - (q[1] ?? 0)) * 0.5
+        const view = {
+          pageBounds: [0, 0, size.width, size.height] as const,
+          scale: l.options.zoom * CSS_PX_PER_PT,
+          rotation: l.options.rotation
+        }
+        const [cx, cy] = pageToPixel([px, py], view)
+        const r = el.getBoundingClientRect()
+        return { x: r.left + box.x + cx - el.scrollLeft, y: r.top + box.y + cy - el.scrollTop }
+      }),
+    [docId]
   )
 
   // Where we are, for back/forward history.
@@ -336,6 +392,9 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         views.jumpTo(docId, v.page + delta, null, null, delta < 0 && single ? 1 : null)
       }
       switch (e.key) {
+        case 'Escape':
+          selection.clear()
+          break
         case 'Home':
           e.preventDefault()
           navigation.goTo(docId, 0)
@@ -470,6 +529,16 @@ function PageSlot({
       aria-label={`Page ${index + 1}`}
       style={{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }}
     >
+      {!slow && (
+        <SelectionOverlay
+          render={render}
+          docId={docId}
+          page={index}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
       {!slow && (
         <LinkLayer
           render={render}

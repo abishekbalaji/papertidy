@@ -10,10 +10,17 @@ import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { PresentationMode } from './viewer/PresentationMode'
 import { views } from './viewer/view-store'
+import { copySelection, selectPage, selection } from './viewer/selection/selection'
+
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
+
+/** Text fields keep their own copy / select-all behaviour. */
+function isEditable(el: Element | null): el is HTMLInputElement | HTMLTextAreaElement {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+}
 
 interface Props {
   readonly render: RenderService
@@ -69,14 +76,29 @@ export function App({ render, docs }: Props): React.JSX.Element {
         case 'presentation':
           if (active && views.get(active)) ui.present(active)
           break
+        case 'selectAll':
+          if (isEditable(document.activeElement)) (document.activeElement as HTMLInputElement).select()
+          else if (active && views.get(active)) void selectPage(render, active, views.get(active)?.page ?? 0)
+          break
+        case 'find':
+          break
       }
     })
     void window.folio.files.takePending().then((files) => docs.open(files))
+    // Edit > Copy and Ctrl+C fire a DOM copy event; copy the PDF selection
+    // unless the user is copying from a text field.
+    const onCopy = (e: ClipboardEvent): void => {
+      if (isEditable(document.activeElement) || !selection.hasText()) return
+      e.preventDefault()
+      void copySelection(render)
+    }
+    document.addEventListener('copy', onCopy)
     return () => {
       offOpen()
       offMenu()
+      document.removeEventListener('copy', onCopy)
     }
-  }, [docs])
+  }, [docs, render])
 
   async function onDrop(e: React.DragEvent): Promise<void> {
     e.preventDefault()
