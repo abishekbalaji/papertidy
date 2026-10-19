@@ -12,6 +12,7 @@ import { PresentationMode } from './viewer/PresentationMode'
 import { views } from './viewer/view-store'
 import { copySelection, selectPage, selection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
+import { exportText } from './viewer/export-text'
 
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
@@ -88,6 +89,21 @@ export function App({ render, docs }: Props): React.JSX.Element {
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
           break
+        case 'exportTxt':
+        case 'exportMd': {
+          const tab = useDocuments.getState().tabs.find((t) => t.id === active)
+          if (tab?.status.kind === 'ready') {
+            void exportText(
+              render,
+              tab.id,
+              tab.handle.name,
+              tab.status.info.title,
+              tab.status.info.pageCount,
+              cmd === 'exportMd' ? 'md' : 'txt'
+            )
+          }
+          break
+        }
       }
     })
     void window.folio.files.takePending().then((files) => docs.open(files))

@@ -18,7 +18,7 @@ import type {
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
-import { searchPage } from '@shared/text'
+import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 
 export type MupdfModule = typeof Mupdf
@@ -291,6 +291,19 @@ export class Engine {
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
+  }
+
+  /** Plain text of pages [from, to), joined like copy (for Export Text). Empty string = no text. */
+  plainText(docId: string, from: number, to: number): EngineResult<string[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    const out: string[] = []
+    for (let page = Math.max(0, from); page < Math.min(to, d.info.pageCount); page++) {
+      const r = this.pageText(docId, page)
+      if (!r.ok) return r
+      out.push(joinLines(r.value.lines).text.replace(/\n+$/, ''))
+    }
+    return ok(out)
   }
 
   /**

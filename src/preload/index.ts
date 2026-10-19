@@ -28,6 +28,8 @@ const api: FolioApi = {
     read: (id) => invoke('files:read', id),
     save: (id, bytes) => invoke('files:save', id, bytes),
     saveAsDialog: (bytes, name) => invoke('files:saveAsDialog', bytes, name),
+    chooseTextPath: (name, kind) => invoke('files:chooseTextPath', name, kind),
+    writeTextTo: (id, text) => invoke('files:writeTextTo', id, text),
     onOpenRequested: (listener) => {
       const wrapped = (_e: IpcRendererEvent, files: FileHandle[]): void => {
         listener(files)

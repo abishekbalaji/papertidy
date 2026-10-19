@@ -54,6 +54,27 @@ export function installMenu(
         { id: 'file-open-recent', label: 'Open Recent', submenu: recentItems },
         { type: 'separator' },
         {
+          id: 'file-export-text',
+          label: 'Export Text',
+          submenu: [
+            {
+              id: 'file-export-txt',
+              label: 'As Plain Text (.txt)…',
+              click: () => {
+                actions.command('exportTxt')
+              }
+            },
+            {
+              id: 'file-export-md',
+              label: 'As Markdown (.md)…',
+              click: () => {
+                actions.command('exportMd')
+              }
+            }
+          ]
+        },
+        { type: 'separator' },
+        {
           id: 'file-close-tab',
           label: 'Close Tab',
           accelerator: 'CmdOrCtrl+W',

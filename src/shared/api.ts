@@ -6,7 +6,8 @@ import type {
   SaveResult,
   SavedView,
   Settings,
-  SettingsPatch
+  SettingsPatch,
+  TextSaveResult
 } from './ipc'
 
 /** Shape of `window.folio`, exposed by the preload script. */
@@ -22,6 +23,8 @@ export interface FolioApi {
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
     saveAsDialog(bytes: ArrayBuffer, suggestedName: string): Promise<SaveResult | null>
+    chooseTextPath(suggestedName: string, kind: 'txt' | 'md'): Promise<{ id: string; name: string } | null>
+    writeTextTo(id: string, text: string): Promise<TextSaveResult>
     /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */
     takePending(): Promise<FileHandle[]>
     /** Files pushed from main (menu, second instance, open-file). Returns an unsubscribe function. */

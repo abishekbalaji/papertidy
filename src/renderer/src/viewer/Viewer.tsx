@@ -17,6 +17,7 @@ import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
 import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
+import { NoTextHint } from './selection/NoTextHint'
 import { SearchHighlights } from './search/SearchHighlights'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
@@ -600,6 +601,7 @@ function PageSlot({
           rotation={layout.options.rotation}
         />
       )}
+      {!slow && <NoTextHint render={render} docId={docId} page={index} />}
       {!slow && (
         <SearchHighlights
           docId={docId}

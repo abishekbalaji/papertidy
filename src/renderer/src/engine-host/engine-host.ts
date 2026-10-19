@@ -96,6 +96,10 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.pageText(docId, pageIndex))
   }
 
+  plainText(docId: string, from: number, to: number): Promise<EngineResult<string[]>> {
+    return this.withSlot(docId, (slot) => slot.api.plainText(docId, from, to))
+  }
+
   searchText(
     docId: string,
     query: string,

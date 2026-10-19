@@ -32,6 +32,7 @@ export interface ViewWorkerApi {
   pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>
   outline(docId: string): EngineResult<OutlineNode[]>
   pageText(docId: string, pageIndex: number): EngineResult<PageText>
+  plainText(docId: string, from: number, to: number): EngineResult<string[]>
   searchText(
     docId: string,
     query: string,

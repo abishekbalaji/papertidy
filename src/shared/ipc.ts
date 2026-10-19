@@ -48,6 +48,10 @@ export type SaveResult =
   | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
   | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
 
+export type TextSaveResult =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
+
 export type SaveErrorCode = 'NOT_GRANTED' | 'LOCKED' | 'NO_PERMISSION' | 'NO_SPACE' | 'IO_ERROR'
 
 export interface IpcContract {
@@ -58,6 +62,16 @@ export interface IpcContract {
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
   'files:read': { args: [id: string]; result: ArrayBuffer }
   'files:save': { args: [id: string, bytes: ArrayBuffer]; result: SaveResult }
+  /**
+   * Export Text (M2), step 1: ask where to save. Returns an id for that path
+   * (the renderer never names paths) or null if cancelled.
+   */
+  'files:chooseTextPath': {
+    args: [suggestedName: string, kind: 'txt' | 'md']
+    result: { readonly id: string; readonly name: string } | null
+  }
+  /** Step 2: write UTF-8 text atomically to the chosen path. */
+  'files:writeTextTo': { args: [id: string, text: string]; result: TextSaveResult }
   'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
   /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
   'shell:openExternal': { args: [url: string]; result: boolean }
@@ -103,5 +117,7 @@ export type MenuCommand =
   | 'find'
   | 'findNext'
   | 'findPrev'
+  | 'exportTxt'
+  | 'exportMd'
 
 export type IpcEventChannel = keyof IpcEvents

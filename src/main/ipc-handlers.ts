@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
-import { extname, isAbsolute } from 'node:path'
+import { basename, extname, isAbsolute } from 'node:path'
 import {
   BrowserWindow,
   clipboard,
@@ -116,6 +117,35 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('window:setFullScreen', (event, on) => {
     BrowserWindow.fromWebContents(event.sender)?.setFullScreen(on === true)
     return undefined
+  })
+
+  // Export Text targets: only paths the user picked in a save dialog.
+  const textTargets = new Map<string, string>()
+  handle('files:chooseTextPath', async (event, suggestedName, kind) => {
+    const k = kind === 'md' ? 'md' : 'txt'
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: SaveDialogOptions = {
+      defaultPath: expectString(suggestedName),
+      filters: [k === 'md' ? { name: 'Markdown', extensions: ['md'] } : { name: 'Text', extensions: ['txt'] }]
+    }
+    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return null
+    const id = randomUUID()
+    textTargets.set(id, res.filePath)
+    return { id, name: basename(res.filePath) }
+  })
+  handle('files:writeTextTo', async (_e, id, text) => {
+    const path = textTargets.get(expectString(id))
+    if (!path || typeof text !== 'string') {
+      return { ok: false, code: 'NOT_GRANTED', message: 'No export location was chosen.' }
+    }
+    textTargets.delete(id as string)
+    try {
+      await writeFileAtomic(path, Buffer.from(text, 'utf8'), { keepBackup: false })
+      return { ok: true, path }
+    } catch (err) {
+      return { ok: false, ...describeSaveError(err) }
+    }
   })
 
   handle('clipboard:writeText', async (_e, text) => {
