@@ -1,6 +1,7 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
+import type { Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
@@ -11,6 +12,7 @@ import { RecentFilesStore } from './recent-files'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
 import { SettingsStore } from './settings-store'
+import { ViewStateStore } from './view-state-store'
 
 const devOrigin =
   !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
@@ -82,13 +84,19 @@ function start(): void {
       const userData = app.getPath('userData')
       const settings = new SettingsStore(userData)
       const recent = new RecentFilesStore(userData)
-      await Promise.all([settings.load(), recent.load()])
+      const viewState = new ViewStateStore(userData)
+      await Promise.all([settings.load(), recent.load(), viewState.load()])
+      // Native menus, dialogs and scrollbars follow Folio's theme setting.
+      nativeTheme.themeSource = settings.get().theme
       const grants = new FileGrants()
 
       const rebuildMenu = (): void => {
         installMenu(
           recent.get(),
           {
+            setTheme: (theme) => {
+              void settings.update({ theme }).then(onSettingsChanged)
+            },
             openDialog: () => {
               void showOpenDialog()
             },
@@ -102,8 +110,14 @@ function start(): void {
               sendCommand(mainWindow, cmd)
             }
           },
-          !app.isPackaged
+          !app.isPackaged,
+          settings.get().theme
         )
+      }
+      const onSettingsChanged = (next: Settings): void => {
+        nativeTheme.themeSource = next.theme
+        rebuildMenu()
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('settings:changed', next)
       }
       const fileIntake = new FileIntake(grants, recent, settings, rebuildMenu)
       intake = fileIntake
@@ -123,9 +137,11 @@ function start(): void {
         grants,
         recent,
         settings,
+        viewState,
         intake: fileIntake,
         devOrigin,
-        onRecentChanged: rebuildMenu
+        onRecentChanged: rebuildMenu,
+        onSettingsChanged
       })
       rebuildMenu()
 

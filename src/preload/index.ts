@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { FolioApi } from '@shared/api'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
-import type { FileHandle, IpcChannel, IpcContract, MenuCommand } from '@shared/ipc'
+import type { FileHandle, IpcChannel, IpcContract, MenuCommand, Settings } from '@shared/ipc'
 
 // The only bridge between renderer and main. Typed and minimal: the renderer
 // can call the channels in IpcContract and nothing else.
@@ -56,7 +56,23 @@ const api: FolioApi = {
   },
   settings: {
     get: () => invoke('settings:get'),
-    update: (patch) => invoke('settings:update', patch)
+    update: (patch) => invoke('settings:update', patch),
+    onChanged: (listener) => {
+      const wrapped = (_e: IpcRendererEvent, s: Settings): void => {
+        listener(s)
+      }
+      ipcRenderer.on('settings:changed', wrapped)
+      return () => {
+        ipcRenderer.removeListener('settings:changed', wrapped)
+      }
+    }
+  },
+  window: {
+    setFullScreen: (on) => invoke('window:setFullScreen', on)
+  },
+  viewState: {
+    get: (id) => invoke('viewState:get', id),
+    set: (id, view) => invoke('viewState:set', id, view)
   }
 }
 

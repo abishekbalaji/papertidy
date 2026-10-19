@@ -4,6 +4,7 @@ import { displaySize } from './core/layout'
 import type { RenderJob } from './core/scheduler'
 import type { RenderService } from './render-service'
 import { navigation } from './view-actions'
+import { useUi } from './ui-store'
 import type { TabView } from './view-store'
 
 const VERSION = 1
@@ -197,6 +198,7 @@ function ThumbCanvas(props: {
   current: boolean
 }): React.JSX.Element {
   const { render, docId, page, rotation, scale, width, height, tick, current } = props
+  const night = useUi((s) => s.night)
   const ref = useRef<HTMLCanvasElement>(null)
   const [drawn, setDrawn] = useState(false)
   useEffect(() => {
@@ -219,7 +221,8 @@ function ThumbCanvas(props: {
       data-drawn={drawn}
       className={cn(
         'rounded-sm shadow-sm ring-offset-2 ring-offset-muted',
-        current ? 'ring-2 ring-ring' : 'ring-1 ring-border'
+        current ? 'ring-2 ring-ring' : 'ring-1 ring-border',
+        night && 'invert hue-rotate-180'
       )}
       style={{ width, height }}
     />

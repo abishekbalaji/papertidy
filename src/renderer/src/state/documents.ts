@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DocInfo, EngineError } from '@shared/engine-types'
 import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../engine-host/engine-host'
+import { DEFAULT_LAYOUT } from '../viewer/core/layout'
 import { views } from '../viewer/view-store'
 
 export type TabStatus =
@@ -44,6 +45,7 @@ export class DocumentController {
   /** Kept in memory only, so a restarted worker can reopen the document (D-011). */
   private readonly passwords = new Map<string, string>()
   private readonly releaseListeners = new Set<(docId: string) => void>()
+  private readonly closingListeners = new Set<(docId: string) => void>()
   private nextId = 1
 
   constructor(
@@ -54,6 +56,12 @@ export class DocumentController {
       this.emitReleased(docId)
       patchTab(docId, { status: { kind: 'error', error, canReopen: true } })
     })
+  }
+
+  /** Called just before a tab closes, while its view state still exists (save position). */
+  onClosing(listener: (docId: string) => void): () => void {
+    this.closingListeners.add(listener)
+    return () => this.closingListeners.delete(listener)
   }
 
   /** Called when a document's engine state goes away (closed or crashed): drop its renders. */
@@ -107,6 +115,7 @@ export class DocumentController {
   }
 
   close(id: string): void {
+    for (const l of this.closingListeners) l(id)
     this.host.close(id)
     this.emitReleased(id)
     this.bytes.delete(id)
@@ -158,8 +167,21 @@ export class DocumentController {
         patchTab(id, { status: { kind: 'error', error: sizes.error, canReopen: true } })
         return
       }
-      // Reopening after a crash keeps the reader where they were.
+      // Reopening after a crash keeps the reader where they were; a fresh
+      // open restores where they left this file last time.
       const previous = views.get(id)
+      const handleId = useDocuments.getState().tabs.find((t) => t.id === id)?.handle.id
+      const saved =
+        previous || !handleId ? null : await window.folio.viewState.get(handleId).catch(() => null)
+      if (!previous && saved) {
+        views.init(id, sizes.value, {
+          page: saved.page,
+          zoomMode: saved.zoomMode,
+          layout: { ...DEFAULT_LAYOUT, zoom: saved.zoom, mode: saved.mode, coverPage: saved.coverPage }
+        })
+        patchTab(id, { status: { kind: 'ready', info: r.value } })
+        return
+      }
       views.init(
         id,
         sizes.value,

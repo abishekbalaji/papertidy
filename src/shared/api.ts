@@ -4,6 +4,7 @@ import type {
   MenuCommand,
   RecentFile,
   SaveResult,
+  SavedView,
   Settings,
   SettingsPatch
 } from './ipc'
@@ -39,5 +40,14 @@ export interface FolioApi {
   readonly settings: {
     get(): Promise<Settings>
     update(patch: SettingsPatch): Promise<Settings>
+    /** Settings changed elsewhere (View > Theme). Returns an unsubscribe function. */
+    onChanged(listener: (s: Settings) => void): () => void
+  }
+  readonly window: {
+    setFullScreen(on: boolean): Promise<undefined>
+  }
+  readonly viewState: {
+    get(fileId: string): Promise<SavedView | null>
+    set(fileId: string, view: SavedView): Promise<undefined>
   }
 }

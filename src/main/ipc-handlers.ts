@@ -9,7 +9,7 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions
 } from 'electron'
-import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult } from '@shared/ipc'
+import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult, Settings } from '@shared/ipc'
 import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
 import { describeSaveError } from './save-errors'
@@ -18,8 +18,11 @@ import type { FileIntake } from './file-intake'
 import type { RecentFilesStore } from './recent-files'
 import { APP_ORIGIN } from './security-policy'
 import type { SettingsStore } from './settings-store'
+import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
 export interface IpcDeps {
+  readonly viewState: ViewStateStore
+  readonly onSettingsChanged: (s: Settings) => void
   readonly grants: FileGrants
   readonly recent: RecentFilesStore
   readonly settings: SettingsStore
@@ -99,6 +102,21 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return saveTo(grants.grant(res.filePath), data)
   })
 
+  handle('viewState:get', (_e, id) => {
+    const h = grants.get(expectString(id))
+    return h ? deps.viewState.get(h.path) : null
+  })
+  handle('viewState:set', async (_e, id, view) => {
+    const h = grants.get(expectString(id))
+    const v = sanitizeSavedView(view)
+    if (h && v) await deps.viewState.set(h.path, v)
+    return undefined
+  })
+  handle('window:setFullScreen', (event, on) => {
+    BrowserWindow.fromWebContents(event.sender)?.setFullScreen(on === true)
+    return undefined
+  })
+
   handle('shell:openExternal', async (_e, url) => {
     // Re-checked here: the renderer is untrusted (rule 8).
     const safe = openableExternalUrl(expectString(url))
@@ -115,9 +133,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   })
 
   handle('settings:get', () => settings.get())
-  handle('settings:update', (_e, patch) => {
+  handle('settings:update', async (_e, patch) => {
     if (patch === null || typeof patch !== 'object') throw new IpcArgError('Expected a settings object')
-    return settings.update(patch)
+    const next = await settings.update(patch)
+    deps.onSettingsChanged(next)
+    return next
   })
 
   async function saveTo(h: FileHandle, bytes: ArrayBuffer): Promise<SaveResult> {

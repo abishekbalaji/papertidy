@@ -7,6 +7,9 @@ import { DocumentController } from './state/documents'
 import { forgetLinks } from './viewer/links'
 import { RenderService } from './viewer/render-service'
 import { installTestHooks } from './test-hooks'
+import { setTheme } from './theme'
+import { startViewPersistence } from './viewer/view-persistence'
+import { useViews } from './viewer/view-store'
 import './index.css'
 
 const engineHost = new EngineHost()
@@ -21,6 +24,19 @@ documents.onReleased((docId) => {
 })
 void window.folio.settings.get().then((s) => {
   renderService.setBudgetMB(s.renderCacheMB)
+  setTheme(s.theme)
+})
+window.folio.settings.onChanged((s) => {
+  renderService.setBudgetMB(s.renderCacheMB)
+  setTheme(s.theme)
+})
+const persistence = startViewPersistence()
+documents.onClosing((docId) => {
+  persistence.flush(docId)
+})
+// Best effort when the window closes inside the save debounce.
+window.addEventListener('beforeunload', () => {
+  for (const docId of Object.keys(useViews.getState().views)) persistence.flush(docId)
 })
 installTestHooks(engineHost)
 

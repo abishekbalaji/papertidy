@@ -34,6 +34,16 @@ export interface Settings {
 
 export type SettingsPatch = Partial<Settings>
 
+/** Where the reader left a file (M1: remember last page and zoom). */
+export interface SavedView {
+  readonly page: number
+  readonly zoom: number
+  readonly zoomMode: 'custom' | 'fit-width' | 'fit-page'
+  readonly mode: 'single' | 'continuous' | 'spread'
+  readonly coverPage: boolean
+  readonly savedAt: number
+}
+
 export type SaveResult =
   | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
   | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
@@ -51,6 +61,10 @@ export interface IpcContract {
   'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
   /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
   'shell:openExternal': { args: [url: string]; result: boolean }
+  /** Presentation mode: full screen on/off for the calling window. */
+  'window:setFullScreen': { args: [on: boolean]; result: undefined }
+  'viewState:get': { args: [fileId: string]; result: SavedView | null }
+  'viewState:set': { args: [fileId: string, view: SavedView]; result: undefined }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
   'settings:get': { args: []; result: Settings }
@@ -64,6 +78,8 @@ export interface IpcEvents {
   /** Files to open that arrived outside the renderer (argv, second instance, macOS open-file). */
   'files:openRequested': FileHandle[]
   'menu:command': MenuCommand
+  /** Settings changed outside the renderer (e.g. Theme in the View menu). */
+  'settings:changed': Settings
 }
 
 /** Menu items handled in the renderer. */
@@ -79,5 +95,7 @@ export type MenuCommand =
   | 'viewBack'
   | 'viewForward'
   | 'toggleSidebar'
+  | 'toggleNight'
+  | 'presentation'
 
 export type IpcEventChannel = keyof IpcEvents

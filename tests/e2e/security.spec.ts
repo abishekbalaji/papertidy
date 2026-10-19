@@ -28,7 +28,17 @@ test('renderer has no Node access', async () => {
   expect(result).toEqual({
     require: 'undefined',
     process: 'undefined',
-    bridge: ['files', 'onMenuCommand', 'platform', 'recent', 'settings', 'shell', 'testHooks']
+    bridge: [
+      'files',
+      'onMenuCommand',
+      'platform',
+      'recent',
+      'settings',
+      'shell',
+      'testHooks',
+      'viewState',
+      'window'
+    ]
   })
 })
 

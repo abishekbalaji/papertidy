@@ -16,6 +16,7 @@ import type { PageSize } from '@shared/engine-types'
 import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
 import type { RenderService } from './render-service'
+import { useUi } from './ui-store'
 import { takeZoomAnchor, useViews, views } from './view-store'
 import { navigation } from './view-actions'
 import { registerViewerDebug, registerViewerLocation } from './viewer-debug'
@@ -56,6 +57,8 @@ interface Props {
  */
 export function Viewer({ docId, render, invert }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
+  // The canvas paints the theme's background, so repaint on theme change.
+  const dark = useUi((s) => s.dark)
   const scrollRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Layering: wrapper (background) < canvas (pages) < scroller (transparent; overlays, scrollbars).
@@ -263,7 +266,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   // Redraw when layout changes or renders land for this document.
   useEffect(() => {
     requestFrame()
-  }, [layout, invert, requestFrame])
+  }, [layout, invert, dark, requestFrame])
   useEffect(
     () =>
       render.on((e) => {

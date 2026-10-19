@@ -8,6 +8,8 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
+import { PresentationMode } from './viewer/PresentationMode'
+import { views } from './viewer/view-store'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
@@ -60,6 +62,12 @@ export function App({ render, docs }: Props): React.JSX.Element {
           break
         case 'toggleSidebar':
           ui.toggleSidebar()
+          break
+        case 'toggleNight':
+          ui.toggleNight()
+          break
+        case 'presentation':
+          if (active && views.get(active)) ui.present(active)
           break
       }
     })
@@ -131,6 +139,7 @@ export function App({ render, docs }: Props): React.JSX.Element {
         )}
       </main>
       <ExternalLinkDialog />
+      <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>
   )

@@ -1,4 +1,14 @@
-import { BookOpen, Columns2, File, PanelLeft, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
+import {
+  BookOpen,
+  Columns2,
+  File,
+  Moon,
+  PanelLeft,
+  Presentation,
+  RotateCcw,
+  RotateCw,
+  Rows3
+} from 'lucide-react'
 import type { ViewRotation } from '@shared/engine-types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -21,6 +31,7 @@ interface Props {
 export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   const sidebarOpen = useUi((s) => s.sidebarOpen)
+  const night = useUi((s) => s.night)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
   const { mode, coverPage, rotation } = view.layout
   const onOutlineActivate: OutlineActivate = (node) => {
@@ -102,6 +113,27 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
         )}
 
         <div className="mx-2 h-5 w-px bg-border" />
+        <ToggleButton
+          label="Night reading"
+          active={night}
+          onClick={() => {
+            ui.toggleNight()
+          }}
+        >
+          <Moon />
+        </ToggleButton>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Presentation mode"
+          title="Presentation mode (Ctrl+L)"
+          onClick={() => {
+            ui.present(docId)
+          }}
+        >
+          <Presentation />
+        </Button>
+        <div className="mx-2 h-5 w-px bg-border" />
         <Button
           variant="ghost"
           size="icon-sm"
@@ -126,7 +158,7 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
       <div className="flex min-h-0 flex-1">
         <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Viewer docId={docId} render={render} invert={false} />
+          <Viewer docId={docId} render={render} invert={night} />
         </div>
       </div>
     </div>

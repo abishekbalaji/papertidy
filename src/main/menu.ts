@@ -1,7 +1,8 @@
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import type { MenuCommand, RecentFile } from '@shared/ipc'
+import type { MenuCommand, RecentFile, ThemeSetting } from '@shared/ipc'
 
 export interface MenuActions {
+  setTheme(theme: ThemeSetting): void
   openDialog(): void
   openRecent(path: string): void
   clearRecent(): void
@@ -9,7 +10,12 @@ export interface MenuActions {
 }
 
 /** Builds and installs the application menu. Call again when recent files change. */
-export function installMenu(recent: readonly RecentFile[], actions: MenuActions, isDev: boolean): void {
+export function installMenu(
+  recent: readonly RecentFile[],
+  actions: MenuActions,
+  isDev: boolean,
+  theme: ThemeSetting
+): void {
   const isMac = process.platform === 'darwin'
   const recentItems: MenuItemConstructorOptions[] =
     recent.length === 0
@@ -89,6 +95,41 @@ export function installMenu(recent: readonly RecentFile[], actions: MenuActions,
         },
         { type: 'separator' },
         ...zoomItems(actions),
+        { type: 'separator' },
+        {
+          id: 'view-night',
+          label: 'Night Reading',
+          accelerator: 'CmdOrCtrl+Shift+N',
+          click: () => {
+            actions.command('toggleNight')
+          }
+        },
+        {
+          id: 'view-presentation',
+          label: 'Presentation Mode',
+          accelerator: 'CmdOrCtrl+L',
+          click: () => {
+            actions.command('presentation')
+          }
+        },
+        {
+          label: 'Theme',
+          submenu: (
+            [
+              ['system', 'Use System Setting'],
+              ['light', 'Light'],
+              ['dark', 'Dark']
+            ] as const
+          ).map(([value, label]) => ({
+            id: `view-theme-${value}`,
+            label,
+            type: 'radio' as const,
+            checked: theme === value,
+            click: () => {
+              actions.setTheme(value)
+            }
+          }))
+        },
         { type: 'separator' },
         {
           id: 'view-back',
