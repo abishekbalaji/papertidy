@@ -24,6 +24,10 @@ export const navigation = {
     historyOf(docId).push(here(docId))
     views.jumpTo(docId, page, x, y)
   },
+  /** Records where the reader is, before a move that isn't itself a jump (search results). */
+  remember(docId: string): void {
+    historyOf(docId).push(here(docId))
+  },
   back(docId: string): void {
     const to = historyOf(docId).goBack(here(docId))
     if (to) views.jumpTo(docId, to.page, null, null, to.fraction)

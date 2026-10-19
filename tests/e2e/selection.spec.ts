@@ -38,6 +38,20 @@ async function at(page: number, line: number, char: number, edge: 'start' | 'cen
   return p
 }
 
+/** Sets a zoom and waits until the viewer has applied it (points computed earlier would be stale). */
+async function zoomTo(value: string): Promise<void> {
+  await win.getByTestId('zoom-select').selectOption(value)
+  let last = -1
+  await expect
+    .poll(async () => {
+      const z = await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom ?? -1, doc)
+      const stable = z === last
+      last = z
+      return stable
+    })
+    .toBe(true)
+}
+
 async function drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
   await win.mouse.move(from.x, from.y)
   await win.mouse.down()
@@ -63,7 +77,7 @@ async function copied(): Promise<string> {
 
 test('drag-select across hyphenated lines copies the fixture text', async () => {
   await open('textFeatures')
-  await win.getByTestId('zoom-select').selectOption('fit-page')
+  await zoomTo('fit-page')
   // From the start of "The" to the end of "capitalised."
   const start = await at(0, 0, 0, 'start')
   const lastLine = 'Five stays capitalised.'
@@ -75,7 +89,7 @@ test('drag-select across hyphenated lines copies the fixture text', async () => 
 
 test('double-click selects a word, triple-click a line; Escape and blank clicks clear', async () => {
   await open('textFeatures')
-  await win.getByTestId('zoom-select').selectOption('fit-page')
+  await zoomTo('fit-page')
   const offline = await at(0, 0, 'The first of'.length) // inside "offline"
   await win.mouse.dblclick(offline.x, offline.y)
   expect(await copied()).toBe('offline')
@@ -109,7 +123,7 @@ test('Select All (Ctrl+A) selects the current page; Edit > Copy works too', asyn
 
 test('selection across a page break joins pages with a blank line', async () => {
   await open('simple')
-  await win.getByTestId('zoom-select').selectOption('0.5')
+  await zoomTo('0.5')
   const from = await at(0, 0, 'Hello '.length, 'start')
   const to = await at(1, 0, 'Second page'.length - 1, 'end')
   await drag(from, to)
@@ -121,7 +135,7 @@ test('selection across a page break joins pages with a blank line', async () => 
 test('rotated text and a /Rotate 90 page select by their glyphs', async () => {
   await open('textFeatures')
   await goTo(2)
-  await win.getByTestId('zoom-select').selectOption('fit-page')
+  await zoomTo('fit-page')
   // Line 1 on page 3 is the 90°-rotated run "Rotated text sample".
   const r = await at(2, 1, 2)
   await win.mouse.dblclick(r.x, r.y)
@@ -136,7 +150,7 @@ test('rotated text and a /Rotate 90 page select by their glyphs', async () => {
 
 test('non-Latin text copies intact', async () => {
   await open('nonLatinGenerated')
-  await win.getByTestId('zoom-select').selectOption('fit-page')
+  await zoomTo('fit-page')
   const p = await at(0, 0, 2)
   await win.mouse.click(p.x, p.y, { clickCount: 3 })
   expect(await copied()).toBe('Привет, мир — Cyrillic')

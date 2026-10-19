@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { TextHit, TextSearchOptions } from '@shared/engine-types'
 import type { RenderService } from '../render-service'
 import { selection } from '../selection/selection'
+import { useUi } from '../ui-store'
 import { views } from '../view-store'
 import { revealHit } from '../viewer-debug'
 
@@ -83,11 +84,21 @@ export const search = {
   openBar(docId: string): void {
     const s = useSearch.getState()
     // Find in another tab replaces the search there.
-    if (s.docId !== null && s.docId !== docId) search.close()
+    if (s.docId !== null && s.docId !== docId) search.clear()
     useSearch.setState((st) => ({ open: true, docId, focusSeq: st.focusSeq + 1 }))
   },
 
+  /** Hides the find bar. Results stay while the sidebar's Search tab shows them. */
   close(): void {
+    const u = useUi.getState()
+    if (u.sidebarOpen && u.sidebarTab === 'search') {
+      useSearch.setState({ open: false })
+      return
+    }
+    search.clear()
+  },
+
+  clear(): void {
     useSearch.setState((s) => ({
       open: false,
       hits: [],
@@ -165,6 +176,6 @@ export const search = {
   },
 
   forgetDoc(docId: string): void {
-    if (useSearch.getState().docId === docId) search.close()
+    if (useSearch.getState().docId === docId) search.clear()
   }
 }

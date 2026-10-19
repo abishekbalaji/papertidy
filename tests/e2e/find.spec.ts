@@ -123,3 +123,41 @@ test('1500 pages: results stream in, renders stay responsive, a new query cancel
   expect(final).toBeGreaterThan(0)
   expect(final).toBeLessThan(20_000) // "harbor" hits, not "ledger" ones
 })
+
+test('search panel lists results by page with snippets; clicking jumps, Back returns', async () => {
+  await open('textFeatures')
+  await win.getByRole('tab', { name: 'Search' }).click()
+  const panelInput = win.getByTestId('search-panel-input')
+  await panelInput.fill('column line')
+  await expect(win.getByTestId('search-panel-summary')).toHaveText('10 results')
+  await expect(win.getByTestId('search-panel').getByText('Page 2', { exact: true })).toBeVisible()
+  const results = win.getByTestId('search-result')
+  await expect(results).toHaveCount(10)
+  await expect(results.nth(9)).toContainText('Right column line 5')
+
+  await win.getByRole('button', { name: 'First page' }).click()
+  await expect(win.getByTestId('page-indicator')).toHaveText('1 / 5')
+  await results.nth(9).click()
+  await expect(win.getByTestId('page-indicator')).toHaveText('2 / 5')
+  await expect(results.nth(9)).toHaveAttribute('aria-current', 'true')
+  await expect(win.locator('[data-testid="search-highlights"] polygon[data-current="true"]')).toHaveCount(1)
+
+  await win.getByRole('button', { name: 'Previous view' }).click()
+  await expect(win.getByTestId('page-indicator')).toHaveText('1 / 5')
+
+  // Closing the find bar keeps panel results while the Search tab is open.
+  await menu('edit-find')
+  await input().press('Escape')
+  await expect(results).toHaveCount(10)
+})
+
+test('search panel stays light with ~100k results (virtualized)', async () => {
+  test.setTimeout(90_000)
+  await open('pages1500')
+  await win.getByRole('tab', { name: 'Search' }).click()
+  await win.getByTestId('search-panel-input').fill('ledger')
+  await expect(win.getByTestId('search-panel-summary')).toHaveText(/^\d+ results$/, { timeout: 60_000 })
+  const n = Number((await win.getByTestId('search-panel-summary').textContent())?.split(' ')[0])
+  expect(n).toBeGreaterThan(50_000)
+  expect(await win.getByTestId('search-result').count()).toBeLessThan(60)
+})

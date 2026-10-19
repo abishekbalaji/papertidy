@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { OutlineTree, type OutlineActivate } from './OutlineTree'
 import type { RenderService } from './render-service'
+import { SearchPanel } from './search/SearchPanel'
 import { Thumbnails } from './Thumbnails'
 import { ui, useUi, type SidebarTab } from './ui-store'
 import type { TabView } from './view-store'
@@ -24,7 +25,8 @@ export function Sidebar({
 
   const tabs: [SidebarTab, string][] = [
     ['thumbnails', 'Pages'],
-    ['outline', 'Bookmarks']
+    ['outline', 'Bookmarks'],
+    ['search', 'Search']
   ]
   return (
     <aside
@@ -55,8 +57,10 @@ export function Sidebar({
       <div className="min-h-0 flex-1">
         {sidebarTab === 'thumbnails' ? (
           <Thumbnails docId={docId} view={view} render={render} sidebarWidth={sidebarWidth} />
-        ) : (
+        ) : sidebarTab === 'outline' ? (
           <OutlineTree docId={docId} render={render} onActivate={onOutlineActivate} />
+        ) : (
+          <SearchPanel docId={docId} render={render} />
         )}
       </div>
       {/* Drag the right edge to resize. */}
