@@ -3,7 +3,10 @@ import type {
   DocInfo,
   EngineError,
   EngineResult,
+  OutlineNode,
+  PageLink,
   PageSize,
+  PixelRect,
   SearchHit,
   SearchOptions,
   ViewRotation
@@ -74,13 +77,26 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.pageSize(docId, pageIndex))
   }
 
+  pageSizes(docId: string): Promise<EngineResult<PageSize[]>> {
+    return this.withSlot(docId, (slot) => slot.api.pageSizes(docId))
+  }
+
+  pageLinks(docId: string, pageIndex: number): Promise<EngineResult<PageLink[]>> {
+    return this.withSlot(docId, (slot) => slot.api.pageLinks(docId, pageIndex))
+  }
+
+  outline(docId: string): Promise<EngineResult<OutlineNode[]>> {
+    return this.withSlot(docId, (slot) => slot.api.outline(docId))
+  }
+
   renderPage(
     docId: string,
     pageIndex: number,
     scale: number,
-    rotation: ViewRotation
+    rotation: ViewRotation,
+    clip?: PixelRect
   ): Promise<EngineResult<RenderedBitmap>> {
-    return this.withSlot(docId, (slot) => slot.api.renderPage(docId, pageIndex, scale, rotation))
+    return this.withSlot(docId, (slot) => slot.api.renderPage(docId, pageIndex, scale, rotation, clip))
   }
 
   searchPages(

@@ -645,6 +645,98 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
+  // --- links (M1) ------------------------------------------------------------------
+  const linkLabels = {
+    fit: 'Go to page 3 (fit)',
+    xyz: 'Go to the heading on page 2',
+    web: 'Open example.com',
+    mail: 'Email someone',
+    broken: 'Broken link to page 99',
+    script: 'Script link (must never run)',
+    back: 'Back to page 1'
+  }
+  write(
+    'links',
+    'links.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Links', '', ...Object.values(linkLabels).slice(0, 6)], { fontSize: 14 })
+      const p2 = b.addTextPage(['Page 2 top'], { fontSize: 14 })
+      // The XYZ target: a heading ~300 pt down page 2.
+      b.doc
+        .findPage(p2)
+        .put(
+          'Contents',
+          b.doc.addStream(
+            `BT /F1 14 Tf 72 720 Td ${pdfString('Page 2 top')} Tj ET BT /F2 18 Tf 72 492 Td ${pdfString('Heading on page 2')} Tj ET`,
+            {}
+          )
+        )
+      b.addTextPage(['Page 3'], { fontSize: 14 })
+      b.addTextPage([linkLabels.back], { fontSize: 14, rotate: 90 })
+
+      const rectOf = (pageIdx: number, label: string): Mupdf.Rect => {
+        const hits = b.doc.loadPage(pageIdx).search(label, '')[0]
+        if (!hits?.length) throw new Error(`fixture bug: "${label}" not found`)
+        const [x0, y0, x1, y1] = hits.reduce<[number, number, number, number]>(
+          (r, q) => [
+            Math.min(r[0], q[0], q[4]),
+            Math.min(r[1], q[1], q[3]),
+            Math.max(r[2], q[2], q[6]),
+            Math.max(r[3], q[5], q[7])
+          ],
+          [Infinity, Infinity, -Infinity, -Infinity]
+        )
+        return [x0 - 2, y0 - 2, x1 + 2, y1 + 2]
+      }
+      const dest = (page: number, type: 'Fit' | 'XYZ', x = 0, y = 0): string =>
+        b.doc.formatLinkURI(new mupdf.LinkDestination(0, page, type, x, y, 0, 0, 0))
+
+      const page0 = b.doc.loadPage(0)
+      page0.createLink(rectOf(0, linkLabels.fit), dest(2, 'Fit'))
+      // XYZ x/y are MuPDF page space of the target page (y down): heading at user y 492 → 300.
+      page0.createLink(rectOf(0, linkLabels.xyz), dest(1, 'XYZ', 72, 280))
+      page0.createLink(rectOf(0, linkLabels.web), 'https://example.com/folio-test')
+      page0.createLink(rectOf(0, linkLabels.mail), 'mailto:someone@example.com')
+      // Written raw: MuPDF refuses to create links to missing targets. Rects
+      // are user space (y flipped on a 792 pt page).
+      const rawLink = (label: string, extra: Record<string, Mupdf.PDFObject>): void => {
+        const [x0, y0, x1, y1] = rectOf(0, label)
+        const dict = b.doc.newDictionary()
+        dict.put('Type', b.doc.newName('Annot'))
+        dict.put('Subtype', b.doc.newName('Link'))
+        dict.put('Rect', [x0, 792 - y1, x1, 792 - y0])
+        dict.put('Border', [0, 0, 0])
+        for (const [k, v] of Object.entries(extra)) dict.put(k, v)
+        b.doc.findPage(0).get('Annots').push(b.doc.addObject(dict))
+      }
+      // A named destination that doesn't exist.
+      rawLink(linkLabels.broken, { Dest: b.doc.newString('no-such-destination') })
+      const js = b.doc.newDictionary()
+      js.put('S', b.doc.newName('JavaScript'))
+      js.put('JS', b.doc.newString('app.alert("should never run")'))
+      rawLink(linkLabels.script, { A: js })
+      b.doc.loadPage(3).createLink(rectOf(3, linkLabels.back), dest(0, 'Fit'))
+      return b.save()
+    }),
+    {
+      description:
+        'Internal Fit and XYZ links, external https and mailto, a broken internal link, a JavaScript link, and a link on a /Rotate 90 page',
+      pageCount: 4,
+      expect: {
+        labels: linkLabels,
+        targets: {
+          fit: { kind: 'page', page: 2 },
+          xyz: { kind: 'page', page: 1, x: 72, y: 280 },
+          web: { kind: 'uri', uri: 'https://example.com/folio-test' },
+          mail: { kind: 'uri', uri: 'mailto:someone@example.com' },
+          broken: { kind: 'invalid' },
+          back: { kind: 'page', page: 0 }
+        }
+      }
+    },
+    out
+  )
+
   // --- broken files ------------------------------------------------------------
   write(
     'truncated',

@@ -1,7 +1,10 @@
 import type {
   DocInfo,
   EngineResult,
+  OutlineNode,
+  PageLink,
   PageSize,
+  PixelRect,
   SearchHit,
   SearchOptions,
   ViewRotation
@@ -22,11 +25,15 @@ export interface ViewWorkerApi {
   init(wasmModule: WebAssembly.Module): Promise<void>
   open(docId: string, bytes: ArrayBuffer, password?: string): EngineResult<DocInfo>
   pageSize(docId: string, pageIndex: number): EngineResult<PageSize>
+  pageSizes(docId: string): EngineResult<PageSize[]>
+  pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>
+  outline(docId: string): EngineResult<OutlineNode[]>
   renderPage(
     docId: string,
     pageIndex: number,
     scale: number,
-    rotation: ViewRotation
+    rotation: ViewRotation,
+    clip?: PixelRect
   ): Promise<EngineResult<RenderedBitmap>>
   searchPages(
     docId: string,

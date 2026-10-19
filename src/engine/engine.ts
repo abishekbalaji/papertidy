@@ -4,15 +4,22 @@ import type {
   DocumentPermission,
   EngineResult,
   PageSize,
+  OutlineNode,
+  PageLink,
+  PixelRect,
   RenderedPage,
   SearchHit,
   SearchOptions,
+  LinkTarget,
   ViewRotation
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
 
 export type MupdfModule = typeof Mupdf
+
+/** mupdf.d.ts doesn't export its OutlineItem type. */
+type MupdfOutlineItem = NonNullable<ReturnType<Mupdf.PDFDocument['loadOutline']>>[number]
 
 const PERMISSIONS: readonly DocumentPermission[] = [
   'print',
@@ -119,6 +126,59 @@ export class Engine {
     })
   }
 
+  /** Every page's size, for laying out the scroll view. ~17 ms for 1500 pages. */
+  pageSizes(docId: string): EngineResult<PageSize[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    const sizes: PageSize[] = []
+    for (let i = 0; i < d.info.pageCount; i++) {
+      const r = this.pageSize(docId, i)
+      if (!r.ok) return r
+      sizes.push(r.value)
+    }
+    return ok(sizes)
+  }
+
+  /** Links on a page with resolved targets. */
+  pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    return this.withPage(docId, pageIndex, (page) => {
+      const links: PageLink[] = []
+      for (const link of page.getLinks()) {
+        try {
+          const [x0, y0, x1, y1] = link.getBounds()
+          links.push({
+            rect: [x0, y0, x1, y1],
+            target: this.resolveTarget(d.doc, link.getURI(), link.isExternal())
+          })
+        } finally {
+          link.destroy()
+        }
+      }
+      return ok(links)
+    })
+  }
+
+  /** The document outline (bookmarks), or an empty list. */
+  outline(docId: string): EngineResult<OutlineNode[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const doc = d.doc
+      const convert = (items: readonly MupdfOutlineItem[]): OutlineNode[] =>
+        items.map((item) => ({
+          title: item.title ?? '',
+          open: item.open,
+          target: item.uri ? this.resolveTarget(doc, item.uri, !item.uri.startsWith('#')) : null,
+          children: convert(item.down ?? [])
+        }))
+      return ok(convert(doc.loadOutline() ?? []))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   /**
    * Renders a page at `scale` (1 = 72 dpi; pass zoom × devicePixelRatio) with
    * an extra view-only rotation. Annotations and widgets are included.
@@ -127,14 +187,27 @@ export class Engine {
     docId: string,
     pageIndex: number,
     scale: number,
-    rotation: ViewRotation
+    rotation: ViewRotation,
+    clip?: PixelRect
   ): EngineResult<RenderedPage> {
     if (!(scale > 0) || !Number.isFinite(scale)) return fail('UNKNOWN', `invalid scale ${scale}`)
     return this.withPage(docId, pageIndex, (page) => {
       const { Matrix, Pixmap, ColorSpace, DrawDevice } = this.mupdf
       // Shared with the renderer so pixel ↔ page conversions match the bitmap exactly.
       const ctm = viewMatrix(scale, rotation) as Mupdf.Matrix
-      const ibox = renderBox(page.getBounds(), scale, rotation) as Mupdf.Rect
+      const full = renderBox(page.getBounds(), scale, rotation)
+      let ibox: Mupdf.Rect = [full[0], full[1], full[2], full[3]]
+      if (clip) {
+        // A tile: clip is in bitmap pixels of the full render; MuPDF only
+        // rasterizes inside the pixmap's bbox.
+        const [cx0, cy0, cx1, cy1] = clip.map(Math.round) as [number, number, number, number]
+        ibox = [
+          Math.max(full[0], full[0] + cx0),
+          Math.max(full[1], full[1] + cy0),
+          Math.min(full[2], full[0] + cx1),
+          Math.min(full[3], full[1] + cy1)
+        ]
+      }
       const width = ibox[2] - ibox[0]
       const height = ibox[3] - ibox[1]
       if (width <= 0 || height <= 0) return fail('UNKNOWN', 'empty page')
@@ -198,6 +271,25 @@ export class Engine {
     if (!d) return
     this.docs.delete(docId)
     d.doc.destroy()
+  }
+
+  /**
+   * Classifies a link URI. Internal links are resolved through MuPDF, which
+   * also handles named destinations; x/y are dropped when MuPDF reports NaN
+   * (e.g. "Fit" destinations).
+   */
+  private resolveTarget(doc: Mupdf.PDFDocument, uri: string, external: boolean): LinkTarget {
+    if (external) return { kind: 'uri', uri }
+    try {
+      const dest = doc.resolveLinkDestination(uri)
+      const pageCount = doc.countPages()
+      if (dest.page < 0 || dest.page >= pageCount) return { kind: 'invalid', uri }
+      const num = (v: number | null): number | null =>
+        typeof v === 'number' && Number.isFinite(v) ? v : null
+      return { kind: 'page', page: dest.page, x: num(dest.x), y: num(dest.y) }
+    } catch {
+      return { kind: 'invalid', uri }
+    }
   }
 
   openDocIds(): string[] {

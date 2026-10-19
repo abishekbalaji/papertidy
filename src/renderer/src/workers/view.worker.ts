@@ -28,10 +28,13 @@ const api: ViewWorkerApi = {
   open: (docId, bytes, password) => getEngine().open(docId, bytes, password),
 
   pageSize: (docId, pageIndex) => getEngine().pageSize(docId, pageIndex),
+  pageSizes: (docId) => getEngine().pageSizes(docId),
+  pageLinks: (docId, pageIndex) => getEngine().pageLinks(docId, pageIndex),
+  outline: (docId) => getEngine().outline(docId),
 
-  async renderPage(docId, pageIndex, scale, rotation) {
+  async renderPage(docId, pageIndex, scale, rotation, clip) {
     const t0 = performance.now()
-    const r = getEngine().renderPage(docId, pageIndex, scale, rotation)
+    const r = getEngine().renderPage(docId, pageIndex, scale, rotation, clip)
     if (!r.ok) return r
     const { width, height, pixels } = r.value
     const bitmap = await createImageBitmap(new ImageData(pixels, width, height))

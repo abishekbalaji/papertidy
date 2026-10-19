@@ -50,6 +50,29 @@ export interface PageSize {
   readonly height: number
 }
 
+/** Where a link or outline entry points. Positions are MuPDF page space of the target page. */
+export type LinkTarget =
+  | { readonly kind: 'page'; readonly page: number; readonly x: number | null; readonly y: number | null }
+  | { readonly kind: 'uri'; readonly uri: string }
+  /** Internal link whose destination doesn't exist (e.g. a deleted page). */
+  | { readonly kind: 'invalid'; readonly uri: string }
+
+export interface PageLink {
+  /** Hot area in MuPDF page space. */
+  readonly rect: readonly [number, number, number, number]
+  readonly target: LinkTarget
+}
+
+export interface OutlineNode {
+  readonly title: string
+  readonly target: LinkTarget | null
+  readonly open: boolean
+  readonly children: readonly OutlineNode[]
+}
+
+/** A rectangle in bitmap pixels of the full-page render (origin = its top-left). */
+export type PixelRect = readonly [number, number, number, number]
+
 export interface SearchHit {
   readonly page: number
   /** One quad per line of the match, in MuPDF page space. */
