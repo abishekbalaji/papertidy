@@ -13,7 +13,11 @@ export class RenderService {
   readonly cache: RenderCache<ImageBitmap>
   readonly scheduler: RenderScheduler<ImageBitmap>
 
-  constructor(host: EngineHost, restart: (docId: string) => Promise<void>, budgetMB: number) {
+  constructor(
+    readonly host: EngineHost,
+    restart: (docId: string) => Promise<void>,
+    budgetMB: number
+  ) {
     this.cache = new RenderCache<ImageBitmap>(budgetMB * 1024 * 1024)
     this.scheduler = new RenderScheduler<ImageBitmap>(
       {

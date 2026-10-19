@@ -38,7 +38,8 @@ interface InFlight {
  * skipped until the user asks to render them anyway.
  */
 export class RenderScheduler<B extends Bitmap> {
-  private readonly wanted = new Map<string, RenderJob[]>()
+  /** Wants per document per client (the page view, the thumbnail list, …). */
+  private readonly wanted = new Map<string, Map<string, RenderJob[]>>()
   private readonly inFlight = new Map<string, InFlight>()
   private readonly restarting = new Set<string>()
   private readonly failed = new Set<string>()
@@ -59,12 +60,17 @@ export class RenderScheduler<B extends Bitmap> {
     return () => this.listeners.delete(listener)
   }
 
-  /** Replaces what the viewer currently wants for a document. */
-  setWanted(docId: string, jobs: readonly RenderJob[]): void {
-    this.wanted.set(
-      docId,
-      [...jobs].sort((a, b) => a.priority - b.priority)
-    )
+  /**
+   * Replaces what one client currently wants for a document. Clients' wants
+   * are merged by priority, so the thumbnail list doesn't clobber the page view.
+   */
+  setWanted(docId: string, jobs: readonly RenderJob[], client = 'main'): void {
+    let byClient = this.wanted.get(docId)
+    if (!byClient) {
+      byClient = new Map()
+      this.wanted.set(docId, byClient)
+    }
+    byClient.set(client, [...jobs])
     this.pump(docId)
   }
 
@@ -99,10 +105,17 @@ export class RenderScheduler<B extends Bitmap> {
     for (const l of this.listeners) l(e)
   }
 
+  /** Highest-priority job across clients that still needs rendering (first wins ties). */
   private next(docId: string): RenderJob | undefined {
-    return this.wanted
-      .get(docId)
-      ?.find((j) => !this.cache.has(j) && !this.failed.has(keyString(j)) && !this.isSlow(j.docId, j.page))
+    let best: RenderJob | undefined
+    for (const jobs of this.wanted.get(docId)?.values() ?? []) {
+      for (const j of jobs) {
+        if (best && j.priority >= best.priority) continue
+        if (this.cache.has(j) || this.failed.has(keyString(j)) || this.isSlow(j.docId, j.page)) continue
+        best = j
+      }
+    }
+    return best
   }
 
   private pump(docId: string): void {

@@ -1,11 +1,15 @@
-import { BookOpen, Columns2, File, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
+import { BookOpen, Columns2, File, PanelLeft, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
 import type { ViewRotation } from '@shared/engine-types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { LayoutMode } from './core/layout'
 import type { RenderService } from './render-service'
 import { useViews, views } from './view-store'
+import type { OutlineActivate } from './OutlineTree'
 import { PageNav } from './PageNav'
+import { Sidebar } from './Sidebar'
+import { ui, useUi } from './ui-store'
+import { navigation } from './view-actions'
 import { Viewer } from './Viewer'
 import { ZoomControls } from './ZoomControls'
 
@@ -16,8 +20,12 @@ interface Props {
 
 export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
+  const sidebarOpen = useUi((s) => s.sidebarOpen)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
   const { mode, coverPage, rotation } = view.layout
+  const onOutlineActivate: OutlineActivate = (node) => {
+    if (node.target?.kind === 'page') navigation.goTo(docId, node.target.page, node.target.x, node.target.y)
+  }
 
   const setMode = (m: LayoutMode): void => {
     views.patchLayout(docId, { mode: m })
@@ -35,6 +43,18 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
         role="toolbar"
         aria-label="View"
       >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Toggle sidebar"
+          aria-pressed={sidebarOpen}
+          title="Show/hide sidebar (F4)"
+          onClick={() => {
+            ui.toggleSidebar()
+          }}
+        >
+          <PanelLeft />
+        </Button>
         <PageNav docId={docId} view={view} />
 
         <div className="mx-2 h-5 w-px bg-border" />
@@ -103,7 +123,12 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
           <RotateCw />
         </Button>
       </div>
-      <Viewer docId={docId} render={render} invert={false} />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Viewer docId={docId} render={render} invert={false} />
+        </div>
+      </div>
     </div>
   )
 }

@@ -222,6 +222,10 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   // Zoom changes keep the point under the anchor (cursor, or the viewport
   // centre) fixed. Mode/rotation changes are followed by a jump instead.
   const prevLayout = useRef<DocLayout | null>(null)
+  // Scroll position as of the last scroll event. When a zoom-out shrinks the
+  // content, the browser clamps scrollLeft/Top during the DOM update, before
+  // the effect below runs, so anchoring must start from this instead.
+  const lastScroll = useRef({ left: 0, top: 0 })
   useLayoutEffect(() => {
     const prev = prevLayout.current
     prevLayout.current = layout
@@ -229,8 +233,10 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     if (!prev || !layout || !el || prev.options.zoom === layout.options.zoom) return
     if (prev.options.rotation !== layout.options.rotation || prev.options.mode !== layout.options.mode) return
     const anchor = takeZoomAnchor(docId) ?? { x: viewport.width / 2, y: viewport.height / 2 }
-    const next = anchoredScroll(prev, layout, { left: el.scrollLeft, top: el.scrollTop }, anchor)
+    const next = anchoredScroll(prev, layout, lastScroll.current, anchor)
     el.scrollTo({ left: next.left, top: next.top })
+    // scrollTo is applied synchronously; its scroll event only arrives next frame.
+    lastScroll.current = { left: el.scrollLeft, top: el.scrollTop }
   }, [docId, layout, viewport])
 
   // Jumps (navigation, links, outline, restored position).
@@ -247,6 +253,8 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     let top = view.layout.mode === 'single' && jump.y === null ? 0 : target.top
     if (jump.fraction !== null && box) top = box.y + jump.fraction * box.height
     el.scrollTo({ left: target.left, top })
+    // scrollTo is applied synchronously; its scroll event only arrives next frame.
+    lastScroll.current = { left: el.scrollLeft, top: el.scrollTop }
     requestFrame()
   }, [layout, view, viewport, requestFrame])
 
@@ -417,7 +425,10 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         data-testid="viewer-scroll"
         tabIndex={0}
         className="absolute inset-0 z-10 overflow-auto outline-none"
-        onScroll={requestFrame}
+        onScroll={(e) => {
+          lastScroll.current = { left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop }
+          requestFrame()
+        }}
         onKeyDown={onKeyDown}
         aria-label="Pages"
       >

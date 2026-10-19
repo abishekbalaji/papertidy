@@ -79,6 +79,15 @@ export function installMenu(recent: readonly RecentFile[], actions: MenuActions,
           }
         },
         { type: 'separator' },
+        {
+          id: 'view-toggle-sidebar',
+          label: 'Show/Hide Sidebar',
+          accelerator: 'F4',
+          click: () => {
+            actions.command('toggleSidebar')
+          }
+        },
+        { type: 'separator' },
         ...zoomItems(actions),
         { type: 'separator' },
         {

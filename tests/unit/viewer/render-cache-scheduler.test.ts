@@ -240,3 +240,25 @@ describe('RenderScheduler', () => {
     expect(h.pending).toHaveLength(1)
   })
 })
+
+describe('RenderScheduler clients', () => {
+  it('merges wants from several clients by priority without one clobbering the other', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(5, 1)], 'main')
+    h.scheduler.setWanted('d', [job(0, 2.5, 0.2), job(1, 2.5, 0.2)], 'thumbs')
+    h.scheduler.setWanted('d', [job(6, 0)], 'main') // the page view moved on
+    // In flight: page 5 (sent first). Next: main's page 6, then the thumbnails.
+    h.pending[0]?.resolve(h.ok())
+    await h.flush()
+    h.pending[1]?.resolve(h.ok())
+    await h.flush()
+    h.pending[2]?.resolve(h.ok())
+    await h.flush()
+    expect(h.pending.map((p) => [p.key.page, p.key.scale])).toEqual([
+      [5, 1],
+      [6, 1],
+      [0, 0.2],
+      [1, 0.2]
+    ])
+  })
+})

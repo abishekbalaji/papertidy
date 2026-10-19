@@ -227,8 +227,11 @@ test.describe('zoom', () => {
       await win.keyboard.up('Control')
       await expect.poll(async () => (await viewer(win, doc)).zoom).toBeLessThan(after.zoom)
       const back = await pointUnder(win, doc, at)
-      expect(back.fx).toBeCloseTo(before.fx, 2)
       expect(back.fy).toBeCloseTo(before.fy, 2)
+      // Once the page fits the width there's no sideways scroll left to keep x
+      // under the cursor (the page is centred), as in Acrobat.
+      const sideways = await scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      if (sideways) expect(back.fx).toBeCloseTo(before.fx, 2)
 
       // Once the gesture is over, the visible page is re-rendered at the new zoom.
       await waitSharp(win, doc)

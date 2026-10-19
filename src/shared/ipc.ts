@@ -76,5 +76,6 @@ export type MenuCommand =
   | 'zoomFitPage'
   | 'viewBack'
   | 'viewForward'
+  | 'toggleSidebar'
 
 export type IpcEventChannel = keyof IpcEvents
