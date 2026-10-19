@@ -28,6 +28,10 @@ export interface FolioApi {
   }
   /** Menu items handled by the renderer. Returns an unsubscribe function. */
   onMenuCommand(listener: (cmd: MenuCommand) => void): () => void
+  readonly shell: {
+    /** Opens an http(s)/mailto URL outside Folio. Main re-validates it. */
+    openExternal(url: string): Promise<boolean>
+  }
   readonly recent: {
     list(): Promise<RecentFile[]>
     clear(): Promise<IpcContract['recent:clear']['result']>

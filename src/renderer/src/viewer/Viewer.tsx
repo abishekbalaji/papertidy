@@ -12,7 +12,9 @@ import {
   type DocLayout,
   type Viewport
 } from './core/layout'
+import type { PageSize } from '@shared/engine-types'
 import { drawFrame } from './draw'
+import { LinkLayer } from './LinkLayer'
 import type { RenderService } from './render-service'
 import { takeZoomAnchor, useViews, views } from './view-store'
 import { navigation } from './view-actions'
@@ -434,7 +436,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
       >
         <div style={{ width: layout.width, height: layout.height, position: 'relative' }}>
           {visible.map((i) => (
-            <PageSlot key={i} index={i} layout={layout} docId={docId} render={render} />
+            <PageSlot key={i} index={i} layout={layout} docId={docId} render={render} size={view.sizes[i]} />
           ))}
         </div>
       </div>
@@ -446,15 +448,17 @@ function PageSlot({
   index,
   layout,
   docId,
-  render
+  render,
+  size
 }: {
   index: number
   layout: DocLayout
   docId: string
   render: RenderService
+  size: PageSize | undefined
 }): React.JSX.Element | null {
   const box = layout.pages[index]
-  if (!box) return null
+  if (!box || !size) return null
   const slow = render.scheduler.isSlow(docId, index)
   return (
     <div
@@ -463,6 +467,16 @@ function PageSlot({
       aria-label={`Page ${index + 1}`}
       style={{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }}
     >
+      {!slow && (
+        <LinkLayer
+          render={render}
+          docId={docId}
+          page={index}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
       {slow && (
         <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-neutral-600">
           <p>This page is slow to render.</p>

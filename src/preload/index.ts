@@ -47,6 +47,9 @@ const api: FolioApi = {
       ipcRenderer.removeListener('menu:command', wrapped)
     }
   },
+  shell: {
+    openExternal: (url) => invoke('shell:openExternal', url)
+  },
   recent: {
     list: () => invoke('recent:list'),
     clear: () => invoke('recent:clear')

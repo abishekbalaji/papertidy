@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import type { RenderService } from './viewer/render-service'
+import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
@@ -129,6 +130,7 @@ export function App({ render, docs }: Props): React.JSX.Element {
           </div>
         )}
       </main>
+      <ExternalLinkDialog />
       <Toaster richColors closeButton position="bottom-right" />
     </div>
   )

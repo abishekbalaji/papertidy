@@ -4,11 +4,13 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  shell,
   type IpcMainInvokeEvent,
   type OpenDialogOptions,
   type SaveDialogOptions
 } from 'electron'
 import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult } from '@shared/ipc'
+import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
 import { describeSaveError } from './save-errors'
 import type { FileGrants } from './file-grants'
@@ -95,6 +97,14 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
     return saveTo(grants.grant(res.filePath), data)
+  })
+
+  handle('shell:openExternal', async (_e, url) => {
+    // Re-checked here: the renderer is untrusted (rule 8).
+    const safe = openableExternalUrl(expectString(url))
+    if (!safe) return false
+    await shell.openExternal(safe)
+    return true
   })
 
   handle('recent:list', () => recent.get())

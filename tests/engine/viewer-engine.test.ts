@@ -68,12 +68,9 @@ describe('pageLinks', () => {
     for (const key of ['fit', 'xyz', 'web', 'mail', 'broken'] as const) {
       expect(byLabel.get(labels[key] ?? ''), key).toMatchObject(targets[key] ?? {})
     }
-    // The JavaScript link must never come out as something we'd open or follow.
-    const script = byLabel.get(labels['script'] ?? '')
-    if (script)
-      expect(script.kind === 'page' || (script.kind === 'uri' && /^(https?|mailto):/i.test(script.uri))).toBe(
-        false
-      )
+    // MuPDF drops links whose action is JavaScript: only the five other links come through.
+    expect(page0).toHaveLength(5)
+    expect(byLabel.has(labels['script'] ?? '')).toBe(false)
 
     const rotated = expectOk(engine.pageLinks('links', 3))
     expect(rotated).toHaveLength(1)

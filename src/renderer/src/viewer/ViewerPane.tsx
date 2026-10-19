@@ -9,7 +9,7 @@ import type { OutlineActivate } from './OutlineTree'
 import { PageNav } from './PageNav'
 import { Sidebar } from './Sidebar'
 import { ui, useUi } from './ui-store'
-import { navigation } from './view-actions'
+import { activateTarget } from './links'
 import { Viewer } from './Viewer'
 import { ZoomControls } from './ZoomControls'
 
@@ -24,7 +24,7 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
   const { mode, coverPage, rotation } = view.layout
   const onOutlineActivate: OutlineActivate = (node) => {
-    if (node.target?.kind === 'page') navigation.goTo(docId, node.target.page, node.target.x, node.target.y)
+    if (node.target) activateTarget(docId, node.target)
   }
 
   const setMode = (m: LayoutMode): void => {

@@ -49,6 +49,8 @@ export interface IpcContract {
   'files:read': { args: [id: string]; result: ArrayBuffer }
   'files:save': { args: [id: string, bytes: ArrayBuffer]; result: SaveResult }
   'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
+  /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
+  'shell:openExternal': { args: [url: string]; result: boolean }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
   'settings:get': { args: []; result: Settings }

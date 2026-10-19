@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { App } from './App'
 import { EngineHost } from './engine-host/engine-host'
 import { DocumentController } from './state/documents'
+import { forgetLinks } from './viewer/links'
 import { RenderService } from './viewer/render-service'
 import { installTestHooks } from './test-hooks'
 import './index.css'
@@ -16,6 +17,7 @@ const documents = new DocumentController(engineHost, (title, message) => {
 const renderService = new RenderService(engineHost, (docId) => documents.restartEngine(docId), 512)
 documents.onReleased((docId) => {
   renderService.forgetDoc(docId)
+  forgetLinks(docId)
 })
 void window.folio.settings.get().then((s) => {
   renderService.setBudgetMB(s.renderCacheMB)
