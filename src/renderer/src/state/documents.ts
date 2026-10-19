@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { DocInfo, EngineError } from '@shared/engine-types'
+import type { DocInfo, EngineError, EngineResult } from '@shared/engine-types'
 import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../engine-host/engine-host'
 import { DEFAULT_LAYOUT } from '../viewer/core/layout'
@@ -142,6 +142,22 @@ export class DocumentController {
 
   tab(id: string): Tab | undefined {
     return useDocuments.getState().tabs.find((t) => t.id === id)
+  }
+
+  /**
+   * Reopens the document from new bytes (a destructive operation or its
+   * undo) as `version`. The bytes on disk stay what they were.
+   */
+  async reload(id: string, bytes: ArrayBuffer, version: number): Promise<EngineResult<DocInfo>> {
+    const r = await this.host.open(id, bytes, this.passwords.get(id), version)
+    if (r.ok) patchTab(id, { status: { kind: 'ready', info: r.value } })
+    else patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
+    return r
+  }
+
+  /** The password the document was opened with, if any (jobs reopen its bytes). */
+  passwordOf(id: string): string | undefined {
+    return this.passwords.get(id)
   }
 
   tabIds(): string[] {

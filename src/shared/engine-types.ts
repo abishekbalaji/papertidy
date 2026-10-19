@@ -11,6 +11,7 @@ export type EngineErrorCode =
   | 'NO_SUCH_PAGE'
   | 'WORKER_CRASHED'
   | 'PERMISSION_DENIED'
+  | 'CANCELLED'
   | 'UNKNOWN'
 
 export interface EngineError {

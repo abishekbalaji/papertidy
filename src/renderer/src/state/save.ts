@@ -79,6 +79,7 @@ export class SaveController {
       if (!res.ok) return fail(res.message)
       if (adopt) {
         const state = await this.host.markSaved(tabId, out.value.position)
+        this.commands.noteSaved(tabId)
         if (state.ok) await this.commands.adopt(tabId, state.value)
         this.docs.setHandle(tabId, res.handle)
         this.docs.setBytes(tabId, bytes)

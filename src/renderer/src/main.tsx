@@ -40,7 +40,7 @@ renderService.on((e) => {
     })
   }
 })
-const commands = new CommandBus(engineHost, renderService)
+const commands = new CommandBus(engineHost, renderService, documents)
 const saves = new SaveController(engineHost, documents, commands)
 const unsaved = new UnsavedGuard(documents, saves)
 window.folio.window.onCloseRequested(() => void unsaved.closeWindow())
@@ -70,7 +70,7 @@ window.addEventListener('beforeunload', () => {
   for (const docId of Object.keys(useViews.getState().views)) persistence.flush(docId)
 })
 startWindowSync()
-installTestHooks(engineHost)
+installTestHooks(engineHost, documents, commands)
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')

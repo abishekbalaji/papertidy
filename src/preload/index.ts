@@ -86,6 +86,11 @@ const api: FolioApi = {
     },
     closeResponse: (proceed) => invoke('window:closeResponse', proceed)
   },
+  snapshots: {
+    create: (bytes) => invoke('snapshot:create', bytes),
+    read: (id) => invoke('snapshot:read', id),
+    delete: (id) => invoke('snapshot:delete', id)
+  },
   dialog: {
     confirmUnsaved: (names) => invoke('dialog:confirmUnsaved', names)
   },

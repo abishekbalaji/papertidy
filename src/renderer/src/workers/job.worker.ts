@@ -32,6 +32,26 @@ const api: JobWorkerApi = {
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
+  },
+
+  async testClearPage(bytes, password, page, delayMs) {
+    if (!mupdf) throw new Error('job worker not initialised')
+    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
+    try {
+      const doc = mupdf.Document.openDocument(new Uint8Array(bytes), 'application/pdf').asPDF()
+      if (!doc) return { ok: false, error: { code: 'NOT_A_PDF', message: "This file isn't a PDF document." } }
+      try {
+        if (password !== undefined) doc.authenticatePassword(password)
+        doc.findPage(page).put('Contents', doc.addStream('', doc.newDictionary()))
+        // Same options as Engine.save's full rewrite.
+        const out = doc.saveToBuffer('garbage=1,compress').asUint8Array().slice()
+        return Comlink.transfer({ ok: true, value: out.buffer }, [out.buffer])
+      } finally {
+        doc.destroy()
+      }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
   }
 }
 

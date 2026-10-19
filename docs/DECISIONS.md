@@ -296,6 +296,18 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Progress, no cancel:** saves taking over 200 ms show "Saving…", but a save can't be cancelled. Serializing is one MuPDF call, and the atomic write either completes or leaves the file untouched. A cancel button would suggest that stopping halfway is possible. This is a deliberate exception to rule 5's "cancellable"; revisit if saves of very large files turn out slow.
 - **Restarting a worker** (D-011) only happens for documents with no unsaved changes, so it reopens the bytes on disk at the same version and cached renders stay valid. It loses undo history.
 
+### D-023: Snapshots for destructive operations (M3)
+
+- **Status:** Accepted · 2026-10-19 · M3
+- **Context:** Redaction apply, OCR, compress and flatten (later modules) run in the job worker on the document's bytes. Their output replaces the document, so the MuPDF journal starts over.
+- **Decision:**
+  - `CommandBus.runDestructive` serializes the current state, stores it as a snapshot (main's `SnapshotStore`), runs the job (progress after 200 ms, Cancel terminates the job worker and changes nothing), stores the output as a second snapshot and reloads the document from it as a new version. The document is unsaved.
+  - **Undo** past the journal's start restores the "before" snapshot. **Redo** restores the "after" one. Only the latest operation is undoable; history before it is gone (the user sees "Undo" disabled once it is undone). A new change after undoing drops the redo.
+  - Restoring "before" is clean only if the file on disk still holds that content (the document was clean when the operation ran, with no save since).
+  - Snapshots are files in `<temp>/folio-snapshots/<pid>/` (mode 600), readable only by ids main handed out. They are deleted when the document closes or a newer operation replaces them, all at quit, and folders of dead processes at the next start.
+  - Each job gets its own job worker (`EngineHost.runJob`), so a crashing or out-of-memory job harms no open document.
+- **Consequences:** A destructive operation costs two full copies on disk while its document is open. Tested with a test-only job (`testClearPage`, reachable only through the E2E hooks).
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.

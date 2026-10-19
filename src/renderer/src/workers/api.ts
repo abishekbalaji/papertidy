@@ -75,4 +75,14 @@ export interface JobWorkerApi {
   init(wasmModule: WebAssembly.Module): Promise<void>
   /** Opens and re-saves a document. Proves the bytes → job → bytes pipeline. */
   roundTrip(bytes: ArrayBuffer): EngineResult<ArrayBuffer>
+  /**
+   * Test-only destructive job (reached only through the E2E test hooks):
+   * empties a page's content, after an optional delay to test cancelling.
+   */
+  testClearPage(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    page: number,
+    delayMs: number
+  ): Promise<EngineResult<ArrayBuffer>>
 }

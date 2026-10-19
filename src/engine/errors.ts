@@ -11,6 +11,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   NO_SUCH_PAGE: 'That page does not exist.',
   WORKER_CRASHED: 'The document engine stopped unexpectedly.',
   PERMISSION_DENIED: "This document's security settings don't allow this change.",
+  CANCELLED: 'The operation was cancelled.',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

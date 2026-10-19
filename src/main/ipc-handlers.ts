@@ -33,6 +33,7 @@ import type { FileIntake } from './file-intake'
 import type { RecentFilesStore } from './recent-files'
 import { APP_ORIGIN } from './security-policy'
 import type { SettingsStore } from './settings-store'
+import type { SnapshotStore } from './snapshots'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
 export interface IpcDeps {
@@ -46,6 +47,7 @@ export interface IpcDeps {
   readonly onRecentChanged: () => void
   readonly onMenuState: (state: MenuState) => void
   readonly closeGuard: CloseGuard
+  readonly snapshots: SnapshotStore
 }
 
 type Handler<C extends IpcChannel> = (
@@ -133,6 +135,15 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const h = grants.get(expectString(id))
     const v = sanitizeSavedView(view)
     if (h && v) await deps.viewState.set(h.path, v)
+    return undefined
+  })
+  handle('snapshot:create', (_e, bytes) => deps.snapshots.create(new Uint8Array(expectArrayBuffer(bytes))))
+  handle('snapshot:read', async (_e, id) => {
+    const buf = await deps.snapshots.read(expectString(id))
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+  })
+  handle('snapshot:delete', async (_e, id) => {
+    await deps.snapshots.remove(expectString(id))
     return undefined
   })
   handle('window:setDirty', (event, dirty) => {

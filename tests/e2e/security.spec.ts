@@ -38,6 +38,7 @@ test('renderer has no Node access', async () => {
       'recent',
       'settings',
       'shell',
+      'snapshots',
       'testHooks',
       'viewState',
       'window'

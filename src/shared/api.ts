@@ -60,6 +60,11 @@ export interface FolioApi {
     onCloseRequested(listener: () => void): () => void
     closeResponse(proceed: boolean): Promise<undefined>
   }
+  readonly snapshots: {
+    create(bytes: ArrayBuffer): Promise<string>
+    read(id: string): Promise<ArrayBuffer>
+    delete(id: string): Promise<undefined>
+  }
   readonly dialog: {
     confirmUnsaved(names: string[]): Promise<UnsavedChoice>
   }

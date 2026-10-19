@@ -108,6 +108,10 @@ export interface IpcContract {
   'shell:openExternal': { args: [url: string]; result: boolean }
   /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
   'clipboard:writeText': { args: [text: string]; result: undefined }
+  /** Destructive operations (M3): keep a full copy of the document for undo. Returns its id. */
+  'snapshot:create': { args: [bytes: ArrayBuffer]; result: string }
+  'snapshot:read': { args: [id: string]; result: ArrayBuffer }
+  'snapshot:delete': { args: [id: string]; result: undefined }
   /** Asks Save / Don't Save / Cancel for documents with unsaved changes (native dialog). */
   'dialog:confirmUnsaved': { args: [names: string[]]; result: UnsavedChoice }
   /** Whether any open document has unsaved changes (window close guard, macOS edited dot). */

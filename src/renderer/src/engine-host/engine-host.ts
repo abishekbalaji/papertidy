@@ -17,12 +17,14 @@ import type {
   SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
-import type { RenderedBitmap, ViewWorkerApi } from '../workers/api'
+import type { JobWorkerApi, RenderedBitmap, ViewWorkerApi } from '../workers/api'
+import JobWorker from '../workers/job.worker?worker'
 import ViewWorker from '../workers/view.worker?worker'
 import wasmUrl from '@mupdf-dist/mupdf-wasm.wasm?url'
 
 /** Messages match src/engine/errors.ts; duplicated because the renderer must not import the engine. */
 const CRASHED: EngineError = { code: 'WORKER_CRASHED', message: 'The document engine stopped unexpectedly.' }
+const CANCELLED: EngineError = { code: 'CANCELLED', message: 'The operation was cancelled.' }
 
 interface Slot {
   readonly id: number
@@ -164,6 +166,44 @@ export class EngineHost {
 
   markDirty(docId: string): Promise<EngineResult<EditState>> {
     return this.withSlot(docId, (slot) => slot.api.markDirty(docId))
+  }
+
+  /**
+   * Runs one long job (bytes in, bytes out) on its own job worker, so
+   * cancelling can simply terminate it (rule 5). Nothing is shared with the
+   * view workers, so a job that crashes or runs out of memory harms no document.
+   */
+  async runJob<T>(
+    fn: (api: Comlink.Remote<JobWorkerApi>) => Promise<EngineResult<T>>,
+    signal?: AbortSignal
+  ): Promise<EngineResult<T>> {
+    if (signal?.aborted) return { ok: false, error: CANCELLED }
+    const worker = new JobWorker({ name: 'folio-job' })
+    const api = Comlink.wrap<JobWorkerApi>(worker)
+    let onAbort = (): void => undefined
+    const stopped = new Promise<EngineResult<T>>((resolve) => {
+      onAbort = () => {
+        resolve({ ok: false, error: CANCELLED })
+      }
+      signal?.addEventListener('abort', onAbort)
+      worker.addEventListener('error', () => {
+        resolve({ ok: false, error: CRASHED })
+      })
+    })
+    const run = async (): Promise<EngineResult<T>> => {
+      await api.init(await compileWasm())
+      return fn(api)
+    }
+    try {
+      return await Promise.race([run(), stopped])
+    } catch (err) {
+      console.error('[engine] job failed:', err)
+      return { ok: false, error: CRASHED }
+    } finally {
+      signal?.removeEventListener('abort', onAbort)
+      api[Comlink.releaseProxy]()
+      worker.terminate()
+    }
   }
 
   close(docId: string): void {

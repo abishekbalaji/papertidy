@@ -7,6 +7,7 @@ import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
 import { registerIpcHandlers } from './ipc-handlers'
 import { CloseGuard } from './close-guard'
+import { SnapshotStore } from './snapshots'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
@@ -37,6 +38,7 @@ function start(): void {
   let mainWindow: BrowserWindow | null = null
   let intake: FileIntake | null = null
   const closeGuard = new CloseGuard()
+  let snapshots: SnapshotStore | null = null
   // Command-line files, plus macOS open-file events that arrive before ready.
   const earlyPaths: string[] = extractPdfPaths(process.argv, process.cwd(), app.isPackaged)
 
@@ -143,8 +145,11 @@ function start(): void {
         if (!res.canceled) await fileIntake.deliver(res.filePaths)
       }
 
+      snapshots = new SnapshotStore(join(app.getPath('temp'), 'folio-snapshots'))
+      void snapshots.sweepStale()
       registerIpcHandlers({
         closeGuard,
+        snapshots,
         grants,
         recent,
         settings,
@@ -172,6 +177,11 @@ function start(): void {
       console.error('Fatal error during startup:', err)
       app.exit(1)
     })
+
+  // Snapshots are copies of the user's documents: never leave them behind.
+  app.on('will-quit', () => {
+    snapshots?.clearSync()
+  })
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()

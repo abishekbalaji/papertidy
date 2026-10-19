@@ -34,6 +34,8 @@ export interface FolioTestHooks {
     char: number,
     edge: 'start' | 'center' | 'end'
   ): { x: number; y: number } | null
+  /** Runs the test-only destructive job (empties a page) through the command bus. */
+  clearPage(docId: string, page: number, delayMs?: number): Promise<EngineResult<EditState>>
   /** The id of the active tab (= engine docId), or null. */
   activeDoc(): string | null
   /** The edit state the renderer holds for a document (undo labels, dirty, version). */
