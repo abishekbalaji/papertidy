@@ -4,12 +4,21 @@ import { toast } from 'sonner'
 import { App } from './App'
 import { EngineHost } from './engine-host/engine-host'
 import { DocumentController } from './state/documents'
+import { RenderService } from './viewer/render-service'
 import { installTestHooks } from './test-hooks'
 import './index.css'
 
 const engineHost = new EngineHost()
 const documents = new DocumentController(engineHost, (title, message) => {
   toast.error(title, { description: message })
+})
+// Budget is refined from settings once they load; 512 MB is the default.
+const renderService = new RenderService(engineHost, (docId) => documents.restartEngine(docId), 512)
+documents.onReleased((docId) => {
+  renderService.forgetDoc(docId)
+})
+void window.folio.settings.get().then((s) => {
+  renderService.setBudgetMB(s.renderCacheMB)
 })
 installTestHooks(engineHost)
 
@@ -18,6 +27,6 @@ if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <App host={engineHost} docs={documents} />
+    <App render={renderService} docs={documents} />
   </StrictMode>
 )

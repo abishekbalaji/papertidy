@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DocInfo, EngineError } from '@shared/engine-types'
 import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../engine-host/engine-host'
+import { views } from '../viewer/view-store'
 
 export type TabStatus =
   | { readonly kind: 'loading' }
@@ -14,7 +15,6 @@ export interface Tab {
   readonly id: string
   readonly handle: FileHandle
   readonly status: TabStatus
-  readonly page: number
 }
 
 interface DocumentsState {
@@ -41,6 +41,9 @@ const readError = (detail: string): EngineError => ({
  */
 export class DocumentController {
   private readonly bytes = new Map<string, ArrayBuffer>()
+  /** Kept in memory only, so a restarted worker can reopen the document (D-011). */
+  private readonly passwords = new Map<string, string>()
+  private readonly releaseListeners = new Set<(docId: string) => void>()
   private nextId = 1
 
   constructor(
@@ -48,8 +51,27 @@ export class DocumentController {
     private readonly notifyError: (title: string, message: string) => void
   ) {
     host.onCrash((docId, error) => {
+      this.emitReleased(docId)
       patchTab(docId, { status: { kind: 'error', error, canReopen: true } })
     })
+  }
+
+  /** Called when a document's engine state goes away (closed or crashed): drop its renders. */
+  onReleased(listener: (docId: string) => void): () => void {
+    this.releaseListeners.add(listener)
+    return () => this.releaseListeners.delete(listener)
+  }
+
+  /**
+   * Kills the document's worker and reopens it on a fresh one, keeping the
+   * tab and view as they are. Used when a render is stuck (D-011).
+   */
+  async restartEngine(id: string): Promise<void> {
+    const bytes = this.bytes.get(id)
+    if (!bytes) return
+    this.host.close(id)
+    const r = await this.host.open(id, bytes, this.passwords.get(id))
+    if (!r.ok) patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
   }
 
   async open(handles: readonly FileHandle[]): Promise<void> {
@@ -60,7 +82,7 @@ export class DocumentController {
         continue
       }
       const id = `doc-${this.nextId++}`
-      const tab: Tab = { id, handle, status: { kind: 'loading' }, page: 0 }
+      const tab: Tab = { id, handle, status: { kind: 'loading' } }
       useDocuments.setState((s) => ({ tabs: [...s.tabs, tab], activeId: id }))
       try {
         this.bytes.set(id, await window.folio.files.read(handle.id))
@@ -86,7 +108,10 @@ export class DocumentController {
 
   close(id: string): void {
     this.host.close(id)
+    this.emitReleased(id)
     this.bytes.delete(id)
+    this.passwords.delete(id)
+    views.remove(id)
     useDocuments.setState((s) => {
       const idx = s.tabs.findIndex((t) => t.id === id)
       const tabs = s.tabs.filter((t) => t.id !== id)
@@ -113,10 +138,8 @@ export class DocumentController {
     if (next) this.activate(next.id)
   }
 
-  setPage(id: string, page: number): void {
-    const tab = useDocuments.getState().tabs.find((t) => t.id === id)
-    if (tab?.status.kind !== 'ready') return
-    patchTab(id, { page: Math.max(0, Math.min(tab.status.info.pageCount - 1, page)) })
+  private emitReleased(docId: string): void {
+    for (const l of this.releaseListeners) l(docId)
   }
 
   private async load(id: string, password?: string): Promise<void> {
@@ -129,6 +152,19 @@ export class DocumentController {
       return
     }
     if (r.ok) {
+      if (password !== undefined) this.passwords.set(id, password)
+      const sizes = await this.host.pageSizes(id)
+      if (!sizes.ok) {
+        patchTab(id, { status: { kind: 'error', error: sizes.error, canReopen: true } })
+        return
+      }
+      // Reopening after a crash keeps the reader where they were.
+      const previous = views.get(id)
+      views.init(
+        id,
+        sizes.value,
+        previous ? { layout: previous.layout, zoomMode: previous.zoomMode, page: previous.page } : {}
+      )
       patchTab(id, { status: { kind: 'ready', info: r.value } })
       return
     }

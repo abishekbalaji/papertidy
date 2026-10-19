@@ -1,5 +1,6 @@
 import type { EngineHost } from './engine-host/engine-host'
 import type {} from './test-hooks-types'
+import { viewerDebug } from './viewer/viewer-debug'
 
 export function installTestHooks(host: EngineHost): void {
   if (!window.folio.testHooks) return
@@ -22,6 +23,14 @@ export function installTestHooks(host: EngineHost): void {
     exhaustMemory: (docId) => host.exhaustMemory(docId),
     stats: () => host.stats(),
     crashes: () => [...crashed],
-    devicePixelRatio: () => window.devicePixelRatio
+    devicePixelRatio: () => window.devicePixelRatio,
+    viewer: (docId) => viewerDebug(docId),
+    canvasPixel(x, y) {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="viewer-canvas"]')
+      const ctx = canvas?.getContext('2d')
+      if (!ctx) return null
+      const d = ctx.getImageData(x, y, 1, 1).data
+      return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, d[3] ?? 0]
+    }
   }
 }

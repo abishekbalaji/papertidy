@@ -1,4 +1,5 @@
 import type { DocInfo, EngineResult, SearchHit, ViewRotation } from '../../shared/engine-types'
+import type { ViewerDebug } from './viewer/viewer-debug'
 
 /** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
 export interface FolioTestHooks {
@@ -15,6 +16,10 @@ export interface FolioTestHooks {
   stats(): { workers: number; docsPerWorker: number[] }
   crashes(): string[]
   devicePixelRatio(): number
+  /** The viewer state of an open document, or null. */
+  viewer(docId: string): ViewerDebug | null
+  /** Reads one pixel of the viewer canvas (device pixels), or null. */
+  canvasPixel(x: number, y: number): [number, number, number, number] | null
 }
 
 declare global {

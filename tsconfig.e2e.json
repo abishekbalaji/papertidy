@@ -17,6 +17,8 @@
     "src/main/security-policy.ts",
     "src/preload/window.d.ts",
     "src/renderer/src/test-hooks-types.ts",
+    "src/renderer/src/viewer/viewer-debug.ts",
+    "src/renderer/src/viewer/core/**/*",
     "src/shared/**/*"
   ]
 }

@@ -21,6 +21,7 @@ export type SchedulerEvent =
   | { readonly type: 'rendered'; readonly key: RenderKey }
   | { readonly type: 'failed'; readonly key: RenderKey; readonly error: EngineError }
   | { readonly type: 'slow'; readonly docId: string; readonly page: number }
+  | { readonly type: 'slow-allowed'; readonly docId: string; readonly page: number }
   | { readonly type: 'restarted'; readonly docId: string }
 
 interface InFlight {
@@ -75,6 +76,7 @@ export class RenderScheduler<B extends Bitmap> {
   /** "Render anyway": renders the page without a deadline. */
   allowSlowPage(docId: string, page: number): void {
     this.allowedSlow.add(`${docId}|${page}`)
+    this.emit({ type: 'slow-allowed', docId, page })
     this.pump(docId)
   }
 

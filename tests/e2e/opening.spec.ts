@@ -21,18 +21,24 @@ async function openViaMenu(app: ElectronApplication, ...names: string[]): Promis
 const tabs = (win: Page) => win.getByTestId('tab')
 const activeTab = (win: Page) => win.locator('[data-testid="tab"][aria-selected="true"]')
 
-async function canvasInfo(
+/**
+ * Waits until the active tab's first visible page has its sharp render, and
+ * returns it with the page's on-screen size in device pixels.
+ */
+async function rendered(
   win: Page
-): Promise<{ width: number; height: number; cssWidth: number; dpr: number }> {
-  const canvas = win.getByTestId('page-canvas')
-  await expect(canvas).toBeVisible()
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(0)
-  return canvas.evaluate((c: HTMLCanvasElement) => ({
-    width: c.width,
-    height: c.height,
-    cssWidth: c.getBoundingClientRect().width,
-    dpr: window.devicePixelRatio
-  }))
+): Promise<{ page: number; boxWidth: number; bitmapWidth: number; dpr: number }> {
+  const docId = await activeTab(win).getAttribute('data-doc-id')
+  if (!docId) throw new Error('no active tab')
+  await expect
+    .poll(() => win.evaluate((id) => window.__folioTest?.viewer(id)?.sharp[0]?.bitmap?.width ?? 0, docId))
+    .toBeGreaterThan(0)
+  return win.evaluate((id) => {
+    const v = window.__folioTest?.viewer(id)
+    const s = v?.sharp[0]
+    if (!v || !s?.bitmap) throw new Error('not rendered')
+    return { page: s.page, boxWidth: s.boxWidth, bitmapWidth: s.bitmap.width, dpr: v.dpr }
+  }, docId)
 }
 
 test.describe('opening files', () => {
@@ -53,10 +59,9 @@ test.describe('opening files', () => {
     await openViaMenu(app, 'simple')
     await expect(tabs(win)).toHaveText(['simple.pdf'])
     await expect(win.getByTestId('page-indicator')).toHaveText('1 / 2')
-    const c = await canvasInfo(win)
-    // Letter at 100 %: 612 pt wide, rendered at devicePixelRatio for crisp text.
-    expect(c.width).toBe(Math.ceil(612 * c.dpr - 1e-6))
-    expect(Math.round(c.cssWidth)).toBe(612)
+    // Crisp: the page bitmap maps 1:1 onto device pixels.
+    const r = await rendered(win)
+    expect(Math.abs(r.bitmapWidth - r.boxWidth)).toBeLessThanOrEqual(1)
     await win.getByRole('button', { name: 'Next page' }).click()
     await expect(win.getByTestId('page-indicator')).toHaveText('2 / 2')
   })
@@ -108,7 +113,7 @@ test.describe('opening files', () => {
     if (await damaged.isVisible()) await expect(damaged).toContainText('damaged')
 
     await tabs(win).nth(0).click()
-    await canvasInfo(win)
+    await rendered(win)
   })
 
   test('a crashed engine worker errors only its tab, which can be reopened', async () => {
@@ -120,7 +125,7 @@ test.describe('opening files', () => {
     await expect(win.getByTestId('tab-error')).toContainText('stopped unexpectedly')
 
     await tabs(win).nth(0).click()
-    await canvasInfo(win)
+    await rendered(win)
 
     await tabs(win).nth(1).click()
     await win.getByRole('button', { name: 'Reopen' }).click()
@@ -198,10 +203,14 @@ test('pages render at the screen scale factor (HiDPI)', async () => {
   const app = await launchApp({ args: ['--force-device-scale-factor=2', fixture('simple').path] })
   try {
     const win = await app.firstWindow()
-    const c = await canvasInfo(win)
-    expect(c.dpr).toBe(2)
-    expect([c.width, c.height]).toEqual([1224, 1584])
-    expect(Math.round(c.cssWidth)).toBe(612)
+    const r = await rendered(win)
+    expect(r.dpr).toBe(2)
+    // The bitmap is rendered at 2× and drawn 1:1 onto device pixels.
+    expect(Math.abs(r.bitmapWidth - r.boxWidth)).toBeLessThanOrEqual(1)
+    const canvasWidth = await win
+      .getByTestId('viewer-canvas')
+      .evaluate((c: HTMLCanvasElement) => [c.width, c.clientWidth])
+    expect(canvasWidth[0]).toBe((canvasWidth[1] ?? 0) * 2)
   } finally {
     await app.close()
   }

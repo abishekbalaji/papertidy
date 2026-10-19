@@ -1,0 +1,155 @@
+import { BookOpen, ChevronLeft, ChevronRight, Columns2, File, RotateCcw, RotateCw, Rows3 } from 'lucide-react'
+import type { ViewRotation } from '@shared/engine-types'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import type { LayoutMode } from './core/layout'
+import type { RenderService } from './render-service'
+import { useViews, views } from './view-store'
+import { Viewer } from './Viewer'
+
+interface Props {
+  readonly docId: string
+  readonly render: RenderService
+}
+
+export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
+  const view = useViews((s) => s.views[docId])
+  if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
+  const pageCount = view.sizes.length
+  const { mode, coverPage, rotation } = view.layout
+
+  const setMode = (m: LayoutMode): void => {
+    views.patchLayout(docId, { mode: m })
+    views.jumpTo(docId, view.page)
+  }
+  const rotate = (delta: 90 | -90): void => {
+    views.patchLayout(docId, { rotation: ((((rotation + delta) % 360) + 360) % 360) as ViewRotation })
+    views.jumpTo(docId, view.page)
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div
+        className="flex h-10 shrink-0 items-center gap-1 border-b px-2 text-sm"
+        role="toolbar"
+        aria-label="View"
+      >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Previous page"
+          disabled={view.page === 0}
+          onClick={() => {
+            views.jumpTo(docId, view.page - 1)
+          }}
+        >
+          <ChevronLeft />
+        </Button>
+        <span data-testid="page-indicator" className="min-w-16 text-center tabular-nums">
+          {view.page + 1} / {pageCount}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Next page"
+          disabled={view.page >= pageCount - 1}
+          onClick={() => {
+            views.jumpTo(docId, view.page + 1)
+          }}
+        >
+          <ChevronRight />
+        </Button>
+
+        <div className="mx-2 h-5 w-px bg-border" />
+        <ToggleButton
+          label="Single page"
+          active={mode === 'single'}
+          onClick={() => {
+            setMode('single')
+          }}
+        >
+          <File />
+        </ToggleButton>
+        <ToggleButton
+          label="Continuous"
+          active={mode === 'continuous'}
+          onClick={() => {
+            setMode('continuous')
+          }}
+        >
+          <Rows3 />
+        </ToggleButton>
+        <ToggleButton
+          label="Two-page spread"
+          active={mode === 'spread'}
+          onClick={() => {
+            setMode('spread')
+          }}
+        >
+          <Columns2 />
+        </ToggleButton>
+        {mode === 'spread' && (
+          <ToggleButton
+            label="Show cover page separately"
+            active={coverPage}
+            onClick={() => {
+              views.patchLayout(docId, { coverPage: !coverPage })
+              views.jumpTo(docId, view.page)
+            }}
+          >
+            <BookOpen />
+          </ToggleButton>
+        )}
+
+        <div className="mx-2 h-5 w-px bg-border" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Rotate view left"
+          onClick={() => {
+            rotate(-90)
+          }}
+        >
+          <RotateCcw />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Rotate view right"
+          onClick={() => {
+            rotate(90)
+          }}
+        >
+          <RotateCw />
+        </Button>
+      </div>
+      <Viewer docId={docId} render={render} invert={false} />
+    </div>
+  )
+}
+
+function ToggleButton({
+  label,
+  active,
+  onClick,
+  children
+}: {
+  label: string
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={cn(active && 'bg-accent text-accent-foreground')}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  )
+}

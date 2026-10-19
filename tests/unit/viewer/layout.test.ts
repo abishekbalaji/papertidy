@@ -12,6 +12,7 @@ import {
   groupRows,
   nextZoomStep,
   scrollToPagePoint,
+  singleRowLayout,
   visiblePages,
   type LayoutOptions
 } from '../../../src/renderer/src/viewer/core/layout'
@@ -201,5 +202,16 @@ describe('scrollToPagePoint', () => {
   it('clamps to the content', () => {
     const l = computeLayout(letters(2), opts())
     expect(scrollToPagePoint(l, 1, LETTER, { x: 0, y: 790 }, vp).top).toBeCloseTo(l.height - vp.height)
+  })
+})
+
+describe('singleRowLayout', () => {
+  it('shows only the current row, at the top', () => {
+    const full = computeLayout(letters(5), opts({ mode: 'spread', coverPage: true }))
+    const single = singleRowLayout(full, 3)
+    expect(visiblePages(single, 0, 5000)).toEqual([3, 4])
+    expect(single.pages[3]?.y).toBe(16)
+    expect(single.height).toBeCloseTo((full.rows[2]?.height ?? 0) + 32)
+    expect(currentPage(single, 0, 800)).toBe(3)
   })
 })

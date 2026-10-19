@@ -265,7 +265,9 @@ export function scrollToPagePoint(
   if (!box) return { left: 0, top: 0 }
   const { zoom, rotation, gap } = layout.options
   let top = box.y - gap / 2
-  let left = (layout.width - viewport.width) / 2
+  // Centre the target page (rows are centred in the content, which can be
+  // much wider than this page when the document has a very wide page).
+  let left = box.x + box.width / 2 - viewport.width / 2
   if (point && (point.x !== null || point.y !== null)) {
     const view: PageView = {
       pageBounds: [0, 0, pageSize.width, pageSize.height],
@@ -282,5 +284,28 @@ export function scrollToPagePoint(
   return {
     left: Math.max(0, Math.min(left, layout.width - viewport.width)),
     top: Math.max(0, Math.min(top, layout.height - viewport.height))
+  }
+}
+
+/**
+ * Single-page mode: only the row containing `page` is shown, laid out as if
+ * it were the whole document. Other pages are parked far off-screen so hit
+ * tests and visibility ignore them, but keep their indices.
+ */
+export function singleRowLayout(full: DocLayout, page: number): DocLayout {
+  const r = full.rowOfPage[page] ?? 0
+  const row = full.rows[r]
+  if (!row) return full
+  const { margin } = full.options
+  const dy = row.y - margin
+  const inRow = new Set(row.pages)
+  const pages = full.pages.map((p) => (inRow.has(p.index) ? { ...p, y: p.y - dy } : { ...p, y: -1e9 }))
+  return {
+    options: full.options,
+    pages,
+    rows: [{ y: margin, height: row.height, pages: row.pages }],
+    rowOfPage: full.rowOfPage.map((rr) => (rr === r ? 0 : -1)),
+    width: full.width,
+    height: row.height + margin * 2
   }
 }

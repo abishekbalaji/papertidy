@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, FileText, FolderOpen, Lock, TriangleAlert, X } from 'lucide-react'
+import { FileText, FolderOpen, Lock, TriangleAlert, X } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import type { RecentFile } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { PageCanvas } from './components/PageCanvas'
 import { PasswordDialog } from './components/PasswordDialog'
-import type { EngineHost } from './engine-host/engine-host'
+import type { RenderService } from './viewer/render-service'
+import { ViewerPane } from './viewer/ViewerPane'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
 interface Props {
-  readonly host: EngineHost
+  readonly render: RenderService
   readonly docs: DocumentController
 }
 
-export function App({ host, docs }: Props): React.JSX.Element {
+export function App({ render, docs }: Props): React.JSX.Element {
   const tabs = useDocuments((s) => s.tabs)
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
@@ -84,7 +84,7 @@ export function App({ host, docs }: Props): React.JSX.Element {
               />
             )}
           >
-            <DocumentPane tab={active} host={host} docs={docs} />
+            <DocumentPane tab={active} render={render} docs={docs} />
           </ErrorBoundary>
         ) : (
           <Welcome docs={docs} />
@@ -116,6 +116,7 @@ function TabBar({
           key={t.id}
           role="tab"
           data-testid="tab"
+          data-doc-id={t.id}
           aria-selected={t.id === activeId}
           title={t.handle.path}
           className={cn(
@@ -156,11 +157,11 @@ function TabBar({
 
 function DocumentPane({
   tab,
-  host,
+  render,
   docs
 }: {
   tab: Tab
-  host: EngineHost
+  render: RenderService
   docs: DocumentController
 }): React.JSX.Element {
   const { status } = tab
@@ -203,43 +204,8 @@ function DocumentPane({
           }
         />
       )
-    case 'ready': {
-      const { pageCount } = status.info
-      return (
-        <div className="flex h-full flex-col">
-          <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-sm">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Previous page"
-              disabled={tab.page === 0}
-              onClick={() => {
-                docs.setPage(tab.id, tab.page - 1)
-              }}
-            >
-              <ChevronLeft />
-            </Button>
-            <span data-testid="page-indicator" className="tabular-nums">
-              {tab.page + 1} / {pageCount}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Next page"
-              disabled={tab.page >= pageCount - 1}
-              onClick={() => {
-                docs.setPage(tab.id, tab.page + 1)
-              }}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-          <div className="flex min-h-0 flex-1 justify-center overflow-auto bg-muted p-6">
-            <PageCanvas host={host} docId={tab.id} page={tab.page} zoom={1} />
-          </div>
-        </div>
-      )
-    }
+    case 'ready':
+      return <ViewerPane docId={tab.id} render={render} />
   }
 }
 
