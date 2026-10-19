@@ -1,6 +1,8 @@
 import * as Comlink from 'comlink'
 import type {
   DocInfo,
+  EditCommand,
+  EditState,
   EngineError,
   EngineResult,
   OutlineNode,
@@ -11,6 +13,7 @@ import type {
   TextSearchOptions,
   PixelRect,
   SearchHit,
+  SavedBytes,
   SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
@@ -128,6 +131,34 @@ export class EngineHost {
     options?: SearchOptions
   ): Promise<EngineResult<SearchHit[]>> {
     return this.withSlot(docId, (slot) => slot.api.searchPages(docId, needle, from, to, options))
+  }
+
+  editState(docId: string): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.editState(docId))
+  }
+
+  apply(docId: string, cmd: EditCommand): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.apply(docId, cmd))
+  }
+
+  undo(docId: string): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.undo(docId))
+  }
+
+  redo(docId: string): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.redo(docId))
+  }
+
+  save(docId: string, mode: SavedBytes['mode']): Promise<EngineResult<SavedBytes>> {
+    return this.withSlot(docId, (slot) => slot.api.save(docId, mode))
+  }
+
+  markSaved(docId: string, position: number): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.markSaved(docId, position))
+  }
+
+  markDirty(docId: string): Promise<EngineResult<EditState>> {
+    return this.withSlot(docId, (slot) => slot.api.markDirty(docId))
   }
 
   close(docId: string): void {

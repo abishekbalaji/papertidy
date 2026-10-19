@@ -10,6 +10,7 @@ export type EngineErrorCode =
   | 'NO_SUCH_DOCUMENT'
   | 'NO_SUCH_PAGE'
   | 'WORKER_CRASHED'
+  | 'PERMISSION_DENIED'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -117,6 +118,33 @@ export interface TextHit {
   readonly end: { readonly line: number; readonly char: number }
   readonly quads: readonly (readonly number[])[]
   readonly snippet: { readonly before: string; readonly match: string; readonly after: string }
+}
+
+/** Edits that go through the command bus (M3+). Each is one journal operation. */
+export type EditCommand = {
+  readonly kind: 'rotatePage'
+  readonly page: number
+  readonly delta: 90 | -90 | 180
+}
+
+/** Undo/redo/dirty state of a document after an edit, undo, redo or save. */
+export interface EditState {
+  /** Bumped by every change to the document; render and text caches key on it. */
+  readonly version: number
+  readonly canUndo: boolean
+  readonly canRedo: boolean
+  readonly undoLabel: string | null
+  readonly redoLabel: string | null
+  /** Journal position; pass back to markSaved after the bytes are on disk. */
+  readonly position: number
+  readonly dirty: boolean
+}
+
+export interface SavedBytes {
+  readonly bytes: Uint8Array
+  /** What was actually written: incremental falls back to full for repaired files. */
+  readonly mode: 'incremental' | 'full'
+  readonly position: number
 }
 
 export interface RenderedPage {

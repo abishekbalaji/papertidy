@@ -48,6 +48,17 @@ const api: ViewWorkerApi = {
   searchPages: (docId, needle, from, to, options) =>
     getEngine().searchPages(docId, needle, from, to, options),
 
+  editState: (docId) => getEngine().editState(docId),
+  apply: (docId, cmd) => getEngine().apply(docId, cmd),
+  undo: (docId) => getEngine().undo(docId),
+  redo: (docId) => getEngine().redo(docId),
+  save(docId, mode) {
+    const r = getEngine().save(docId, mode)
+    return r.ok ? Comlink.transfer(r, [r.value.bytes.buffer]) : r
+  },
+  markSaved: (docId, position) => getEngine().markSaved(docId, position),
+  markDirty: (docId) => getEngine().markDirty(docId),
+
   close: (docId) => {
     getEngine().close(docId)
   },

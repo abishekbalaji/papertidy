@@ -10,6 +10,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   NO_SUCH_DOCUMENT: 'The document is no longer open.',
   NO_SUCH_PAGE: 'That page does not exist.',
   WORKER_CRASHED: 'The document engine stopped unexpectedly.',
+  PERMISSION_DENIED: "This document's security settings don't allow this change.",
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

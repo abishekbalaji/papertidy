@@ -102,6 +102,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`abandonOperation()` rolls back the PDF objects but leaves MuPDF's cached page stale** (its annotation list still shows the abandoned annotation). Cancel with `endOperation()` + `undo()`, which re-syncs.
 - **Markup annotations (Highlight etc.) have no Rect:** `getRect()` throws. Use `getBounds()`.
 - **`OutlineIterator.insert()` adds the item *before* the iterator's position** and leaves the iterator where it was.
+- **After any `saveToBuffer`, a later `'incremental'` save is corrupt:** it appends to the original bytes, but its trailer `/Prev` points at the earlier output's xref, so readers have to repair it. The engine saves incrementally only on the first save after opening and uses full saves afterwards (`EditTrack.serialized`, M3 spike).
+- **`garbage=compact` (and `deduplicate`) renumber objects in the open document,** so journal undo past that save silently does nothing. Full saves use `garbage=1,compress`. Compaction is a destructive job (M12).
 - **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.
 - **MuPDF reports repair warnings through `setLog`.** Workers route warnings to nowhere and errors to `console.warn`.
 - **Links whose action is JavaScript are not returned by `Page.getLinks()` at all** (M1, links fixture). There's nothing to click, so nothing can run.
@@ -121,10 +123,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-005: Use the MuPDF journal for in-document undo
 
-- **Status:** Proposed · 2026-10-18 · M3. Spike S9 passed (D-009), so the owner decides at M3 planning.
+- **Status:** Accepted · 2026-10-19 · M3 (owner approved at M3 planning; spike S9 passed, D-009).
 - **Context:** A hand-written inverse for every command (annotations, page ops, form values, content) is a lot of code and a frequent source of bugs. MuPDF.js ships a journal: `enableJournal`, `beginOperation(label)`, `endOperation`, `undo` and `redo`.
 - **Decision:** Keep the command bus and its labels, but implement each command's `do` as a journal operation, and `undo`/`redo` as journal undo/redo. Destructive ops that replace the document bytes keep the snapshot approach.
-- **Consequences:** Reloading bytes from `jobWorker` resets the journal, so the command stack must handle a document-replaced boundary.
+- **Consequences:** Reloading bytes from `jobWorker` resets the journal, so the command stack must handle a document-replaced boundary. Dirty is "journal position ≠ position at the last save" (or forced dirty), so undoing back to the saved state makes the document clean. Undo history survives saves, which is why full saves avoid object-renumbering options (D-003 quirks). Engine core: `src/engine/edit.ts`; tests: `tests/engine/edit.test.ts`.
 
 ### D-006: Cut linearize ("fast web view")
 

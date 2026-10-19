@@ -1,0 +1,81 @@
+import type * as Mupdf from 'mupdf'
+import type { EditCommand, EditState } from '@shared/engine-types'
+
+/**
+ * Editing state of one open document (D-005: undo is MuPDF's journal).
+ * `savedPosition` is the journal position of the last successful save (or
+ * of opening), so undoing back to it makes the document clean again.
+ */
+export interface EditTrack {
+  version: number
+  savedPosition: number
+  /**
+   * Set when the document differs from the file in a way the journal can't
+   * see: restored from crash recovery, or replaced by a destructive operation.
+   */
+  forceDirty: boolean
+  /**
+   * saveToBuffer has run. MuPDF then treats its output as the new base file,
+   * but the next incremental save still appends to the original bytes, with
+   * /Prev pointing into the earlier output (D-003). Later saves are full.
+   */
+  serialized: boolean
+}
+
+export function newTrack(): EditTrack {
+  return { version: 1, savedPosition: 0, forceDirty: false, serialized: false }
+}
+
+type Kind = EditCommand['kind']
+type CommandOf<K extends Kind> = Extract<EditCommand, { kind: K }>
+
+interface CommandSpec<K extends Kind> {
+  /** Label for the Edit menu ("Undo Rotate Page"). */
+  readonly label: string
+  /** Permission the document must grant (ISO 32000 flags, as MuPDF names them). */
+  readonly permission: 'assemble' | 'edit' | 'annotate'
+  /** The mutation; runs inside a journal operation. */
+  readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => void
+}
+
+const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
+  rotatePage: {
+    label: 'Rotate Page',
+    permission: 'assemble',
+    run(doc, cmd) {
+      const obj = doc.findPage(cmd.page)
+      const inherited = obj.getInheritable('Rotate')
+      const current = inherited.isNumber() ? inherited.asNumber() : 0
+      obj.put('Rotate', (((current + cmd.delta) % 360) + 360) % 360)
+    }
+  }
+}
+
+function spec<K extends Kind>(cmd: CommandOf<K>): CommandSpec<K> {
+  return COMMANDS[cmd.kind]
+}
+
+export function commandLabel(cmd: EditCommand): string {
+  return spec(cmd).label
+}
+
+export function commandPermission(cmd: EditCommand): CommandSpec<Kind>['permission'] {
+  return spec(cmd).permission
+}
+
+export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): void {
+  spec(cmd).run(doc, cmd)
+}
+
+export function editState(doc: Mupdf.PDFDocument, t: EditTrack): EditState {
+  const { position, steps } = doc.getJournal()
+  return {
+    version: t.version,
+    canUndo: doc.canUndo(),
+    canRedo: doc.canRedo(),
+    undoLabel: position > 0 ? (steps[position - 1] ?? null) : null,
+    redoLabel: position < steps.length ? (steps[position] ?? null) : null,
+    position,
+    dirty: t.forceDirty || position !== t.savedPosition
+  }
+}

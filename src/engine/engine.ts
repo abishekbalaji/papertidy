@@ -2,6 +2,9 @@ import type * as Mupdf from 'mupdf'
 import type {
   DocInfo,
   DocumentPermission,
+  EditCommand,
+  EditState,
+  SavedBytes,
   EngineResult,
   PageSize,
   OutlineNode,
@@ -20,6 +23,7 @@ import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
 import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
+import { commandLabel, commandPermission, editState, mutate, newTrack, type EditTrack } from './edit'
 
 export type MupdfModule = typeof Mupdf
 
@@ -43,6 +47,7 @@ export const MAX_RENDER_PIXELS = 40_000_000
 interface OpenDoc {
   readonly doc: Mupdf.PDFDocument
   readonly info: DocInfo
+  readonly track: EditTrack
 }
 
 /**
@@ -112,7 +117,9 @@ export class Engine {
         repaired: doc.wasRepaired()
       }
       this.close(docId)
-      this.docs.set(docId, { doc, info })
+      // Undo/redo is MuPDF's journal (D-005).
+      doc.enableJournal()
+      this.docs.set(docId, { doc, info, track: newTrack() })
       return ok(info)
     } catch (err) {
       doc.destroy()
@@ -291,6 +298,97 @@ export class Engine {
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
+  }
+
+  // --- editing (M3) --------------------------------------------------------
+
+  editState(docId: string): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    return d ? ok(editState(d.doc, d.track)) : fail('NO_SUCH_DOCUMENT')
+  }
+
+  /** Runs one command as one journal operation. On failure nothing is left half-done. */
+  apply(docId: string, cmd: EditCommand): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!d.doc.hasPermission(commandPermission(cmd))) return fail('PERMISSION_DENIED')
+    if ('page' in cmd && (cmd.page < 0 || cmd.page >= d.info.pageCount)) return fail('NO_SUCH_PAGE')
+    d.doc.beginOperation(commandLabel(cmd))
+    try {
+      mutate(d.doc, cmd)
+    } catch (err) {
+      // End + undo rather than abandonOperation, which leaves MuPDF's page cache stale (S9).
+      d.doc.endOperation()
+      d.doc.undo()
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+    d.doc.endOperation()
+    return ok(this.changed(docId, d))
+  }
+
+  undo(docId: string): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (d.doc.canUndo()) d.doc.undo()
+    return ok(this.changed(docId, d))
+  }
+
+  redo(docId: string): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (d.doc.canRedo()) d.doc.redo()
+    return ok(this.changed(docId, d))
+  }
+
+  /**
+   * Serializes the current state. Incremental appends an update to the
+   * original bytes (keeps signatures valid); it falls back to a full rewrite
+   * when MuPDF can't (e.g. repaired files) and after any earlier save of this
+   * document (D-003 quirk: a second incremental save writes a stale /Prev).
+   * Encryption is kept as it is.
+   * The document is only marked clean by markSaved, once the bytes are on disk.
+   */
+  save(docId: string, mode: 'incremental' | 'full'): EngineResult<SavedBytes> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    const used =
+      mode === 'incremental' && !d.track.serialized && d.doc.canBeSavedIncrementally()
+        ? 'incremental'
+        : 'full'
+    try {
+      d.track.serialized = true
+      // Not garbage=compact/deduplicate: they renumber objects in the open
+      // document and undo past the save stops working (D-003).
+      const buf = d.doc.saveToBuffer(used === 'incremental' ? 'incremental' : 'garbage=1,compress')
+      const bytes = buf.asUint8Array().slice()
+      buf.destroy()
+      return ok({ bytes, mode: used, position: d.doc.getJournal().position })
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The bytes from save() at `position` are safely on disk. */
+  markSaved(docId: string, position: number): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    d.track.savedPosition = position
+    d.track.forceDirty = false
+    return ok(editState(d.doc, d.track))
+  }
+
+  /** Marks a document unsaved regardless of the journal (restored from crash recovery). */
+  markDirty(docId: string): EngineResult<EditState> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    d.track.forceDirty = true
+    return ok(editState(d.doc, d.track))
+  }
+
+  private changed(docId: string, d: OpenDoc): EditState {
+    d.track.version++
+    this.text.forget(docId)
+    return editState(d.doc, d.track)
   }
 
   /** Plain text of pages [from, to), joined like copy (for Export Text). Empty string = no text. */

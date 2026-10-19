@@ -1,5 +1,7 @@
 import type {
   DocInfo,
+  EditCommand,
+  EditState,
   EngineResult,
   OutlineNode,
   PageLink,
@@ -9,6 +11,7 @@ import type {
   TextSearchOptions,
   PixelRect,
   SearchHit,
+  SavedBytes,
   SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
@@ -54,6 +57,14 @@ export interface ViewWorkerApi {
     to: number,
     options?: SearchOptions
   ): EngineResult<SearchHit[]>
+  editState(docId: string): EngineResult<EditState>
+  apply(docId: string, cmd: EditCommand): EngineResult<EditState>
+  undo(docId: string): EngineResult<EditState>
+  redo(docId: string): EngineResult<EditState>
+  /** Bytes are transferred. The document is clean only after markSaved. */
+  save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
+  markSaved(docId: string, position: number): EngineResult<EditState>
+  markDirty(docId: string): EngineResult<EditState>
   close(docId: string): void
   /** Test hook for S8: allocates (and leaks) WASM memory until MuPDF fails. */
   exhaustMemory(): EngineResult<never>
