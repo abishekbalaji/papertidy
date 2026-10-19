@@ -1,4 +1,4 @@
-import type { DocInfo, EngineResult, SearchHit, ViewRotation } from '../../shared/engine-types'
+import type { DocInfo, EditState, EngineResult, SearchHit, ViewRotation } from '../../shared/engine-types'
 import type { ViewerDebug } from './viewer/viewer-debug'
 
 /** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
@@ -26,6 +26,10 @@ export interface FolioTestHooks {
     char: number,
     edge: 'start' | 'center' | 'end'
   ): { x: number; y: number } | null
+  /** The id of the active tab (= engine docId), or null. */
+  activeDoc(): string | null
+  /** The edit state the renderer holds for a document (undo labels, dirty, version). */
+  edit(docId: string): EditState
   /** Reads one pixel of the viewer canvas (device pixels), or null. */
   canvasPixel(x: number, y: number): [number, number, number, number] | null
 }

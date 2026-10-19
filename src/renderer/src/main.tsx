@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { toast } from 'sonner'
 import { App } from './App'
 import { EngineHost } from './engine-host/engine-host'
+import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
+import { edits } from './state/edits'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
@@ -20,8 +22,24 @@ const documents = new DocumentController(engineHost, (title, message) => {
   toast.error(title, { description: message })
 })
 // Budget is refined from settings once they load; 512 MB is the default.
-const renderService = new RenderService(engineHost, (docId) => documents.restartEngine(docId), 512)
+// A document with unsaved edits is never restarted: its edits live only in its worker.
+const renderService = new RenderService(
+  engineHost,
+  (docId) => documents.restartEngine(docId),
+  512,
+  (docId) => !edits.isDirty(docId)
+)
+renderService.on((e) => {
+  if (e.type === 'slow-waiting') {
+    toast.message(`Still rendering page ${e.page + 1}…`, {
+      id: `slow-waiting-${e.docId}`,
+      description: 'This page is slow. Your unsaved changes are kept.'
+    })
+  }
+})
+const commands = new CommandBus(engineHost, renderService)
 documents.onReleased((docId) => {
+  commands.forget(docId)
   renderService.forgetDoc(docId)
   forgetLinks(docId)
   forgetPageText(docId)
@@ -52,6 +70,6 @@ if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <App render={renderService} docs={documents} />
+    <App render={renderService} docs={documents} commands={commands} />
   </StrictMode>
 )

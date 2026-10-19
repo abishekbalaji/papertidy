@@ -84,7 +84,7 @@ describe('RenderCache', () => {
 })
 
 /** Controllable fake engine + clock. */
-function harness(deadline = 1000) {
+function harness(deadline = 1000, canRestart?: () => boolean) {
   const pending: { key: RenderKey; resolve: (r: EngineResult<FakeBitmap>) => void }[] = []
   const restarts: string[] = []
   let restartResolve: (() => void) | undefined
@@ -110,7 +110,8 @@ function harness(deadline = 1000) {
         new Promise<void>((resolve) => {
           restarts.push(docId)
           restartResolve = resolve
-        })
+        }),
+      ...(canRestart ? { canRestart } : {})
     },
     cache,
     deadline,
@@ -203,6 +204,20 @@ describe('RenderScheduler', () => {
     await h.flush()
     expect(late.value.closed).toBe(true)
     expect(h.cache.has(key(7))).toBe(false)
+  })
+
+  it('with unsaved edits, a stuck render keeps going instead of restarting the worker', async () => {
+    const h = harness(1000, () => false)
+    h.scheduler.setWanted('d', [job(7, 0), job(8, 1)])
+    h.advance(5000)
+    expect(h.restarts).toEqual([])
+    expect(h.events.map((e) => e.type)).toEqual(['slow-waiting'])
+    expect(h.scheduler.isSlow('d', 7)).toBe(false)
+    expect(h.pending).toHaveLength(1)
+    h.pending[0]?.resolve(h.ok())
+    await h.flush()
+    expect(h.cache.has(key(7))).toBe(true)
+    expect(h.pending.map((p) => p.key.page)).toEqual([7, 8])
   })
 
   it('"render anyway" renders a slow page without a deadline', async () => {

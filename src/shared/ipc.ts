@@ -119,5 +119,7 @@ export type MenuCommand =
   | 'findPrev'
   | 'exportTxt'
   | 'exportMd'
+  | 'rotatePageRight'
+  | 'rotatePageLeft'
 
 export type IpcEventChannel = keyof IpcEvents

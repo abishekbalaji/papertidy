@@ -10,6 +10,11 @@ export interface RenderBackend<B extends Bitmap> {
   render(key: RenderKey): Promise<EngineResult<B>>
   /** Kills the document's worker and reopens the document (stuck render, D-011). */
   restart(docId: string): Promise<void>
+  /**
+   * False while restarting would lose work: unsaved edits live only in the
+   * document's worker. A stuck render then just keeps going. Default: true.
+   */
+  canRestart?(docId: string): boolean
 }
 
 export interface Timers {
@@ -21,6 +26,8 @@ export type SchedulerEvent =
   | { readonly type: 'rendered'; readonly key: RenderKey }
   | { readonly type: 'failed'; readonly key: RenderKey; readonly error: EngineError }
   | { readonly type: 'slow'; readonly docId: string; readonly page: number }
+  /** Past the deadline, but the worker can't be restarted: still rendering. */
+  | { readonly type: 'slow-waiting'; readonly docId: string; readonly page: number }
   | { readonly type: 'slow-allowed'; readonly docId: string; readonly page: number }
   | { readonly type: 'restarted'; readonly docId: string }
 
@@ -175,6 +182,11 @@ export class RenderScheduler<B extends Bitmap> {
   private async onDeadline(docId: string, token: number): Promise<void> {
     const current = this.inFlight.get(docId)
     if (current?.token !== token) return
+    if (this.backend.canRestart?.(docId) === false) {
+      // Leave the render running; its result still lands in settle().
+      this.emit({ type: 'slow-waiting', docId, page: current.key.page })
+      return
+    }
     this.inFlight.delete(docId)
     this.slow.add(`${docId}|${current.key.page}`)
     this.emit({ type: 'slow', docId, page: current.key.page })

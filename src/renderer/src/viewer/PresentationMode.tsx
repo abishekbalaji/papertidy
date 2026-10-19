@@ -5,8 +5,6 @@ import type { RenderService } from './render-service'
 import { ui, useUi } from './ui-store'
 import { useViews, views } from './view-store'
 
-const VERSION = 1
-
 /**
  * Full screen, one page per screen. Arrows / Space / Page keys / click to
  * move, Esc to leave; the viewer then lands on the last page shown.
@@ -72,16 +70,17 @@ export function PresentationMode({ render }: { render: RenderService }): React.J
   const disp = pageSize ? displaySize(pageSize, rotation) : { width: 612, height: 792 }
   const fit = Math.min(size.w / disp.width, size.h / disp.height)
   const scale = fit * dpr
+  const version = view?.version ?? 1
   useEffect(() => {
     if (!docId) return
     const jobs: RenderJob[] = [page, page + 1]
       .filter((p) => p < count)
-      .map((p, i) => ({ docId, version: VERSION, page: p, scale, rotation, priority: i === 0 ? 0 : 2 }))
+      .map((p, i) => ({ docId, version, page: p, scale, rotation, priority: i === 0 ? 0 : 2 }))
     render.scheduler.setWanted(docId, jobs, 'present')
     return () => {
       render.scheduler.setWanted(docId, [], 'present')
     }
-  }, [docId, page, scale, rotation, count, render])
+  }, [docId, page, scale, rotation, count, render, version])
 
   useEffect(
     () =>
@@ -99,7 +98,7 @@ export function PresentationMode({ render }: { render: RenderService }): React.J
     canvas.height = Math.round(disp.height * fit * dpr)
     ctx.fillStyle = night ? '#111' : '#fff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
-    const key = { docId, version: VERSION, page, rotation }
+    const key = { docId, version, page, rotation }
     const bm = render.cache.get({ ...key, scale }) ?? render.cache.bestFor(key, scale)?.bitmap
     if (bm) {
       if (night) ctx.filter = 'invert(1) hue-rotate(180deg)'

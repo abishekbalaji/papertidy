@@ -4,6 +4,7 @@ import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../engine-host/engine-host'
 import { DEFAULT_LAYOUT } from '../viewer/core/layout'
 import { views } from '../viewer/view-store'
+import { INITIAL_EDIT, edits } from './edits'
 
 export type TabStatus =
   | { readonly kind: 'loading' }
@@ -167,6 +168,10 @@ export class DocumentController {
         patchTab(id, { status: { kind: 'error', error: sizes.error, canReopen: true } })
         return
       }
+      const edit = await this.host.editState(id)
+      const editState = edit.ok ? edit.value : INITIAL_EDIT
+      edits.set(id, editState)
+      const version = editState.version
       // Reopening after a crash keeps the reader where they were; a fresh
       // open restores where they left this file last time.
       const previous = views.get(id)
@@ -175,6 +180,7 @@ export class DocumentController {
         previous || !handleId ? null : await window.folio.viewState.get(handleId).catch(() => null)
       if (!previous && saved) {
         views.init(id, sizes.value, {
+          version,
           page: saved.page,
           zoomMode: saved.zoomMode,
           layout: { ...DEFAULT_LAYOUT, zoom: saved.zoom, mode: saved.mode, coverPage: saved.coverPage }
@@ -185,7 +191,9 @@ export class DocumentController {
       views.init(
         id,
         sizes.value,
-        previous ? { layout: previous.layout, zoomMode: previous.zoomMode, page: previous.page } : {}
+        previous
+          ? { version, layout: previous.layout, zoomMode: previous.zoomMode, page: previous.page }
+          : { version }
       )
       patchTab(id, { status: { kind: 'ready', info: r.value } })
       return

@@ -4,6 +4,7 @@ import type { PageBox, Viewport } from './core/layout'
 /** Snapshot of a viewer's state for E2E tests (via window.__folioTest.viewer). */
 export interface ViewerDebug {
   readonly page: number
+  readonly version: number
   readonly zoom: number
   readonly mode: string
   readonly rotation: number

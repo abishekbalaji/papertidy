@@ -33,8 +33,6 @@ import {
 import { pageRectToPixels, pageToPixel, quadBounds } from '@shared/geometry'
 import { CSS_PX_PER_PT } from './core/layout'
 
-/** Document version for cache keys; bumps on edits from M3 on. */
-const VERSION = 1
 /** Sharp renders wait until a zoom gesture has paused this long. */
 const GESTURE_IDLE_MS = 150
 /** One mouse-wheel notch (100 px) zooms by about 22 %. */
@@ -128,7 +126,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
           docId,
           planJobs({
             docId,
-            version: VERSION,
+            version: v.version,
             layout: l,
             scroll,
             viewport: vp,
@@ -137,7 +135,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
             prefetch,
             hasAnyBitmap: (page) =>
               render.cache.bestFor(
-                { docId, version: VERSION, page, rotation: l.options.rotation },
+                { docId, version: v.version, page, rotation: l.options.rotation },
                 Infinity
               ) !== undefined
           })
@@ -147,7 +145,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
       if (ctx) {
         drawFrame(ctx, {
           docId,
-          version: VERSION,
+          version: v.version,
           pages: l.pages,
           visible: vis,
           scroll,
@@ -496,6 +494,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
         const { layout: l, viewport: vp, dpr: d, view: v } = latest.current
         return {
           page: v?.page ?? 0,
+          version: v?.version ?? 1,
           zoom: l?.options.zoom ?? 1,
           mode: v?.layout.mode ?? 'continuous',
           rotation: l?.options.rotation ?? 0,
@@ -520,7 +519,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
             const bm = l
               ? render.cache.get({
                   docId,
-                  version: VERSION,
+                  version: v?.version ?? 1,
                   page,
                   rotation: l.options.rotation,
                   scale: renderScale(l.options.zoom, d)
@@ -560,7 +559,15 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
       >
         <div style={{ width: layout.width, height: layout.height, position: 'relative' }}>
           {visible.map((i) => (
-            <PageSlot key={i} index={i} layout={layout} docId={docId} render={render} size={view.sizes[i]} />
+            // Keyed by version: after an edit, overlays reload text and links.
+            <PageSlot
+              key={`${i}|${view.version}`}
+              index={i}
+              layout={layout}
+              docId={docId}
+              render={render}
+              size={view.sizes[i]}
+            />
           ))}
         </div>
       </div>

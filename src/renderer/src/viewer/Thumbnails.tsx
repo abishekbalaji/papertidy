@@ -7,7 +7,6 @@ import { navigation } from './view-actions'
 import { useUi } from './ui-store'
 import type { TabView } from './view-store'
 
-const VERSION = 1
 const LABEL_H = 18
 const GAP = 12
 const PAD = 16
@@ -96,7 +95,7 @@ export function Thumbnails({
   useEffect(() => {
     const jobs: RenderJob[] = visible.map((it) => ({
       docId,
-      version: VERSION,
+      version: view.version,
       page: it.page,
       scale: scaleFor(it.page),
       rotation,
@@ -105,7 +104,7 @@ export function Thumbnails({
     render.scheduler.setWanted(docId, jobs, 'thumbs')
     // scaleFor depends only on values already in the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  }, [docId, render, visible, rotation, tw, dpr])
+  }, [docId, render, visible, rotation, tw, dpr, view.version])
   useEffect(
     () => () => {
       render.scheduler.setWanted(docId, [], 'thumbs')
@@ -168,6 +167,7 @@ export function Thumbnails({
             }}
           >
             <ThumbCanvas
+              version={view.version}
               render={render}
               docId={docId}
               page={it.page}
@@ -189,6 +189,7 @@ export function Thumbnails({
 function ThumbCanvas(props: {
   render: RenderService
   docId: string
+  version: number
   page: number
   rotation: TabView['layout']['rotation']
   scale: number
@@ -197,7 +198,7 @@ function ThumbCanvas(props: {
   tick: number
   current: boolean
 }): React.JSX.Element {
-  const { render, docId, page, rotation, scale, width, height, tick, current } = props
+  const { render, docId, version, page, rotation, scale, width, height, tick, current } = props
   const night = useUi((s) => s.night)
   const ref = useRef<HTMLCanvasElement>(null)
   const [drawn, setDrawn] = useState(false)
@@ -208,13 +209,13 @@ function ThumbCanvas(props: {
     const dpr = window.devicePixelRatio
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
-    const key = { docId, version: VERSION, page, rotation }
+    const key = { docId, version, page, rotation }
     const bm = render.cache.get({ ...key, scale }) ?? render.cache.bestFor(key, scale)?.bitmap
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     if (bm) ctx.drawImage(bm, 0, 0, canvas.width, canvas.height)
     setDrawn(bm !== undefined)
-  }, [render, docId, page, rotation, scale, width, height, tick])
+  }, [render, docId, version, page, rotation, scale, width, height, tick])
   return (
     <canvas
       ref={ref}

@@ -17,6 +17,7 @@ import { exportText } from './viewer/export-text'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
+import type { CommandBus } from './state/commands'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
 /** Text fields keep their own copy / select-all behaviour. */
@@ -27,9 +28,10 @@ function isEditable(el: Element | null): el is HTMLInputElement | HTMLTextAreaEl
 interface Props {
   readonly render: RenderService
   readonly docs: DocumentController
+  readonly commands: CommandBus
 }
 
-export function App({ render, docs }: Props): React.JSX.Element {
+export function App({ render, docs, commands }: Props): React.JSX.Element {
   const tabs = useDocuments((s) => s.tabs)
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
@@ -89,6 +91,18 @@ export function App({ render, docs }: Props): React.JSX.Element {
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
           break
+        case 'rotatePageRight':
+        case 'rotatePageLeft': {
+          const page = active ? views.get(active)?.page : undefined
+          if (active && page !== undefined) {
+            void commands.run(active, {
+              kind: 'rotatePage',
+              page,
+              delta: cmd === 'rotatePageRight' ? 90 : -90
+            })
+          }
+          break
+        }
         case 'exportTxt':
         case 'exportMd': {
           const tab = useDocuments.getState().tabs.find((t) => t.id === active)
@@ -120,7 +134,7 @@ export function App({ render, docs }: Props): React.JSX.Element {
       offMenu()
       document.removeEventListener('copy', onCopy)
     }
-  }, [docs, render])
+  }, [docs, render, commands])
 
   async function onDrop(e: React.DragEvent): Promise<void> {
     e.preventDefault()

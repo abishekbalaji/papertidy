@@ -220,6 +220,27 @@ export function installMenu(
           : [])
       ]
     },
+    {
+      label: '&Document',
+      submenu: [
+        {
+          id: 'doc-rotate-right',
+          label: 'Rotate Page Right',
+          accelerator: 'CmdOrCtrl+Shift+=',
+          click: () => {
+            actions.command('rotatePageRight')
+          }
+        },
+        {
+          id: 'doc-rotate-left',
+          label: 'Rotate Page Left',
+          accelerator: 'CmdOrCtrl+Shift+-',
+          click: () => {
+            actions.command('rotatePageLeft')
+          }
+        }
+      ]
+    },
     { role: 'windowMenu' }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))

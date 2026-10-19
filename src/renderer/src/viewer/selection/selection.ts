@@ -22,9 +22,11 @@ export function loadPageText(render: RenderService, docId: string, page: number)
   if (have) return Promise.resolve(have)
   let p = pending.get(k)
   if (!p) {
-    p = render.host.pageText(docId, page).then((r) => {
-      pending.delete(k)
+    const request: Promise<PageText> = render.host.pageText(docId, page).then((r) => {
       const t = r.ok ? r.value : { page, lines: [] }
+      // Forgotten meanwhile (the document changed): don't cache stale text.
+      if (pending.get(k) !== request) return t
+      pending.delete(k)
       texts.set(k, t)
       // Keep the renderer-side copy bounded (the worker has its own LRU).
       if (texts.size > 400) {
@@ -33,6 +35,7 @@ export function loadPageText(render: RenderService, docId: string, page: number)
       }
       return t
     })
+    p = request
     pending.set(k, p)
   }
   return p

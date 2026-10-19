@@ -16,7 +16,8 @@ export class RenderService {
   constructor(
     readonly host: EngineHost,
     restart: (docId: string) => Promise<void>,
-    budgetMB: number
+    budgetMB: number,
+    canRestart: (docId: string) => boolean = () => true
   ) {
     this.cache = new RenderCache<ImageBitmap>(budgetMB * 1024 * 1024)
     this.scheduler = new RenderScheduler<ImageBitmap>(
@@ -25,7 +26,8 @@ export class RenderService {
           const r = await host.renderPage(k.docId, k.page, k.scale, k.rotation, k.tile)
           return r.ok ? { ok: true, value: r.value.bitmap } : r
         },
-        restart
+        restart,
+        canRestart
       },
       this.cache,
       RENDER_DEADLINE_MS
@@ -39,6 +41,11 @@ export class RenderService {
   forgetDoc(docId: string): void {
     this.scheduler.forgetDoc(docId)
     this.cache.deleteDoc(docId)
+  }
+
+  /** After an edit: renders of older versions are wrong now. */
+  dropOtherVersions(docId: string, version: number): void {
+    this.cache.deleteDoc(docId, version)
   }
 
   setBudgetMB(mb: number): void {

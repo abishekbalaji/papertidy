@@ -7,6 +7,8 @@ export type ZoomMode = 'custom' | 'fit-width' | 'fit-page'
 /** Per-tab viewer state. Tab id = engine docId. */
 export interface TabView {
   readonly sizes: readonly PageSize[]
+  /** Document version (bumped by every edit, undo and redo); part of every render key. */
+  readonly version: number
   readonly layout: LayoutOptions
   readonly zoomMode: ZoomMode
   /** Current page (0-based), as last reported by the viewer or set by navigation. */
@@ -49,11 +51,12 @@ export const views = {
   init(
     id: string,
     sizes: readonly PageSize[],
-    initial: Partial<Pick<TabView, 'layout' | 'zoomMode' | 'page'>> = {}
+    initial: Partial<Pick<TabView, 'layout' | 'zoomMode' | 'page' | 'version'>> = {}
   ): void {
     const page = Math.min(Math.max(0, initial.page ?? 0), Math.max(0, sizes.length - 1))
     const view: TabView = {
       sizes,
+      version: initial.version ?? 1,
       layout: initial.layout ?? DEFAULT_LAYOUT,
       zoomMode: initial.zoomMode ?? 'fit-width',
       page,
@@ -71,6 +74,13 @@ export const views = {
   patchLayout(id: string, patch: Partial<LayoutOptions>): void {
     const v = useViews.getState().views[id]
     if (v) views.patch(id, { layout: { ...v.layout, ...patch } })
+  },
+  /** A new document version, with its page sizes (they change when pages rotate). */
+  setVersion(id: string, version: number, sizes: readonly PageSize[]): void {
+    const v = useViews.getState().views[id]
+    if (!v) return
+    const page = Math.min(v.page, Math.max(0, sizes.length - 1))
+    views.patch(id, { version, sizes, page })
   },
   /** Ask the viewer to scroll to a page (and optionally a page-space point). */
   jumpTo(

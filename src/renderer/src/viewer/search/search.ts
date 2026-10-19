@@ -110,7 +110,13 @@ export const search = {
   },
 
   /** Starts (or restarts) a search in a document. Empty queries just clear. */
-  async start(render: RenderService, docId: string, query: string, opts: TextSearchOptions): Promise<void> {
+  async start(
+    render: RenderService,
+    docId: string,
+    query: string,
+    opts: TextSearchOptions,
+    { quiet = false }: { quiet?: boolean } = {}
+  ): Promise<void> {
     const run = useSearch.getState().run + 1
     const pageCount = views.get(docId)?.sizes.length ?? 0
     useSearch.setState({
@@ -154,7 +160,7 @@ export const search = {
         const hits = r.value.length > 0 ? insertChunk(s.hits, r.value) : s.hits
         useSearch.setState({ hits, byPage: indexByPage(hits), pagesSearched: s.pagesSearched + (to - from) })
         // Jump to the first match at or after where the reader is.
-        if (useSearch.getState().current < 0 && r.value.length > 0) {
+        if (!quiet && useSearch.getState().current < 0 && r.value.length > 0) {
           const idx = hits.findIndex((h) => h.page >= startPage)
           goToHit(docId, idx >= 0 ? idx : 0)
         }
@@ -173,6 +179,27 @@ export const search = {
   goTo(index: number): void {
     const { docId } = useSearch.getState()
     if (docId) goToHit(docId, index)
+  },
+
+  /**
+   * The document changed (hit positions may have moved): searches again
+   * without moving the view, then keeps the current match number.
+   */
+  async refresh(render: RenderService, docId: string): Promise<void> {
+    const s = useSearch.getState()
+    if (s.docId !== docId || !s.query.trim() || s.status === 'idle') return
+    const keep = s.current
+    await search.start(
+      render,
+      docId,
+      s.query,
+      { caseSensitive: s.caseSensitive, wholeWord: s.wholeWord },
+      { quiet: true }
+    )
+    const after = useSearch.getState()
+    if (after.status === 'done' && after.docId === docId && keep >= 0 && after.hits.length > 0) {
+      useSearch.setState({ current: Math.min(keep, after.hits.length - 1) })
+    }
   },
 
   forgetDoc(docId: string): void {
