@@ -5,6 +5,8 @@ import type {
   PageLink,
   PageSize,
   PageText,
+  TextHit,
+  TextSearchOptions,
   PixelRect,
   SearchHit,
   SearchOptions,
@@ -30,6 +32,13 @@ export interface ViewWorkerApi {
   pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>
   outline(docId: string): EngineResult<OutlineNode[]>
   pageText(docId: string, pageIndex: number): EngineResult<PageText>
+  searchText(
+    docId: string,
+    query: string,
+    options: TextSearchOptions,
+    from: number,
+    to: number
+  ): EngineResult<TextHit[]>
   renderPage(
     docId: string,
     pageIndex: number,

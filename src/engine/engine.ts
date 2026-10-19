@@ -8,6 +8,8 @@ import type {
   PageLink,
   PageText,
   PixelRect,
+  TextHit,
+  TextSearchOptions,
   RenderedPage,
   SearchHit,
   SearchOptions,
@@ -16,6 +18,7 @@ import type {
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
+import { searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 
 export type MupdfModule = typeof Mupdf
@@ -288,6 +291,30 @@ export class Engine {
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
+  }
+
+  /**
+   * Text search over pages [from, to) using the same joined text as copy
+   * (hyphenated words rejoined, ligatures expanded). Callers go in chunks of
+   * ~25 pages (D-010) so renders interleave and cancelling is "stop asking".
+   */
+  searchText(
+    docId: string,
+    query: string,
+    options: TextSearchOptions,
+    from: number,
+    to: number
+  ): EngineResult<TextHit[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    const hits: TextHit[] = []
+    const end = Math.min(to, d.info.pageCount)
+    for (let page = Math.max(0, from); page < end; page++) {
+      const r = this.pageText(docId, page)
+      if (!r.ok) return r
+      for (const h of searchPage(r.value.lines, query, options)) hits.push({ page, ...h })
+    }
+    return ok(hits)
   }
 
   close(docId: string): void {

@@ -141,3 +141,43 @@ describe('copy text from real pages (engine text model + shared join rules)', ()
     expect(findMatches(j.text, 'OFFLINE')).toHaveLength(1)
   })
 })
+
+describe('searchText', () => {
+  it('finds words across hyphenated lines and ligatures on real pages', () => {
+    const hits = expectOk(engine.searchText('textFeatures', 'hyphenated', { wholeWord: true }, 0, 5))
+    expect(hits).toHaveLength(1)
+    expect(hits[0]).toMatchObject({ page: 0 })
+    expect(hits[0]?.quads).toHaveLength(2)
+    expect(expectOk(engine.searchText('textFeatures', 'offline', {}, 0, 5))).toHaveLength(1)
+    expect(expectOk(engine.searchText('textFeatures', 'column line', {}, 0, 5))).toHaveLength(10)
+    expect(expectOk(engine.searchText('textFeatures', 'rotated text', {}, 0, 5))).toHaveLength(1)
+  })
+
+  it('agrees with MuPDF’s own search on 100 pages of the 1500-page file', () => {
+    const ours = expectOk(engine.searchText('pages1500', 'ledger', {}, 0, 100)).length
+    const doc = mupdf.Document.openDocument(fixture('pages1500').bytes(), 'application/pdf')
+    let theirs = 0
+    for (let i = 0; i < 100; i++) theirs += doc.loadPage(i).search('ledger', 'ignore-case').length
+    expect(ours).toBe(theirs)
+    expect(ours).toBeGreaterThan(1000)
+  })
+
+  it('searches the whole 1500-page file in 25-page chunks fast enough to interleave renders', () => {
+    const fresh = new Engine(mupdf)
+    expectOk(fresh.open('big', fixture('pages1500').bytes()))
+    const chunks: number[] = []
+    let total = 0
+    for (let from = 0; from < 1500; from += 25) {
+      const t = performance.now()
+      total += expectOk(fresh.searchText('big', 'harbor', { wholeWord: true }, from, from + 25)).length
+      chunks.push(performance.now() - t)
+    }
+    const sorted = [...chunks].sort((a, b) => a - b)
+    console.log(
+      `[M2] text search 1500 pages: ${chunks.reduce((a, b) => a + b, 0).toFixed(0)} ms, ` +
+        `chunk median ${sorted[30]?.toFixed(0)} ms, max ${sorted.at(-1)?.toFixed(0)} ms, ${total} hits`
+    )
+    expect(total).toBeGreaterThan(0)
+    expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThan(200)
+  })
+})

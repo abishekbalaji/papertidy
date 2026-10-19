@@ -7,6 +7,8 @@ import type {
   PageLink,
   PageSize,
   PageText,
+  TextHit,
+  TextSearchOptions,
   PixelRect,
   SearchHit,
   SearchOptions,
@@ -92,6 +94,16 @@ export class EngineHost {
 
   pageText(docId: string, pageIndex: number): Promise<EngineResult<PageText>> {
     return this.withSlot(docId, (slot) => slot.api.pageText(docId, pageIndex))
+  }
+
+  searchText(
+    docId: string,
+    query: string,
+    options: TextSearchOptions,
+    from: number,
+    to: number
+  ): Promise<EngineResult<TextHit[]>> {
+    return this.withSlot(docId, (slot) => slot.api.searchText(docId, query, options, from, to))
   }
 
   renderPage(

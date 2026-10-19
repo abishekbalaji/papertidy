@@ -105,6 +105,20 @@ export interface PageText {
   readonly lines: readonly TextLine[]
 }
 
+export interface TextSearchOptions {
+  readonly caseSensitive?: boolean
+  readonly wholeWord?: boolean
+}
+
+/** A search hit (M2): where it is, how to highlight it, how to select it, and its context. */
+export interface TextHit {
+  readonly page: number
+  readonly start: { readonly line: number; readonly char: number }
+  readonly end: { readonly line: number; readonly char: number }
+  readonly quads: readonly (readonly number[])[]
+  readonly snippet: { readonly before: string; readonly match: string; readonly after: string }
+}
+
 export interface RenderedPage {
   readonly width: number
   readonly height: number

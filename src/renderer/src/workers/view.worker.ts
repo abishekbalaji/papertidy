@@ -32,6 +32,7 @@ const api: ViewWorkerApi = {
   pageLinks: (docId, pageIndex) => getEngine().pageLinks(docId, pageIndex),
   outline: (docId) => getEngine().outline(docId),
   pageText: (docId, pageIndex) => getEngine().pageText(docId, pageIndex),
+  searchText: (docId, query, options, from, to) => getEngine().searchText(docId, query, options, from, to),
 
   async renderPage(docId, pageIndex, scale, rotation, clip) {
     const t0 = performance.now()

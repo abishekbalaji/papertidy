@@ -7,6 +7,7 @@ import {
   hitTest,
   joinLines,
   orderRange,
+  searchPage,
   selectionText,
   wordRange
 } from '../../../src/shared/text'
@@ -153,5 +154,38 @@ describe('findMatches (search)', () => {
     const s = 'İstanbul ISTANBUL'
     expect(foldCase(s)).toHaveLength(s.length)
     expect(findMatches('ΓΕΙΆ σου', 'γειά')).toEqual([[0, 4]])
+  })
+})
+
+describe('searchPage', () => {
+  const page = [
+    hline('The first offline exam-', 0),
+    hline('ple of a hyphen-', 20),
+    hline('ated sentence.', 40)
+  ]
+
+  it('finds a match spanning a hyphenated line break, with one quad per line', () => {
+    const [hit] = searchPage(page, 'hyphenated')
+    expect(hit?.start).toEqual({ line: 1, char: 9 })
+    expect(hit?.end).toEqual({ line: 2, char: 4 })
+    expect(hit?.quads).toHaveLength(2)
+    // First quad spans "hyphen" (6 glyphs of 10 pt) on line 1.
+    expect(hit?.quads[0]?.[0]).toBe(90)
+    expect(hit?.quads[0]?.[2]).toBe(150)
+  })
+
+  it('gives context snippets with whitespace flattened', () => {
+    const [hit] = searchPage(page, 'example')
+    expect(hit?.snippet).toEqual({
+      before: 'The first offline ',
+      match: 'example',
+      after: ' of a hyphenated sentence.'
+    })
+  })
+
+  it('honours case and whole-word options', () => {
+    expect(searchPage(page, 'THE')).toHaveLength(1)
+    expect(searchPage(page, 'THE', { caseSensitive: true })).toHaveLength(0)
+    expect(searchPage(page, 'exam', { wholeWord: true })).toHaveLength(0)
   })
 })

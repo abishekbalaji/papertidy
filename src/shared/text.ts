@@ -245,3 +245,71 @@ export function findMatches(
   }
   return out
 }
+
+export interface TextHitShape {
+  readonly start: { readonly line: number; readonly char: number }
+  readonly end: { readonly line: number; readonly char: number }
+  /** One quad (8 numbers, page space) per line the match touches. */
+  readonly quads: readonly (readonly number[])[]
+  readonly snippet: { readonly before: string; readonly match: string; readonly after: string }
+}
+
+const SNIPPET_CONTEXT = 40
+
+function clip(s: string, fromEnd: boolean): string {
+  const flat = s.replace(/\s+/g, ' ')
+  if (flat.length <= SNIPPET_CONTEXT) return flat
+  return fromEnd ? '…' + flat.slice(flat.length - SNIPPET_CONTEXT) : flat.slice(0, SNIPPET_CONTEXT) + '…'
+}
+
+/** All matches on one page, with highlight quads, selection range and context. */
+export function searchPage(
+  lines: readonly TextLine[],
+  query: string,
+  opts: { caseSensitive?: boolean; wholeWord?: boolean } = {}
+): TextHitShape[] {
+  const joined = joinLines(lines)
+  const hits: TextHitShape[] = []
+  for (const [s, e] of findMatches(joined.text, query, opts)) {
+    // Source characters of the match, grouped by line (separators map to -1).
+    const byLine = new Map<number, [number, number]>()
+    for (let k = s; k < e; k++) {
+      const l = joined.line[k] ?? -1
+      const c = joined.char[k] ?? -1
+      if (l < 0) continue
+      const r = byLine.get(l)
+      if (r) r[1] = Math.max(r[1], c)
+      else byLine.set(l, [c, c])
+    }
+    const entries = [...byLine.entries()].sort((a, b) => a[0] - b[0])
+    const first = entries[0]
+    const last = entries.at(-1)
+    if (!first || !last) continue
+    const quads = entries.map(([l, [c0, c1]]) => {
+      const q = lines[l]?.quads ?? []
+      const a = c0 * 8
+      const b = c1 * 8
+      return [
+        q[a] ?? 0,
+        q[a + 1] ?? 0,
+        q[b + 2] ?? 0,
+        q[b + 3] ?? 0,
+        q[a + 4] ?? 0,
+        q[a + 5] ?? 0,
+        q[b + 6] ?? 0,
+        q[b + 7] ?? 0
+      ]
+    })
+    hits.push({
+      start: { line: first[0], char: first[1][0] },
+      end: { line: last[0], char: last[1][1] + 1 },
+      quads,
+      snippet: {
+        before: clip(joined.text.slice(Math.max(0, s - SNIPPET_CONTEXT * 2), s), true),
+        match: joined.text.slice(s, e).replace(/\s+/g, ' '),
+        after: clip(joined.text.slice(e, e + SNIPPET_CONTEXT * 2), false)
+      }
+    })
+  }
+  return hits
+}
