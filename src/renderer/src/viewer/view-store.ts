@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { PageSize } from '@shared/engine-types'
-import { DEFAULT_LAYOUT, type LayoutOptions } from './core/layout'
+import { DEFAULT_LAYOUT, clampZoom, type LayoutOptions } from './core/layout'
 
 export type ZoomMode = 'custom' | 'fit-width' | 'fit-page'
 
@@ -27,6 +27,18 @@ interface ViewsState {
 export const useViews = create<ViewsState>(() => ({ views: {} }))
 
 let jumpSeq = 1
+
+/**
+ * Where the next zoom change should be anchored (viewport coords), consumed
+ * by the viewer. Kept outside React state: it's a one-shot hint.
+ */
+const pendingAnchors = new Map<string, { x: number; y: number }>()
+
+export function takeZoomAnchor(id: string): { x: number; y: number } | null {
+  const a = pendingAnchors.get(id) ?? null
+  pendingAnchors.delete(id)
+  return a
+}
 
 export const views = {
   get(id: string): TabView | undefined {
@@ -64,6 +76,17 @@ export const views = {
     if (!v) return
     const p = Math.min(Math.max(0, page), v.sizes.length - 1)
     views.patch(id, { page: p, jump: { page: p, x, y, seq: jumpSeq++ } })
+  },
+  /** Sets a custom zoom, optionally anchored at a viewport point (default: the centre). */
+  setZoom(id: string, zoom: number, anchor?: { x: number; y: number }): void {
+    const v = useViews.getState().views[id]
+    if (!v) return
+    if (anchor) pendingAnchors.set(id, anchor)
+    else pendingAnchors.delete(id)
+    views.patch(id, { zoomMode: 'custom', layout: { ...v.layout, zoom: clampZoom(zoom) } })
+  },
+  setZoomMode(id: string, mode: ZoomMode): void {
+    views.patch(id, { zoomMode: mode })
   },
   remove(id: string): void {
     useViews.setState((s) => ({

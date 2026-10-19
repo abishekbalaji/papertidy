@@ -103,6 +103,12 @@ export class RenderCache<B extends Bitmap = Bitmap> {
     this.evict()
   }
 
+  count(pred: (key: RenderKey) => boolean): number {
+    let n = 0
+    for (const e of this.entries.values()) if (pred(e.key)) n++
+    return n
+  }
+
   stats(): { entries: number; bytes: number; budget: number } {
     return { entries: this.entries.size, bytes: this.totalBytes, budget: this.budgetBytes }
   }

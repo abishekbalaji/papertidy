@@ -79,6 +79,8 @@ export function installMenu(recent: readonly RecentFile[], actions: MenuActions,
           }
         },
         { type: 'separator' },
+        ...zoomItems(actions),
+        { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(isDev
           ? [{ type: 'separator' as const }, { role: 'reload' as const }, { role: 'toggleDevTools' as const }]
@@ -88,6 +90,30 @@ export function installMenu(recent: readonly RecentFile[], actions: MenuActions,
     { role: 'windowMenu' }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** Acrobat's shortcuts: Ctrl+0 fit page, Ctrl+1 actual size, Ctrl+2 fit width. */
+function zoomItems(actions: MenuActions): MenuItemConstructorOptions[] {
+  const item = (
+    id: string,
+    label: string,
+    accelerator: string,
+    cmd: MenuCommand
+  ): MenuItemConstructorOptions => ({
+    id,
+    label,
+    accelerator,
+    click: () => {
+      actions.command(cmd)
+    }
+  })
+  return [
+    item('view-zoom-in', 'Zoom In', 'CmdOrCtrl+=', 'zoomIn'),
+    item('view-zoom-out', 'Zoom Out', 'CmdOrCtrl+-', 'zoomOut'),
+    item('view-zoom-actual', 'Actual Size', 'CmdOrCtrl+1', 'zoomActual'),
+    item('view-zoom-fit-width', 'Fit Width', 'CmdOrCtrl+2', 'zoomFitWidth'),
+    item('view-zoom-fit-page', 'Fit Page', 'CmdOrCtrl+0', 'zoomFitPage')
+  ]
 }
 
 export function sendCommand(win: BrowserWindow | null, cmd: MenuCommand): void {

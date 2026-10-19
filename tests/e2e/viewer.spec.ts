@@ -188,3 +188,112 @@ test('a stuck render is cut off: the page says so, other documents keep working'
     await app.close()
   }
 })
+
+test.describe('zoom', () => {
+  /** Page-relative position of the content point under a viewport point. */
+  async function pointUnder(win: Page, docId: string, at: { x: number; y: number }) {
+    const v = await viewer(win, docId)
+    const cx = v.scrollLeft + at.x
+    const cy = v.scrollTop + at.y
+    const box = v.pageBoxes.find((b) => cx >= b.x && cx <= b.x + b.width && cy >= b.y && cy <= b.y + b.height)
+    if (!box) throw new Error('no page under the point')
+    return { page: box.index, fx: (cx - box.x) / box.width, fy: (cy - box.y) / box.height, zoom: v.zoom }
+  }
+
+  test('Ctrl+wheel zooms around the cursor, then re-renders sharp', async () => {
+    const { app, win } = await openApp('simple')
+    try {
+      const doc = await docIdOf(win, 0)
+      await waitSharp(win, doc)
+      const scroller = win.getByTestId('viewer-scroll')
+      const origin = await scroller.boundingBox()
+      if (!origin) throw new Error('no scroller box')
+      const at = { x: 300, y: 260 }
+      const before = await pointUnder(win, doc, at)
+      await win.mouse.move(origin.x + at.x, origin.y + at.y)
+      await win.keyboard.down('Control')
+      for (let i = 0; i < 3; i++) await win.mouse.wheel(0, -100)
+      await win.keyboard.up('Control')
+      await expect.poll(async () => (await viewer(win, doc)).zoom).toBeGreaterThan(before.zoom * 1.5)
+      const after = await pointUnder(win, doc, at)
+      expect(after.page).toBe(before.page)
+      expect(after.fx).toBeCloseTo(before.fx, 2)
+      expect(after.fy).toBeCloseTo(before.fy, 2)
+      await expect(win.getByTestId('zoom-select')).toHaveValue('current')
+
+      // Zoom out the same way.
+      await win.keyboard.down('Control')
+      await win.mouse.wheel(0, 200)
+      await win.keyboard.up('Control')
+      await expect.poll(async () => (await viewer(win, doc)).zoom).toBeLessThan(after.zoom)
+      const back = await pointUnder(win, doc, at)
+      expect(back.fx).toBeCloseTo(before.fx, 2)
+      expect(back.fy).toBeCloseTo(before.fy, 2)
+
+      // Once the gesture is over, the visible page is re-rendered at the new zoom.
+      await waitSharp(win, doc)
+      const s = (await viewer(win, doc)).sharp[0]
+      expect(Math.abs((s?.bitmap?.width ?? 0) - (s?.boxWidth ?? 0))).toBeLessThanOrEqual(1)
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('buttons, picker and menu shortcuts', async () => {
+    const { app, win } = await openApp('simple')
+    try {
+      const doc = await docIdOf(win, 0)
+      const zoom = async (): Promise<number> => (await viewer(win, doc)).zoom
+      await win.getByTestId('zoom-select').selectOption('1')
+      await expect.poll(zoom).toBe(1)
+      await win.getByRole('button', { name: 'Zoom in' }).click()
+      await expect.poll(zoom).toBe(1.25)
+      await win.getByRole('button', { name: 'Zoom out' }).click()
+      await win.getByRole('button', { name: 'Zoom out' }).click()
+      await expect.poll(zoom).toBe(0.75)
+
+      await win.getByTestId('zoom-select').selectOption('fit-page')
+      await expect
+        .poll(async () => {
+          const v = await viewer(win, doc)
+          return Math.round((v.pageBoxes[0]?.height ?? 0) + 32 - v.viewport.height)
+        })
+        .toBe(0)
+
+      const clickMenu = (id: string) =>
+        app.evaluate(({ Menu }, itemId) => {
+          const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
+          if (!item) throw new Error(itemId)
+          const click = item.click as () => void
+          click()
+        }, id)
+      await clickMenu('view-zoom-actual')
+      await expect.poll(zoom).toBe(1)
+      await clickMenu('view-zoom-fit-width')
+      await expect
+        .poll(async () => {
+          const v = await viewer(win, doc)
+          return Math.round((v.pageBoxes[0]?.width ?? 0) + 32 - v.viewport.width)
+        })
+        .toBe(0)
+      await expect(win.getByTestId('zoom-select')).toHaveValue('fit-width')
+      await clickMenu('view-zoom-in')
+      await expect(win.getByTestId('zoom-select')).toHaveValue('current')
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('at 1600 % pages are rendered as tiles', async () => {
+    const { app, win } = await openApp('simple')
+    try {
+      const doc = await docIdOf(win, 0)
+      await win.getByTestId('zoom-select').selectOption('16')
+      await expect
+        .poll(async () => (await viewer(win, doc)).tilesCached, { timeout: 15_000 })
+        .toBeGreaterThan(0)
+    } finally {
+      await app.close()
+    }
+  })
+})

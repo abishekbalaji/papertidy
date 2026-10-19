@@ -65,6 +65,7 @@ export interface IpcEvents {
 }
 
 /** Menu items handled in the renderer. */
-export type MenuCommand = 'closeTab' | 'nextTab' | 'prevTab'
+export type MenuCommand =
+  'closeTab' | 'nextTab' | 'prevTab' | 'zoomIn' | 'zoomOut' | 'zoomActual' | 'zoomFitWidth' | 'zoomFitPage'
 
 export type IpcEventChannel = keyof IpcEvents

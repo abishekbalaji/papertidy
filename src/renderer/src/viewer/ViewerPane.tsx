@@ -6,6 +6,7 @@ import type { LayoutMode } from './core/layout'
 import type { RenderService } from './render-service'
 import { useViews, views } from './view-store'
 import { Viewer } from './Viewer'
+import { ZoomControls } from './ZoomControls'
 
 interface Props {
   readonly docId: string
@@ -59,6 +60,9 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
         >
           <ChevronRight />
         </Button>
+
+        <div className="mx-2 h-5 w-px bg-border" />
+        <ZoomControls docId={docId} />
 
         <div className="mx-2 h-5 w-px bg-border" />
         <ToggleButton

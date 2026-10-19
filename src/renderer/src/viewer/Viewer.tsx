@@ -14,11 +14,15 @@ import {
 } from './core/layout'
 import { drawFrame } from './draw'
 import type { RenderService } from './render-service'
-import { useViews, views } from './view-store'
+import { takeZoomAnchor, useViews, views } from './view-store'
 import { registerViewerDebug } from './viewer-debug'
 
 /** Document version for cache keys; bumps on edits from M3 on. */
 const VERSION = 1
+/** Sharp renders wait until a zoom gesture has paused this long. */
+const GESTURE_IDLE_MS = 150
+/** One mouse-wheel notch (100 px) zooms by about 22 %. */
+const WHEEL_ZOOM_SPEED = 0.0025
 
 function useDevicePixelRatio(): number {
   const [dpr, setDpr] = useState(() => window.devicePixelRatio)
@@ -77,64 +81,104 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   })
 
   const frameRequested = useRef(false)
-  const frame = useCallback(() => {
-    frameRequested.current = false
-    const { layout: l, viewport: vp, dpr: d, view: v, invert: inv } = latest.current
-    const el = scrollRef.current
-    const canvas = canvasRef.current
-    if (!l || !v || !el || !canvas || vp.width === 0) return
-    const scroll = { left: el.scrollLeft, top: el.scrollTop }
-    const vis = visiblePages(l, scroll.top, vp.height)
-    const around = visiblePages(l, scroll.top, vp.height, vp.height)
-    const prefetch = around.filter((p) => !vis.includes(p))
+  const gestureUntil = useRef(0)
+  const frame = useCallback(
+    function frameFn(): void {
+      frameRequested.current = false
+      const { layout: l, viewport: vp, dpr: d, view: v, invert: inv } = latest.current
+      const el = scrollRef.current
+      const canvas = canvasRef.current
+      if (!l || !v || !el || !canvas || vp.width === 0) return
+      const scroll = { left: el.scrollLeft, top: el.scrollTop }
+      const vis = visiblePages(l, scroll.top, vp.height)
+      const around = visiblePages(l, scroll.top, vp.height, vp.height)
+      const prefetch = around.filter((p) => !vis.includes(p))
 
-    render.scheduler.setWanted(
-      docId,
-      planJobs({
-        docId,
-        version: VERSION,
-        layout: l,
-        scroll,
-        viewport: vp,
-        dpr: d,
-        visible: vis,
-        prefetch,
-        hasAnyBitmap: (page) =>
-          render.cache.bestFor({ docId, version: VERSION, page, rotation: l.options.rotation }, Infinity) !==
-          undefined
-      })
-    )
+      // During a pinch/Ctrl+wheel gesture, show stretched bitmaps only; ask for
+      // sharp renders once the gesture has been idle for GESTURE_IDLE_MS.
+      const settleIn = gestureUntil.current - performance.now()
+      if (settleIn > 0) {
+        window.setTimeout(() => {
+          if (frameRequested.current) return
+          frameRequested.current = true
+          requestAnimationFrame(frameFn)
+        }, settleIn + 1)
+      } else
+        render.scheduler.setWanted(
+          docId,
+          planJobs({
+            docId,
+            version: VERSION,
+            layout: l,
+            scroll,
+            viewport: vp,
+            dpr: d,
+            visible: vis,
+            prefetch,
+            hasAnyBitmap: (page) =>
+              render.cache.bestFor(
+                { docId, version: VERSION, page, rotation: l.options.rotation },
+                Infinity
+              ) !== undefined
+          })
+        )
 
-    const ctx = canvas.getContext('2d')
-    if (ctx) {
-      drawFrame(ctx, {
-        docId,
-        version: VERSION,
-        pages: l.pages,
-        visible: vis,
-        scroll,
-        viewport: vp,
-        dpr: d,
-        zoom: l.options.zoom,
-        rotation: l.options.rotation,
-        cache: render.cache,
-        background: wrapperRef.current ? getComputedStyle(wrapperRef.current).backgroundColor : '#f4f4f4',
-        invert: inv
-      })
-    }
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        drawFrame(ctx, {
+          docId,
+          version: VERSION,
+          pages: l.pages,
+          visible: vis,
+          scroll,
+          viewport: vp,
+          dpr: d,
+          zoom: l.options.zoom,
+          rotation: l.options.rotation,
+          cache: render.cache,
+          background: wrapperRef.current ? getComputedStyle(wrapperRef.current).backgroundColor : '#f4f4f4',
+          invert: inv
+        })
+      }
 
-    setVisible((prev) => (prev.length === vis.length && prev.every((p, i) => p === vis[i]) ? prev : vis))
-    if (v.layout.mode !== 'single') {
-      const cur = currentPage(l, scroll.top, vp.height)
-      if (cur !== v.page) views.patch(docId, { page: cur })
-    }
-  }, [docId, render])
+      setVisible((prev) => (prev.length === vis.length && prev.every((p, i) => p === vis[i]) ? prev : vis))
+      if (v.layout.mode !== 'single') {
+        const cur = currentPage(l, scroll.top, vp.height)
+        if (cur !== v.page) views.patch(docId, { page: cur })
+      }
+    },
+    [docId, render]
+  )
 
   const requestFrame = useCallback(() => {
     if (frameRequested.current) return
     frameRequested.current = true
     requestAnimationFrame(frame)
   }, [frame])
+
+  // Ctrl+wheel and trackpad pinch (Chromium reports pinch as Ctrl+wheel):
+  // zoom around the cursor. Needs a non-passive listener to stop page zoom.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      const v = views.get(docId)
+      if (!v) return
+      const rect = el.getBoundingClientRect()
+      const pixels = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY
+      views.setZoom(docId, v.layout.zoom * Math.exp(-pixels * WHEEL_ZOOM_SPEED), {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      })
+      gestureUntil.current = performance.now() + GESTURE_IDLE_MS
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+    }
+  }, [docId])
 
   // Viewport size (client area, excluding scrollbars).
   useLayoutEffect(() => {
@@ -177,18 +221,16 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   // Zoom changes keep the point under the anchor (cursor, or the viewport
   // centre) fixed. Mode/rotation changes are followed by a jump instead.
   const prevLayout = useRef<DocLayout | null>(null)
-  const zoomAnchor = useRef<{ x: number; y: number } | null>(null)
   useLayoutEffect(() => {
     const prev = prevLayout.current
     prevLayout.current = layout
     const el = scrollRef.current
     if (!prev || !layout || !el || prev.options.zoom === layout.options.zoom) return
     if (prev.options.rotation !== layout.options.rotation || prev.options.mode !== layout.options.mode) return
-    const anchor = zoomAnchor.current ?? { x: viewport.width / 2, y: viewport.height / 2 }
-    zoomAnchor.current = null
+    const anchor = takeZoomAnchor(docId) ?? { x: viewport.width / 2, y: viewport.height / 2 }
     const next = anchoredScroll(prev, layout, { left: el.scrollLeft, top: el.scrollTop }, anchor)
     el.scrollTo({ left: next.left, top: next.top })
-  }, [layout, viewport])
+  }, [docId, layout, viewport])
 
   // Jumps (navigation, links, outline, restored position).
   const lastJump = useRef(0)
@@ -239,6 +281,14 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
           visible: l ? visiblePages(l, el?.scrollTop ?? 0, vp.height) : [],
           pageBoxes: l ? l.pages.slice(0, 5) : [],
           cache: render.cache.stats(),
+          tilesCached: l
+            ? render.cache.count(
+                (k) =>
+                  k.docId === docId &&
+                  k.tile !== undefined &&
+                  Math.abs(k.scale - renderScale(l.options.zoom, d)) < 1e-6
+              )
+            : 0,
           sharp: (l ? visiblePages(l, el?.scrollTop ?? 0, vp.height) : []).map((page) => {
             const box = l?.pages[page]
             const bm = l

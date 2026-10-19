@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import type { RenderService } from './viewer/render-service'
+import { zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
@@ -25,8 +26,31 @@ export function App({ render, docs }: Props): React.JSX.Element {
   useEffect(() => {
     const offOpen = window.folio.files.onOpenRequested((files) => void docs.open(files))
     const offMenu = window.folio.onMenuCommand((cmd) => {
-      if (cmd === 'closeTab') docs.closeActive()
-      else docs.cycle(cmd === 'nextTab' ? 1 : -1)
+      const active = useDocuments.getState().activeId
+      switch (cmd) {
+        case 'closeTab':
+          docs.closeActive()
+          break
+        case 'nextTab':
+        case 'prevTab':
+          docs.cycle(cmd === 'nextTab' ? 1 : -1)
+          break
+        case 'zoomIn':
+          if (active) zoomActions.zoomIn(active)
+          break
+        case 'zoomOut':
+          if (active) zoomActions.zoomOut(active)
+          break
+        case 'zoomActual':
+          if (active) zoomActions.actualSize(active)
+          break
+        case 'zoomFitWidth':
+          if (active) zoomActions.fitWidth(active)
+          break
+        case 'zoomFitPage':
+          if (active) zoomActions.fitPage(active)
+          break
+      }
     })
     void window.folio.files.takePending().then((files) => docs.open(files))
     return () => {

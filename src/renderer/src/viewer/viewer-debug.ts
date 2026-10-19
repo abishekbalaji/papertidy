@@ -14,6 +14,8 @@ export interface ViewerDebug {
   readonly visible: readonly number[]
   readonly pageBoxes: readonly PageBox[]
   readonly cache: { entries: number; bytes: number; budget: number }
+  /** Cached tiles of this document at the current zoom. */
+  readonly tilesCached: number
   /** For each visible page: its device-pixel box and the sharp bitmap's size if cached. */
   readonly sharp: readonly {
     page: number
