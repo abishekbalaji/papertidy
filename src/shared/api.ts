@@ -2,6 +2,7 @@ import type {
   FileHandle,
   IpcContract,
   MenuCommand,
+  MenuState,
   RecentFile,
   SaveResult,
   SavedView,
@@ -51,6 +52,9 @@ export interface FolioApi {
   }
   readonly window: {
     setFullScreen(on: boolean): Promise<undefined>
+  }
+  readonly menu: {
+    setState(state: MenuState): Promise<undefined>
   }
   readonly viewState: {
     get(fileId: string): Promise<SavedView | null>

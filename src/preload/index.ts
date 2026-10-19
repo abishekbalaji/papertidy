@@ -75,6 +75,9 @@ const api: FolioApi = {
   window: {
     setFullScreen: (on) => invoke('window:setFullScreen', on)
   },
+  menu: {
+    setState: (state) => invoke('menu:setState', state)
+  },
   viewState: {
     get: (id) => invoke('viewState:get', id),
     set: (id, view) => invoke('viewState:set', id, view)

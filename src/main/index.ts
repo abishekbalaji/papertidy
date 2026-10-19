@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
-import type { Settings } from '@shared/ipc'
+import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
@@ -90,9 +90,11 @@ function start(): void {
       nativeTheme.themeSource = settings.get().theme
       const grants = new FileGrants()
 
+      let menuState: MenuState = EMPTY_MENU_STATE
       const rebuildMenu = (): void => {
         installMenu(
           recent.get(),
+          menuState,
           {
             setTheme: (theme) => {
               void settings.update({ theme }).then(onSettingsChanged)
@@ -108,6 +110,11 @@ function start(): void {
             },
             command: (cmd) => {
               sendCommand(mainWindow, cmd)
+            },
+            textEdit: (kind) => {
+              if (!mainWindow || mainWindow.isDestroyed()) return
+              if (kind === 'undo') mainWindow.webContents.undo()
+              else mainWindow.webContents.redo()
             }
           },
           !app.isPackaged,
@@ -141,6 +148,11 @@ function start(): void {
         intake: fileIntake,
         devOrigin,
         onRecentChanged: rebuildMenu,
+        onMenuState: (s) => {
+          if (s.undoLabel === menuState.undoLabel && s.redoLabel === menuState.redoLabel) return
+          menuState = s
+          rebuildMenu()
+        },
         onSettingsChanged
       })
       rebuildMenu()

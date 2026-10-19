@@ -6,6 +6,7 @@ import { EngineHost } from './engine-host/engine-host'
 import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
 import { edits } from './state/edits'
+import { startMenuSync } from './state/menu-sync'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
@@ -63,6 +64,7 @@ documents.onClosing((docId) => {
 window.addEventListener('beforeunload', () => {
   for (const docId of Object.keys(useViews.getState().views)) persistence.flush(docId)
 })
+startMenuSync()
 installTestHooks(engineHost)
 
 const root = document.getElementById('root')

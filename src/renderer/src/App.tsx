@@ -91,6 +91,11 @@ export function App({ render, docs, commands }: Props): React.JSX.Element {
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
           break
+        case 'undo':
+        case 'redo':
+          // A focused text field undoes its own typing (main handles that).
+          if (active && !isEditable(document.activeElement)) void commands[cmd](active)
+          break
         case 'rotatePageRight':
         case 'rotatePageLeft': {
           const page = active ? views.get(active)?.page : undefined
@@ -129,10 +134,24 @@ export function App({ render, docs, commands }: Props): React.JSX.Element {
       void copySelection(render)
     }
     document.addEventListener('copy', onCopy)
+    // Windows/Linux: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z come here (the menu only
+    // displays them), so text fields keep their native undo. macOS uses the menu.
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (window.folio.platform === 'darwin' || !e.ctrlKey || e.altKey || e.metaKey) return
+      if (isEditable(e.target instanceof Element ? e.target : null)) return
+      const key = e.key.toLowerCase()
+      const redo = key === 'y' || (key === 'z' && e.shiftKey)
+      if (key !== 'z' && !redo) return
+      e.preventDefault()
+      const id = useDocuments.getState().activeId
+      if (id) void (redo ? commands.redo(id) : commands.undo(id))
+    }
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       offOpen()
       offMenu()
       document.removeEventListener('copy', onCopy)
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [docs, render, commands])
 

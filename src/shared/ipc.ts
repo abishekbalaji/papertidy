@@ -44,6 +44,15 @@ export interface SavedView {
   readonly savedAt: number
 }
 
+/** What the native menu needs to know about the active document (M3). */
+export interface MenuState {
+  /** "Rotate Page" for "Undo Rotate Page"; null when there is nothing to undo. */
+  readonly undoLabel: string | null
+  readonly redoLabel: string | null
+}
+
+export const EMPTY_MENU_STATE: MenuState = { undoLabel: null, redoLabel: null }
+
 export type SaveResult =
   | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
   | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
@@ -81,6 +90,8 @@ export interface IpcContract {
   'window:setFullScreen': { args: [on: boolean]; result: undefined }
   'viewState:get': { args: [fileId: string]; result: SavedView | null }
   'viewState:set': { args: [fileId: string, view: SavedView]; result: undefined }
+  /** The active document's undo/redo labels, for the Edit menu. */
+  'menu:setState': { args: [state: MenuState]; result: undefined }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
   'settings:get': { args: []; result: Settings }
@@ -119,6 +130,8 @@ export type MenuCommand =
   | 'findPrev'
   | 'exportTxt'
   | 'exportMd'
+  | 'undo'
+  | 'redo'
   | 'rotatePageRight'
   | 'rotatePageLeft'
 

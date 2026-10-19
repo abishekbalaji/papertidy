@@ -113,3 +113,65 @@ test('a document that forbids page changes says so and stays unchanged', async (
   await expect(win.getByText('allow this change', { exact: false })).toBeVisible()
   expect(await edit(docId)).toMatchObject({ version: 1, dirty: false })
 })
+
+async function menuItem(id: string): Promise<{ label: string; enabled: boolean } | null> {
+  return app.evaluate(({ Menu }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
+    return item ? { label: item.label, enabled: item.enabled } : null
+  }, id)
+}
+
+const isLandscape = async (): Promise<boolean> => {
+  const s = await firstSlot()
+  return s.width > s.height
+}
+
+test('Undo/Redo: Edit menu labels, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and menu clicks', async () => {
+  const docId = await open('simple')
+  await expect.poll(() => menuItem('edit-undo')).toEqual({ label: 'Undo', enabled: false })
+  expect(await accelerator('edit-undo')).toBe('CmdOrCtrl+Z')
+  expect(await accelerator('edit-redo')).toBe('Ctrl+Y')
+
+  await menu('doc-rotate-right')
+  await expect.poll(() => menuItem('edit-undo')).toEqual({ label: 'Undo Rotate Page', enabled: true })
+  expect(await menuItem('edit-redo')).toEqual({ label: 'Redo', enabled: false })
+  expect(await isLandscape()).toBe(true)
+
+  await win.getByTestId('viewer-scroll').click({ position: { x: 5, y: 5 } })
+  await win.keyboard.press('Control+Z')
+  await expect.poll(isLandscape).toBe(false)
+  expect(await edit(docId)).toMatchObject({ canUndo: false, canRedo: true, dirty: false })
+  await expect.poll(() => menuItem('edit-redo')).toEqual({ label: 'Redo Rotate Page', enabled: true })
+  expect(await menuItem('edit-undo')).toEqual({ label: 'Undo', enabled: false })
+
+  await win.keyboard.press('Control+Y')
+  await expect.poll(isLandscape).toBe(true)
+  await win.keyboard.press('Control+Z')
+  await expect.poll(isLandscape).toBe(false)
+  await win.keyboard.press('Control+Shift+Z')
+  await expect.poll(isLandscape).toBe(true)
+  expect(await edit(docId)).toMatchObject({ dirty: true })
+
+  await menu('edit-undo')
+  await expect.poll(isLandscape).toBe(false)
+  await menu('edit-redo')
+  await expect.poll(isLandscape).toBe(true)
+})
+
+test('a focused text field keeps its own undo', async () => {
+  const docId = await open('simple')
+  await menu('doc-rotate-right')
+  await expect.poll(async () => (await edit(docId))?.version).toBe(2)
+  await menu('edit-find')
+  const input = win.getByTestId('find-input')
+  await input.pressSequentially('abc')
+  await expect(input).toHaveValue('abc')
+  await input.press('Control+Z')
+  await expect(input).not.toHaveValue('abc')
+  // Edit > Undo with the field focused undoes in the field, not the document.
+  await input.pressSequentially('xyz')
+  await menu('edit-undo')
+  await win.waitForTimeout(300)
+  expect(await edit(docId)).toMatchObject({ version: 2, canUndo: true })
+  expect(await isLandscape()).toBe(true)
+})

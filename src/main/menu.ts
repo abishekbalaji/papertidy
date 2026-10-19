@@ -1,5 +1,5 @@
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import type { MenuCommand, RecentFile, ThemeSetting } from '@shared/ipc'
+import type { MenuCommand, MenuState, RecentFile, ThemeSetting } from '@shared/ipc'
 
 export interface MenuActions {
   setTheme(theme: ThemeSetting): void
@@ -7,11 +7,14 @@ export interface MenuActions {
   openRecent(path: string): void
   clearRecent(): void
   command(cmd: MenuCommand): void
+  /** Undo/redo in the focused text field, if any (no-op otherwise). */
+  textEdit(kind: 'undo' | 'redo'): void
 }
 
 /** Builds and installs the application menu. Call again when recent files change. */
 export function installMenu(
   recent: readonly RecentFile[],
+  menuState: MenuState,
   actions: MenuActions,
   isDev: boolean,
   theme: ThemeSetting
@@ -88,8 +91,7 @@ export function installMenu(
     {
       label: '&Edit',
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        ...undoItems(menuState, actions, isMac),
         { type: 'separator' },
         { role: 'cut' },
         // Copy fires a DOM "copy" event; the viewer copies its own selection from it.
@@ -244,6 +246,40 @@ export function installMenu(
     { role: 'windowMenu' }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/**
+ * Undo/Redo act on the document, or on the focused text field (the renderer
+ * ignores the command while a field has focus, and textEdit undoes in it). On Windows/Linux the keys
+ * go to the renderer (registerAccelerator: false) so a text field's own
+ * Ctrl+Z still works; the menu only shows them. macOS always routes them
+ * through the menu, so there the items stay enabled for text fields.
+ */
+function undoItems(state: MenuState, actions: MenuActions, isMac: boolean): MenuItemConstructorOptions[] {
+  return [
+    {
+      id: 'edit-undo',
+      label: state.undoLabel ? `Undo ${state.undoLabel}` : 'Undo',
+      accelerator: 'CmdOrCtrl+Z',
+      registerAccelerator: false,
+      enabled: isMac || state.undoLabel !== null,
+      click: () => {
+        actions.textEdit('undo')
+        actions.command('undo')
+      }
+    },
+    {
+      id: 'edit-redo',
+      label: state.redoLabel ? `Redo ${state.redoLabel}` : 'Redo',
+      accelerator: isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y',
+      registerAccelerator: false,
+      enabled: isMac || state.redoLabel !== null,
+      click: () => {
+        actions.textEdit('redo')
+        actions.command('redo')
+      }
+    }
+  ]
 }
 
 /** Acrobat's shortcuts: Ctrl+0 fit page, Ctrl+1 actual size, Ctrl+2 fit width. */

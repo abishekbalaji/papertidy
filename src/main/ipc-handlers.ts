@@ -11,9 +11,18 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions
 } from 'electron'
-import type { FileHandle, IpcChannel, IpcContract, IpcEvents, SaveResult, Settings } from '@shared/ipc'
+import type {
+  FileHandle,
+  IpcChannel,
+  IpcContract,
+  IpcEvents,
+  MenuState,
+  SaveResult,
+  Settings
+} from '@shared/ipc'
 import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
+import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
 import type { FileGrants } from './file-grants'
 import type { FileIntake } from './file-intake'
@@ -31,6 +40,7 @@ export interface IpcDeps {
   readonly intake: FileIntake
   readonly devOrigin: string | undefined
   readonly onRecentChanged: () => void
+  readonly onMenuState: (state: MenuState) => void
 }
 
 type Handler<C extends IpcChannel> = (
@@ -160,6 +170,13 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (!safe) return false
     await shell.openExternal(safe)
     return true
+  })
+
+  handle('menu:setState', (_e, state) => {
+    const s = sanitizeMenuState(state)
+    if (!s) throw new IpcArgError('Expected a menu state')
+    deps.onMenuState(s)
+    return undefined
   })
 
   handle('recent:list', () => recent.get())
