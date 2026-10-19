@@ -22,6 +22,7 @@ import { ui, useUi } from './ui-store'
 import { activateTarget } from './links'
 import { Viewer } from './Viewer'
 import { ZoomControls } from './ZoomControls'
+import { FindBar } from './search/FindBar'
 
 interface Props {
   readonly docId: string
@@ -155,6 +156,7 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
           <RotateCw />
         </Button>
       </div>
+      <FindBar docId={docId} render={render} />
       <div className="flex min-h-0 flex-1">
         <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
         <div className="flex min-w-0 flex-1 flex-col">

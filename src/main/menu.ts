@@ -91,6 +91,22 @@ export function installMenu(
           click: () => {
             actions.command('find')
           }
+        },
+        {
+          id: 'edit-find-next',
+          label: 'Find Next',
+          accelerator: 'F3',
+          click: () => {
+            actions.command('findNext')
+          }
+        },
+        {
+          id: 'edit-find-prev',
+          label: 'Find Previous',
+          accelerator: 'Shift+F3',
+          click: () => {
+            actions.command('findPrev')
+          }
         }
       ]
     },

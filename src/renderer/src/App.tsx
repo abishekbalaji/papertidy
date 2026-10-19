@@ -11,6 +11,7 @@ import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { PresentationMode } from './viewer/PresentationMode'
 import { views } from './viewer/view-store'
 import { copySelection, selectPage, selection } from './viewer/selection/selection'
+import { search } from './viewer/search/search'
 
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
@@ -81,6 +82,11 @@ export function App({ render, docs }: Props): React.JSX.Element {
           else if (active && views.get(active)) void selectPage(render, active, views.get(active)?.page ?? 0)
           break
         case 'find':
+          if (active && views.get(active)) search.openBar(active)
+          break
+        case 'findNext':
+        case 'findPrev':
+          search.next(cmd === 'findNext' ? 1 : -1)
           break
       }
     })

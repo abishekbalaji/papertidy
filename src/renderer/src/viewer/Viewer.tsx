@@ -17,13 +17,19 @@ import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
 import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
+import { SearchHighlights } from './search/SearchHighlights'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
 import { useUi } from './ui-store'
 import { takeZoomAnchor, useViews, views } from './view-store'
 import { navigation } from './view-actions'
-import { registerCharLocator, registerViewerDebug, registerViewerLocation } from './viewer-debug'
-import { pageToPixel } from '@shared/geometry'
+import {
+  registerCharLocator,
+  registerRevealer,
+  registerViewerDebug,
+  registerViewerLocation
+} from './viewer-debug'
+import { pageRectToPixels, pageToPixel, quadBounds } from '@shared/geometry'
 import { CSS_PX_PER_PT } from './core/layout'
 
 /** Document version for cache keys; bumps on edits from M3 on. */
@@ -336,6 +342,61 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     [docId]
   )
 
+  // Search results: scroll a match into view only if it isn't already visible,
+  // placing it a third of the way down (and centring it sideways if needed).
+  useEffect(
+    () =>
+      registerRevealer(docId, (page, quad) => {
+        const el = scrollRef.current
+        const { layout: l, view: v, viewport: vp } = latest.current
+        const box = l?.pages[page]
+        const size = v?.sizes[page]
+        if (!el || !l || !v || !box || !size) return
+        if (l.options.mode === 'single' && v.page !== page) views.jumpTo(docId, page)
+        const pageView = {
+          pageBounds: [0, 0, size.width, size.height] as const,
+          scale: l.options.zoom * CSS_PX_PER_PT,
+          rotation: l.options.rotation
+        }
+        const r = pageRectToPixels(
+          quadBounds([
+            quad[0] ?? 0,
+            quad[1] ?? 0,
+            quad[2] ?? 0,
+            quad[3] ?? 0,
+            quad[4] ?? 0,
+            quad[5] ?? 0,
+            quad[6] ?? 0,
+            quad[7] ?? 0
+          ]),
+          pageView
+        )
+        const left = box.x + r[0]
+        const right = box.x + r[2]
+        const top =
+          (l.options.mode === 'single' ? (singleRowLayout(l, page).pages[page]?.y ?? box.y) : box.y) + r[1]
+        const bottom = top + (r[3] - r[1])
+        const visible =
+          top >= el.scrollTop &&
+          bottom <= el.scrollTop + vp.height &&
+          left >= el.scrollLeft &&
+          right <= el.scrollLeft + vp.width
+        if (visible) return
+        const nextTop =
+          top < el.scrollTop || bottom > el.scrollTop + vp.height ? top - vp.height / 3 : el.scrollTop
+        const nextLeft =
+          left < el.scrollLeft || right > el.scrollLeft + vp.width
+            ? (left + right) / 2 - vp.width / 2
+            : el.scrollLeft
+        el.scrollTo({ left: Math.max(0, nextLeft), top: Math.max(0, nextTop) })
+        lastScroll.current = { left: el.scrollLeft, top: el.scrollTop }
+        views.patch(docId, { page })
+        jumpHold.current = { left: el.scrollLeft, top: el.scrollTop }
+        requestFrame()
+      }),
+    [docId, requestFrame]
+  )
+
   // Where we are, for back/forward history.
   useEffect(
     () =>
@@ -532,6 +593,15 @@ function PageSlot({
       {!slow && (
         <SelectionOverlay
           render={render}
+          docId={docId}
+          page={index}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
+      {!slow && (
+        <SearchHighlights
           docId={docId}
           page={index}
           size={size}

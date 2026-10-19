@@ -70,6 +70,25 @@ export function charPoint(
   return charLocators.get(docId)?.(page, line, char, edge) ?? null
 }
 
+type Revealer = (page: number, quad: readonly number[]) => void
+const revealers = new Map<string, Revealer>()
+
+/** The mounted viewer scrolls a page-space quad into view when asked (search results). */
+export function registerRevealer(docId: string, f: Revealer): () => void {
+  revealers.set(docId, f)
+  return () => {
+    if (revealers.get(docId) === f) revealers.delete(docId)
+  }
+}
+
+/** Returns false when no viewer for the document is mounted. */
+export function revealHit(docId: string, page: number, quad: readonly number[]): boolean {
+  const f = revealers.get(docId)
+  if (!f) return false
+  f(page, quad)
+  return true
+}
+
 export function registerViewerDebug(docId: string, get: () => ViewerDebug): () => void {
   registry.set(docId, get)
   return () => {

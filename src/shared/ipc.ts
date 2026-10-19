@@ -101,5 +101,7 @@ export type MenuCommand =
   | 'presentation'
   | 'selectAll'
   | 'find'
+  | 'findNext'
+  | 'findPrev'
 
 export type IpcEventChannel = keyof IpcEvents
