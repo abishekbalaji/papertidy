@@ -64,6 +64,9 @@ export const EMPTY_MENU_STATE: MenuState = {
 
 export type SavePurpose = 'saveAs' | 'saveCopy'
 
+/** The answer to "Save changes before closing?". */
+export type UnsavedChoice = 'save' | 'discard' | 'cancel'
+
 export type SaveResult =
   | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
   | { readonly ok: false; readonly code: SaveErrorCode; readonly message: string }
@@ -105,6 +108,12 @@ export interface IpcContract {
   'shell:openExternal': { args: [url: string]; result: boolean }
   /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
   'clipboard:writeText': { args: [text: string]; result: undefined }
+  /** Asks Save / Don't Save / Cancel for documents with unsaved changes (native dialog). */
+  'dialog:confirmUnsaved': { args: [names: string[]]; result: UnsavedChoice }
+  /** Whether any open document has unsaved changes (window close guard, macOS edited dot). */
+  'window:setDirty': { args: [dirty: boolean]; result: undefined }
+  /** Answer to window:closeRequested: close now (true) or stay open. */
+  'window:closeResponse': { args: [proceed: boolean]; result: undefined }
   /** Presentation mode: full screen on/off for the calling window. */
   'window:setFullScreen': { args: [on: boolean]; result: undefined }
   'viewState:get': { args: [fileId: string]; result: SavedView | null }
@@ -124,6 +133,11 @@ export interface IpcEvents {
   /** Files to open that arrived outside the renderer (argv, second instance, macOS open-file). */
   'files:openRequested': FileHandle[]
   'menu:command': MenuCommand
+  /**
+   * The window is closing (or the app quitting) while documents have unsaved
+   * changes. The renderer asks the user and answers with window:closeResponse.
+   */
+  'window:closeRequested': null
   /** Settings changed outside the renderer (e.g. Theme in the View menu). */
   'settings:changed': Settings
 }

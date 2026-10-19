@@ -9,7 +9,8 @@ import type {
   SavedView,
   Settings,
   SettingsPatch,
-  TextSaveResult
+  TextSaveResult,
+  UnsavedChoice
 } from './ipc'
 
 /** Shape of `window.folio`, exposed by the preload script. */
@@ -54,6 +55,13 @@ export interface FolioApi {
   }
   readonly window: {
     setFullScreen(on: boolean): Promise<undefined>
+    setDirty(dirty: boolean): Promise<undefined>
+    /** The window wants to close with unsaved changes. Returns an unsubscribe function. */
+    onCloseRequested(listener: () => void): () => void
+    closeResponse(proceed: boolean): Promise<undefined>
+  }
+  readonly dialog: {
+    confirmUnsaved(names: string[]): Promise<UnsavedChoice>
   }
   readonly menu: {
     setState(state: MenuState): Promise<undefined>

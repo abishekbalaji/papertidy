@@ -8,6 +8,7 @@ import {
   ipcMain,
   shell,
   type IpcMainInvokeEvent,
+  type MessageBoxOptions,
   type OpenDialogOptions,
   type SaveDialogOptions
 } from 'electron'
@@ -18,10 +19,12 @@ import type {
   IpcEvents,
   MenuState,
   SaveResult,
-  Settings
+  Settings,
+  UnsavedChoice
 } from '@shared/ipc'
 import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
+import type { CloseGuard } from './close-guard'
 import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
 import { suggestedSavePath } from './save-paths'
@@ -42,6 +45,7 @@ export interface IpcDeps {
   readonly devOrigin: string | undefined
   readonly onRecentChanged: () => void
   readonly onMenuState: (state: MenuState) => void
+  readonly closeGuard: CloseGuard
 }
 
 type Handler<C extends IpcChannel> = (
@@ -131,6 +135,25 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (h && v) await deps.viewState.set(h.path, v)
     return undefined
   })
+  handle('window:setDirty', (event, dirty) => {
+    deps.closeGuard.setDirty(event.sender, dirty === true)
+    return undefined
+  })
+  handle('window:closeResponse', (event, proceed) => {
+    deps.closeGuard.respond(event.sender, proceed === true)
+    return undefined
+  })
+  handle('dialog:confirmUnsaved', async (event, names) => {
+    const list = (Array.isArray(names) ? names : [])
+      .filter((n): n is string => typeof n === 'string')
+      .map((n) => n.slice(0, 200))
+    if (list.length === 0) throw new IpcArgError('Expected document names')
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts = unsavedMessage(list)
+    const res = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
+    const choices: readonly UnsavedChoice[] = ['save', 'discard', 'cancel']
+    return choices[res.response] ?? 'cancel'
+  })
   handle('window:setFullScreen', (event, on) => {
     BrowserWindow.fromWebContents(event.sender)?.setFullScreen(on === true)
     return undefined
@@ -212,6 +235,26 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     } catch (err) {
       return { ok: false, ...describeSaveError(err) }
     }
+  }
+}
+
+/** Save / Don't Save / Cancel, in that order (the handler maps the response index). */
+function unsavedMessage(names: readonly string[]): MessageBoxOptions {
+  const one = names.length === 1
+  const shown = names.slice(0, 10)
+  const lines = names.length > shown.length ? [...shown, `…and ${names.length - shown.length} more`] : shown
+  const warning = 'Your changes will be lost if you don’t save them.'
+  return {
+    type: 'warning',
+    title: 'Unsaved changes',
+    message: one
+      ? `Do you want to save the changes to “${names[0] ?? ''}”?`
+      : `Do you want to save the changes to ${names.length} documents?`,
+    detail: one ? warning : [...lines, '', warning].join('\n'),
+    buttons: [one ? 'Save' : 'Save All', 'Don’t Save', 'Cancel'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true
   }
 }
 

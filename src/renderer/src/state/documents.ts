@@ -144,6 +144,10 @@ export class DocumentController {
     return useDocuments.getState().tabs.find((t) => t.id === id)
   }
 
+  tabIds(): string[] {
+    return useDocuments.getState().tabs.map((t) => t.id)
+  }
+
   tabByHandle(handleId: string): Tab | undefined {
     return useDocuments.getState().tabs.find((t) => t.handle.id === handleId)
   }

@@ -26,15 +26,20 @@ export function appCommand(args: readonly string[]): { command: string; args: st
 
 /**
  * Launches the app with its own userData folder, so tests don't share
- * settings or collide on the single-instance lock.
+ * settings or collide on the single-instance lock. Native message boxes
+ * answer "Don't Save" (see stubMessageBox).
  */
 export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronApplication> {
   const userData = opts.userDataDir ?? makeTempDir('folio-e2e-')
   const args = [`--user-data-dir=${userData}`, '--folio-test-hooks', ...(opts.args ?? [])]
-  return electron.launch({
+  const app = await electron.launch({
     ...(PACKAGED_APP ? { executablePath: PACKAGED_APP, args } : { args: ['.', ...args] }),
     env: { ...process.env, NODE_ENV: 'test' }
   })
+  // Closing a test app with unsaved edits must never wait on a real dialog:
+  // answer "Don't Save" unless a test stubs another answer.
+  await stubMessageBox(app, 1)
+  return app
 }
 
 /** Makes the next native open/save dialog in main return `paths` without showing UI. */
@@ -52,4 +57,27 @@ export async function stubDialogs(
       dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath })
     }
   }, stub)
+}
+
+/**
+ * Answers native message boxes in main with button `response` (0 = first),
+ * and records each box's message and detail for the test to read.
+ */
+export async function stubMessageBox(app: ElectronApplication, response: number): Promise<void> {
+  await app.evaluate(({ dialog }, r) => {
+    const g = globalThis as { __folioMessages?: string[] }
+    g.__folioMessages ??= []
+    const record = (...args: unknown[]): Promise<Electron.MessageBoxReturnValue> => {
+      const opts = args.find((a) => a !== null && typeof a === 'object' && 'message' in a) as
+        Electron.MessageBoxOptions | undefined
+      g.__folioMessages?.push(`${opts?.message ?? ''}\n${opts?.detail ?? ''}`)
+      return Promise.resolve({ response: r, checkboxChecked: false })
+    }
+    dialog.showMessageBox = record
+  }, response)
+}
+
+/** The message boxes shown so far (see stubMessageBox). */
+export async function shownMessages(app: ElectronApplication): Promise<string[]> {
+  return app.evaluate(() => [...((globalThis as { __folioMessages?: string[] }).__folioMessages ?? [])])
 }

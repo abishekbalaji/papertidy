@@ -73,7 +73,21 @@ const api: FolioApi = {
     }
   },
   window: {
-    setFullScreen: (on) => invoke('window:setFullScreen', on)
+    setFullScreen: (on) => invoke('window:setFullScreen', on),
+    setDirty: (dirty) => invoke('window:setDirty', dirty),
+    onCloseRequested: (listener) => {
+      const wrapped = (): void => {
+        listener()
+      }
+      ipcRenderer.on('window:closeRequested', wrapped)
+      return () => {
+        ipcRenderer.removeListener('window:closeRequested', wrapped)
+      }
+    },
+    closeResponse: (proceed) => invoke('window:closeResponse', proceed)
+  },
+  dialog: {
+    confirmUnsaved: (names) => invoke('dialog:confirmUnsaved', names)
   },
   menu: {
     setState: (state) => invoke('menu:setState', state)

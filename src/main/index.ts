@@ -6,6 +6,7 @@ import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
 import { registerIpcHandlers } from './ipc-handlers'
+import { CloseGuard } from './close-guard'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
@@ -35,6 +36,7 @@ function start(): void {
 
   let mainWindow: BrowserWindow | null = null
   let intake: FileIntake | null = null
+  const closeGuard = new CloseGuard()
   // Command-line files, plus macOS open-file events that arrive before ready.
   const earlyPaths: string[] = extractPdfPaths(process.argv, process.cwd(), app.isPackaged)
 
@@ -70,6 +72,7 @@ function start(): void {
       if (mainWindow === win) mainWindow = null
     })
     intake?.attach(win)
+    closeGuard.attach(win)
     void win.loadURL(devOrigin ?? `${APP_ORIGIN}/index.html`)
     mainWindow = win
     return win
@@ -141,6 +144,7 @@ function start(): void {
       }
 
       registerIpcHandlers({
+        closeGuard,
         grants,
         recent,
         settings,

@@ -6,8 +6,9 @@ import { EngineHost } from './engine-host/engine-host'
 import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
 import { edits } from './state/edits'
-import { startMenuSync } from './state/menu-sync'
+import { startWindowSync } from './state/window-sync'
 import { SaveController } from './state/save'
+import { UnsavedGuard } from './state/unsaved'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
@@ -41,6 +42,8 @@ renderService.on((e) => {
 })
 const commands = new CommandBus(engineHost, renderService)
 const saves = new SaveController(engineHost, documents, commands)
+const unsaved = new UnsavedGuard(documents, saves)
+window.folio.window.onCloseRequested(() => void unsaved.closeWindow())
 documents.onReleased((docId) => {
   commands.forget(docId)
   renderService.forgetDoc(docId)
@@ -66,7 +69,7 @@ documents.onClosing((docId) => {
 window.addEventListener('beforeunload', () => {
   for (const docId of Object.keys(useViews.getState().views)) persistence.flush(docId)
 })
-startMenuSync()
+startWindowSync()
 installTestHooks(engineHost)
 
 const root = document.getElementById('root')
@@ -74,6 +77,6 @@ if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <App render={renderService} docs={documents} commands={commands} saves={saves} />
+    <App render={renderService} docs={documents} commands={commands} saves={saves} unsaved={unsaved} />
   </StrictMode>
 )

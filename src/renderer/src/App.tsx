@@ -19,6 +19,8 @@ import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
+import type { UnsavedGuard } from './state/unsaved'
+import { useEditState } from './state/edits'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
 /** Text fields keep their own copy / select-all behaviour. */
@@ -31,9 +33,10 @@ interface Props {
   readonly docs: DocumentController
   readonly commands: CommandBus
   readonly saves: SaveController
+  readonly unsaved: UnsavedGuard
 }
 
-export function App({ render, docs, commands, saves }: Props): React.JSX.Element {
+export function App({ render, docs, commands, saves, unsaved }: Props): React.JSX.Element {
   const tabs = useDocuments((s) => s.tabs)
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
@@ -46,7 +49,7 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
       const active = useDocuments.getState().activeId
       switch (cmd) {
         case 'closeTab':
-          docs.closeActive()
+          if (active) void unsaved.closeTab(active)
           break
         case 'nextTab':
         case 'prevTab':
@@ -162,7 +165,7 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
       document.removeEventListener('copy', onCopy)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [docs, render, commands, saves])
+  }, [docs, render, commands, saves, unsaved])
 
   async function onDrop(e: React.DragEvent): Promise<void> {
     e.preventDefault()
@@ -186,7 +189,7 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
       }}
       onDrop={(e) => void onDrop(e)}
     >
-      {tabs.length > 0 && <TabBar tabs={tabs} activeId={activeId} docs={docs} />}
+      {tabs.length > 0 && <TabBar tabs={tabs} activeId={activeId} docs={docs} unsaved={unsaved} />}
       <main className="relative min-h-0 flex-1">
         {active ? (
           <ErrorBoundary
@@ -203,7 +206,7 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
                     <Button
                       variant="outline"
                       onClick={() => {
-                        docs.close(active.id)
+                        void unsaved.closeTab(active.id)
                       }}
                     >
                       Close tab
@@ -213,7 +216,7 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
               />
             )}
           >
-            <DocumentPane tab={active} render={render} docs={docs} />
+            <DocumentPane tab={active} render={render} docs={docs} unsaved={unsaved} />
           </ErrorBoundary>
         ) : (
           <Welcome docs={docs} />
@@ -234,11 +237,13 @@ export function App({ render, docs, commands, saves }: Props): React.JSX.Element
 function TabBar({
   tabs,
   activeId,
-  docs
+  docs,
+  unsaved
 }: {
   tabs: readonly Tab[]
   activeId: string | null
   docs: DocumentController
+  unsaved: UnsavedGuard
 }): React.JSX.Element {
   return (
     <nav className="flex h-10 shrink-0 items-end gap-1 overflow-x-auto border-b bg-muted px-2" role="tablist">
@@ -255,7 +260,7 @@ function TabBar({
             t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
           )}
           onMouseDown={(e) => {
-            if (e.button === 1) docs.close(t.id)
+            if (e.button === 1) void unsaved.closeTab(t.id)
             else docs.activate(t.id)
           }}
         >
@@ -267,6 +272,7 @@ function TabBar({
             <FileText className="size-3.5" aria-hidden />
           )}
           <span className="truncate">{t.handle.name}</span>
+          <DirtyDot tabId={t.id} ready={t.status.kind === 'ready'} />
           <button
             type="button"
             className="rounded p-0.5 opacity-60 hover:bg-accent hover:opacity-100"
@@ -275,7 +281,7 @@ function TabBar({
               e.stopPropagation()
             }}
             onClick={() => {
-              docs.close(t.id)
+              void unsaved.closeTab(t.id)
             }}
           >
             <X className="size-3.5" />
@@ -286,14 +292,31 @@ function TabBar({
   )
 }
 
+/** Shown while the tab's document has unsaved changes. */
+function DirtyDot({ tabId, ready }: { tabId: string; ready: boolean }): React.JSX.Element | null {
+  const dirty = useEditState(tabId).dirty
+  if (!ready || !dirty) return null
+  return (
+    <span
+      data-testid="tab-dirty"
+      className="size-2 shrink-0 rounded-full bg-foreground/70"
+      role="img"
+      aria-label="Unsaved changes"
+      title="Unsaved changes"
+    />
+  )
+}
+
 function DocumentPane({
   tab,
   render,
-  docs
+  docs,
+  unsaved
 }: {
   tab: Tab
   render: RenderService
   docs: DocumentController
+  unsaved: UnsavedGuard
 }): React.JSX.Element {
   const { status } = tab
   switch (status.kind) {
@@ -310,7 +333,7 @@ function DocumentPane({
             submitting={status.submitting}
             onSubmit={(pw) => void docs.submitPassword(tab.id, pw)}
             onCancel={() => {
-              docs.close(tab.id)
+              void unsaved.closeTab(tab.id)
             }}
           />
         </>
@@ -326,7 +349,7 @@ function DocumentPane({
               <Button
                 variant="outline"
                 onClick={() => {
-                  docs.close(tab.id)
+                  void unsaved.closeTab(tab.id)
                 }}
               >
                 Close tab
