@@ -17,6 +17,7 @@
     "src/preload/**/*",
     "src/shared/**/*",
     "src/engine/**/*",
+    "src/renderer/src/viewer/core/**/*",
     "scripts/**/*",
     "tests/unit/**/*",
     "tests/support/**/*",
