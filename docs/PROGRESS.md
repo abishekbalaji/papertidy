@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M1 is done on Windows, waiting for the owner's manual QA.
-- **Next action:** owner runs the M1 QA checklist below, then module 2.
-- **Open questions for the owner** (carried from M0):
+- **Current module:** M2 is done on Windows, waiting for the owner's manual QA.
+- **Next action:** owner runs the M2 QA checklist below, then module 3.
+- **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA).
-  2. Proposed decisions D-005, D-006, D-008.
-  3. The remaining roadmap changes from the pre-M0 review (view history is now done in M1).
-  4. M0 QA and interop check.
+  2. Proposed decisions D-005 (journal undo; decide at M3 planning), D-006, D-008.
+  3. The remaining roadmap changes from the pre-M0 review.
+  4. M0/M1 QA.
 
 ## Environment
 
@@ -31,7 +31,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 |---|---|---|
 | M0 Foundation | done (Windows) | Manual fixtures outstanding; macOS/Linux builds not run |
 | M1 Viewer | done (Windows) | Includes view history; trackpad pinch and HiDPI crispness are manual QA |
-| M2 Text, search, copy | todo | Builds on `Engine.searchPages` (D-010) |
+| M2 Text, search, copy | done (Windows) | Own matcher over the copy text model (D-018) |
 | M3 Editing core | todo | Decide D-005 |
 | M4 Annotations | todo | |
 | M5 Page organizer | todo | |
@@ -207,3 +207,64 @@ Add a section per module when it finishes (or pauses), using this template:
 - M19: settings UI (cache budget), customizable shortcuts.
 
 **Interop check:** not applicable; M1 writes no PDFs.
+
+### M2: Text selection, search and copy (done on Windows, 2026-10-19)
+
+**Built:**
+- **Engine:**
+  - `pageText`: lines in reading order, one quad per UTF-16 unit, a 200-page LRU (`src/engine/text.ts`)
+  - `searchText` and `plainText`
+- **Shared text logic** (`src/shared/text.ts`):
+  - hit-testing on character quads, including rotated text
+  - word ranges
+  - copy joining (D-019) with a source map
+  - case folding that keeps offsets
+  - literal / whole-word matching
+  - per-page search with highlight quads and snippets
+- **Selection** (`viewer/selection/`):
+  - drag across lines and pages with auto-scroll
+  - double- and triple-click (own click counting)
+  - I-beam cursor
+  - SVG highlights
+  - Escape and blank clicks clear
+  - Edit > Copy / Ctrl+C through main (D-020); Edit > Select All selects the page
+- **Find bar** (`viewer/search/`):
+  - Ctrl+F, F3/Shift+F3, Enter/Shift+Enter, Escape
+  - incremental and streaming, with a count, progress and cancel
+  - match-case and whole-word toggles
+  - highlights; the current match is revealed and becomes the selection
+- **Search panel:** a sidebar tab with its own box, results grouped by page with snippets, virtualized; a click jumps and records history.
+- **Export Text:** File > Export Text as `.txt` / `.md`. Asks for the path first (D-021), shows progress with Cancel, writes atomically.
+- **No-text hint:** pages without text show it; pages are recorded per document for M11.
+- **`textFeatures` fixture:** ligatures, hyphens, two columns, a rotated run, a `/Rotate 90` page, an image-only page.
+
+**Evidence:**
+- **Copied text matches the fixture's known text** (`selection.spec.ts`):
+  - drag-select over page 1 of `textFeatures` gives exactly `copyPage0` (ligatures expanded, hyphenated words rejoined, "Twenty-" kept)
+  - word / line clicks, Select All (two columns in reading order), across a page break, rotated run and `/Rotate 90` page, Cyrillic
+  - Engine-level copy tests in `tests/engine/text.test.ts`
+- **Searching the 1500-page doc stays responsive and shows results as they're found** (`find.spec.ts` › "1500 pages"):
+  - "1 of N…" appears while the search is still running
+  - render p95 during the search is 44–64 ms (built and packaged)
+  - a new query replaces the running one
+  - the search panel handles ~100k results with fewer than 60 rows in the DOM
+- **Totals:** 223 unit/engine/spike tests; 75 E2E tests pass on both the built app and the packaged `Folio.exe`.
+
+**Fixes made along the way:**
+- **Fit modes no longer re-zoom while scrolling mixed page sizes** (they jumped as each page became current).
+- **A jumped-to page stays current near the document end** (it used to show the last page instead).
+- **The selection scrollbar check** used page-relative `offsetX`.
+
+**Known gaps:**
+- **No context menu** (right-click Copy); deferred to M19.
+- **Select All covers the current page only**, per the roadmap; Acrobat selects the whole document.
+- **Phrases crossing a page break aren't found.**
+- **No regex search in the UI** (M10's presets will need it).
+- **The current match looks muddy:** its highlight blends with the selection over it (orange + blue). Purely cosmetic.
+
+**Follow-ups:**
+- M10: search & redact can reuse `searchText` hits and their quads directly.
+- M11: OCR can read `useNoTextPages`.
+- M19: context menu, select-all-in-document.
+
+**Interop check:** not applicable (M2 writes only `.txt` / `.md` files).

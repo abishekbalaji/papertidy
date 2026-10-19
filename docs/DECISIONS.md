@@ -107,6 +107,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Links whose action is JavaScript are not returned by `Page.getLinks()` at all** (M1, links fixture). There's nothing to click, so nothing can run.
 - **`loadOutline()` reports `open: false` for entries written with `open: true`** through `OutlineIterator.insert`, so the outline starts collapsed.
 - **Tiles rendered with a clipped pixmap differ slightly from the same region of a full render** (~1 % of pixels by a few levels, from anti-aliasing); alignment is exact (M1 engine test). Faint seams are possible but weren't visible at 800 %.
+- **Structured text expands ligatures by default, and splits the ligature glyph's box between the letters** ("ﬁ" becomes "f" + "i", side by side). `dehyphenate` joins every line-end hyphen and drops the line break, too blunt for copy, so Folio applies its own rule (D-019).
+- **Electron 44: `clipboard.writeText` returns a Promise.**
+- **Chromium: `PointerEvent.detail` is always 0**, so double/triple-click counting is done by the viewer.
 
 ### D-004: One view worker per open document
 
@@ -242,6 +245,49 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **View:** F4 sidebar; Ctrl+L presentation; Ctrl+Shift+N night reading; Alt+Left / Alt+Right previous / next view.
   - **In the page area:** Home/End, Page Up/Down, Space, and Left/Right turn pages when there's nothing to scroll sideways.
   - M19 makes shortcuts customizable.
+
+### D-018: Search uses Folio's matcher over the page text model
+
+- **Status:** Accepted · 2026-10-19 · M2
+- **Decision:**
+  - Search, selection, copy and export share one character model: `Engine.pageText`, with lines in MuPDF reading order and one quad per UTF-16 unit.
+  - Matching (`src/shared/text.ts`, `findMatches`) runs over the copy-joined text. It's case-insensitive by default with a whole-word option; query whitespace matches any whitespace (including line breaks); words split by an end-of-line hyphen are found.
+  - Hits carry per-line quads, a start/end selection range and a context snippet.
+- **Alternatives:** MuPDF `page.search` is ~1.9 ms/page vs ~2.5 ms/page here, but gives no whole-word matching, no snippets, and a different text model from copy.
+- **Measured:**
+  - Full 1500-page search ~3.8 s, run in adaptive chunks: start at 3 pages, aim for ~40 ms (D-010).
+  - Render p95 during a ~100k-hit search: ~45–64 ms.
+  - Hit counts match MuPDF's own search on the fixture.
+
+### D-019: Copy text rules
+
+- **Status:** Accepted · 2026-10-19 · M2
+- **Decision** (`joinLines` / `selectionText` in `src/shared/text.ts`):
+  - Lines are joined with `
+`, trailing spaces trimmed; pages are separated by a blank line.
+  - A line ending in a hyphen, followed by a line starting with a lowercase letter, is rejoined without the hyphen. Otherwise the hyphen and the line break stay. A soft hyphen at a line end is always dropped.
+  - Leftover ligature characters (ﬀ ﬁ ﬂ ﬃ ﬄ ﬅ ﬆ) are decomposed.
+  - Select All selects the current page (as the roadmap says).
+- **Trade-off:** a real compound split across lines before a lowercase word ("well-" / "known") loses its hyphen. Acrobat makes the same trade.
+
+### D-020: Copy goes through main
+
+- **Status:** Accepted · 2026-10-19 · M2
+- **Decision:**
+  - Edit > Copy and Ctrl+C fire a DOM `copy` event. Unless focus is in a text field, the viewer cancels it and writes its own selection through `clipboard:writeText`.
+  - The channel is async, so a multi-page selection can load page text first. It's capped at 50 M characters.
+  - Edit > Select All selects the PDF page unless a text field is focused.
+- **Alternatives:** DOM text spans (pdf.js style) were rejected: our hit-testing on MuPDF quads handles rotation exactly, and the copy rules stay in one place.
+
+### D-021: Export Text writes only to user-chosen paths
+
+- **Status:** Accepted · 2026-10-19 · M2
+- **Decision:** `files:chooseTextPath` shows the save dialog and returns an opaque id; `files:writeTextTo(id, text)` writes there once, atomically. The renderer never names a path (consistent with D-013).
+
+### Amendments to D-014 (viewer) from M2
+
+- **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
+- **After a jump, the target page stays current until the reader scrolls**, even near the document end where it can't reach the top.
 
 ---
 

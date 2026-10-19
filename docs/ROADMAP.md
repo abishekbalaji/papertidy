@@ -102,18 +102,18 @@ Every module follows the workflow in the project guide:
 
 ### M2: Text selection, search and copy
 **Selection and copy**
-- [ ] Text layer from MuPDF structured text (characters with quads)
-- [ ] Selection: drag across lines and pages; double-click word, triple-click line; select all on page
-- [ ] Copy to clipboard in sensible reading order; handle ligatures and end-of-line hyphens
+- [x] Text layer from MuPDF structured text (characters with quads)
+- [x] Selection: drag across lines and pages; double-click word, triple-click line; select all on page
+- [x] Copy to clipboard in sensible reading order; handle ligatures and end-of-line hyphens
 
 **Search**
-- [ ] Find bar: incremental search, match count, next/prev, highlight all, case-sensitive and whole-word options
-- [ ] Search runs in a worker, streams results progressively and is cancellable
-- [ ] Search panel listing results with context snippets; click to jump
+- [x] Find bar: incremental search, match count, next/prev, highlight all, case-sensitive and whole-word options
+- [x] Search runs in a worker, streams results progressively and is cancellable
+- [x] Search panel listing results with context snippets; click to jump
 
 **Export**
-- [ ] Export all text as `.txt` / `.md` with page separators
-- [ ] Pages with no text layer show a hint suggesting OCR (hook for M11)
+- [x] Export all text as `.txt` / `.md` with page separators
+- [x] Pages with no text layer show a hint suggesting OCR (hook for M11)
 
 **Acceptance**
 - Copied text matches the fixture's known text.
