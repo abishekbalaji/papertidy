@@ -22,6 +22,7 @@ export function installTestHooks(host: EngineHost): void {
     close: (docId) => {
       host.close(docId)
     },
+    pageSizes: (docId) => host.pageSizes(docId),
     exhaustMemory: (docId) => host.exhaustMemory(docId),
     stats: () => host.stats(),
     crashes: () => [...crashed],

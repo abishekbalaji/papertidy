@@ -149,7 +149,7 @@ function start(): void {
         devOrigin,
         onRecentChanged: rebuildMenu,
         onMenuState: (s) => {
-          if (s.undoLabel === menuState.undoLabel && s.redoLabel === menuState.redoLabel) return
+          if (JSON.stringify(s) === JSON.stringify(menuState)) return
           menuState = s
           rebuildMenu()
         },

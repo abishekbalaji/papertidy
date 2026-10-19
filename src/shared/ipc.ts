@@ -49,9 +49,20 @@ export interface MenuState {
   /** "Rotate Page" for "Undo Rotate Page"; null when there is nothing to undo. */
   readonly undoLabel: string | null
   readonly redoLabel: string | null
+  /** A document is open and ready (Save As, Save a Copy). */
+  readonly hasDocument: boolean
+  /** The active document has unsaved changes (Save). */
+  readonly dirty: boolean
 }
 
-export const EMPTY_MENU_STATE: MenuState = { undoLabel: null, redoLabel: null }
+export const EMPTY_MENU_STATE: MenuState = {
+  undoLabel: null,
+  redoLabel: null,
+  hasDocument: false,
+  dirty: false
+}
+
+export type SavePurpose = 'saveAs' | 'saveCopy'
 
 export type SaveResult =
   | { readonly ok: true; readonly handle: FileHandle; readonly backupPath: string | null }
@@ -81,7 +92,15 @@ export interface IpcContract {
   }
   /** Step 2: write UTF-8 text atomically to the chosen path. */
   'files:writeTextTo': { args: [id: string, text: string]; result: TextSaveResult }
-  'files:saveAsDialog': { args: [bytes: ArrayBuffer, suggestedName: string]; result: SaveResult | null }
+  /**
+   * Save As / Save a Copy, step 1: ask where (defaulting next to `currentId`'s
+   * file). Returns a grant for the chosen path, or null if cancelled. Step 2
+   * is files:save to that handle.
+   */
+  'files:chooseSavePath': {
+    args: [currentId: string | null, purpose: SavePurpose]
+    result: FileHandle | null
+  }
   /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
   'shell:openExternal': { args: [url: string]; result: boolean }
   /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
@@ -132,6 +151,9 @@ export type MenuCommand =
   | 'exportMd'
   | 'undo'
   | 'redo'
+  | 'save'
+  | 'saveAs'
+  | 'saveCopy'
   | 'rotatePageRight'
   | 'rotatePageLeft'
 

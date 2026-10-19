@@ -22,8 +22,8 @@ export interface EditTrack {
   serialized: boolean
 }
 
-export function newTrack(): EditTrack {
-  return { version: 1, savedPosition: 0, forceDirty: false, serialized: false }
+export function newTrack(version = 1): EditTrack {
+  return { version, savedPosition: 0, forceDirty: false, serialized: false }
 }
 
 type Kind = EditCommand['kind']

@@ -29,7 +29,7 @@ export interface RenderedBitmap {
 export interface ViewWorkerApi {
   /** Must be called once before anything else. */
   init(wasmModule: WebAssembly.Module): Promise<void>
-  open(docId: string, bytes: ArrayBuffer, password?: string): EngineResult<DocInfo>
+  open(docId: string, bytes: ArrayBuffer, password?: string, startVersion?: number): EngineResult<DocInfo>
   pageSize(docId: string, pageIndex: number): EngineResult<PageSize>
   pageSizes(docId: string): EngineResult<PageSize[]>
   pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>

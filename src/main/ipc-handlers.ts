@@ -24,6 +24,7 @@ import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
 import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
+import { suggestedSavePath } from './save-paths'
 import type { FileGrants } from './file-grants'
 import type { FileIntake } from './file-intake'
 import type { RecentFilesStore } from './recent-files'
@@ -105,13 +106,19 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return saveTo(h, expectArrayBuffer(bytes))
   })
 
-  handle('files:saveAsDialog', async (event, bytes, suggestedName) => {
-    const data = expectArrayBuffer(bytes)
+  handle('files:chooseSavePath', async (event, currentId, purpose) => {
+    const copy = purpose === 'saveCopy'
+    const current = typeof currentId === 'string' ? grants.get(currentId) : undefined
     const win = BrowserWindow.fromWebContents(event.sender)
-    const opts: SaveDialogOptions = { defaultPath: expectString(suggestedName), filters: PDF_FILTERS }
+    const opts: SaveDialogOptions = {
+      title: copy ? 'Save a Copy' : 'Save As',
+      defaultPath: suggestedSavePath(current?.path ?? null, copy),
+      filters: PDF_FILTERS
+    }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
-    return saveTo(grants.grant(res.filePath), data)
+    const path = extname(res.filePath) ? res.filePath : `${res.filePath}.pdf`
+    return grants.grant(path)
   })
 
   handle('viewState:get', (_e, id) => {

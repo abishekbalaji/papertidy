@@ -18,6 +18,7 @@ import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import type { CommandBus } from './state/commands'
+import type { SaveController } from './state/save'
 import { useDocuments, type DocumentController, type Tab } from './state/documents'
 
 /** Text fields keep their own copy / select-all behaviour. */
@@ -29,9 +30,10 @@ interface Props {
   readonly render: RenderService
   readonly docs: DocumentController
   readonly commands: CommandBus
+  readonly saves: SaveController
 }
 
-export function App({ render, docs, commands }: Props): React.JSX.Element {
+export function App({ render, docs, commands, saves }: Props): React.JSX.Element {
   const tabs = useDocuments((s) => s.tabs)
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
@@ -96,6 +98,13 @@ export function App({ render, docs, commands }: Props): React.JSX.Element {
           // A focused text field undoes its own typing (main handles that).
           if (active && !isEditable(document.activeElement)) void commands[cmd](active)
           break
+        case 'save':
+          if (active) void saves.save(active)
+          break
+        case 'saveAs':
+        case 'saveCopy':
+          if (active) void saves.saveAs(active, cmd)
+          break
         case 'rotatePageRight':
         case 'rotatePageLeft': {
           const page = active ? views.get(active)?.page : undefined
@@ -153,7 +162,7 @@ export function App({ render, docs, commands }: Props): React.JSX.Element {
       document.removeEventListener('copy', onCopy)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [docs, render, commands])
+  }, [docs, render, commands, saves])
 
   async function onDrop(e: React.DragEvent): Promise<void> {
     e.preventDefault()

@@ -1,4 +1,11 @@
-import type { DocInfo, EditState, EngineResult, SearchHit, ViewRotation } from '../../shared/engine-types'
+import type {
+  DocInfo,
+  EditState,
+  EngineResult,
+  PageSize,
+  SearchHit,
+  ViewRotation
+} from '../../shared/engine-types'
 import type { ViewerDebug } from './viewer/viewer-debug'
 
 /** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
@@ -12,6 +19,7 @@ export interface FolioTestHooks {
   ): Promise<EngineResult<{ width: number; height: number; renderMs: number; totalMs: number }>>
   search(docId: string, needle: string, from: number, to: number): Promise<EngineResult<SearchHit[]>>
   close(docId: string): void
+  pageSizes(docId: string): Promise<EngineResult<PageSize[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }
   crashes(): string[]

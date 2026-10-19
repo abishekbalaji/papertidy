@@ -7,6 +7,7 @@ import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
 import { edits } from './state/edits'
 import { startMenuSync } from './state/menu-sync'
+import { SaveController } from './state/save'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
@@ -39,6 +40,7 @@ renderService.on((e) => {
   }
 })
 const commands = new CommandBus(engineHost, renderService)
+const saves = new SaveController(engineHost, documents, commands)
 documents.onReleased((docId) => {
   commands.forget(docId)
   renderService.forgetDoc(docId)
@@ -72,6 +74,6 @@ if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <App render={renderService} docs={documents} commands={commands} />
+    <App render={renderService} docs={documents} commands={commands} saves={saves} />
   </StrictMode>
 )

@@ -57,6 +57,33 @@ export function installMenu(
         { id: 'file-open-recent', label: 'Open Recent', submenu: recentItems },
         { type: 'separator' },
         {
+          id: 'file-save',
+          label: 'Save',
+          accelerator: 'CmdOrCtrl+S',
+          enabled: menuState.dirty,
+          click: () => {
+            actions.command('save')
+          }
+        },
+        {
+          id: 'file-save-as',
+          label: 'Save As…',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('saveAs')
+          }
+        },
+        {
+          id: 'file-save-copy',
+          label: 'Save a Copy…',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('saveCopy')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'file-export-text',
           label: 'Export Text',
           submenu: [

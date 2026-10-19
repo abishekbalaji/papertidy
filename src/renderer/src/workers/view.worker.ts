@@ -25,7 +25,7 @@ const api: ViewWorkerApi = {
     engine = new Engine(mupdf)
   },
 
-  open: (docId, bytes, password) => getEngine().open(docId, bytes, password),
+  open: (docId, bytes, password, startVersion) => getEngine().open(docId, bytes, password, startVersion),
 
   pageSize: (docId, pageIndex) => getEngine().pageSize(docId, pageIndex),
   pageSizes: (docId) => getEngine().pageSizes(docId),

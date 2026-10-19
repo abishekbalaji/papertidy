@@ -2,10 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { sanitizeMenuState } from '../../../src/main/menu-state'
 
 describe('sanitizeMenuState (renderer → main)', () => {
-  it('accepts labels and nulls', () => {
-    expect(sanitizeMenuState({ undoLabel: 'Rotate Page', redoLabel: null })).toEqual({
+  it('accepts labels and nulls; flags default to false', () => {
+    expect(
+      sanitizeMenuState({ undoLabel: 'Rotate Page', redoLabel: null, hasDocument: true, dirty: true })
+    ).toEqual({
       undoLabel: 'Rotate Page',
-      redoLabel: null
+      redoLabel: null,
+      hasDocument: true,
+      dirty: true
+    })
+    expect(sanitizeMenuState({ undoLabel: null, redoLabel: null, dirty: 'yes' })).toEqual({
+      undoLabel: null,
+      redoLabel: null,
+      hasDocument: false,
+      dirty: false
     })
   })
 

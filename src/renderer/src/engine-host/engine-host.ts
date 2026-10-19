@@ -68,13 +68,18 @@ export class EngineHost {
     return () => this.crashListeners.delete(listener)
   }
 
-  async open(docId: string, bytes: ArrayBuffer, password?: string): Promise<EngineResult<DocInfo>> {
+  async open(
+    docId: string,
+    bytes: ArrayBuffer,
+    password?: string,
+    startVersion?: number
+  ): Promise<EngineResult<DocInfo>> {
     this.close(docId)
     const slot = this.pickSlot()
     slot.docs.add(docId)
     this.slotOf.set(docId, slot)
     // Structured clone copies the bytes, so the caller keeps its copy for reopen/recovery.
-    const result = await this.call(slot, () => slot.api.open(docId, bytes, password))
+    const result = await this.call(slot, () => slot.api.open(docId, bytes, password, startVersion))
     if (!result.ok) this.release(docId)
     return result
   }

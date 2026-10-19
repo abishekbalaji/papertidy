@@ -4,6 +4,7 @@ import type {
   MenuCommand,
   MenuState,
   RecentFile,
+  SavePurpose,
   SaveResult,
   SavedView,
   Settings,
@@ -23,7 +24,8 @@ export interface FolioApi {
     openRecent(path: string): Promise<FileHandle | null>
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
-    saveAsDialog(bytes: ArrayBuffer, suggestedName: string): Promise<SaveResult | null>
+    /** Save As / Save a Copy: pick a target (granted), then save() to it. */
+    chooseSavePath(currentId: string | null, purpose: SavePurpose): Promise<FileHandle | null>
     chooseTextPath(suggestedName: string, kind: 'txt' | 'md'): Promise<{ id: string; name: string } | null>
     writeTextTo(id: string, text: string): Promise<TextSaveResult>
     /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */

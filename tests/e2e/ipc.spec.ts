@@ -67,18 +67,22 @@ test('open → read → save writes atomically with .bak and records a recent fi
   }
 })
 
-test('save as writes a new file', async () => {
+test('save as: a chosen path is granted, then written (".pdf" added when missing)', async () => {
   const dir = makeTempDir('folio-files-')
-  const target = join(dir, 'copy.pdf')
   const app = await launchApp()
   try {
     const win = await app.firstWindow()
-    await stubDialogs(app, { save: target })
-    const result = await win.evaluate(() =>
-      window.folio.files.saveAsDialog(new TextEncoder().encode('%PDF copy').buffer, 'copy.pdf')
-    )
-    expect(result).toMatchObject({ ok: true, backupPath: null })
-    expect(readFileSync(target, 'utf8')).toBe('%PDF copy')
+    await stubDialogs(app, { save: join(dir, 'copy') })
+    const result = await win.evaluate(async () => {
+      const h = await window.folio.files.chooseSavePath(null, 'saveAs')
+      if (!h) return null
+      return {
+        name: h.name,
+        save: await window.folio.files.save(h.id, new TextEncoder().encode('%PDF copy').buffer)
+      }
+    })
+    expect(result).toMatchObject({ name: 'copy.pdf', save: { ok: true, backupPath: null } })
+    expect(readFileSync(join(dir, 'copy.pdf'), 'utf8')).toBe('%PDF copy')
   } finally {
     await app.close()
   }

@@ -60,7 +60,16 @@ export class Engine {
 
   constructor(private readonly mupdf: MupdfModule) {}
 
-  open(docId: string, bytes: Uint8Array | ArrayBuffer, password?: string): EngineResult<DocInfo> {
+  /**
+   * `startVersion` keeps versions increasing across reopenings of one tab
+   * (a restarted worker), so renders cached for older content never match.
+   */
+  open(
+    docId: string,
+    bytes: Uint8Array | ArrayBuffer,
+    password?: string,
+    startVersion = 1
+  ): EngineResult<DocInfo> {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
     if (!looksLikePdf(data)) return fail('NOT_A_PDF')
 
@@ -119,7 +128,7 @@ export class Engine {
       this.close(docId)
       // Undo/redo is MuPDF's journal (D-005).
       doc.enableJournal()
-      this.docs.set(docId, { doc, info, track: newTrack() })
+      this.docs.set(docId, { doc, info, track: newTrack(startVersion) })
       return ok(info)
     } catch (err) {
       doc.destroy()

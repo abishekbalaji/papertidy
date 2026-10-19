@@ -286,6 +286,16 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-10-19 · M2
 - **Decision:** `files:chooseTextPath` shows the save dialog and returns an opaque id; `files:writeTextTo(id, text)` writes there once, atomically. The renderer never names a path (consistent with D-013).
 
+### D-022: Saving (M3)
+
+- **Status:** Accepted · 2026-10-19 · M3
+- **Decision:**
+  - **Save (Ctrl+S)** asks the engine for bytes (incremental when MuPDF can, D-003), main writes them atomically with `.bak` per the setting (rule 1), and only then is the document marked clean (`markSaved`). It does nothing when nothing changed.
+  - **Save As** and **Save a Copy** first pick a path (`files:chooseSavePath`, granted like D-013), then write a full rewrite. Save As switches the tab to the new file; Save a Copy leaves the tab, still unsaved. A target open in another tab is refused.
+  - Saves run in the document's command queue, so no edit lands between serializing and writing.
+- **Progress, no cancel:** saves taking over 200 ms show "Saving…", but a save can't be cancelled. Serializing is one MuPDF call, and the atomic write either completes or leaves the file untouched. A cancel button would suggest that stopping halfway is possible. This is a deliberate exception to rule 5's "cancellable"; revisit if saves of very large files turn out slow.
+- **Restarting a worker** (D-011) only happens for documents with no unsaved changes, so it reopens the bytes on disk at the same version and cached renders stay valid. It loses undo history.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.

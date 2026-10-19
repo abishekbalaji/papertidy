@@ -22,5 +22,5 @@ export function sanitizeMenuState(v: unknown): MenuState | null {
   const undoLabel = label(o['undoLabel'])
   const redoLabel = label(o['redoLabel'])
   if (undoLabel === undefined || redoLabel === undefined) return null
-  return { undoLabel, redoLabel }
+  return { undoLabel, redoLabel, hasDocument: o['hasDocument'] === true, dirty: o['dirty'] === true }
 }

@@ -1,0 +1,91 @@
+import { toast } from 'sonner'
+import type { SavedBytes } from '@shared/engine-types'
+import type { FileHandle, SavePurpose } from '@shared/ipc'
+import type { EngineHost } from '../engine-host/engine-host'
+import type { CommandBus } from './commands'
+import type { DocumentController } from './documents'
+import { edits } from './edits'
+
+/** Show "Saving…" only for saves that take longer than this (rule 5). */
+const PROGRESS_AFTER_MS = 200
+
+/**
+ * Save, Save As and Save a Copy. The engine serializes the document, main
+ * writes it atomically (rule 1), and only then is the document marked clean.
+ * Saves run in the document's command queue, so no edit lands in between.
+ * A save can't be cancelled once started (D-022): the write is atomic and short.
+ */
+export class SaveController {
+  constructor(
+    private readonly host: EngineHost,
+    private readonly docs: DocumentController,
+    private readonly commands: CommandBus
+  ) {}
+
+  /** Ctrl+S: back to the same file, incrementally when MuPDF can. True if the file is now up to date. */
+  async save(tabId: string): Promise<boolean> {
+    const tab = this.docs.tab(tabId)
+    if (tab?.status.kind !== 'ready') return false
+    if (!edits.isDirty(tabId)) return true
+    return this.write(tabId, tab.handle, 'incremental', true)
+  }
+
+  /** Save As switches the tab to the new file; Save a Copy leaves the tab as it is. */
+  async saveAs(tabId: string, purpose: SavePurpose): Promise<boolean> {
+    const tab = this.docs.tab(tabId)
+    if (tab?.status.kind !== 'ready') return false
+    const target = await window.folio.files.chooseSavePath(tab.handle.id, purpose)
+    if (!target) return false
+    if (target.id === tab.handle.id) {
+      // Chose the file itself: that's a plain Save.
+      return edits.isDirty(tabId) ? this.write(tabId, tab.handle, 'incremental', true) : true
+    }
+    const other = this.docs.tabByHandle(target.id)
+    if (other && other.id !== tabId) {
+      toast.error(`Couldn’t save ${target.name}`, {
+        description: 'That file is open in another tab. Close it there first.'
+      })
+      return false
+    }
+    return this.write(tabId, target, 'full', purpose === 'saveAs')
+  }
+
+  private write(
+    tabId: string,
+    target: FileHandle,
+    mode: SavedBytes['mode'],
+    adopt: boolean
+  ): Promise<boolean> {
+    return this.commands.after(tabId, async () => {
+      let progress: string | number | undefined
+      const timer = window.setTimeout(() => {
+        progress = toast.loading(`Saving ${target.name}…`)
+      }, PROGRESS_AFTER_MS)
+      const done = (): void => {
+        window.clearTimeout(timer)
+        if (progress !== undefined) toast.dismiss(progress)
+      }
+      const fail = (message: string): false => {
+        done()
+        toast.error(`Couldn’t save ${target.name}`, { description: message })
+        return false
+      }
+
+      const out = await this.host.save(tabId, mode)
+      if (!out.ok) return fail(out.error.message)
+      // The worker transferred an exact-size buffer.
+      const bytes = out.value.bytes.buffer as ArrayBuffer
+      const res = await window.folio.files.save(target.id, bytes)
+      if (!res.ok) return fail(res.message)
+      if (adopt) {
+        const state = await this.host.markSaved(tabId, out.value.position)
+        if (state.ok) await this.commands.adopt(tabId, state.value)
+        this.docs.setHandle(tabId, res.handle)
+        this.docs.setBytes(tabId, bytes)
+      }
+      done()
+      toast.success(adopt ? `Saved ${target.name}` : `Saved a copy as ${target.name}`)
+      return true
+    })
+  }
+}

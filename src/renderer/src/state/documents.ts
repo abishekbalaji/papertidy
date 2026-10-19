@@ -73,14 +73,23 @@ export class DocumentController {
 
   /**
    * Kills the document's worker and reopens it on a fresh one, keeping the
-   * tab and view as they are. Used when a render is stuck (D-011).
+   * tab and view as they are. Used when a render is stuck (D-011), only for
+   * documents without unsaved changes: their content is then exactly the
+   * bytes on disk, so the version (and every cached render) stays valid.
+   * Undo history is lost.
    */
   async restartEngine(id: string): Promise<void> {
     const bytes = this.bytes.get(id)
     if (!bytes) return
     this.host.close(id)
-    const r = await this.host.open(id, bytes, this.passwords.get(id))
-    if (!r.ok) patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
+    const version = views.get(id)?.version ?? 1
+    const r = await this.host.open(id, bytes, this.passwords.get(id), version)
+    if (!r.ok) {
+      patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
+      return
+    }
+    const state = await this.host.editState(id)
+    if (state.ok) edits.set(id, state.value)
   }
 
   async open(handles: readonly FileHandle[]): Promise<void> {
@@ -131,6 +140,24 @@ export class DocumentController {
     })
   }
 
+  tab(id: string): Tab | undefined {
+    return useDocuments.getState().tabs.find((t) => t.id === id)
+  }
+
+  tabByHandle(handleId: string): Tab | undefined {
+    return useDocuments.getState().tabs.find((t) => t.handle.id === handleId)
+  }
+
+  /** The tab now shows another file (Save As). */
+  setHandle(id: string, handle: FileHandle): void {
+    patchTab(id, { handle })
+  }
+
+  /** What's on disk now (after a save): a restarted worker reopens these bytes. */
+  setBytes(id: string, bytes: ArrayBuffer): void {
+    if (this.bytes.has(id)) this.bytes.set(id, bytes)
+  }
+
   closeActive(): void {
     const { activeId } = useDocuments.getState()
     if (activeId) this.close(activeId)
@@ -155,7 +182,9 @@ export class DocumentController {
   private async load(id: string, password?: string): Promise<void> {
     const bytes = this.bytes.get(id)
     if (!bytes) return
-    const r = await this.host.open(id, bytes, password)
+    // After a crash, carry on counting versions (D-014: render keys).
+    const startVersion = (views.get(id)?.version ?? 0) + 1
+    const r = await this.host.open(id, bytes, password, startVersion)
     // The tab may have been closed while the engine was working.
     if (!useDocuments.getState().tabs.some((t) => t.id === id)) {
       this.host.close(id)
