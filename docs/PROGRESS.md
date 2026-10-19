@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M2 is done on Windows, waiting for the owner's manual QA.
-- **Next action:** owner runs the M2 QA checklist below, then module 3.
+- **Current module:** M3 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M3 QA checklist (in the M3 log below), then module 4.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA).
-  2. Proposed decisions D-005 (journal undo; decide at M3 planning), D-006, D-008.
+  2. Proposed decisions D-006, D-008.
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0/M1 QA.
+  4. M0/M1/M2 QA.
 
 ## Environment
 
@@ -32,7 +32,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M0 Foundation | done (Windows) | Manual fixtures outstanding; macOS/Linux builds not run |
 | M1 Viewer | done (Windows) | Includes view history; trackpad pinch and HiDPI crispness are manual QA |
 | M2 Text, search, copy | done (Windows) | Own matcher over the copy text model (D-018) |
-| M3 Editing core | todo | Decide D-005 |
+| M3 Editing core | done (Windows) | Journal undo (D-005), save, close prompts, snapshots, crash recovery, external changes |
 | M4 Annotations | todo | |
 | M5 Page organizer | todo | |
 | M6 Forms | todo | |
@@ -268,3 +268,92 @@ Add a section per module when it finishes (or pauses), using this template:
 - M19: context menu, select-all-in-document.
 
 **Interop check:** not applicable (M2 writes only `.txt` / `.md` files).
+
+### M3: Editing core (done on Windows, 2026-10-19)
+
+**Built:**
+- **Engine edit core** (`src/engine/edit.ts`, `engine.ts`):
+  - commands run as MuPDF journal operations (D-005, accepted): `apply`, `undo`, `redo`, edit state with step labels
+  - a version bump per change; dirty = journal position ≠ saved position (or forced)
+  - permission checks (`PERMISSION_DENIED`)
+  - `save` (incremental when MuPDF can, D-003), `markSaved`, `markDirty`
+  - the first command: Rotate Page
+- **Command bus** (`state/commands.ts`):
+  - per-document queue for every change, undo, redo, save and job
+  - moves the viewer to each new version: page sizes and version together, older renders dropped, text/links/no-text hints reloaded, search re-run without moving the view
+- **Edit menu:**
+  - "Undo Rotate Page" / "Redo …" labels from main's validated menu state
+  - Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z handled in the renderer, so text fields keep their native undo
+  - Document > Rotate Page Right/Left (Ctrl+Shift+= / Ctrl+Shift+-)
+- **Saving** (`state/save.ts`, D-022):
+  - Save (incremental when possible; `.bak` per setting), Save As (the tab switches), Save a Copy
+  - path first via `files:chooseSavePath`, atomic writes, clear errors for locked or read-only files, progress after 200 ms
+- **Unsaved changes** (`state/unsaved.ts`, `main/close-guard.ts`):
+  - a dot in the tab, "•" in the window title
+  - Save / Don't Save / Cancel on closing a tab, closing the window and quitting; one "Save All" prompt for several documents
+- **Destructive operations** (D-023):
+  - snapshots in a per-process temp folder
+  - jobs on their own job worker, with progress and Cancel
+  - undo/redo across the snapshot boundary; cleanup on close, at quit and after a crash
+- **Crash recovery** (D-024):
+  - every `recoveryIntervalSec` (default 30) unsaved documents go to `userData/recovery`; files over 200 MB are skipped
+  - the next start offers Restore / Discard
+- **External changes** (D-025): checked every 3 s and on focus; Reload offer; asks first if there are unsaved changes; Folio's own saves are ignored.
+- **Stuck renders on unsaved documents** no longer restart the worker ("Still rendering…"). Restarts and crash reopenings keep versions increasing.
+
+**Evidence:**
+- **"A test command (rotate page) undoes and redoes correctly":**
+  - engine: `tests/engine/edit.test.ts` › "rotate page changes /Rotate and page size; undo and redo restore them", plus labels, versions and dirty tracking
+  - app: `tests/e2e/edit.spec.ts` › "Rotate Page Right/Left re-renders the page at its new size", "Undo/Redo: Edit menu labels, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and menu clicks", "text and search follow the rotated page", "a focused text field keeps its own undo"
+- **"Saved output reopens in Folio and passes the interop check":**
+  - `tests/engine/m3-interop.test.ts` saves four files and reopens each without repair:
+    - incremental rotate
+    - two saves (incremental, then full)
+    - a 500-page full rewrite
+    - an encrypted incremental save
+  - `tests/e2e/save.spec.ts` checks the files on disk (original bytes kept as the prefix, `.bak`, Save As, Save a Copy, a real exclusive lock)
+  - Interop check is the owner's step, below.
+- **"Killing the app mid-edit leads to a restore offer on relaunch":** `tests/e2e/recovery.spec.ts` › "after a crash the next start offers the changes…". It kills the whole process tree, relaunches with the same profile, restores, and checks that Save writes the original file.
+- **Other roadmap items:**
+  - snapshots: `tests/e2e/snapshots.spec.ts`
+  - close prompts: `tests/e2e/unsaved.spec.ts`
+  - external changes: `tests/e2e/external.spec.ts`
+  - main-side stores: `tests/unit/main/{snapshots,recovery-store,file-watcher,menu-state,save-paths}.test.ts`
+- **Totals:** 262 unit/engine/spike tests pass. E2E: all 103 pass on the built app in one full run.
+  - Packaged `Folio.exe`: 96 tests passed in the full run. The 7 copy tests ran separately once the clipboard was free (all pass, also with the real clipboard).
+  - For most of the session another program held the Windows clipboard, so those 7 couldn't read it. `FOLIO_E2E_FAKE_CLIPBOARD=1` gives main an in-memory clipboard for such machines. The copy path through renderer and IPC is the same.
+
+**Dependencies:** none added.
+
+**Found along the way (MuPDF 1.28.1, D-003):**
+- **After an incremental save, the next incremental save is corrupt** (stale `/Prev`). Later saves are full rewrites. Full saves don't have this problem.
+- **`garbage=compact` / `deduplicate` renumber objects in the open document**, so undo silently stops working. Full saves use `garbage=1,compress`.
+
+**Known gaps:**
+- **Save can't be cancelled** once started (D-022, deliberate: atomic and short). It shows progress.
+- **Only the latest destructive operation is undoable;** the history before it is gone (D-023).
+- **Undo history is lost** when a stuck render forces a worker restart. That only happens for documents without unsaved changes.
+- **Recovery restores all entries or none;** there's no per-file choice.
+- **The window-focus check** isn't covered by E2E (the 3 s check is).
+- **Two load-sensitive tests**, each failed once in this module's runs and passed on every rerun:
+  - `tests/engine/text.test.ts` › "1500-page … fast enough" (205 ms against 200 ms)
+  - `tests/e2e/viewer.spec.ts` › "a stuck render is cut off" (the "slow to render" notice didn't appear within 15 s during a run where the machine was slow; it passed 3/3 alone, in its file, and in the next full run)
+  - Watch them; widen their margins if they keep flaking.
+
+**Interop check (owner):** open these from `tests/fixtures/generated/spikes/` in Acrobat, Preview and Chrome. Acrobat ☐ Preview ☐ Chrome ☐
+- `m3-incremental-rotate.pdf`: page 1 landscape, page 2 portrait
+- `m3-saved-twice.pdf`: page 1 turned right, page 2 turned left
+- `m3-full-rewrite.pdf`: 500 pages, page 4 upside down
+- `m3-encrypted-rotate-open-me.pdf`: password `folio-user`, page 1 landscape
+
+**Manual QA checklist (owner):**
+1. Open a PDF copy. Document > Rotate Page Right (Ctrl+Shift+=), then Left (Ctrl+Shift+-). The page turns and stays sharp; the tab shows a dot; the title starts with "•".
+2. Edit menu: "Undo Rotate Page". Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z step through it; the dot goes away when you're back at the saved state.
+3. Type in the find box (Ctrl+F) and press Ctrl+Z: only the text in the box is undone.
+4. Ctrl+S: the file is saved, `<name>.pdf.bak` holds the previous version, and the dot goes. Turn "keep .bak" off in settings and save again: no new `.bak`.
+5. File > Save As… to a new name: the tab shows the new name; the original file is unchanged. Save a Copy…: the tab stays and is still unsaved.
+6. Open the file in Acrobat (which locks it), then save in Folio: a clear "in use by another program" message, and the document stays unsaved.
+7. Close a tab, close the window and quit (Ctrl+Q / File > Exit) with unsaved changes: Save / Don't Save / Cancel each work. Two unsaved documents get one "Save All" prompt.
+8. Rotate a page, wait 30 s, then end Folio in Task Manager. Start it again: "Recover unsaved changes?" lists the file. Restore shows the rotated page as unsaved; Save writes it.
+9. With a file open in Folio, change it in another program (e.g. save it from Acrobat). Within ~3 s, or on switching back to Folio, a Reload notice appears. With unsaved changes in Folio you're asked first.
+10. Interop check: the four `m3-*.pdf` files listed above.

@@ -125,18 +125,18 @@ Every module follows the workflow in the project guide:
 **Goal:** the safety net every later module depends on.
 
 **Command system**
-- [ ] Command bus: every mutation goes through it
-- [ ] Per-document undo/redo stacks with labels in the Edit menu (e.g. "Undo Add Highlight")
-- [ ] Snapshot mechanism for destructive ops (temp dir, cleaned up on close/quit)
+- [x] Command bus: every mutation goes through it
+- [x] Per-document undo/redo stacks with labels in the Edit menu (e.g. "Undo Add Highlight")
+- [x] Snapshot mechanism for destructive ops (temp dir, cleaned up on close/quit)
 
 **Saving**
-- [ ] Dirty indicator in tab/title; prompt on closing a tab or quitting with unsaved changes
-- [ ] Save (atomic, `.bak` option), Save As, Save a Copy
-- [ ] Support both incremental and full-rewrite saves; incremental is required to keep existing signatures valid (M9)
+- [x] Dirty indicator in tab/title; prompt on closing a tab or quitting with unsaved changes
+- [x] Save (atomic, `.bak` option), Save As, Save a Copy
+- [x] Support both incremental and full-rewrite saves; incremental is required to keep existing signatures valid (M9)
 
 **Recovery and external changes**
-- [ ] Crash recovery: periodic recovery copy in `userData`; offer to restore on the next launch
-- [ ] Detect external changes to an open file and offer to reload
+- [x] Crash recovery: periodic recovery copy in `userData`; offer to restore on the next launch
+- [x] Detect external changes to an open file and offer to reload
 
 **Acceptance**
 - A test command (e.g. rotate page) undoes and redoes correctly.

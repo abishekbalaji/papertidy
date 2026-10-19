@@ -39,6 +39,19 @@ export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronAppli
   // Closing a test app with unsaved edits must never wait on a real dialog:
   // answer "Don't Save" unless a test stubs another answer.
   await stubMessageBox(app, 1)
+  // Opt-in, for machines where another program holds the system clipboard
+  // (Windows: OpenClipboard fails): main gets an in-memory clipboard. The
+  // copy path through the renderer and IPC is unchanged.
+  if (process.env['FOLIO_E2E_FAKE_CLIPBOARD'] === '1') {
+    await app.evaluate(({ clipboard }) => {
+      let text = ''
+      clipboard.writeText = (t: string) => {
+        text = t
+        return Promise.resolve()
+      }
+      clipboard.readText = () => Promise.resolve(text)
+    })
+  }
   return app
 }
 
