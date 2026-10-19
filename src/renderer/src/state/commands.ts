@@ -126,6 +126,36 @@ export class CommandBus {
     )
   }
 
+  /**
+   * Replaces the document with the file on disk (another program changed
+   * it). Unsaved changes and undo history are gone; the document is clean.
+   */
+  reloadFromDisk(docId: string): Promise<EngineResult<EditState>> {
+    return this.after(docId, async () => {
+      const tab = this.docs.tab(docId)
+      if (!tab)
+        return { ok: false, error: { code: 'NO_SUCH_DOCUMENT', message: 'The document is no longer open.' } }
+      let bytes: ArrayBuffer
+      try {
+        bytes = await window.folio.files.read(tab.handle.id)
+      } catch (err) {
+        return this.report({
+          ok: false,
+          error: {
+            code: 'UNKNOWN',
+            message: 'Folio couldn’t read the file.',
+            detail: err instanceof Error ? err.message : String(err)
+          }
+        })
+      }
+      this.dropBoundary(docId)
+      const r = await this.reload(docId, bytes)
+      if (!r.ok) return this.report(r)
+      this.docs.setBytes(docId, bytes)
+      return this.finish(docId, await this.host.editState(docId))
+    })
+  }
+
   /** Waits for queued commands, then runs `fn` (save needs a settled document). */
   after<T>(docId: string, fn: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(docId) ?? Promise.resolve()

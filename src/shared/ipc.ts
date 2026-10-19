@@ -75,6 +75,9 @@ export interface RecoveryEntry {
   readonly size: number
 }
 
+/** What another program did to an open file. */
+export type ExternalChange = 'modified' | 'deleted'
+
 /** The answer to "Save changes before closing?". */
 export type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
@@ -135,6 +138,10 @@ export interface IpcContract {
   'snapshot:create': { args: [bytes: ArrayBuffer]; result: string }
   'snapshot:read': { args: [id: string]; result: ArrayBuffer }
   'snapshot:delete': { args: [id: string]; result: undefined }
+  /** The files open in tabs, to watch for changes by other programs. */
+  'files:watch': { args: [fileIds: string[]]; result: undefined }
+  /** An open file with unsaved changes was changed elsewhere: Reload (lose them) or Keep Folio's version. */
+  'dialog:confirmExternalChange': { args: [name: string]; result: 'reload' | 'keep' }
   /** Asks Save / Don't Save / Cancel for documents with unsaved changes (native dialog). */
   'dialog:confirmUnsaved': { args: [names: string[]]; result: UnsavedChoice }
   /** Whether any open document has unsaved changes (window close guard, macOS edited dot). */
@@ -165,6 +172,8 @@ export interface IpcEvents {
    * changes. The renderer asks the user and answers with window:closeResponse.
    */
   'window:closeRequested': null
+  /** Another program changed or deleted an open file (checked every 3 s and on focus). */
+  'files:changedOnDisk': { readonly fileId: string; readonly change: ExternalChange }
   /** Settings changed outside the renderer (e.g. Theme in the View menu). */
   'settings:changed': Settings
 }

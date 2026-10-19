@@ -10,6 +10,7 @@ import { edits, useEdits } from './edits'
 export function startWindowSync(): () => void {
   let lastMenu = ''
   let lastDirty: boolean | null = null
+  let lastWatched = ''
   const sync = (): void => {
     const { tabs, activeId } = useDocuments.getState()
     const tab = tabs.find((t) => t.id === activeId)
@@ -31,6 +32,12 @@ export function startWindowSync(): () => void {
     if (anyDirty !== lastDirty) {
       lastDirty = anyDirty
       void window.folio.window.setDirty(anyDirty)
+    }
+
+    const files = tabs.map((t) => t.handle.id)
+    if (files.join('|') !== lastWatched) {
+      lastWatched = files.join('|')
+      void window.folio.files.watch(files)
     }
 
     document.title = tab ? `${state.dirty ? '• ' : ''}${tab.handle.name} — Folio` : 'Folio'

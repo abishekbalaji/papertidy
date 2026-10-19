@@ -318,6 +318,16 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - At the next start, entries from a run that didn't quit cleanly are offered in a dialog that requires a choice. **Restore** opens each one as an unsaved tab of its original file (Save writes back there); **Discard** deletes them.
 - **Why full saves:** a full save leaves later incremental saves correct (M3 spike, D-003), so autosaving costs Ctrl+S nothing.
 
+### D-025: External changes to open files (M3)
+
+- **Status:** Accepted · 2026-10-19 · M3
+- **Decision:**
+  - Main's `FileWatcher` stats the files open in tabs every 3 s and when the window gains focus, and compares modification time and size. Each change is reported once. Folio's own saves run inside `watcher.writing()`, so they're never reported. Polling rather than `fs.watch`: it behaves the same on every OS and on network drives, and atomic replaces by other apps don't confuse it.
+  - **No unsaved changes:** a lasting notice with a **Reload** button.
+  - **Unsaved changes:** a native dialog, Reload (lose them) or Keep Folio's Version. Keeping means the next Save replaces the other program's changes (with `.bak` per the setting).
+  - **Deleted or moved:** a notice; Save writes the file back.
+  - Reloading replaces the document, clears undo history and snapshots, and leaves it clean.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.

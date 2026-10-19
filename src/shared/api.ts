@@ -1,4 +1,5 @@
 import type {
+  ExternalChange,
   FileHandle,
   IpcContract,
   MenuCommand,
@@ -32,6 +33,9 @@ export interface FolioApi {
     writeTextTo(id: string, text: string): Promise<TextSaveResult>
     /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */
     takePending(): Promise<FileHandle[]>
+    watch(fileIds: string[]): Promise<undefined>
+    /** Another program changed or deleted an open file. Returns an unsubscribe function. */
+    onChangedOnDisk(listener: (fileId: string, change: ExternalChange) => void): () => void
     /** Files pushed from main (menu, second instance, open-file). Returns an unsubscribe function. */
     onOpenRequested(listener: (files: FileHandle[]) => void): () => void
   }
@@ -75,6 +79,7 @@ export interface FolioApi {
   }
   readonly dialog: {
     confirmUnsaved(names: string[]): Promise<UnsavedChoice>
+    confirmExternalChange(name: string): Promise<'reload' | 'keep'>
   }
   readonly menu: {
     setState(state: MenuState): Promise<undefined>

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { FolioApi } from '@shared/api'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
-import type { FileHandle, IpcChannel, IpcContract, MenuCommand, Settings } from '@shared/ipc'
+import type { ExternalChange, FileHandle, IpcChannel, IpcContract, MenuCommand, Settings } from '@shared/ipc'
 
 // The only bridge between renderer and main. Typed and minimal: the renderer
 // can call the channels in IpcContract and nothing else.
@@ -28,6 +28,16 @@ const api: FolioApi = {
     read: (id) => invoke('files:read', id),
     save: (id, bytes) => invoke('files:save', id, bytes),
     chooseSavePath: (currentId, purpose) => invoke('files:chooseSavePath', currentId, purpose),
+    watch: (fileIds) => invoke('files:watch', fileIds),
+    onChangedOnDisk: (listener) => {
+      const wrapped = (_e: IpcRendererEvent, p: { fileId: string; change: ExternalChange }): void => {
+        listener(p.fileId, p.change)
+      }
+      ipcRenderer.on('files:changedOnDisk', wrapped)
+      return () => {
+        ipcRenderer.removeListener('files:changedOnDisk', wrapped)
+      }
+    },
     chooseTextPath: (name, kind) => invoke('files:chooseTextPath', name, kind),
     writeTextTo: (id, text) => invoke('files:writeTextTo', id, text),
     onOpenRequested: (listener) => {
@@ -99,7 +109,8 @@ const api: FolioApi = {
     delete: (id) => invoke('snapshot:delete', id)
   },
   dialog: {
-    confirmUnsaved: (names) => invoke('dialog:confirmUnsaved', names)
+    confirmUnsaved: (names) => invoke('dialog:confirmUnsaved', names),
+    confirmExternalChange: (name) => invoke('dialog:confirmExternalChange', name)
   },
   menu: {
     setState: (state) => invoke('menu:setState', state)

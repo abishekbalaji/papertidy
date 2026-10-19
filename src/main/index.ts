@@ -5,8 +5,9 @@ import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
-import { registerIpcHandlers } from './ipc-handlers'
+import { registerIpcHandlers, sendToRenderer } from './ipc-handlers'
 import { CloseGuard } from './close-guard'
+import { FileWatcher } from './file-watcher'
 import { RecoveryStore } from './recovery-store'
 import { SnapshotStore } from './snapshots'
 import { installMenu, sendCommand } from './menu'
@@ -43,6 +44,7 @@ function start(): void {
   let recovery: RecoveryStore | null = null
   /** A renderer died: keep recovery entries for the next start even on a normal quit. */
   let rendererLost = false
+  let watcher: FileWatcher | null = null
   app.on('render-process-gone', () => {
     rendererLost = true
   })
@@ -82,6 +84,7 @@ function start(): void {
     })
     intake?.attach(win)
     closeGuard.attach(win)
+    win.on('focus', () => void watcher?.check())
     void win.loadURL(devOrigin ?? `${APP_ORIGIN}/index.html`)
     mainWindow = win
     return win
@@ -158,7 +161,15 @@ function start(): void {
       recovery = recoveryStore
       // Read before this run writes anything: these are from a run that didn't quit cleanly.
       const pendingRecovery = recoveryStore.list()
+      watcher = new FileWatcher((path, change) => {
+        if (!mainWindow || mainWindow.isDestroyed()) return
+        sendToRenderer(mainWindow, 'files:changedOnDisk', { fileId: grants.grant(path).id, change })
+      })
+      const fileWatcher = watcher
+      // Every 3 s, and when Folio's window gains focus (see createMainWindow).
+      setInterval(() => void fileWatcher.check(), 3000).unref()
       registerIpcHandlers({
+        watcher: fileWatcher,
         closeGuard,
         snapshots,
         recovery: recoveryStore,

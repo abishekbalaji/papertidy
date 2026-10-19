@@ -26,6 +26,7 @@ import type {
 import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
 import type { CloseGuard } from './close-guard'
+import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
 import { suggestedSavePath } from './save-paths'
@@ -51,6 +52,7 @@ export interface IpcDeps {
   readonly closeGuard: CloseGuard
   readonly snapshots: SnapshotStore
   readonly recovery: RecoveryStore
+  readonly watcher: FileWatcher
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -141,6 +143,32 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const v = sanitizeSavedView(view)
     if (h && v) await deps.viewState.set(h.path, v)
     return undefined
+  })
+  handle('files:watch', async (_e, ids) => {
+    const list = Array.isArray(ids) ? ids : []
+    const paths = list.flatMap((id) => {
+      const h = typeof id === 'string' ? grants.get(id) : undefined
+      return h ? [h.path] : []
+    })
+    await deps.watcher.watch(paths)
+    return undefined
+  })
+  handle('dialog:confirmExternalChange', async (event, name) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: MessageBoxOptions = {
+      type: 'warning',
+      title: 'File changed',
+      message: `“${expectString(name).slice(0, 200)}” was changed by another program.`,
+      detail:
+        'Reload it to see those changes. Your unsaved changes in Folio will be lost. ' +
+        'Or keep Folio’s version; saving it will replace the other changes.',
+      buttons: ['Reload', 'Keep Folio’s Version'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true
+    }
+    const res = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
+    return res.response === 0 ? 'reload' : 'keep'
   })
   handle('recovery:write', async (_e, id, bytes) => {
     const h = grants.get(expectString(id))
@@ -273,9 +301,10 @@ export function registerIpcHandlers(deps: IpcDeps): void {
 
   async function saveTo(h: FileHandle, bytes: ArrayBuffer): Promise<SaveResult> {
     try {
-      const { backupPath } = await writeFileAtomic(h.path, new Uint8Array(bytes), {
-        keepBackup: settings.get().keepBackupOnSave
-      })
+      // Folio's own write: not an outside change.
+      const { backupPath } = await deps.watcher.writing(h.path, () =>
+        writeFileAtomic(h.path, new Uint8Array(bytes), { keepBackup: settings.get().keepBackupOnSave })
+      )
       await recent.add(h.path, settings.get().recentFilesLimit)
       deps.onRecentChanged()
       return { ok: true, handle: h, backupPath }

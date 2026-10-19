@@ -7,6 +7,7 @@ import { CommandBus } from './state/commands'
 import { DocumentController } from './state/documents'
 import { edits, useEdits } from './state/edits'
 import { startWindowSync } from './state/window-sync'
+import { ExternalChanges } from './state/external-changes'
 import { RecoveryAutosaver } from './state/recovery'
 import { SaveController } from './state/save'
 import { UnsavedGuard } from './state/unsaved'
@@ -44,6 +45,8 @@ renderService.on((e) => {
 const commands = new CommandBus(engineHost, renderService, documents)
 const saves = new SaveController(engineHost, documents, commands)
 const unsaved = new UnsavedGuard(documents, saves)
+const external = new ExternalChanges(documents, commands)
+window.folio.files.onChangedOnDisk((fileId, change) => void external.onChange(fileId, change))
 const autosaver = new RecoveryAutosaver(engineHost, documents, commands)
 autosaver.setIntervalSec(30)
 useEdits.subscribe(() => {
