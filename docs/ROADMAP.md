@@ -72,25 +72,26 @@ Every module follows the workflow in the project guide:
 **Goal:** smooth, Acrobat-grade reading.
 
 **Rendering**
-- [ ] Continuous vertical scroll with virtualization: only visible pages ± buffer are rendered; placeholders are sized from page dimensions
-- [ ] Progressive render: fast low-res pass first, then sharp; LRU render cache with a memory budget setting
-- [ ] Correct handling of `/Rotate`, CropBox offsets and mixed page sizes
+- [x] Continuous vertical scroll with virtualization: only visible pages ± buffer are rendered; placeholders are sized from page dimensions
+- [x] Progressive render: fast low-res pass first, then sharp; LRU render cache with a memory budget setting (`renderCacheMB` in settings; no settings UI until M19)
+- [x] Correct handling of `/Rotate`, CropBox offsets and mixed page sizes
 
 **Zoom and layout**
-- [ ] Zoom in/out, presets, fit width, fit page, actual size
-- [ ] Ctrl/Cmd + scroll and trackpad pinch zoom, anchored at the cursor
-- [ ] Layouts: single page, continuous, two-page spread (with "cover page" option)
-- [ ] View-only rotation (does not modify the file)
+- [x] Zoom in/out, presets, fit width, fit page, actual size
+- [x] Ctrl/Cmd + scroll and trackpad pinch zoom, anchored at the cursor (real trackpad pinch is manual QA)
+- [x] Layouts: single page, continuous, two-page spread (with "cover page" option)
+- [x] View-only rotation (does not modify the file)
 
 **Navigation**
-- [ ] Page number input, first/prev/next/last
-- [ ] Keyboard: PgUp/PgDn, Home/End, arrows, Space
-- [ ] Sidebar: lazy thumbnails, outline/bookmarks tree (click to jump)
-- [ ] Links: internal links jump to the target; external links ask for confirmation, then open in the system browser; hover cursor
+- [x] Page number input, first/prev/next/last
+- [x] Keyboard: PgUp/PgDn, Home/End, arrows, Space
+- [x] Sidebar: lazy thumbnails, outline/bookmarks tree (click to jump)
+- [x] Links: internal links jump to the target; external links ask for confirmation, then open in the system browser; hover cursor
+- [x] Back/forward view history (Alt+Left / Alt+Right) after links, outline and page jumps (added 2026-10-19, owner-approved)
 
 **Reading comfort**
-- [ ] Dark UI theme, "night reading" page inversion, full-screen presentation mode (one page per screen, arrow keys)
-- [ ] Remember last page and zoom per file
+- [x] Dark UI theme, "night reading" page inversion, full-screen presentation mode (one page per screen, arrow keys)
+- [x] Remember last page and zoom per file
 
 **Acceptance**
 - The 1500-page fixture scrolls without visible jank, and memory stays within budget.

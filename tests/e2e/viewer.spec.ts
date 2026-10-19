@@ -90,6 +90,14 @@ test('1500 pages: a fling through the document stays smooth and within the cache
     await waitSharp(win, doc)
     const far = await viewer(win, doc)
     expect(far.cache.bytes).toBeLessThanOrEqual(far.cache.budget)
+
+    // Whole-app memory after scrolling the 1500-page file (all processes, MB).
+    const metrics = await app.evaluate(({ app: a }) =>
+      a.getAppMetrics().map((m) => ({ type: m.type, mb: Math.round(m.memory.workingSetSize / 1024) }))
+    )
+    const totalMb = metrics.reduce((sum, m) => sum + m.mb, 0)
+    console.log('[viewer] memory after fling:', JSON.stringify({ totalMb, metrics }))
+    expect(totalMb).toBeLessThan(2048)
   } finally {
     await app.close()
   }

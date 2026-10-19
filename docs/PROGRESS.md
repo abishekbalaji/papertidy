@@ -4,12 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M0 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M0 QA checklist below, then module 1.
-- **Open questions for the owner:**
-  1. Manual fixtures: supply or approve sources for a real scan, a real corrupted file, CJK/RTL text and an XFA form (`tests/fixtures/README.md`).
-  2. Decisions still proposed: D-005 (journal undo; S9 passed), D-006 (cut linearize), D-008 (content-stream toolkit before M8).
-  3. Roadmap changes from the pre-M0 review (move Print to Phase 2, split M4, add view history, etc.) are not applied to ROADMAP.md yet.
+- **Current module:** M1 is done on Windows, waiting for the owner's manual QA.
+- **Next action:** owner runs the M1 QA checklist below, then module 2.
+- **Open questions for the owner** (carried from M0):
+  1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA).
+  2. Proposed decisions D-005, D-006, D-008.
+  3. The remaining roadmap changes from the pre-M0 review (view history is now done in M1).
+  4. M0 QA and interop check.
 
 ## Environment
 
@@ -29,7 +30,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | Module | Status | Notes |
 |---|---|---|
 | M0 Foundation | done (Windows) | Manual fixtures outstanding; macOS/Linux builds not run |
-| M1 Viewer | todo | Must implement D-011 (progressive render, stuck-render recovery) |
+| M1 Viewer | done (Windows) | Includes view history; trackpad pinch and HiDPI crispness are manual QA |
 | M2 Text, search, copy | todo | Builds on `Engine.searchPages` (D-010) |
 | M3 Editing core | todo | Decide D-005 |
 | M4 Annotations | todo | |
@@ -144,3 +145,65 @@ Add a section per module when it finishes (or pauses), using this template:
 - `s6-encrypted-user-open-me.pdf` (password `open-me`)
 - `tests/fixtures/generated/forms-all-fields.pdf`
 - `annotated.pdf`
+
+### M1: Viewer (done on Windows, 2026-10-19)
+
+**Built:** (`src/renderer/src/viewer/`)
+- **Layout math** (`core/layout.ts`):
+  - single, continuous and two-page spread with cover
+  - mixed sizes and view rotation
+  - fit width/page, zoom presets 10–1600 %
+  - cursor-anchored zoom, scroll to page points (XYZ)
+- **Rendering:**
+  - render cache with a byte budget; scheduler with priorities, multiple clients and the stuck-render watchdog (`core/render-cache.ts`, `core/scheduler.ts`)
+  - job planning with a low-res pass, prefetch and 1024 px tiles over 16 MP (`core/jobs.ts`)
+  - the viewer paints one viewport canvas, snapped to device pixels (`Viewer.tsx`, `draw.ts`)
+- **Toolbar:**
+  - back/forward, first/previous/page box/next/last (`PageNav.tsx`)
+  - zoom out/picker/in (`ZoomControls.tsx`)
+  - layout modes, view rotation, night reading, presentation
+- **Zoom input:** Ctrl+wheel and pinch around the cursor; View menu zoom items with Acrobat shortcuts.
+- **Keyboard:** Home/End, Page Up/Down, Space, Left/Right; single-page mode turns pages at a page's end (keys and wheel).
+- **View history** (`core/history.ts`): Alt+Left / Alt+Right, also in the View menu and toolbar.
+- **Sidebar** (F4): resizable; virtualized thumbnails as a separate scheduler client; outline tree.
+- **Links** (`LinkLayer.tsx`, `links.ts`, D-015): overlays from page space; internal jumps; external http(s)/mailto only after confirmation, re-validated in main. MuPDF drops JavaScript links.
+- **Reading comfort:**
+  - Theme (system/light/dark) in the View menu, persisted, driving `nativeTheme`
+  - Night reading
+  - Presentation mode (full screen)
+  - Last page/zoom/layout remembered per file (`src/main/view-state-store.ts`, D-016)
+- **Engine:** `pageSizes`, `pageLinks`, `outline`, and clipped (tile) renders.
+
+**Evidence:**
+- **The 1500-page fixture scrolls without visible jank, and memory stays within budget:** `viewer.spec.ts` › "1500 pages: a fling…"
+  - 180-frame fling: p95 frame ~18 ms, no long tasks
+  - the render cache stays within its budget
+  - the whole app uses ~810 MB, under a 2 GB guard
+  - same results in the packaged build
+- **Zoom keeps the point under the cursor fixed:** `viewer.spec.ts` › "Ctrl+wheel zooms around the cursor": the page-relative point stays within 0.005 when zooming in, and vertically when zooming out (horizontally too while sideways scrolling remains). The unit tests in `layout.test.ts` cover every layout mode and rotation.
+- **Thumbnails, outline and links work on fixtures:**
+  - `sidebar.spec.ts`: thumbnails render and jump; 1500-page virtualization; outline expand/jump; toggle/resize
+  - `links.spec.ts`: internal + XYZ, external confirm/open/cancel, JavaScript/broken refused, main re-validation, rotated-page link
+- **Also covered:**
+  - layouts, rotation and mixed sizes; stuck render (`viewer.spec.ts`)
+  - navigation and history (`navigation.spec.ts`)
+  - theme, night, presentation, remembered view (`comfort.spec.ts`)
+- **Totals:** 186 unit/engine/spike tests; 58 E2E tests pass on both the built app and the packaged `Folio.exe`.
+
+**Known gaps:**
+- **Trackpad pinch** is tested with synthetic Ctrl+wheel only.
+- **Real HiDPI crispness** is tested at a forced 2× scale only; this machine runs at devicePixelRatio 1.
+- **Render-cache budget** can't be changed in the UI yet (settings UI is M19).
+- **Max zoom is 1600 %** (Acrobat goes to 6400 %).
+- **Page labels** aren't shown in the page box (M16).
+- **Tile seams:** possible faint differences from anti-aliasing (D-003 quirks).
+- **Stuck-render restart** reopens the document; safe now, but must be revisited in M3 when there are unsaved edits (D-011).
+- **Thumbnails** use the page view's rotation; there's no separate thumbnail size setting.
+
+**Follow-ups:**
+- M2: a text layer in the page overlays (D-014) and search UI on `searchPages`.
+- M3: the watchdog with unsaved changes, and the document version in cache keys.
+- M16: page labels.
+- M19: settings UI (cache budget), customizable shortcuts.
+
+**Interop check:** not applicable; M1 writes no PDFs.

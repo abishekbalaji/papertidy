@@ -104,6 +104,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`OutlineIterator.insert()` adds the item *before* the iterator's position** and leaves the iterator where it was.
 - **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.
 - **MuPDF reports repair warnings through `setLog`.** Workers route warnings to nowhere and errors to `console.warn`.
+- **Links whose action is JavaScript are not returned by `Page.getLinks()` at all** (M1, links fixture). There's nothing to click, so nothing can run.
+- **`loadOutline()` reports `open: false` for entries written with `open: true`** through `OutlineIterator.insert`, so the outline starts collapsed.
+- **Tiles rendered with a clipped pixmap differ slightly from the same region of a full render** (~1 % of pixels by a few levels, from anti-aliasing); alignment is exact (M1 engine test). Faint seams are possible but weren't visible at 800 %.
 
 ### D-004: One view worker per open document
 
@@ -171,7 +174,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-011: Progressive rendering and stuck-render handling (for M1)
 
-- **Status:** Accepted · 2026-10-19 · M1
+- **Status:** Implemented in M1 (2026-10-19): `viewer/core/jobs.ts`, `viewer/core/scheduler.ts`; 4 s deadline. M3 must revisit the worker restart once documents can have unsaved edits.
 - **Context:** S2 missed its 250 ms target on a dense vector page (~300 ms at 2×). The `vectorPathological` fixture (30k page-spanning curves) takes ~33 s. Neither a render nor its cookie can be aborted from MuPDF.js.
 - **Decision (for M1):**
   - Render a low-res pass (≤ 0.5×) first, then the sharp pass.
@@ -197,6 +200,48 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
   `files:read`/`files:save` take an id. IPC senders must be the app origin.
 - **Consequences:** A compromised renderer could still read any `.pdf` by forging a drop, which is accepted. Arbitrary non-PDF files are unreachable.
+
+### D-014: Viewer architecture
+
+- **Status:** Accepted · 2026-10-19 · M1
+- **Decision:**
+  - **One canvas:** a viewport-sized canvas is repainted each frame from cached `ImageBitmap`s, snapped to whole device pixels so text stays crisp at any devicePixelRatio. A transparent scroller above it provides scrollbars and hosts per-page DOM overlays (links now; text selection in M2).
+  - **Layout:** pure math in `viewer/core/layout.ts` (no DOM, unit-tested). 100 % zoom = physical size (1 pt = 4/3 CSS px), as in Acrobat.
+  - **Rendering:** only visible pages (plus one screen of prefetch) are requested. Order: low-res pass for pages with nothing cached, then sharp; tiles of 1024 px above 16 MP.
+  - **One shared scheduler and cache** for all tabs (global memory budget). Clients (page view, thumbnails, presentation) post their wants separately; the scheduler merges them by priority.
+  - **Zoom anchoring** starts from the last scroll position recorded by scroll events and programmatic scrolls. The browser clamps `scrollLeft/Top` when content shrinks, before React effects run.
+  - **Pinch / Ctrl+wheel:** each event zooms immediately (stretched bitmaps); sharp renders wait until the gesture is idle for 150 ms.
+- **Alternatives:** a canvas per page: simpler overlays, but page-sized canvases at high zoom cost GPU memory and make tiling awkward.
+- **Evidence:**
+  - 1500-page fling: p95 frame ~18 ms, no long tasks; ~810 MB for the whole app (built and packaged).
+  - Zoom anchoring tests.
+  - Tiles at 1600 %.
+
+### D-015: External links
+
+- **Status:** Accepted · 2026-10-19 · M1
+- **Decision:**
+  - Only `http:`, `https:` and `mailto:` URLs open, and only after an "Open this link?" confirmation.
+  - The check (`openableExternalUrl`, `src/shared/constants.ts`) runs in the renderer and again in main before `shell.openExternal`.
+  - It also rejects control characters, empty hosts and over-long URLs.
+  - Internal targets jump with view history; broken targets show a message.
+
+### D-016: Remembered view per file
+
+- **Status:** Accepted · 2026-10-19 · M1
+- **Decision:**
+  - Page, zoom, zoom mode, layout mode and cover option are stored per file path in `userData/view-state.json`: newest 500 files, written atomically, validated in main.
+  - Saved 800 ms after the reader stops moving, when a tab closes, and on window unload (best effort).
+  - View rotation is not remembered: it's a temporary reading aid.
+
+### D-017: Keyboard and menu shortcuts (M1)
+
+- **Status:** Accepted · 2026-10-19 · M1
+- **Decision:** Acrobat-style:
+  - **Zoom:** Ctrl+= / Ctrl+- zoom in and out; Ctrl+0 fit page; Ctrl+1 actual size; Ctrl+2 fit width.
+  - **View:** F4 sidebar; Ctrl+L presentation; Ctrl+Shift+N night reading; Alt+Left / Alt+Right previous / next view.
+  - **In the page area:** Home/End, Page Up/Down, Space, and Left/Right turn pages when there's nothing to scroll sideways.
+  - M19 makes shortcuts customizable.
 
 ---
 
