@@ -3,6 +3,7 @@ import type { EngineResult, TextLine } from '../../src/shared/engine-types'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { quadBounds, type Quad } from '../../src/shared/geometry'
+import { findMatches, joinLines, selectionText } from '../../src/shared/text'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule
@@ -105,5 +106,38 @@ describe('pageText', () => {
     expect(warm).toBeLessThan(Math.max(1, cold))
     expect(engine.pageText('pages1500', 1500)).toMatchObject({ ok: false, error: { code: 'NO_SUCH_PAGE' } })
     expect(engine.pageText('nope', 0)).toMatchObject({ ok: false, error: { code: 'NO_SUCH_DOCUMENT' } })
+  })
+})
+
+describe('copy text from real pages (engine text model + shared join rules)', () => {
+  const all = (doc: string, page: number) => {
+    const l = lines(doc, page)
+    const last = l.length - 1
+    return selectionText(
+      [{ page, lines: l }],
+      { page, line: 0, char: 0 },
+      { page, line: last, char: Infinity }
+    )
+  }
+
+  it('page with ligatures and hyphens copies as the fixture expects', () => {
+    expect(all('textFeatures', 0)).toBe(fixture('textFeatures').expect?.['copyPage0'])
+  })
+
+  it('two columns copy column by column', () => {
+    expect(all('textFeatures', 1).split('\n')).toEqual(fixture('textFeatures').expect?.['columnOrder'])
+  })
+
+  it('rotated text and non-Latin text copy intact', () => {
+    expect(all('textFeatures', 2)).toContain('Rotated text sample')
+    expect(all('nonLatinGenerated', 0)).toBe(
+      'Привет, мир — Cyrillic\nΓειά σου κόσμε — Greek\nZażółć gęślą jaźń — Polish'
+    )
+  })
+
+  it('finds words on real pages', () => {
+    const j = joinLines(lines('textFeatures', 0))
+    expect(findMatches(j.text, 'hyphenated', { wholeWord: true })).toHaveLength(1)
+    expect(findMatches(j.text, 'OFFLINE')).toHaveLength(1)
   })
 })
