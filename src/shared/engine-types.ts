@@ -85,6 +85,26 @@ export interface SearchOptions {
   readonly ignoreDiacritics?: boolean
 }
 
+/**
+ * One line of page text in reading order. `quads` holds 8 numbers (MuPDF
+ * page space) per UTF-16 code unit of `text`, so `text[i]` is drawn in
+ * quads[8i .. 8i+7].
+ */
+export interface TextLine {
+  readonly text: string
+  readonly quads: readonly number[]
+  /** Index of the text block (paragraph/column) the line belongs to. */
+  readonly block: number
+  readonly bbox: readonly [number, number, number, number]
+  /** 0 = horizontal, 1 = vertical writing. */
+  readonly wmode: number
+}
+
+export interface PageText {
+  readonly page: number
+  readonly lines: readonly TextLine[]
+}
+
 export interface RenderedPage {
   readonly width: number
   readonly height: number

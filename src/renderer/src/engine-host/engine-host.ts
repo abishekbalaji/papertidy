@@ -6,6 +6,7 @@ import type {
   OutlineNode,
   PageLink,
   PageSize,
+  PageText,
   PixelRect,
   SearchHit,
   SearchOptions,
@@ -87,6 +88,10 @@ export class EngineHost {
 
   outline(docId: string): Promise<EngineResult<OutlineNode[]>> {
     return this.withSlot(docId, (slot) => slot.api.outline(docId))
+  }
+
+  pageText(docId: string, pageIndex: number): Promise<EngineResult<PageText>> {
+    return this.withSlot(docId, (slot) => slot.api.pageText(docId, pageIndex))
   }
 
   renderPage(

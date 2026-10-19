@@ -6,6 +6,7 @@ import type {
   PageSize,
   OutlineNode,
   PageLink,
+  PageText,
   PixelRect,
   RenderedPage,
   SearchHit,
@@ -15,6 +16,7 @@ import type {
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
+import { PageTextCache, extractLines } from './text'
 
 export type MupdfModule = typeof Mupdf
 
@@ -46,6 +48,7 @@ interface OpenDoc {
  */
 export class Engine {
   private readonly docs = new Map<string, OpenDoc>()
+  private readonly text = new PageTextCache()
 
   constructor(private readonly mupdf: MupdfModule) {}
 
@@ -266,7 +269,29 @@ export class Engine {
     return ok(hits)
   }
 
+  /** Page text with per-character quads, for selection, copy and search. Cached. */
+  pageText(docId: string, pageIndex: number): EngineResult<PageText> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= d.info.pageCount)
+      return fail('NO_SUCH_PAGE')
+    try {
+      const lines = this.text.get(docId, pageIndex, () => {
+        const page = d.doc.loadPage(pageIndex)
+        try {
+          return extractLines(page)
+        } finally {
+          page.destroy()
+        }
+      })
+      return ok({ page: pageIndex, lines })
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   close(docId: string): void {
+    this.text.forget(docId)
     const d = this.docs.get(docId)
     if (!d) return
     this.docs.delete(docId)

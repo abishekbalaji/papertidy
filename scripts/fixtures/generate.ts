@@ -737,6 +737,109 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
+  // --- text features (M2: selection, copy, search) -----------------------------
+  write(
+    'textFeatures',
+    'text-features.pdf',
+    (() => {
+      // Pages 0-2 via DocumentWriter + Text, which embeds fonts with ToUnicode
+      // and can show ligature glyphs (ﬁ, ﬂ).
+      const buf = new mupdf.Buffer()
+      const writer = new mupdf.DocumentWriter(buf, 'pdf', 'compress')
+      const times = new mupdf.Font('Times-Roman')
+      const helv = new mupdf.Font('Helvetica')
+      const draw = (
+        dev: Mupdf.Device,
+        font: Mupdf.Font,
+        size: number,
+        x: number,
+        y: number,
+        s: string,
+        rot = 0
+      ): void => {
+        const t = new mupdf.Text()
+        const m = mupdf.Matrix.concat(
+          mupdf.Matrix.concat(mupdf.Matrix.scale(size, -size), mupdf.Matrix.rotate(rot)),
+          mupdf.Matrix.translate(x, y)
+        )
+        t.showString(font, m, s)
+        dev.fillText(t, mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, [0, 0, 0], 1)
+      }
+      // Page 0: ligatures and end-of-line hyphens (page space, y down).
+      let dev = writer.beginPage([0, 0, 612, 792])
+      ;[
+        'The ﬁrst ofﬂine exam-',
+        'ple of a hyphen-',
+        'ated sentence.',
+        'Twenty-',
+        'Five stays capitalised.'
+      ].forEach((s, i) => {
+        draw(dev, times, 14, 72, 100 + i * 20, s)
+      })
+      writer.endPage()
+      // Page 1: two columns.
+      dev = writer.beginPage([0, 0, 612, 792])
+      for (let i = 0; i < 5; i++) draw(dev, helv, 12, 72, 100 + i * 16, `Left column line ${i + 1}`)
+      for (let i = 0; i < 5; i++) draw(dev, helv, 12, 330, 100 + i * 16, `Right column line ${i + 1}`)
+      writer.endPage()
+      // Page 2: text rotated 90° on an upright page, plus a normal line.
+      dev = writer.beginPage([0, 0, 612, 792])
+      draw(dev, helv, 14, 72, 80, 'Upright heading')
+      draw(dev, helv, 14, 300, 200, 'Rotated text sample', 90)
+      writer.endPage()
+      writer.close()
+
+      const doc = mupdf.Document.openDocument(buf.asUint8Array().slice(), 'application/pdf').asPDF()
+      if (!doc) throw new Error('fixture bug')
+      try {
+        // Page 3: /Rotate 90; page 4: image only. Built separately and grafted in.
+        const extra = withBuilder(mupdf, (b) => {
+          b.addTextPage(['Rotate 90 page text'], { rotate: 90, fontSize: 14 })
+          const [pm] = renderPagesGray(mupdf, simple, 100)
+          if (!pm) throw new Error('fixture bug')
+          try {
+            addImagePage(b, new mupdf.Image(pm), 612, 792)
+          } finally {
+            pm.destroy()
+          }
+          return b.save()
+        })
+        const src = mupdf.Document.openDocument(extra, 'application/pdf').asPDF()
+        if (!src) throw new Error('fixture bug')
+        try {
+          doc.graftPage(-1, src, 0)
+          doc.graftPage(-1, src, 1)
+        } finally {
+          src.destroy()
+        }
+        return doc.saveToBuffer('compress,garbage').asUint8Array().slice()
+      } finally {
+        doc.destroy()
+      }
+    })(),
+    {
+      description:
+        'Ligatures and end-of-line hyphens; two columns; a 90°-rotated text run; a /Rotate 90 page; an image-only page',
+      pageCount: 5,
+      textByPage: {
+        0: ['The first offline exam-', 'Twenty-'],
+        1: ['Left column line 1', 'Right column line 5'],
+        2: ['Upright heading', 'Rotated text sample'],
+        3: ['Rotate 90 page text']
+      },
+      expect: {
+        copyPage0: 'The first offline example of a hyphenated sentence.\nTwenty-\nFive stays capitalised.',
+        columnOrder: [
+          ...[1, 2, 3, 4, 5].map((n) => `Left column line ${n}`),
+          ...[1, 2, 3, 4, 5].map((n) => `Right column line ${n}`)
+        ],
+        rotatedPhrase: 'Rotated text sample',
+        noTextPage: 4
+      }
+    },
+    out
+  )
+
   // --- broken files ------------------------------------------------------------
   write(
     'truncated',

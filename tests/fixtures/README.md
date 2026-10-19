@@ -21,6 +21,7 @@
 | vectorHeavy | vector-heavy.pdf | 80k short contour segments + 3k small filled shapes (render speed, S2) |
 | vectorPathological | vector-pathological.pdf | 30k page-spanning Béziers; tens of seconds to render (stuck-render handling, M1) |
 | links | links.pdf | Internal Fit/XYZ links, https, mailto, a broken link, a JavaScript link, a link on a rotated page |
+| textFeatures | text-features.pdf | Ligatures, end-of-line hyphens, two columns, rotated text, a /Rotate 90 page, an image-only page (M2) |
 | secrets | secrets.pdf | Secret strings in text, hidden text, image pixels, vector art, metadata, an annotation |
 | nonLatinGenerated | non-latin-generated.pdf | Cyrillic, Greek, Polish |
 | truncated | truncated.pdf | simple.pdf cut at 55% |
