@@ -219,8 +219,9 @@ describe('S10 search cost per page', () => {
       `[S10] search 1500 pages: ${(perPage * 1500).toFixed(0)} ms total, ${perPage.toFixed(2)} ms/page, ${hits} hits`
     )
     expect(hits).toBeGreaterThan(0)
-    // 50-page chunks must stay well under 100 ms for renders to interleave.
-    expect(perPage * 50).toBeLessThan(100)
+    // Search runs in 25-page chunks (D-010); a chunk must stay well under
+    // 100 ms for renders to interleave, even with the machine busy.
+    expect(perPage * 25).toBeLessThan(100)
   })
 
   it('accepts the documented search options', () => {
