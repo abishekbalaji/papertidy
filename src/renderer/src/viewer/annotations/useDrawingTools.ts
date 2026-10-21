@@ -8,7 +8,10 @@ import { locate, pointOnPage, ptPerPx, type Live } from '../locate'
 import { selection } from '../selection/selection'
 import { annotSelection } from './annotation-store'
 import { drafts } from './draft-store'
-import { SHAPE_TOOLS, tools, useTools, type ToolId } from './tool-store'
+import { INK_TOOLS, SHAPE_TOOLS, tools, useTools, type ToolId } from './tool-store'
+import { eraseStrokes, smoothStroke } from '@shared/ink'
+import { pageVersion, views } from '../view-store'
+import { peekAnnotations } from './annotation-store'
 
 /** A second click within this time (ms) and distance (CSS px) is a double-click. */
 const DOUBLE_MS = 400
@@ -17,6 +20,9 @@ const DOUBLE_PX = 6
 const CLOSE_PX = 8
 
 const isClickShape = (t: ToolId): boolean => t === 'polyline' || t === 'polygon'
+const isDrawTool = (t: ToolId): boolean => SHAPE_TOOLS.has(t) || INK_TOOLS.has(t)
+/** The eraser's reach, in CSS px. */
+const ERASER_PX = 6
 
 /**
  * Drawing tools (M4): rectangle, ellipse, line and arrow by dragging;
@@ -47,10 +53,56 @@ export function useDrawingTools(
       opacity: 1
     })
 
+    /** A pen stroke: smoothed, one ink annotation; the pen stays (draw the next stroke). */
+    const finishInk = async (points: readonly ShapePoint[], page: number): Promise<void> => {
+      const l = live()
+      if (!l.layout) return
+      const stroke = smoothStroke(points, 0.6 * ptPerPx(l.layout), 0.2 * ptPerPx(l.layout))
+      const length = stroke.reduce((n, p, i) => {
+        const prev = stroke[i - 1]
+        return prev ? n + Math.hypot(p[0] - prev[0], p[1] - prev[1]) : n
+      }, 0)
+      if (stroke.length < 2 || length < 1) return
+      const s = style('pen')
+      await commands.run(docId, {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page,
+            spec: {
+              type: 'Ink',
+              author: s.author,
+              color: s.color,
+              opacity: 1,
+              borderWidth: s.width,
+              ink: [stroke]
+            }
+          }
+        ]
+      })
+    }
+
+    /** An eraser drag: the parts of ink it passed over go, in one step. */
+    const finishErase = async (path: readonly ShapePoint[], page: number): Promise<void> => {
+      const l = live()
+      const v = views.get(docId)
+      if (!l.layout || !v) return
+      const radius = ERASER_PX * ptPerPx(l.layout)
+      const edits = (peekAnnotations(docId, page, pageVersion(v, page)) ?? [])
+        .filter((a) => a.type === 'Ink' && a.editable && a.ink)
+        .flatMap((a) => {
+          const r = eraseStrokes(a.ink ?? [], path, radius + a.borderWidth / 2)
+          return r.changed ? [{ id: a.id, ink: r.strokes }] : []
+        })
+      if (edits.length > 0) await commands.run(docId, { kind: 'eraseInk', page, edits })
+    }
+
     const finish = async (end: ShapePoint | null): Promise<void> => {
       const d = drafts.get()
       drafts.set(null)
       if (!d || d.docId !== docId) return
+      if (d.tool === 'pen') return finishInk(end ? [...d.points, end] : d.points, d.page)
+      if (d.tool === 'eraser') return finishErase(end ? [...d.points, end] : d.points, d.page)
       const spec = shapeSpec(d.tool as ShapeTool, d.points, end, shift, style(d.tool))
       if (!spec) return
       const r = await commands.runEdit(docId, { kind: 'addAnnotations', items: [{ page: d.page, spec }] })
@@ -61,11 +113,7 @@ export function useDrawingTools(
 
     const onDown = (e: PointerEvent): void => {
       const t = tool()
-      if (
-        e.button !== 0 ||
-        !SHAPE_TOOLS.has(t) ||
-        (e.target as Element).closest('a, button, input, textarea')
-      )
+      if (e.button !== 0 || !isDrawTool(t) || (e.target as Element).closest('a, button, input, textarea'))
         return
       e.stopImmediatePropagation()
       e.preventDefault()
@@ -110,11 +158,23 @@ export function useDrawingTools(
 
     const onMove = (e: PointerEvent): void => {
       const t = tool()
-      if (!SHAPE_TOOLS.has(t)) return
+      if (!isDrawTool(t)) return
       e.stopImmediatePropagation()
       el.style.cursor = 'crosshair'
       const d = drafts.get()
       if (!d || d.docId !== docId) return
+      if (INK_TOOLS.has(t)) {
+        if (!dragging) return
+        // Every sample the pointer produced since the last event, for a smooth line.
+        const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e]
+        const added: ShapePoint[] = []
+        for (const s of samples.length > 0 ? samples : [e]) {
+          const q = pointOnPage(el, live(), s.clientX, s.clientY, d.page)
+          if (q) added.push(q)
+        }
+        drafts.set({ ...d, points: [...d.points, ...added], cursor: added[added.length - 1] ?? d.cursor })
+        return
+      }
       const p = pointOnPage(el, live(), e.clientX, e.clientY, d.page)
       if (!p) return
       shift = e.shiftKey

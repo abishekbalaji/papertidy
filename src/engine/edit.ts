@@ -7,6 +7,7 @@ import {
   canResize,
   createAnnotation,
   deleteWithReplies,
+  eraseInk,
   isLocked,
   moveAnnotations,
   resizeAnnotation,
@@ -132,6 +133,24 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run(doc, cmd) {
       setLineEnds(doc, cmd.page, cmd.id, cmd.line)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  eraseInk: {
+    label: 'Erase',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const found = annotsById(
+        doc,
+        cmd.page,
+        cmd.edits.map((e) => e.id)
+      )
+      if (found.length !== cmd.edits.length) return 'NOT_FOUND'
+      if (found.some((a) => isLocked(a))) return 'READ_ONLY'
+      return found.every((a) => a.getType() === 'Ink') ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      eraseInk(doc, cmd.page, cmd.edits)
     },
     touches: (cmd) => ({ pages: [cmd.page], text: false })
   },

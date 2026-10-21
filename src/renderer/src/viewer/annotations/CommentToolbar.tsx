@@ -3,6 +3,8 @@ import {
   Highlighter,
   Minus,
   MousePointer2,
+  Pen,
+  Eraser,
   MoveUpRight,
   Pentagon,
   Spline,
@@ -38,6 +40,8 @@ const TOOLS: readonly {
   { id: 'underline', label: 'Underline', key: 'U', icon: Underline },
   { id: 'strikeout', label: 'Strikethrough', key: 'K', icon: Strikethrough },
   { id: 'squiggly', label: 'Squiggly underline', key: 'Q', icon: WavesHorizontal },
+  { id: 'pen', label: 'Pen', key: 'P', icon: Pen },
+  { id: 'eraser', label: 'Ink eraser', key: 'E', icon: Eraser },
   { id: 'rect', label: 'Rectangle', key: 'R', icon: Square },
   { id: 'ellipse', label: 'Ellipse', key: 'O', icon: Circle },
   { id: 'line', label: 'Line', key: 'L', icon: Minus },
@@ -108,7 +112,7 @@ export function CommentToolbar({
           <t.icon />
         </Button>
       ))}
-      {tool !== 'select' && (
+      {tool !== 'select' && tool !== 'eraser' && (
         <>
           <div className="mx-2 h-5 w-px bg-border" />
           <div className="flex items-center gap-1" role="radiogroup" aria-label="Colour">
@@ -137,7 +141,7 @@ export function CommentToolbar({
           </div>
         </>
       )}
-      {SHAPE_TOOLS.has(tool) && (
+      {(SHAPE_TOOLS.has(tool) || tool === 'pen') && (
         <>
           <div className="mx-2 h-5 w-px bg-border" />
           <div className="flex items-center gap-1" role="radiogroup" aria-label="Line width">

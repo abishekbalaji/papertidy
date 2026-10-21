@@ -75,6 +75,20 @@ export function DraftLayer({
           />
         )
       break
+    case 'pen':
+      shape = <polyline points={draft.points.map(px).join(' ')} fill="none" strokeLinecap="round" />
+      break
+    case 'eraser':
+      shape = (
+        <polyline
+          points={draft.points.map(px).join(' ')}
+          fill="none"
+          stroke="rgba(120, 120, 120, 0.35)"
+          strokeWidth={12}
+          strokeLinecap="round"
+        />
+      )
+      break
     case 'polyline':
     case 'polygon':
       shape = (

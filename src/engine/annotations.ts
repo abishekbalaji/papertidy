@@ -211,6 +211,10 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
       a.setBorderWidth(spec.borderWidth)
       a.setLineEndingStyles(lineEnding(spec.lineEndings.start), lineEnding(spec.lineEndings.end))
       break
+    case 'Ink':
+      a.setInkList(spec.ink.map((s) => s.map((p) => [p[0], p[1]] as Mupdf.Point)))
+      a.setBorderWidth(spec.borderWidth)
+      break
     case 'PolyLine':
     case 'Polygon':
       a.setVertices(spec.vertices.map((v) => [v[0], v[1]] as Mupdf.Point))
@@ -402,3 +406,26 @@ export function setLineEnds(
 
 type Rect4 = readonly [number, number, number, number]
 type Pt = readonly [number, number]
+
+/** The eraser's result: new strokes per ink annotation; one with no strokes left is deleted. */
+export function eraseInk(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  edits: readonly { readonly id: number; readonly ink: readonly (readonly Pt[])[] }[]
+): void {
+  const page = doc.loadPage(pageIndex)
+  const emptied: number[] = []
+  for (const e of edits) {
+    const annot = page.getAnnotations().find((x) => idOf(x) === e.id)
+    if (!annot) continue
+    const strokes = e.ink.filter((s) => s.length >= 2)
+    if (strokes.length === 0) {
+      emptied.push(e.id)
+      continue
+    }
+    annot.setInkList(strokes.map((s) => s.map((p) => [p[0], p[1]] as Mupdf.Point)))
+    annot.setModificationDate(new Date())
+    annot.update()
+  }
+  if (emptied.length > 0) deleteWithReplies(doc, pageIndex, emptied)
+}

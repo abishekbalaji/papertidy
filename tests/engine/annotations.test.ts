@@ -543,3 +543,64 @@ describe('move, resize, line ends', () => {
     ])
   })
 })
+
+describe('ink and the eraser', () => {
+  const stroke = (y: number) =>
+    [
+      [100, y],
+      [150, y + 10],
+      [200, y]
+    ] as const
+  const addInk = (e: Engine) =>
+    expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              type: 'Ink',
+              author: 'A',
+              color: [0, 0, 1],
+              opacity: 1,
+              borderWidth: 3,
+              ink: [stroke(300), stroke(400)]
+            }
+          }
+        ]
+      })
+    ).created?.[0] ?? -1
+
+  it('creates ink with its strokes and an appearance', () => {
+    const e = opened('simple')
+    const id = addInk(e)
+    const [ink] = expectOk(e.pageAnnotations('d', 0))
+    expect(ink).toMatchObject({ id, type: 'Ink', borderWidth: 3, color: [0, 0, 1] })
+    expect(ink?.ink).toHaveLength(2)
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Drawing')
+  })
+
+  it('erasing replaces strokes; erasing everything deletes the annotation; one undo step each', () => {
+    const e = opened('simple')
+    const id = addInk(e)
+    expectOk(e.apply('d', { kind: 'eraseInk', page: 0, edits: [{ id, ink: [stroke(300)] }] }))
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.ink).toHaveLength(1)
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Erase')
+    expectOk(e.apply('d', { kind: 'eraseInk', page: 0, edits: [{ id, ink: [] }] }))
+    expect(expectOk(e.pageAnnotations('d', 0))).toEqual([])
+    expectOk(e.undo('d'))
+    expectOk(e.undo('d'))
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.ink).toHaveLength(2)
+  })
+
+  it('refuses to erase anything but ink', () => {
+    const e = opened('annotated')
+    const sq = expectOk(e.pageAnnotations('d', 0)).find((a) => a.type === 'Square')
+    expect(e.apply('d', { kind: 'eraseInk', page: 0, edits: [{ id: sq?.id ?? -1, ink: [] }] })).toMatchObject(
+      {
+        ok: false,
+        error: { code: 'UNSUPPORTED' }
+      }
+    )
+  })
+})

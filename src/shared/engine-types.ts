@@ -159,6 +159,12 @@ export type EditCommand =
       readonly line: readonly [ShapePoint, ShapePoint]
     }
   | {
+      /** The ink eraser: new strokes for ink annotations of one page; none left deletes it. */
+      readonly kind: 'eraseInk'
+      readonly page: number
+      readonly edits: readonly { readonly id: number; readonly ink: readonly (readonly ShapePoint[])[] }[]
+    }
+  | {
       /** Deletes annotations of one page, with their replies and pop-ups. */
       readonly kind: 'deleteAnnotations'
       readonly page: number
@@ -228,6 +234,12 @@ export type AnnotSpec =
       readonly borderWidth: number
       /** e.g. { start: 'None', end: 'OpenArrow' } for an arrow. */
       readonly lineEndings: { readonly start: string; readonly end: string }
+    })
+  | (SpecBase & {
+      readonly type: 'Ink'
+      /** Strokes of page-space points, already smoothed. */
+      readonly ink: readonly (readonly ShapePoint[])[]
+      readonly borderWidth: number
     })
   | (SpecBase & {
       readonly type: 'PolyLine' | 'Polygon'

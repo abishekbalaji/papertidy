@@ -13,6 +13,11 @@ export type ToolId =
   | 'arrow'
   | 'polyline'
   | 'polygon'
+  | 'pen'
+  | 'eraser'
+
+/** Freehand ink and its eraser (M4). */
+export const INK_TOOLS: ReadonlySet<ToolId> = new Set(['pen', 'eraser'])
 
 /** Tools that draw a shape on the page (M4). */
 export const SHAPE_TOOLS: ReadonlySet<ToolId> = new Set([
@@ -59,7 +64,9 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   line: [0.9, 0.12, 0.12],
   arrow: [0.9, 0.12, 0.12],
   polyline: [0.9, 0.12, 0.12],
-  polygon: [0.9, 0.12, 0.12]
+  polygon: [0.9, 0.12, 0.12],
+  pen: [0.13, 0.4, 0.95],
+  eraser: [0, 0, 0]
 }
 
 const DEFAULT_WIDTH = 2
