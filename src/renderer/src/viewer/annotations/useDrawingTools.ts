@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import type { ShapePoint } from '@shared/engine-types'
-import { closesPolygon } from '@shared/shapes'
+import { closesPolygon, dragBox, tooSmall } from '@shared/shapes'
+import { editFreeText } from './FreeTextEditor'
 import type { CommandBus } from '../../state/commands'
 import { annotationAuthor } from '../../state/settings'
 import { constrain, shapeSpec, type ShapeTool } from '../core/shape-spec'
@@ -20,7 +21,9 @@ const DOUBLE_PX = 6
 const CLOSE_PX = 8
 
 const isClickShape = (t: ToolId): boolean => t === 'polyline' || t === 'polygon'
-const isDrawTool = (t: ToolId): boolean => SHAPE_TOOLS.has(t) || INK_TOOLS.has(t)
+const isDrawTool = (t: ToolId): boolean => SHAPE_TOOLS.has(t) || INK_TOOLS.has(t) || t === 'text'
+/** A text box placed with a click (no drag) gets this size (pt). */
+const TEXT_BOX: readonly [number, number] = [200, 30]
 /** The eraser's reach, in CSS px. */
 const ERASER_PX = 6
 
@@ -97,10 +100,57 @@ export function useDrawingTools(
       if (edits.length > 0) await commands.run(docId, { kind: 'eraseInk', page, edits })
     }
 
+    /** A text box: dragged out, or a default size at the click; then type into it. */
+    const finishText = async (start: ShapePoint, end: ShapePoint | null, page: number): Promise<void> => {
+      const box = end ? dragBox(start, end) : null
+      const size = live().sizes[page]
+      const rect: readonly [number, number, number, number] =
+        box && !tooSmall(box, 6)
+          ? box
+          : [
+              start[0],
+              start[1],
+              Math.min(size?.width ?? Infinity, start[0] + TEXT_BOX[0]),
+              Math.min(size?.height ?? Infinity, start[1] + TEXT_BOX[1])
+            ]
+      const t = tools.get()
+      const s = style('text')
+      const r = await commands.runEdit(docId, {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page,
+            spec: {
+              type: 'FreeText',
+              author: s.author,
+              color: s.color,
+              opacity: 1,
+              rect,
+              contents: '',
+              font: t.textFont,
+              size: t.textSize,
+              background: s.fill,
+              borderWidth: s.width
+            }
+          }
+        ]
+      })
+      tools.setTool('select')
+      const id = r.ok ? r.value.created[0] : undefined
+      if (id === undefined) return
+      annotSelection.select(docId, page, id)
+      editFreeText(docId, id)
+    }
+
     const finish = async (end: ShapePoint | null): Promise<void> => {
       const d = drafts.get()
       drafts.set(null)
       if (!d || d.docId !== docId) return
+      if (d.tool === 'text') {
+        const start = d.points[0]
+        if (start) await finishText(start, end, d.page)
+        return
+      }
       if (d.tool === 'pen') return finishInk(end ? [...d.points, end] : d.points, d.page)
       if (d.tool === 'eraser') return finishErase(end ? [...d.points, end] : d.points, d.page)
       const spec = shapeSpec(d.tool as ShapeTool, d.points, end, shift, style(d.tool))

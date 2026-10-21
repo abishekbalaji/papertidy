@@ -700,3 +700,81 @@ describe('notes and replies', () => {
     expect(expectOk(a.pageAnnotations('d', 0)).find((x) => x.id === ft?.id)?.contents).toBe('Brand new words')
   })
 })
+
+describe('free-text boxes', () => {
+  it('font, size, text colour, background and border; the text renders', () => {
+    const e = opened('simple')
+    const id =
+      expectOk(
+        e.apply('d', {
+          kind: 'addAnnotations',
+          items: [
+            {
+              page: 0,
+              spec: {
+                type: 'FreeText',
+                author: 'A',
+                color: [1, 0, 0],
+                opacity: 1,
+                rect: [100, 400, 400, 460],
+                contents: 'WWWWWWWWWW',
+                font: 'TiRo',
+                size: 24,
+                background: [1, 1, 0],
+                borderWidth: 2
+              }
+            }
+          ]
+        })
+      ).created?.[0] ?? -1
+    const [ft] = expectOk(e.pageAnnotations('d', 0))
+    expect(ft).toMatchObject({
+      id,
+      type: 'FreeText',
+      contents: 'WWWWWWWWWW',
+      color: [1, 1, 0],
+      borderWidth: 2,
+      font: { name: 'TiRo', size: 24, color: [1, 0, 0] }
+    })
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Text Box')
+    const r = expectOk(e.renderPage('d', 0, 1, 0))
+    let red = 0
+    let yellow = 0
+    for (let y = 402; y < 458; y++)
+      for (let x = 102; x < 398; x++) {
+        const i = (y * r.width + x) * 4
+        const [rr = 0, g = 0, b = 0] = [r.pixels[i], r.pixels[i + 1], r.pixels[i + 2]]
+        if (rr > 200 && g < 80 && b < 80) red++
+        if (rr > 200 && g > 200 && b < 80) yellow++
+      }
+    expect(red).toBeGreaterThan(300)
+    expect(yellow).toBeGreaterThan(5000)
+  })
+
+  it('an unknown font becomes Helvetica; sizes are kept within 4–144', () => {
+    const e = opened('simple')
+    expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              type: 'FreeText',
+              author: 'A',
+              color: [0],
+              opacity: 1,
+              rect: [0, 0, 100, 50],
+              contents: 'x',
+              font: 'Comic',
+              size: 999,
+              background: [],
+              borderWidth: 0
+            }
+          }
+        ]
+      })
+    )
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.font).toMatchObject({ name: 'Helv', size: 144 })
+  })
+})

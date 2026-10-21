@@ -16,6 +16,7 @@ export type ToolId =
   | 'pen'
   | 'eraser'
   | 'note'
+  | 'text'
 
 /** Freehand ink and its eraser (M4). */
 export const INK_TOOLS: ReadonlySet<ToolId> = new Set(['pen', 'eraser'])
@@ -31,7 +32,7 @@ export const SHAPE_TOOLS: ReadonlySet<ToolId> = new Set([
 ])
 
 /** Tools whose shape has an inside that can be filled. */
-export const FILLABLE_TOOLS: ReadonlySet<ToolId> = new Set(['rect', 'ellipse', 'polygon'])
+export const FILLABLE_TOOLS: ReadonlySet<ToolId> = new Set(['rect', 'ellipse', 'polygon', 'text'])
 
 /** Tools that turn selected text into markup, and the annotation type each makes. */
 export const MARKUP_TOOLS: Partial<Record<ToolId, MarkupType>> = {
@@ -68,10 +69,13 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   polygon: [0.9, 0.12, 0.12],
   pen: [0.13, 0.4, 0.95],
   eraser: [0, 0, 0],
-  note: [1, 0.85, 0.2]
+  note: [1, 0.85, 0.2],
+  text: [0, 0, 0]
 }
 
 const DEFAULT_WIDTH = 2
+/** Text boxes start without a border. */
+const DEFAULT_WIDTHS: Partial<Record<ToolId, number>> = { text: 0 }
 
 interface ToolState {
   readonly tool: ToolId
@@ -82,6 +86,9 @@ interface ToolState {
   readonly widths: Readonly<Partial<Record<ToolId, number>>>
   /** Fill of fillable shapes; missing or [] = none. */
   readonly fills: Readonly<Partial<Record<ToolId, AnnotColor>>>
+  /** New text boxes: PDF font name (Helv, TiRo, Cour) and size in points. */
+  readonly textFont: string
+  readonly textSize: number
 }
 
 export const useTools = create<ToolState>(() => ({
@@ -89,7 +96,9 @@ export const useTools = create<ToolState>(() => ({
   toolbarOpen: false,
   colors: DEFAULT_COLORS,
   widths: {},
-  fills: {}
+  fills: {},
+  textFont: 'Helv',
+  textSize: 14
 }))
 
 export const tools = {
@@ -104,13 +113,19 @@ export const tools = {
     useTools.setState((s) => ({ colors: { ...s.colors, [tool]: color } }))
   },
   width(tool: ToolId): number {
-    return useTools.getState().widths[tool] ?? DEFAULT_WIDTH
+    return useTools.getState().widths[tool] ?? DEFAULT_WIDTHS[tool] ?? DEFAULT_WIDTH
   },
   setWidth(tool: ToolId, width: number): void {
     useTools.setState((s) => ({ widths: { ...s.widths, [tool]: width } }))
   },
   fill(tool: ToolId): AnnotColor {
     return useTools.getState().fills[tool] ?? []
+  },
+  setTextFont(textFont: string): void {
+    useTools.setState({ textFont })
+  },
+  setTextSize(textSize: number): void {
+    useTools.setState({ textSize })
   },
   setFill(tool: ToolId, fill: AnnotColor): void {
     useTools.setState((s) => ({ fills: { ...s.fills, [tool]: fill } }))

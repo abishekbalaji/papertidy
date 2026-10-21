@@ -12,6 +12,7 @@ import { setAnnotHover } from './hover'
 import { markupSelection } from './markup'
 import { MARKUP_TOOLS, tools } from './tool-store'
 import { transforms } from './transform-store'
+import { editFreeText } from './FreeTextEditor'
 
 /** How close (CSS px) the pointer must be to a stroke to grab it. */
 const GRAB_PX = 5
@@ -50,6 +51,8 @@ export function useAnnotationPointer(
     const el = scrollRef.current
     if (!el) return
     let gesture: Gesture | null = null
+    /** For double-click (Chromium's PointerEvent.detail is always 0). */
+    let lastDown = { t: 0, id: -1 }
 
     const pageAnnots = (page: number): readonly AnnotInfo[] => {
       const v = views.get(docId)
@@ -97,6 +100,17 @@ export function useAnnotationPointer(
       const hit = hitAt(e.clientX, e.clientY)
       if (!hit) {
         if (!e.shiftKey) annotSelection.clear()
+        return
+      }
+      // Double-click on a text box: type into it.
+      const now0 = performance.now()
+      const double = lastDown.id === hit.annot.id && now0 - lastDown.t < 400
+      lastDown = { t: now0, id: hit.annot.id }
+      if (double && hit.annot.type === 'FreeText' && hit.annot.editable) {
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        annotSelection.select(docId, hit.page, hit.annot.id)
+        editFreeText(docId, hit.annot.id)
         return
       }
       const sel = annotSelection.get()

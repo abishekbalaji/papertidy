@@ -8,6 +8,7 @@ import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { annotSelection, loadAnnotations, useAnnotSelection, useFreshNote } from './annotation-store'
 import { NotePopup } from './NotePopup'
+import { FreeTextEditor, useFreeTextEdit } from './FreeTextEditor'
 import type { CommandBus } from '../../state/commands'
 import { useAnnotHover } from './hover'
 import { useTransform } from './transform-store'
@@ -42,6 +43,7 @@ export function AnnotationLayer({
   const hover = useAnnotHover()
   const transform = useTransform((s) => s.draft)
   const fresh = useFreshNote((s) => s.id)
+  const editing = useFreeTextEdit()
   useEffect(() => {
     let live = true
     void loadAnnotations(render, docId, page, version).then((list) => {
@@ -148,6 +150,20 @@ export function AnnotationLayer({
           })}
         </>
       )}
+      {editing.docId === docId &&
+        (() => {
+          const a = annots.find((x) => x.id === editing.id && x.type === 'FreeText')
+          return a ? (
+            <FreeTextEditor
+              key={a.id}
+              docId={docId}
+              annot={a}
+              at={box(a)}
+              scale={view.scale}
+              commands={commands}
+            />
+          ) : null
+        })()}
       {single?.type === 'Text' && !isReply(single) && !draft && (
         <NotePopup
           key={`${single.id}|${single.contents}`}

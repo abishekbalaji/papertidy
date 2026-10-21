@@ -251,6 +251,19 @@ export type AnnotSpec =
       readonly lineEndings: { readonly start: string; readonly end: string }
     })
   | (SpecBase & {
+      /**
+       * A free-text box. `color` is the text colour (the border is drawn in
+       * it too, MuPDF's way, S11); `background` [] for none.
+       */
+      readonly type: 'FreeText'
+      readonly rect: readonly [number, number, number, number]
+      /** A PDF base-14 font: Helv, TiRo or Cour. */
+      readonly font: string
+      readonly size: number
+      readonly background: AnnotColor
+      readonly borderWidth: number
+    })
+  | (SpecBase & {
       /** A sticky note: an icon at `at` (its top-left), with a pop-up. */
       readonly type: 'Text'
       readonly at: ShapePoint

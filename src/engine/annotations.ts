@@ -211,6 +211,15 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
       a.setBorderWidth(spec.borderWidth)
       a.setLineEndingStyles(lineEnding(spec.lineEndings.start), lineEnding(spec.lineEndings.end))
       break
+    case 'FreeText':
+      a.setRect([...spec.rect])
+      a.setDefaultAppearance(freeTextFont(spec.font), Math.min(144, Math.max(4, spec.size)), [
+        ...spec.color
+      ] as Mupdf.AnnotColor)
+      // For free text /C is the background (S11).
+      a.setColor([...spec.background] as Mupdf.AnnotColor)
+      a.setBorderWidth(Math.max(0, spec.borderWidth))
+      break
     case 'Text': {
       // The icon with its pop-up to the right (or left, where it fits on the page).
       const [x, y] = spec.at
@@ -502,4 +511,11 @@ export function setContents(doc: Mupdf.PDFDocument, pageIndex: number, id: numbe
   }
   annot.getObject().put('Contents', doc.newString(contents))
   annot.getObject().put('M', doc.newString(pdfNow()))
+}
+
+/** The PDF base-14 fonts MuPDF draws free text in (Helvetica, Times, Courier). */
+const FREE_TEXT_FONTS = ['Helv', 'TiRo', 'Cour']
+
+function freeTextFont(name: string): string {
+  return FREE_TEXT_FONTS.includes(name) ? name : 'Helv'
 }

@@ -5,6 +5,7 @@ import {
   MousePointer2,
   Pen,
   StickyNote,
+  Type,
   Eraser,
   MoveUpRight,
   Pentagon,
@@ -29,6 +30,7 @@ import {
   type ToolId
 } from './tool-store'
 import { markupSelection } from './markup'
+import { FREE_TEXT_FONTS } from './FreeTextEditor'
 
 const TOOLS: readonly {
   readonly id: ToolId
@@ -42,6 +44,7 @@ const TOOLS: readonly {
   { id: 'strikeout', label: 'Strikethrough', key: 'K', icon: Strikethrough },
   { id: 'squiggly', label: 'Squiggly underline', key: 'Q', icon: WavesHorizontal },
   { id: 'note', label: 'Sticky note', key: 'N', icon: StickyNote },
+  { id: 'text', label: 'Text box', key: 'T', icon: Type },
   { id: 'pen', label: 'Pen', key: 'P', icon: Pen },
   { id: 'eraser', label: 'Ink eraser', key: 'E', icon: Eraser },
   { id: 'rect', label: 'Rectangle', key: 'R', icon: Square },
@@ -53,6 +56,8 @@ const TOOLS: readonly {
 ]
 
 const WIDTHS = [1, 2, 4, 8] as const
+const TEXT_BORDERS = [0, 1, 2, 4] as const
+const TEXT_SIZES = [8, 10, 12, 14, 18, 24, 36, 48] as const
 
 /** Single-key shortcuts (outside text fields), as shown in the buttons' titles. */
 export const TOOL_KEYS: Readonly<Record<string, ToolId>> = Object.fromEntries(
@@ -76,7 +81,7 @@ export function CommentToolbar({
   render: RenderService
   commands: CommandBus
 }): React.JSX.Element | null {
-  const { tool, toolbarOpen, colors, widths, fills } = useTools()
+  const { tool, toolbarOpen, colors, widths, fills, textFont, textSize } = useTools()
   if (!toolbarOpen) return null
   const color = colors[tool]
 
@@ -138,6 +143,66 @@ export function CommentToolbar({
                     tools.setColor(tool, p.color)
                   }}
                 />
+              )
+            })}
+          </div>
+        </>
+      )}
+      {tool === 'text' && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <select
+            aria-label="Font"
+            data-testid="text-font"
+            className="h-7 rounded border bg-background px-1 text-xs"
+            value={textFont}
+            onChange={(e) => {
+              tools.setTextFont(e.target.value)
+            }}
+          >
+            {FREE_TEXT_FONTS.map((f) => (
+              <option key={f.pdf} value={f.pdf}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Font size"
+            data-testid="text-size"
+            className="h-7 rounded border bg-background px-1 text-xs"
+            value={textSize}
+            onChange={(e) => {
+              tools.setTextSize(Number(e.target.value))
+            }}
+          >
+            {TEXT_SIZES.map((s) => (
+              <option key={s} value={s}>
+                {s} pt
+              </option>
+            ))}
+          </select>
+          <span className="ml-2 text-xs text-muted-foreground">Border</span>
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Border width">
+            {TEXT_BORDERS.map((w) => {
+              const on = (widths.text ?? 0) === w
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={w === 0 ? 'No border' : `${w} pt border`}
+                  data-testid={`border-${w}`}
+                  className={cn(
+                    'grid h-6 min-w-6 place-items-center rounded px-1 text-xs',
+                    on && 'bg-accent'
+                  )}
+                  onClick={() => {
+                    tools.setWidth('text', w)
+                  }}
+                >
+                  {w === 0 ? 'None' : `${w}`}
+                </button>
               )
             })}
           </div>
