@@ -241,3 +241,140 @@ describe('addAnnotations: text markup', () => {
     })
   })
 })
+
+describe('addAnnotations: shapes', () => {
+  const base = { author: 'A', color: [1, 0, 0], opacity: 0.8 }
+  it('rectangle, ellipse, line, arrow, polyline and polygon, each with its geometry and an appearance', () => {
+    const e = opened('simple')
+    const items = [
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'Square' as const,
+          rect: [100, 300, 200, 380] as const,
+          borderWidth: 3,
+          interiorColor: []
+        }
+      },
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'Circle' as const,
+          rect: [250, 300, 350, 380] as const,
+          borderWidth: 2,
+          interiorColor: [0, 0, 1]
+        }
+      },
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'Line' as const,
+          line: [
+            [100, 450],
+            [300, 500]
+          ] as const,
+          borderWidth: 2,
+          lineEndings: { start: 'None', end: 'None' }
+        }
+      },
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'Line' as const,
+          line: [
+            [100, 520],
+            [300, 520]
+          ] as const,
+          borderWidth: 2,
+          lineEndings: { start: 'None', end: 'OpenArrow' }
+        }
+      },
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'PolyLine' as const,
+          vertices: [
+            [100, 600],
+            [150, 560],
+            [200, 610]
+          ] as const,
+          borderWidth: 2,
+          interiorColor: []
+        }
+      },
+      {
+        page: 0,
+        spec: {
+          ...base,
+          type: 'Polygon' as const,
+          vertices: [
+            [300, 600],
+            [350, 560],
+            [400, 610]
+          ] as const,
+          borderWidth: 2,
+          interiorColor: [0, 1, 0]
+        }
+      }
+    ]
+    for (const item of items) expectOk(e.apply('d', { kind: 'addAnnotations', items: [item] }))
+    const list = expectOk(e.pageAnnotations('d', 0))
+    expect(list.map((a) => a.type)).toEqual(['Square', 'Circle', 'Line', 'Line', 'PolyLine', 'Polygon'])
+    const [sq, ci, line, arrow, poly, gon] = list
+    expect(sq).toMatchObject({ borderWidth: 3, interiorColor: [], opacity: 0.8 })
+    // The rect includes the stroke.
+    expect(sq?.rect[0]).toBeLessThanOrEqual(100)
+    expect(ci?.interiorColor).toEqual([0, 0, 1])
+    expect(line?.line).toEqual([
+      [100, 450],
+      [300, 500]
+    ])
+    expect(arrow?.lineEndings).toEqual({ start: 'None', end: 'OpenArrow' })
+    expect(poly?.vertices).toHaveLength(3)
+    expect(gon?.interiorColor).toEqual([0, 1, 0])
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Polygon')
+
+    // Rendered: the filled ellipse's middle is blue, the polygon's green.
+    const r = expectOk(e.renderPage('d', 0, 1, 0))
+    const at = (x: number, y: number): number[] => {
+      const i = (y * r.width + x) * 4
+      return [r.pixels[i] ?? 0, r.pixels[i + 1] ?? 0, r.pixels[i + 2] ?? 0]
+    }
+    const [cr = 0, cg = 0, cb = 0] = at(300, 340)
+    expect(cb).toBeGreaterThan(150)
+    expect(cr).toBeLessThan(150)
+    expect(cg).toBeLessThan(150)
+    const [, gg = 0] = at(350, 595)
+    expect(gg).toBeGreaterThan(150)
+  })
+
+  it('an unknown line ending from the renderer becomes None', () => {
+    const e = opened('simple')
+    expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              ...base,
+              type: 'Line',
+              line: [
+                [0, 0],
+                [10, 10]
+              ],
+              borderWidth: 1,
+              lineEndings: { start: 'Rocket', end: 'Circle' }
+            }
+          }
+        ]
+      })
+    )
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.lineEndings).toEqual({ start: 'None', end: 'Circle' })
+  })
+})

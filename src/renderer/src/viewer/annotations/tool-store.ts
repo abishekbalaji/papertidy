@@ -1,7 +1,31 @@
 import { create } from 'zustand'
 import type { AnnotColor, MarkupType } from '@shared/engine-types'
 
-export type ToolId = 'select' | 'highlight' | 'underline' | 'strikeout' | 'squiggly'
+export type ToolId =
+  | 'select'
+  | 'highlight'
+  | 'underline'
+  | 'strikeout'
+  | 'squiggly'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'arrow'
+  | 'polyline'
+  | 'polygon'
+
+/** Tools that draw a shape on the page (M4). */
+export const SHAPE_TOOLS: ReadonlySet<ToolId> = new Set([
+  'rect',
+  'ellipse',
+  'line',
+  'arrow',
+  'polyline',
+  'polygon'
+])
+
+/** Tools whose shape has an inside that can be filled. */
+export const FILLABLE_TOOLS: ReadonlySet<ToolId> = new Set(['rect', 'ellipse', 'polygon'])
 
 /** Tools that turn selected text into markup, and the annotation type each makes. */
 export const MARKUP_TOOLS: Partial<Record<ToolId, MarkupType>> = {
@@ -29,20 +53,34 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   highlight: [1, 0.92, 0.23],
   underline: [0.13, 0.4, 0.95],
   strikeout: [0.9, 0.12, 0.12],
-  squiggly: [0.9, 0.12, 0.12]
+  squiggly: [0.9, 0.12, 0.12],
+  rect: [0.9, 0.12, 0.12],
+  ellipse: [0.9, 0.12, 0.12],
+  line: [0.9, 0.12, 0.12],
+  arrow: [0.9, 0.12, 0.12],
+  polyline: [0.9, 0.12, 0.12],
+  polygon: [0.9, 0.12, 0.12]
 }
+
+const DEFAULT_WIDTH = 2
 
 interface ToolState {
   readonly tool: ToolId
   readonly toolbarOpen: boolean
   /** The colour each tool uses for new annotations. */
   readonly colors: Readonly<Record<ToolId, AnnotColor>>
+  /** Stroke width (pt) of shape tools; missing = 2. */
+  readonly widths: Readonly<Partial<Record<ToolId, number>>>
+  /** Fill of fillable shapes; missing or [] = none. */
+  readonly fills: Readonly<Partial<Record<ToolId, AnnotColor>>>
 }
 
 export const useTools = create<ToolState>(() => ({
   tool: 'select',
   toolbarOpen: false,
-  colors: DEFAULT_COLORS
+  colors: DEFAULT_COLORS,
+  widths: {},
+  fills: {}
 }))
 
 export const tools = {
@@ -55,5 +93,17 @@ export const tools = {
   },
   setColor(tool: ToolId, color: AnnotColor): void {
     useTools.setState((s) => ({ colors: { ...s.colors, [tool]: color } }))
+  },
+  width(tool: ToolId): number {
+    return useTools.getState().widths[tool] ?? DEFAULT_WIDTH
+  },
+  setWidth(tool: ToolId, width: number): void {
+    useTools.setState((s) => ({ widths: { ...s.widths, [tool]: width } }))
+  },
+  fill(tool: ToolId): AnnotColor {
+    return useTools.getState().fills[tool] ?? []
+  },
+  setFill(tool: ToolId, fill: AnnotColor): void {
+    useTools.setState((s) => ({ fills: { ...s.fills, [tool]: fill } }))
   }
 }

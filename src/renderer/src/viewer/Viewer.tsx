@@ -21,6 +21,8 @@ import { NoTextHint } from './selection/NoTextHint'
 import { SearchHighlights } from './search/SearchHighlights'
 import { AnnotationLayer } from './annotations/AnnotationLayer'
 import { useAnnotationPointer } from './annotations/useAnnotationPointer'
+import { useDrawingTools } from './annotations/useDrawingTools'
+import { DraftLayer } from './annotations/DraftLayer'
 import type { CommandBus } from '../state/commands'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
@@ -319,6 +321,7 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
   useTextSelection(scrollRef, docId, render, selectionLive)
   // Annotations (M4): clicks on them select them instead of text.
   useAnnotationPointer(scrollRef, docId, selectionLive, render, commands)
+  useDrawingTools(scrollRef, docId, selectionLive, commands)
 
   // Test support: where a character is on screen.
   useEffect(
@@ -618,6 +621,15 @@ function PageSlot({
         />
       )}
       {!slow && <NoTextHint render={render} docId={docId} page={index} />}
+      {!slow && (
+        <DraftLayer
+          docId={docId}
+          page={index}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
       {!slow && (
         <AnnotationLayer
           render={render}

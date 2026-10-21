@@ -1,0 +1,118 @@
+import type { PageSize, ShapePoint, ViewRotation } from '@shared/engine-types'
+import { pageToPixel } from '@shared/geometry'
+import { dragBox } from '@shared/shapes'
+import { CSS_PX_PER_PT } from '../core/layout'
+import { useDraft } from './draft-store'
+import { tools, useTools } from './tool-store'
+
+const css = (c: readonly number[]): string =>
+  c.length === 0
+    ? 'none'
+    : `rgb(${Math.round((c[0] ?? 0) * 255)} ${Math.round((c[1] ?? 0) * 255)} ${Math.round((c[2] ?? 0) * 255)})`
+
+/** The live preview of a shape being drawn on this page (M4). */
+export function DraftLayer({
+  docId,
+  page,
+  size,
+  zoom,
+  rotation
+}: {
+  docId: string
+  page: number
+  size: PageSize
+  zoom: number
+  rotation: ViewRotation
+}): React.JSX.Element | null {
+  const draft = useDraft((s) => s.draft)
+  useTools() // re-render when colours or widths change
+  if (!draft || draft.docId !== docId || draft.page !== page) return null
+  const view = { pageBounds: [0, 0, size.width, size.height] as const, scale: zoom * CSS_PX_PER_PT, rotation }
+  const px = (p: ShapePoint): string =>
+    pageToPixel(p, view)
+      .map((v) => v.toFixed(1))
+      .join(',')
+  const stroke = css(tools.get().colors[draft.tool])
+  const fill = css(tools.fill(draft.tool))
+  const width = Math.max(1, tools.width(draft.tool) * view.scale)
+  const start = draft.points[0]
+  const cursor = draft.cursor
+  if (!start) return null
+
+  let shape: React.JSX.Element | null = null
+  switch (draft.tool) {
+    case 'rect':
+    case 'ellipse': {
+      if (!cursor) break
+      const [x0, y0, x1, y1] = dragBox(start, cursor)
+      // Corners through the view transform: right for any page or view rotation.
+      const corners: ShapePoint[] = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ]
+      if (draft.tool === 'rect') {
+        shape = <polygon points={corners.map(px).join(' ')} />
+      } else {
+        const c = pageToPixel([(x0 + x1) / 2, (y0 + y1) / 2], view)
+        const a = pageToPixel([x1, (y0 + y1) / 2], view)
+        const b = pageToPixel([(x0 + x1) / 2, y1], view)
+        const rx = Math.hypot(a[0] - c[0], a[1] - c[1])
+        const ry = Math.hypot(b[0] - c[0], b[1] - c[1])
+        const turned = rotation % 180 !== 0
+        shape = <ellipse cx={c[0]} cy={c[1]} rx={turned ? ry : rx} ry={turned ? rx : ry} />
+      }
+      break
+    }
+    case 'line':
+    case 'arrow':
+      if (cursor)
+        shape = (
+          <polyline
+            points={`${px(start)} ${px(cursor)}`}
+            markerEnd={draft.tool === 'arrow' ? 'url(#draft-arrow)' : undefined}
+          />
+        )
+      break
+    case 'polyline':
+    case 'polygon':
+      shape = (
+        <polyline
+          points={[...draft.points, ...(cursor ? [cursor] : [])].map(px).join(' ')}
+          fill={draft.tool === 'polygon' ? fill : 'none'}
+        />
+      )
+      break
+  }
+  return (
+    <svg
+      data-testid="draft-layer"
+      className="pointer-events-none absolute inset-0 overflow-visible"
+      width="100%"
+      height="100%"
+    >
+      <defs>
+        <marker
+          id="draft-arrow"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10" fill="none" stroke={stroke} strokeWidth="1.5" />
+        </marker>
+      </defs>
+      <g
+        stroke={stroke}
+        strokeWidth={width}
+        fill={draft.tool === 'polyline' ? 'none' : fill}
+        strokeLinejoin="round"
+      >
+        {shape}
+      </g>
+    </svg>
+  )
+}

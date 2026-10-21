@@ -49,3 +49,19 @@ export function locate(
 export function ptPerPx(layout: DocLayout): number {
   return 1 / (layout.options.zoom * CSS_PX_PER_PT)
 }
+
+/** A client point in a given page's page space, even outside the page, clamped to its edges. */
+export function pointOnPage(el: HTMLElement, live: Live, cx: number, cy: number, page: number): Point | null {
+  const { layout, sizes } = live
+  const b = layout?.pages[page]
+  const size = sizes[page]
+  if (!layout || !b || !size) return null
+  const rect = el.getBoundingClientRect()
+  const view = {
+    pageBounds: [0, 0, size.width, size.height] as const,
+    scale: layout.options.zoom * CSS_PX_PER_PT,
+    rotation: layout.options.rotation
+  }
+  const p = pixelToPage([cx - rect.left + el.scrollLeft - b.x, cy - rect.top + el.scrollTop - b.y], view)
+  return [Math.min(size.width, Math.max(0, p[0])), Math.min(size.height, Math.max(0, p[1]))]
+}

@@ -74,8 +74,8 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
     rect: [b[0], b[1], b[2], b[3]],
     color: color(() => a.getColor()),
     interiorColor: safe(() => a.hasInteriorColor(), false) ? color(() => a.getInteriorColor()) : [],
-    opacity: safe(() => a.getOpacity(), 1),
-    borderWidth: safe(() => (a.hasBorder() ? a.getBorderWidth() : 0), 0),
+    opacity: Math.round(safe(() => a.getOpacity(), 1) * 1e4) / 1e4,
+    borderWidth: Math.round(safe(() => (a.hasBorder() ? a.getBorderWidth() : 0), 0) * 1e4) / 1e4,
     borderStyle: safe(() => (a.hasBorder() ? a.getBorderStyle() : 'Solid'), 'Solid'),
     author: safe(() => a.getAuthor(), ''),
     contents: safe(() => a.getContents(), ''),
@@ -198,7 +198,43 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
     case 'Squiggly':
       a.setQuadPoints(spec.quads.map((q) => [...q] as unknown as Mupdf.Quad))
       break
+    case 'Square':
+    case 'Circle':
+      a.setRect([...spec.rect])
+      a.setBorderWidth(spec.borderWidth)
+      if (spec.interiorColor.length > 0) a.setInteriorColor([...spec.interiorColor] as Mupdf.AnnotColor)
+      break
+    case 'Line':
+      a.setLine([...spec.line[0]], [...spec.line[1]])
+      a.setBorderWidth(spec.borderWidth)
+      a.setLineEndingStyles(lineEnding(spec.lineEndings.start), lineEnding(spec.lineEndings.end))
+      break
+    case 'PolyLine':
+    case 'Polygon':
+      a.setVertices(spec.vertices.map((v) => [v[0], v[1]] as Mupdf.Point))
+      a.setBorderWidth(spec.borderWidth)
+      if (spec.type === 'Polygon' && spec.interiorColor.length > 0)
+        a.setInteriorColor([...spec.interiorColor] as Mupdf.AnnotColor)
+      break
   }
   a.update()
   return idOf(a)
+}
+
+const LINE_ENDINGS: readonly Mupdf.PDFAnnotationLineEndingStyle[] = [
+  'None',
+  'Square',
+  'Circle',
+  'Diamond',
+  'OpenArrow',
+  'ClosedArrow',
+  'Butt',
+  'ROpenArrow',
+  'RClosedArrow',
+  'Slash'
+]
+
+/** A line ending MuPDF knows, or None (the renderer's value is untrusted input). */
+function lineEnding(name: string): Mupdf.PDFAnnotationLineEndingStyle {
+  return LINE_ENDINGS.find((e) => e === name) ?? 'None'
 }

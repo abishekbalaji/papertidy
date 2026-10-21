@@ -183,12 +183,35 @@ interface SpecBase {
 
 export type MarkupType = 'Highlight' | 'Underline' | 'StrikeOut' | 'Squiggly'
 
+export type ShapePoint = readonly [number, number]
+
 /** A new annotation, as the renderer asks for it. Geometry in page space. */
-export type AnnotSpec = SpecBase & {
-  readonly type: MarkupType
-  /** MuPDF quads [ulx, uly, urx, ury, llx, lly, lrx, lry], one per line segment. */
-  readonly quads: readonly (readonly number[])[]
-}
+export type AnnotSpec =
+  | (SpecBase & {
+      readonly type: MarkupType
+      /** MuPDF quads [ulx, uly, urx, ury, llx, lly, lrx, lry], one per line segment. */
+      readonly quads: readonly (readonly number[])[]
+    })
+  | (SpecBase & {
+      readonly type: 'Square' | 'Circle'
+      readonly rect: readonly [number, number, number, number]
+      readonly borderWidth: number
+      /** Fill; [] for none. */
+      readonly interiorColor: AnnotColor
+    })
+  | (SpecBase & {
+      readonly type: 'Line'
+      readonly line: readonly [ShapePoint, ShapePoint]
+      readonly borderWidth: number
+      /** e.g. { start: 'None', end: 'OpenArrow' } for an arrow. */
+      readonly lineEndings: { readonly start: string; readonly end: string }
+    })
+  | (SpecBase & {
+      readonly type: 'PolyLine' | 'Polygon'
+      readonly vertices: readonly ShapePoint[]
+      readonly borderWidth: number
+      readonly interiorColor: AnnotColor
+    })
 
 /** A colour as PDF stores it: [] none, [g], [r, g, b] or [c, m, y, k], each 0..1. */
 export type AnnotColor = readonly number[]

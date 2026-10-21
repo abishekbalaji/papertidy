@@ -1,6 +1,12 @@
 import {
+  Circle,
   Highlighter,
+  Minus,
   MousePointer2,
+  MoveUpRight,
+  Pentagon,
+  Spline,
+  Square,
   Strikethrough,
   Underline,
   WavesHorizontal,
@@ -10,7 +16,15 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
-import { MARKUP_TOOLS, PALETTE, tools, useTools, type ToolId } from './tool-store'
+import {
+  FILLABLE_TOOLS,
+  MARKUP_TOOLS,
+  PALETTE,
+  SHAPE_TOOLS,
+  tools,
+  useTools,
+  type ToolId
+} from './tool-store'
 import { markupSelection } from './markup'
 
 const TOOLS: readonly {
@@ -23,8 +37,16 @@ const TOOLS: readonly {
   { id: 'highlight', label: 'Highlight', key: 'H', icon: Highlighter },
   { id: 'underline', label: 'Underline', key: 'U', icon: Underline },
   { id: 'strikeout', label: 'Strikethrough', key: 'K', icon: Strikethrough },
-  { id: 'squiggly', label: 'Squiggly underline', key: 'Q', icon: WavesHorizontal }
+  { id: 'squiggly', label: 'Squiggly underline', key: 'Q', icon: WavesHorizontal },
+  { id: 'rect', label: 'Rectangle', key: 'R', icon: Square },
+  { id: 'ellipse', label: 'Ellipse', key: 'O', icon: Circle },
+  { id: 'line', label: 'Line', key: 'L', icon: Minus },
+  { id: 'arrow', label: 'Arrow', key: 'A', icon: MoveUpRight },
+  { id: 'polyline', label: 'Polyline', key: 'Y', icon: Spline },
+  { id: 'polygon', label: 'Polygon', key: 'G', icon: Pentagon }
 ]
+
+const WIDTHS = [1, 2, 4, 8] as const
 
 /** Single-key shortcuts (outside text fields), as shown in the buttons' titles. */
 export const TOOL_KEYS: Readonly<Record<string, ToolId>> = Object.fromEntries(
@@ -48,7 +70,7 @@ export function CommentToolbar({
   render: RenderService
   commands: CommandBus
 }): React.JSX.Element | null {
-  const { tool, toolbarOpen, colors } = useTools()
+  const { tool, toolbarOpen, colors, widths, fills } = useTools()
   if (!toolbarOpen) return null
   const color = colors[tool]
 
@@ -108,6 +130,68 @@ export function CommentToolbar({
                   style={{ background: css(p.color) }}
                   onClick={() => {
                     tools.setColor(tool, p.color)
+                  }}
+                />
+              )
+            })}
+          </div>
+        </>
+      )}
+      {SHAPE_TOOLS.has(tool) && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Line width">
+            {WIDTHS.map((w) => {
+              const on = (widths[tool] ?? 2) === w
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={`${w} pt`}
+                  title={`${w} pt`}
+                  data-testid={`width-${w}`}
+                  className={cn('grid size-6 place-items-center rounded', on && 'bg-accent')}
+                  onClick={() => {
+                    tools.setWidth(tool, w)
+                  }}
+                >
+                  <span className="w-4 rounded-full bg-foreground" style={{ height: Math.max(1, w / 1.5) }} />
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+      {FILLABLE_TOOLS.has(tool) && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <span className="text-xs text-muted-foreground">Fill</span>
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Fill">
+            {[{ name: 'None', color: [] as readonly number[] }, ...PALETTE].map((p) => {
+              const fill = fills[tool] ?? []
+              const on =
+                p.color.length === fill.length &&
+                p.color.every((v, i) => Math.abs(v - (fill[i] ?? -1)) < 1e-3)
+              return (
+                <button
+                  key={p.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={`Fill ${p.name}`}
+                  title={`Fill: ${p.name}`}
+                  data-testid={`fill-${p.name.toLowerCase()}`}
+                  className={cn(
+                    'size-5 rounded-sm border border-black/20',
+                    p.color.length === 0 &&
+                      'bg-[linear-gradient(45deg,transparent_45%,red_45%,red_55%,transparent_55%)]',
+                    on && 'ring-2 ring-ring ring-offset-1 ring-offset-background'
+                  )}
+                  style={p.color.length ? { background: css(p.color) } : undefined}
+                  onClick={() => {
+                    tools.setFill(tool, p.color)
                   }}
                 />
               )
