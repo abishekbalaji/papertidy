@@ -294,6 +294,21 @@ export function installMenu(
           click: () => {
             actions.command('rotatePageLeft')
           }
+        },
+        { type: 'separator' },
+        {
+          id: 'doc-flatten-all',
+          label: 'Flatten All Annotations',
+          click: () => {
+            actions.command('flattenAll')
+          }
+        },
+        {
+          id: 'doc-flatten-selected',
+          label: 'Flatten Selected Annotations',
+          click: () => {
+            actions.command('flattenSelected')
+          }
         }
       ]
     },

@@ -1,6 +1,8 @@
 import { toast } from 'sonner'
 import { clampMove } from '@shared/annot-transform'
 import type { CommandBus } from '../../state/commands'
+import type { DocumentController } from '../../state/documents'
+import type { EngineHost } from '../../engine-host/engine-host'
 import { pageVersion, views } from '../view-store'
 import { annotSelection, peekAnnotations } from './annotation-store'
 
@@ -59,4 +61,44 @@ export function nudgeSelectedAnnotations(
     dy: cy
   })
   return true
+}
+
+/**
+ * Flattens annotations into the page (destructive: snapshot first, undo
+ * restores it, D-023): all of them, or the selection. Runs as a job with
+ * progress and Cancel.
+ */
+export async function flattenAnnotations(
+  host: EngineHost,
+  docs: DocumentController,
+  commands: CommandBus,
+  docId: string,
+  which: 'all' | 'selected'
+): Promise<void> {
+  const sel = annotSelection.get()
+  const selection =
+    which === 'selected' && sel.docId === docId && sel.ids.length > 0
+      ? { page: sel.page, ids: [...sel.ids] }
+      : null
+  if (which === 'selected' && !selection) {
+    toast.message('Select the annotations to flatten first.')
+    return
+  }
+  annotSelection.clear()
+  let count = 0
+  const r = await commands.runDestructive(docId, 'Flatten Annotations', async (bytes, signal) => {
+    const out = await host.runJob(
+      (api) => api.flattenAnnotations(bytes, docs.passwordOf(docId), selection),
+      signal
+    )
+    if (!out.ok) return out
+    count = out.value.count
+    return { ok: true, value: out.value.bytes }
+  })
+  if (r.ok)
+    toast.success(
+      count === 0
+        ? 'There were no annotations to flatten.'
+        : `Flattened ${count === 1 ? '1 annotation' : `${count} annotations`}. Undo restores them.`
+    )
 }

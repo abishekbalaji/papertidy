@@ -80,6 +80,15 @@ export interface JobWorkerApi {
   /** Opens and re-saves a document. Proves the bytes → job → bytes pipeline. */
   roundTrip(bytes: ArrayBuffer): EngineResult<ArrayBuffer>
   /**
+   * Flattens annotations into the page contents (M4): all, or `selection`
+   * on one page. Returns the new bytes and how many were flattened.
+   */
+  flattenAnnotations(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    selection: { readonly page: number; readonly ids: readonly number[] } | null
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly count: number }>
+  /**
    * Test-only destructive job (reached only through the E2E test hooks):
    * empties a page's content, after an optional delay to test cancelling.
    */

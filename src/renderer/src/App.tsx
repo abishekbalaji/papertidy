@@ -20,7 +20,11 @@ import { exportText } from './viewer/export-text'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
-import { deleteSelectedAnnotations, nudgeSelectedAnnotations } from './viewer/annotations/actions'
+import {
+  deleteSelectedAnnotations,
+  flattenAnnotations,
+  nudgeSelectedAnnotations
+} from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
@@ -106,6 +110,17 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'findNext':
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
+          break
+        case 'flattenAll':
+        case 'flattenSelected':
+          if (active)
+            void flattenAnnotations(
+              render.host,
+              docs,
+              commands,
+              active,
+              cmd === 'flattenAll' ? 'all' : 'selected'
+            )
           break
         case 'preferences':
           setPrefsOpen(true)

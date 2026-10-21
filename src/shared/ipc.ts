@@ -232,6 +232,8 @@ export type MenuCommand =
   | 'deleteSelection'
   | 'toggleCommentToolbar'
   | 'preferences'
+  | 'flattenAll'
+  | 'flattenSelected'
   | 'save'
   | 'saveAs'
   | 'saveCopy'
