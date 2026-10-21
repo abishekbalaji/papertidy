@@ -17,6 +17,7 @@ export type ToolId =
   | 'eraser'
   | 'note'
   | 'text'
+  | 'stamp'
 
 /** Freehand ink and its eraser (M4). */
 export const INK_TOOLS: ReadonlySet<ToolId> = new Set(['pen', 'eraser'])
@@ -70,12 +71,18 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   pen: [0.13, 0.4, 0.95],
   eraser: [0, 0, 0],
   note: [1, 0.85, 0.2],
-  text: [0, 0, 0]
+  text: [0, 0, 0],
+  stamp: [0.9, 0.12, 0.12]
 }
 
 const DEFAULT_WIDTH = 2
 /** Text boxes start without a border. */
 const DEFAULT_WIDTHS: Partial<Record<ToolId, number>> = { text: 0 }
+
+/** What the stamp tool places: a standard stamp, or an image from My stamps. */
+export type StampChoice =
+  | { readonly kind: 'standard'; readonly name: string }
+  | { readonly kind: 'image'; readonly id: string; readonly name: string }
 
 interface ToolState {
   readonly tool: ToolId
@@ -89,6 +96,7 @@ interface ToolState {
   /** New text boxes: PDF font name (Helv, TiRo, Cour) and size in points. */
   readonly textFont: string
   readonly textSize: number
+  readonly stamp: StampChoice
 }
 
 export const useTools = create<ToolState>(() => ({
@@ -98,7 +106,8 @@ export const useTools = create<ToolState>(() => ({
   widths: {},
   fills: {},
   textFont: 'Helv',
-  textSize: 14
+  textSize: 14,
+  stamp: { kind: 'standard', name: 'Approved' }
 }))
 
 export const tools = {
@@ -120,6 +129,9 @@ export const tools = {
   },
   fill(tool: ToolId): AnnotColor {
     return useTools.getState().fills[tool] ?? []
+  },
+  setStamp(stamp: StampChoice): void {
+    useTools.setState({ stamp })
   },
   setTextFont(textFont: string): void {
     useTools.setState({ textFont })

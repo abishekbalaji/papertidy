@@ -1,5 +1,6 @@
 import type * as Mupdf from 'mupdf'
 import type { AnnotColor, AnnotInfo, AnnotSpec } from '@shared/engine-types'
+import type { MupdfModule } from './engine'
 
 /** Types Folio can create and edit (M4). Others display and can be deleted, but not edited. */
 export const EDITABLE_TYPES: ReadonlySet<string> = new Set([
@@ -210,6 +211,16 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
       a.setLine([...spec.line[0]], [...spec.line[1]])
       a.setBorderWidth(spec.borderWidth)
       a.setLineEndingStyles(lineEnding(spec.lineEndings.start), lineEnding(spec.lineEndings.end))
+      break
+    case 'Stamp':
+      a.setRect([...spec.rect])
+      if (spec.image) {
+        if (!mupdfRef) throw new Error('MuPDF not initialised for image stamps')
+        if (spec.image.byteLength > 20 * 1024 * 1024) throw new Error('Stamp image too large')
+        a.setStampImage(new mupdfRef.Image(spec.image))
+      } else {
+        a.setIcon(STAMP_NAMES.includes(spec.icon ?? '') ? (spec.icon ?? 'Approved') : 'Approved')
+      }
       break
     case 'FreeText':
       a.setRect([...spec.rect])
@@ -518,4 +529,29 @@ const FREE_TEXT_FONTS = ['Helv', 'TiRo', 'Cour']
 
 function freeTextFont(name: string): string {
   return FREE_TEXT_FONTS.includes(name) ? name : 'Helv'
+}
+
+/** The standard stamps every PDF viewer knows (ISO 32000 table 181); all render (S15). */
+export const STAMP_NAMES: readonly string[] = [
+  'Approved',
+  'AsIs',
+  'Confidential',
+  'Departmental',
+  'Draft',
+  'Experimental',
+  'Expired',
+  'Final',
+  'ForComment',
+  'ForPublicRelease',
+  'NotApproved',
+  'NotForPublicRelease',
+  'Sold',
+  'TopSecret'
+]
+
+/** Image stamps need the MuPDF module (Image); the engine hands it over at start. */
+let mupdfRef: MupdfModule | null = null
+
+export function provideMupdf(mupdf: MupdfModule): void {
+  mupdfRef = mupdf
 }

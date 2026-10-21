@@ -778,3 +778,90 @@ describe('free-text boxes', () => {
     expect(expectOk(e.pageAnnotations('d', 0))[0]?.font).toMatchObject({ name: 'Helv', size: 144 })
   })
 })
+
+describe('stamps', () => {
+  it('a standard stamp; an unknown name becomes Approved', () => {
+    const e = opened('simple')
+    for (const icon of ['Confidential', 'Nonsense']) {
+      expectOk(
+        e.apply('d', {
+          kind: 'addAnnotations',
+          items: [
+            {
+              page: 0,
+              spec: {
+                type: 'Stamp',
+                author: 'A',
+                color: [1, 0, 0],
+                opacity: 1,
+                rect: [100, 100, 260, 150],
+                icon
+              }
+            }
+          ]
+        })
+      )
+    }
+    expect(expectOk(e.pageAnnotations('d', 0)).map((a) => a.icon)).toEqual(['Confidential', 'Approved'])
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Stamp')
+  })
+
+  it('an image stamp shows the image, and survives save and reopen', () => {
+    const pm = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 40, 20], true)
+    const px = pm.getPixels()
+    for (let i = 0; i < 40 * 20; i++) {
+      px[i * 4] = 0
+      px[i * 4 + 1] = 160
+      px[i * 4 + 2] = 0
+      px[i * 4 + 3] = 255
+    }
+    const png = pm.asPNG().slice()
+    const e = opened('simple')
+    expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              type: 'Stamp',
+              author: 'A',
+              color: [],
+              opacity: 1,
+              rect: [300, 300, 400, 350],
+              image: png
+            }
+          }
+        ]
+      })
+    )
+    const re = new Engine(mupdf)
+    expectOk(re.open('x', expectOk(e.save('d', 'incremental')).bytes))
+    expect(expectOk(re.pageAnnotations('x', 0))[0]?.type).toBe('Stamp')
+    const r = expectOk(re.renderPage('x', 0, 1, 0))
+    const i = (325 * r.width + 350) * 4
+    expect([r.pixels[i], r.pixels[i + 1], r.pixels[i + 2]]).toEqual([0, 160, 0])
+  })
+
+  it('refuses bytes that are not an image', () => {
+    const e = opened('simple')
+    const r = e.apply('d', {
+      kind: 'addAnnotations',
+      items: [
+        {
+          page: 0,
+          spec: {
+            type: 'Stamp',
+            author: 'A',
+            color: [],
+            opacity: 1,
+            rect: [0, 0, 10, 10],
+            image: new TextEncoder().encode('not an image')
+          }
+        }
+      ]
+    })
+    expect(r.ok).toBe(false)
+    expect(expectOk(e.pageAnnotations('d', 0))).toEqual([])
+  })
+})

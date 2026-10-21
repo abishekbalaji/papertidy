@@ -6,6 +6,7 @@ import {
   Pen,
   StickyNote,
   Type,
+  Stamp,
   Eraser,
   MoveUpRight,
   Pentagon,
@@ -31,6 +32,7 @@ import {
 } from './tool-store'
 import { markupSelection } from './markup'
 import { FREE_TEXT_FONTS } from './FreeTextEditor'
+import { StampPicker } from './StampPicker'
 
 const TOOLS: readonly {
   readonly id: ToolId
@@ -45,6 +47,7 @@ const TOOLS: readonly {
   { id: 'squiggly', label: 'Squiggly underline', key: 'Q', icon: WavesHorizontal },
   { id: 'note', label: 'Sticky note', key: 'N', icon: StickyNote },
   { id: 'text', label: 'Text box', key: 'T', icon: Type },
+  { id: 'stamp', label: 'Stamp', key: 'S', icon: Stamp },
   { id: 'pen', label: 'Pen', key: 'P', icon: Pen },
   { id: 'eraser', label: 'Ink eraser', key: 'E', icon: Eraser },
   { id: 'rect', label: 'Rectangle', key: 'R', icon: Square },
@@ -119,7 +122,13 @@ export function CommentToolbar({
           <t.icon />
         </Button>
       ))}
-      {tool !== 'select' && tool !== 'eraser' && (
+      {tool === 'stamp' && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <StampPicker />
+        </>
+      )}
+      {tool !== 'select' && tool !== 'eraser' && tool !== 'stamp' && (
         <>
           <div className="mx-2 h-5 w-px bg-border" />
           <div className="flex items-center gap-1" role="radiogroup" aria-label="Colour">

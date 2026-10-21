@@ -264,6 +264,13 @@ export type AnnotSpec =
       readonly borderWidth: number
     })
   | (SpecBase & {
+      /** A stamp: one of the standard ones (icon), or a PNG/JPEG image. */
+      readonly type: 'Stamp'
+      readonly rect: readonly [number, number, number, number]
+      readonly icon?: string
+      readonly image?: Uint8Array
+    })
+  | (SpecBase & {
       /** A sticky note: an icon at `at` (its top-left), with a pop-up. */
       readonly type: 'Text'
       readonly at: ShapePoint

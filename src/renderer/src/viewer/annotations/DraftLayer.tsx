@@ -42,6 +42,7 @@ export function DraftLayer({
   let shape: React.JSX.Element | null = null
   switch (draft.tool) {
     case 'text':
+    case 'stamp':
     case 'rect':
     case 'ellipse': {
       if (!cursor) break
@@ -53,7 +54,7 @@ export function DraftLayer({
         [x1, y1],
         [x0, y1]
       ]
-      if (draft.tool === 'text') {
+      if (draft.tool === 'text' || draft.tool === 'stamp') {
         shape = (
           <polygon
             points={corners.map(px).join(' ')}

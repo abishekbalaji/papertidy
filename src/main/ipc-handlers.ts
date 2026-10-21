@@ -29,6 +29,7 @@ import type { CloseGuard } from './close-guard'
 import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
+import { MAX_STAMP_BYTES } from './stamp-store'
 import { suggestedSavePath } from './save-paths'
 import type { FileGrants } from './file-grants'
 import type { FileIntake } from './file-intake'
@@ -37,6 +38,7 @@ import { APP_ORIGIN } from './security-policy'
 import type { SettingsStore } from './settings-store'
 import type { RecoveryStore } from './recovery-store'
 import type { SnapshotStore } from './snapshots'
+import type { StampStore } from './stamp-store'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
 export interface IpcDeps {
@@ -53,6 +55,7 @@ export interface IpcDeps {
   readonly snapshots: SnapshotStore
   readonly recovery: RecoveryStore
   readonly watcher: FileWatcher
+  readonly stamps: StampStore
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -169,6 +172,35 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     }
     const res = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
     return res.response === 0 ? 'reload' : 'keep'
+  })
+  handle('stamps:list', () => deps.stamps.list())
+  handle('stamps:add', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Add Image Stamp',
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    try {
+      const st = await fsp.stat(path)
+      if (st.size > MAX_STAMP_BYTES)
+        return { ok: false, message: 'That image is too large for a stamp (over 20 MB).' }
+      const entry = await deps.stamps.add(new Uint8Array(await fsp.readFile(path)), basename(path))
+      return { ok: true, entry }
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : 'The image could not be added.' }
+    }
+  })
+  handle('stamps:read', async (_e, id) => {
+    const buf = await deps.stamps.read(expectString(id))
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+  })
+  handle('stamps:remove', async (_e, id) => {
+    await deps.stamps.remove(expectString(id))
+    return undefined
   })
   handle('recovery:write', async (_e, id, bytes) => {
     const h = grants.get(expectString(id))

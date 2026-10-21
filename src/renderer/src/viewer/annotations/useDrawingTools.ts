@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import type { ShapePoint } from '@shared/engine-types'
 import { closesPolygon, dragBox, tooSmall } from '@shared/shapes'
 import { editFreeText } from './FreeTextEditor'
+import { toast } from 'sonner'
 import type { CommandBus } from '../../state/commands'
 import { annotationAuthor } from '../../state/settings'
 import { constrain, shapeSpec, type ShapeTool } from '../core/shape-spec'
@@ -21,7 +22,11 @@ const DOUBLE_PX = 6
 const CLOSE_PX = 8
 
 const isClickShape = (t: ToolId): boolean => t === 'polyline' || t === 'polygon'
-const isDrawTool = (t: ToolId): boolean => SHAPE_TOOLS.has(t) || INK_TOOLS.has(t) || t === 'text'
+const isDrawTool = (t: ToolId): boolean =>
+  SHAPE_TOOLS.has(t) || INK_TOOLS.has(t) || t === 'text' || t === 'stamp'
+/** A standard stamp placed with a click; image stamps fit their longer side to STAMP_MAX. */
+const STAMP_BOX: readonly [number, number] = [160, 48]
+const STAMP_MAX = 200
 /** A text box placed with a click (no drag) gets this size (pt). */
 const TEXT_BOX: readonly [number, number] = [200, 30]
 /** The eraser's reach, in CSS px. */
@@ -142,10 +147,74 @@ export function useDrawingTools(
       editFreeText(docId, id)
     }
 
+    /** A stamp: at the click (default size) or in the dragged box; images keep their proportions. */
+    const finishStamp = async (start: ShapePoint, end: ShapePoint | null, page: number): Promise<void> => {
+      const choice = tools.get().stamp
+      const dragged = end ? dragBox(start, end) : null
+      let image: Uint8Array | undefined
+      let aspect = STAMP_BOX[0] / STAMP_BOX[1]
+      if (choice.kind === 'image') {
+        try {
+          const buf = await window.folio.stamps.read(choice.id)
+          image = new Uint8Array(buf)
+          const bm = await createImageBitmap(new Blob([buf]))
+          aspect = bm.width / Math.max(1, bm.height)
+          bm.close()
+        } catch {
+          toast.error('Couldn’t use that stamp', { description: 'The image is missing or damaged.' })
+          return
+        }
+      }
+      const size = live().sizes[page]
+      let w = choice.kind === 'image' ? (aspect >= 1 ? STAMP_MAX : STAMP_MAX * aspect) : STAMP_BOX[0]
+      let h = choice.kind === 'image' ? (aspect >= 1 ? STAMP_MAX / aspect : STAMP_MAX) : STAMP_BOX[1]
+      let x = start[0]
+      let y = start[1]
+      if (dragged && !tooSmall(dragged, 6)) {
+        // Fit inside the dragged box, keeping the stamp's proportions.
+        const bw = dragged[2] - dragged[0]
+        const bh = dragged[3] - dragged[1]
+        const k = Math.min(bw / w, bh / h)
+        w *= k
+        h *= k
+        x = dragged[0]
+        y = dragged[1]
+      }
+      if (size) {
+        x = Math.max(0, Math.min(x, size.width - w))
+        y = Math.max(0, Math.min(y, size.height - h))
+      }
+      const s = style('stamp')
+      const r = await commands.runEdit(docId, {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page,
+            spec: {
+              type: 'Stamp',
+              author: s.author,
+              color: s.color,
+              opacity: 1,
+              rect: [x, y, x + w, y + h],
+              ...(image ? { image } : { icon: choice.kind === 'standard' ? choice.name : 'Approved' })
+            }
+          }
+        ]
+      })
+      tools.setTool('select')
+      const id = r.ok ? r.value.created[0] : undefined
+      if (id !== undefined) annotSelection.select(docId, page, id)
+    }
+
     const finish = async (end: ShapePoint | null): Promise<void> => {
       const d = drafts.get()
       drafts.set(null)
       if (!d || d.docId !== docId) return
+      if (d.tool === 'stamp') {
+        const start = d.points[0]
+        if (start) await finishStamp(start, end, d.page)
+        return
+      }
       if (d.tool === 'text') {
         const start = d.points[0]
         if (start) await finishText(start, end, d.page)

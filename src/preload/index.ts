@@ -96,6 +96,12 @@ const api: FolioApi = {
     },
     closeResponse: (proceed) => invoke('window:closeResponse', proceed)
   },
+  stamps: {
+    list: () => invoke('stamps:list'),
+    add: () => invoke('stamps:add'),
+    read: (id) => invoke('stamps:read', id),
+    remove: (id) => invoke('stamps:remove', id)
+  },
   recovery: {
     write: (fileId, bytes) => invoke('recovery:write', fileId, bytes),
     remove: (fileId) => invoke('recovery:remove', fileId),

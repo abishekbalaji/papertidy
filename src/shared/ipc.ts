@@ -77,6 +77,16 @@ export interface RecoveryEntry {
   readonly size: number
 }
 
+/** A custom image stamp in Folio's library (M4). */
+export interface StampEntry {
+  readonly id: string
+  readonly name: string
+  readonly type: 'png' | 'jpeg'
+}
+
+export type StampAddResult =
+  { readonly ok: true; readonly entry: StampEntry } | { readonly ok: false; readonly message: string }
+
 /** What another program did to an open file. */
 export type ExternalChange = 'modified' | 'deleted'
 
@@ -124,6 +134,12 @@ export interface IpcContract {
   'shell:openExternal': { args: [url: string]; result: boolean }
   /** Copy (M2): the renderer can't reliably write the clipboard from a sandbox. */
   'clipboard:writeText': { args: [text: string]; result: undefined }
+  /** Custom image stamps (M4): the library in userData/stamps. */
+  'stamps:list': { args: []; result: StampEntry[] }
+  /** Asks for a PNG or JPEG and copies it into the library; null if cancelled. */
+  'stamps:add': { args: []; result: StampAddResult | null }
+  'stamps:read': { args: [id: string]; result: ArrayBuffer }
+  'stamps:remove': { args: [id: string]; result: undefined }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
   'recovery:write': { args: [fileId: string, bytes: ArrayBuffer]; result: undefined }
   /** The document was saved or closed: its recovery entry goes. */

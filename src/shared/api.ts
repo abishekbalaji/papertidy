@@ -11,6 +11,8 @@ import type {
   SavedView,
   Settings,
   SettingsPatch,
+  StampAddResult,
+  StampEntry,
   TextSaveResult,
   UnsavedChoice
 } from './ipc'
@@ -64,6 +66,12 @@ export interface FolioApi {
     /** The window wants to close with unsaved changes. Returns an unsubscribe function. */
     onCloseRequested(listener: () => void): () => void
     closeResponse(proceed: boolean): Promise<undefined>
+  }
+  readonly stamps: {
+    list(): Promise<StampEntry[]>
+    add(): Promise<StampAddResult | null>
+    read(id: string): Promise<ArrayBuffer>
+    remove(id: string): Promise<undefined>
   }
   readonly recovery: {
     write(fileId: string, bytes: ArrayBuffer): Promise<undefined>

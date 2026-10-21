@@ -11,6 +11,7 @@ import { CloseGuard } from './close-guard'
 import { FileWatcher } from './file-watcher'
 import { RecoveryStore } from './recovery-store'
 import { SnapshotStore } from './snapshots'
+import { StampStore } from './stamp-store'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
@@ -170,6 +171,7 @@ function start(): void {
       // Every 3 s, and when Folio's window gains focus (see createMainWindow).
       setInterval(() => void fileWatcher.check(), 3000).unref()
       registerIpcHandlers({
+        stamps: new StampStore(join(userData, 'stamps')),
         watcher: fileWatcher,
         closeGuard,
         snapshots,

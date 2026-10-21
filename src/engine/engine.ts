@@ -26,7 +26,7 @@ import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
 import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
-import { readAnnotations } from './annotations'
+import { readAnnotations, provideMupdf } from './annotations'
 import {
   ALL_CHANGED,
   commandCheck,
@@ -73,7 +73,9 @@ export class Engine {
   private readonly docs = new Map<string, OpenDoc>()
   private readonly text = new PageTextCache()
 
-  constructor(private readonly mupdf: MupdfModule) {}
+  constructor(private readonly mupdf: MupdfModule) {
+    provideMupdf(mupdf)
+  }
 
   /**
    * `startVersion` keeps versions increasing across reopenings of one tab
