@@ -18,6 +18,7 @@ import { forgetPageText, selection, useSelection } from '../viewer/selection/sel
 import { pageVersion, views } from '../viewer/view-store'
 import { annotSelection, forgetAnnotations } from '../viewer/annotations/annotation-store'
 import { newIndexOf } from '@shared/page-order'
+import { organizer } from '../viewer/core/organizer-store'
 import { viewerLocation } from '../viewer/viewer-debug'
 import type { DocumentController } from './documents'
 import { edits } from './edits'
@@ -309,6 +310,7 @@ export class CommandBus {
       this.render.pagesMoved(docId, change.order, version, (p) => pageVersion(view, p))
       forgetAnnotations(docId)
       annotSelection.forgetDoc(docId)
+      organizer.pagesMoved(docId, change.order)
     }
     if (change.text) {
       const pages = change.pages === 'all' || change.order ? undefined : change.pages

@@ -187,7 +187,8 @@ export function Thumbnails({
   )
 }
 
-function ThumbCanvas(props: {
+/** One page thumbnail drawn from the render cache (also used by the organizer, M5). */
+export function ThumbCanvas(props: {
   render: RenderService
   docId: string
   version: number

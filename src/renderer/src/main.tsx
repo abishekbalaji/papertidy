@@ -19,6 +19,7 @@ import { search } from './viewer/search/search'
 import { forgetNoText } from './viewer/selection/NoTextHint'
 import { annotSelection, forgetAnnotations } from './viewer/annotations/annotation-store'
 import { RenderService } from './viewer/render-service'
+import { organizer } from './viewer/core/organizer-store'
 import { installTestHooks } from './test-hooks'
 import { setTheme } from './theme'
 import { startViewPersistence } from './viewer/view-persistence'
@@ -65,6 +66,7 @@ documents.onReleased((docId) => {
   forgetNoText(docId)
   forgetAnnotations(docId)
   annotSelection.forgetDoc(docId)
+  organizer.forgetDoc(docId)
   if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {

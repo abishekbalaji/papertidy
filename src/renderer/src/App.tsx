@@ -8,6 +8,9 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import { RecoveryDialog } from './components/RecoveryDialog'
 import { PreferencesDialog } from './components/PreferencesDialog'
+import * as pageActions from './viewer/organizer/actions'
+import { organizer } from './viewer/core/organizer-store'
+import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { useSettings } from './state/settings'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
@@ -104,6 +107,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'selectAll':
           if (isEditable(document.activeElement)) (document.activeElement as HTMLInputElement).select()
+          else if (active && organizer.isOpen(active))
+            organizer.selectAll(active, views.get(active)?.sizes.length ?? 0)
           else if (active && views.get(active)) void selectPage(render, active, views.get(active)?.page ?? 0)
           break
         case 'find':
@@ -139,7 +144,10 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           tools.toggleToolbar()
           break
         case 'deleteSelection':
-          if (active && !isEditable(document.activeElement)) deleteSelectedAnnotations(commands, active)
+          if (active && !isEditable(document.activeElement)) {
+            if (organizer.isOpen(active)) void pageActions.deletePages(commands, active)
+            else deleteSelectedAnnotations(commands, active)
+          }
           break
         case 'undo':
         case 'redo':
@@ -154,17 +162,29 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active) void saves.saveAs(active, cmd)
           break
         case 'rotatePageRight':
-        case 'rotatePageLeft': {
-          const page = active ? views.get(active)?.page : undefined
-          if (active && page !== undefined) {
-            void commands.run(active, {
-              kind: 'rotatePage',
-              page,
-              delta: cmd === 'rotatePageRight' ? 90 : -90
-            })
+        case 'rotatePageLeft':
+          // The organizer's selection, or the current page.
+          if (active && views.get(active))
+            void pageActions.rotatePages(commands, active, cmd === 'rotatePageRight' ? 90 : -90)
+          break
+        case 'organizePages':
+          if (active && views.get(active)) {
+            // In the organizer, Delete means pages, not annotations.
+            annotSelection.forgetDoc(active)
+            organizer.toggle(active, views.get(active)?.page ?? 0)
           }
           break
-        }
+        case 'insertBlankPages':
+        case 'movePages':
+          if (active && views.get(active))
+            organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
+          break
+        case 'deletePages':
+          if (active && views.get(active)) void pageActions.deletePages(commands, active)
+          break
+        case 'duplicatePages':
+          if (active && views.get(active)) void pageActions.duplicatePages(commands, active)
+          break
         case 'exportTxt':
         case 'exportMd': {
           const tab = useDocuments.getState().tabs.find((t) => t.id === active)
@@ -317,6 +337,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           }}
         />
       )}
+      <PageDialogs commands={commands} />
       <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

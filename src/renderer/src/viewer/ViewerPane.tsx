@@ -28,6 +28,8 @@ import type { CommandBus } from '../state/commands'
 import { CommentToolbar } from './annotations/CommentToolbar'
 import { PropertiesPanel } from './annotations/PropertiesPanel'
 import { tools, useTools } from './annotations/tool-store'
+import { Organizer } from './organizer/Organizer'
+import { useOrganizer } from './core/organizer-store'
 
 interface Props {
   readonly docId: string
@@ -40,7 +42,9 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
   const commentToolbar = useTools((s) => s.toolbarOpen)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
+  const organizing = useOrganizer((s) => s.open[docId] === true)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
+  if (organizing) return <Organizer docId={docId} view={view} render={render} commands={commands} />
   const { mode, coverPage, rotation } = view.layout
   const onOutlineActivate: OutlineActivate = (node) => {
     if (node.target) activateTarget(docId, node.target)

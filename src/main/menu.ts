@@ -294,6 +294,44 @@ export function installMenu(
       label: '&Document',
       submenu: [
         {
+          id: 'doc-organize',
+          label: 'Organize Pages',
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: () => {
+            actions.command('organizePages')
+          }
+        },
+        { type: 'separator' },
+        {
+          id: 'doc-insert-blank',
+          label: 'Insert Blank Pages…',
+          click: () => {
+            actions.command('insertBlankPages')
+          }
+        },
+        {
+          id: 'doc-duplicate-pages',
+          label: 'Duplicate Pages',
+          click: () => {
+            actions.command('duplicatePages')
+          }
+        },
+        {
+          id: 'doc-move-pages',
+          label: 'Move Pages…',
+          click: () => {
+            actions.command('movePages')
+          }
+        },
+        {
+          id: 'doc-delete-pages',
+          label: 'Delete Pages',
+          click: () => {
+            actions.command('deletePages')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-rotate-right',
           label: 'Rotate Page Right',
           accelerator: 'CmdOrCtrl+Shift+=',

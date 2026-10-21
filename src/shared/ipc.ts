@@ -246,5 +246,10 @@ export type MenuCommand =
   | 'saveCopy'
   | 'rotatePageRight'
   | 'rotatePageLeft'
+  | 'organizePages'
+  | 'insertBlankPages'
+  | 'deletePages'
+  | 'duplicatePages'
+  | 'movePages'
 
 export type IpcEventChannel = keyof IpcEvents
