@@ -1,7 +1,17 @@
 import type * as Mupdf from 'mupdf'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
 import { typeName } from '@shared/annot-names'
-import { annotsById, createAnnotation, deleteWithReplies, isLocked } from './annotations'
+import {
+  annotsById,
+  canMove,
+  canResize,
+  createAnnotation,
+  deleteWithReplies,
+  isLocked,
+  moveAnnotations,
+  resizeAnnotation,
+  setLineEnds
+} from './annotations'
 
 /**
  * Editing state of one open document (D-005: undo is MuPDF's journal).
@@ -80,6 +90,50 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run: (doc, cmd) => cmd.items.map((i) => createAnnotation(doc, i.page, i.spec)),
     touches: (cmd) => ({ pages: [...new Set(cmd.items.map((i) => i.page))], text: false })
+  },
+  moveAnnotations: {
+    label: (cmd) => (cmd.ids.length === 1 ? 'Move Annotation' : 'Move Annotations'),
+    permission: 'annotate',
+    check(doc, cmd) {
+      const found = annotsById(doc, cmd.page, cmd.ids)
+      if (found.length !== cmd.ids.length) return 'NOT_FOUND'
+      if (found.some((a) => isLocked(a))) return 'READ_ONLY'
+      return found.every((a) => canMove(a)) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      moveAnnotations(doc, cmd.page, cmd.ids, cmd.dx, cmd.dy)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  resizeAnnotation: {
+    label: 'Resize Annotation',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.id])
+      if (!a) return 'NOT_FOUND'
+      if (isLocked(a)) return 'READ_ONLY'
+      const [x0, y0, x1, y1] = cmd.rect
+      if (!(x1 > x0 && y1 > y0)) return 'UNSUPPORTED'
+      return canResize(a) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      resizeAnnotation(doc, cmd.page, cmd.id, cmd.rect)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  setLineEnds: {
+    label: 'Resize Annotation',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.id])
+      if (!a) return 'NOT_FOUND'
+      if (isLocked(a)) return 'READ_ONLY'
+      return a.getType() === 'Line' ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      setLineEnds(doc, cmd.page, cmd.id, cmd.line)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
   },
   deleteAnnotations: {
     label: (cmd) => (cmd.ids.length === 1 ? 'Delete Annotation' : 'Delete Annotations'),

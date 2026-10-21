@@ -378,3 +378,168 @@ describe('addAnnotations: shapes', () => {
     expect(expectOk(e.pageAnnotations('d', 0))[0]?.lineEndings).toEqual({ start: 'None', end: 'Circle' })
   })
 })
+
+describe('move, resize, line ends', () => {
+  const near = (a: readonly number[] | undefined, b: readonly number[], tol = 1.5) =>
+    a !== undefined && a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= tol)
+
+  it('moving keeps a foreign appearance; replies and the pop-up move with their note; undo puts it back', () => {
+    const e = opened('foreignAnnots')
+    const before = expectOk(e.pageAnnotations('d', 0))
+    const square = before.find((a) => a.type === 'Square')
+    const note = before.find((a) => a.type === 'Text' && a.inReplyTo === null)
+    if (!square || !note) throw new Error('fixture')
+    const r = expectOk(
+      e.apply('d', { kind: 'moveAnnotations', page: 0, ids: [square.id, note.id], dx: 100, dy: 50 })
+    )
+    expect(r.state.undoLabel).toBe('Move Annotations')
+    const after = expectOk(e.pageAnnotations('d', 0))
+    const moved = after.find((a) => a.id === square.id)
+    expect(
+      near(moved?.rect, [
+        square.rect[0] + 100,
+        square.rect[1] + 50,
+        square.rect[2] + 100,
+        square.rect[3] + 50
+      ])
+    ).toBe(true)
+    for (const reply of after.filter((a) => a.inReplyTo === note.id))
+      expect(near(reply.rect, after.find((a) => a.id === note.id)?.rect ?? [])).toBe(true)
+    // Its own magenta appearance, now at the new place.
+    const img = expectOk(e.renderPage('d', 0, 1, 0))
+    const i = (Math.round(square.rect[1] + 50 + 20) * img.width + Math.round(square.rect[0] + 100 + 20)) * 4
+    expect([img.pixels[i], img.pixels[i + 1], img.pixels[i + 2]]).toEqual([255, 0, 255])
+    expectOk(e.undo('d'))
+    expect(near(expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === square.id)?.rect, square.rect)).toBe(
+      true
+    )
+  })
+
+  it('moves are in page space on a /Rotate 90 page too', () => {
+    const e = opened('rotatedCropped')
+    const add = expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 1,
+            spec: {
+              type: 'Square',
+              author: 'A',
+              color: [1, 0, 0],
+              opacity: 1,
+              rect: [100, 100, 200, 150],
+              borderWidth: 2,
+              interiorColor: []
+            }
+          }
+        ]
+      })
+    )
+    const id = add.created?.[0] ?? -1
+    const before = expectOk(e.pageAnnotations('d', 1)).find((a) => a.id === id)?.rect ?? [0, 0, 0, 0]
+    expectOk(e.apply('d', { kind: 'moveAnnotations', page: 1, ids: [id], dx: 50, dy: 20 }))
+    const after = expectOk(e.pageAnnotations('d', 1)).find((a) => a.id === id)?.rect
+    expect(near(after, [before[0] + 50, before[1] + 20, before[2] + 50, before[3] + 20])).toBe(true)
+  })
+
+  it('refuses to move markup or locked annotations', () => {
+    const e = opened('foreignAnnots')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const id = (t: string) => list.find((a) => a.type === t)?.id ?? -1
+    expect(
+      e.apply('d', { kind: 'moveAnnotations', page: 0, ids: [id('Highlight')], dx: 1, dy: 1 })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'UNSUPPORTED' }
+    })
+    expect(
+      e.apply('d', { kind: 'moveAnnotations', page: 0, ids: [id('FreeText')], dx: 1, dy: 1 })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'READ_ONLY' }
+    })
+  })
+
+  it('resizes boxes, scales ink and stamps; notes refuse', () => {
+    const e = opened('annotated')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const by = (t: string) => list.find((a) => a.type === t)
+    const sq = by('Square')
+    const ink = by('Ink')
+    const stamp = by('Stamp')
+    const note = by('Text')
+    if (!sq || !ink || !stamp || !note) throw new Error('fixture')
+    expectOk(e.apply('d', { kind: 'resizeAnnotation', page: 0, id: sq.id, rect: [300, 300, 500, 420] }))
+    expect(
+      near(expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === sq.id)?.rect, [300, 300, 500, 420], 2)
+    ).toBe(true)
+
+    const [x0, y0, x1, y1] = ink.rect
+    expectOk(
+      e.apply('d', { kind: 'resizeAnnotation', page: 0, id: ink.id, rect: [x0, y0, x0 + (x1 - x0) * 2, y1] })
+    )
+    const wide = expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === ink.id)?.rect ?? [0, 0, 0, 0]
+    expect(wide[2] - wide[0]).toBeGreaterThan((x1 - x0) * 1.8)
+
+    expectOk(e.apply('d', { kind: 'resizeAnnotation', page: 0, id: stamp.id, rect: [100, 600, 250, 640] }))
+    expect(
+      near(expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === stamp.id)?.rect, [100, 600, 250, 640], 1)
+    ).toBe(true)
+
+    expect(
+      e.apply('d', { kind: 'resizeAnnotation', page: 0, id: note.id, rect: [0, 0, 50, 50] })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'UNSUPPORTED' }
+    })
+    expect(
+      e.apply('d', { kind: 'resizeAnnotation', page: 0, id: sq.id, rect: [10, 10, 5, 50] })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'UNSUPPORTED' }
+    })
+  })
+
+  it('moves a line end', () => {
+    const e = opened('simple')
+    const add = expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              type: 'Line',
+              author: 'A',
+              color: [0, 0, 0],
+              opacity: 1,
+              line: [
+                [100, 100],
+                [200, 100]
+              ],
+              borderWidth: 2,
+              lineEndings: { start: 'None', end: 'None' }
+            }
+          }
+        ]
+      })
+    )
+    const id = add.created?.[0] ?? -1
+    expectOk(
+      e.apply('d', {
+        kind: 'setLineEnds',
+        page: 0,
+        id,
+        line: [
+          [100, 100],
+          [300, 250]
+        ]
+      })
+    )
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.line).toEqual([
+      [100, 100],
+      [300, 250]
+    ])
+  })
+})

@@ -74,9 +74,14 @@ test('click selects an annotation (not text), Shift+click adds, Delete deletes, 
   await win.keyboard.press('Control+Z')
   await expect.poll(async () => (await annots(docId)).length).toBe(7)
 
-  // A click on empty page area clears the selection.
-  await win.mouse.click(sq.x + 2, sq.y + sq.height / 2)
-  expect(await selected()).toEqual([square])
+  // A click on empty page area clears the selection. (Right after the undo the
+  // page's annotations reload, so the first click may come too early: retry.)
+  await expect
+    .poll(async () => {
+      await win.mouse.click(sq.x + 2, sq.y + sq.height / 2)
+      return selected()
+    })
+    .toEqual([square])
   await win.mouse.click(sq.x + sq.width / 2, sq.y + sq.height + 120)
   expect(await selected()).toEqual([])
 })

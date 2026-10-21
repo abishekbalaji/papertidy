@@ -14,6 +14,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   CANCELLED: 'The operation was cancelled.',
   READ_ONLY: 'This annotation is locked and can’t be changed.',
   NOT_FOUND: 'That annotation is no longer there.',
+  UNSUPPORTED: 'This annotation can’t be changed that way.',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

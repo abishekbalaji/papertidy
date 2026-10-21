@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import type { AnnotInfo, PageSize, ViewRotation } from '@shared/engine-types'
 import { isReply } from '@shared/annot-geometry'
 import { typeName } from '@shared/annot-names'
-import { pageRectToPixels } from '@shared/geometry'
+import { HANDLES, handlePoint, moveRect } from '@shared/annot-transform'
+import { pageRectToPixels, pageToPixel } from '@shared/geometry'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { annotSelection, loadAnnotations, useAnnotSelection } from './annotation-store'
 import { useAnnotHover } from './hover'
+import { useTransform } from './transform-store'
 
 /**
  * Per-page annotation overlay: loads the page's annotations (for hit-testing
@@ -34,6 +36,7 @@ export function AnnotationLayer({
   const [annots, setAnnots] = useState<readonly AnnotInfo[]>([])
   const selection = useAnnotSelection()
   const hover = useAnnotHover()
+  const transform = useTransform((s) => s.draft)
   useEffect(() => {
     let live = true
     void loadAnnotations(render, docId, page, version).then((list) => {
@@ -51,6 +54,29 @@ export function AnnotationLayer({
   const selected = selection.docId === docId && selection.page === page ? selection.ids : []
   const hovered =
     hover.docId === docId && hover.page === page ? annots.find((a) => a.id === hover.id) : undefined
+  const draft = transform?.docId === docId && transform.page === page ? transform : null
+  /** The selection outline of `a`: where it is, or where the drag would put it. */
+  const outline = (a: AnnotInfo): readonly [number, number, number, number] => {
+    if (draft?.kind === 'move' && draft.ids.includes(a.id))
+      return pageRectToPixels(moveRect(a.rect, draft.dx, draft.dy), view)
+    if (draft?.kind === 'resize' && draft.id === a.id) return pageRectToPixels(draft.rect, view)
+    if (draft?.kind === 'line' && draft.id === a.id) {
+      const [p, q] = draft.line
+      const pad = a.borderWidth / 2 + 2
+      return pageRectToPixels(
+        [
+          Math.min(p[0], q[0]) - pad,
+          Math.min(p[1], q[1]) - pad,
+          Math.max(p[0], q[0]) + pad,
+          Math.max(p[1], q[1]) + pad
+        ],
+        view
+      )
+    }
+    return box(a)
+  }
+  const single = selected.length === 1 ? annots.find((a) => a.id === selected[0]) : undefined
+  const px = (p: readonly [number, number]): readonly [number, number] => pageToPixel(p, view)
 
   return (
     <>
@@ -73,7 +99,7 @@ export function AnnotationLayer({
       {selected.map((id) => {
         const a = annots.find((x) => x.id === id)
         if (!a) return null
-        const [x0, y0, x1, y1] = box(a)
+        const [x0, y0, x1, y1] = outline(a)
         return (
           <div
             key={`sel-${id}`}
@@ -83,6 +109,40 @@ export function AnnotationLayer({
           />
         )
       })}
+      {single?.resizable && !draft && (
+        <>
+          {HANDLES.map((h) => {
+            const [x, y] = px(handlePoint(single.rect, h))
+            return (
+              <div
+                key={h}
+                data-testid={`handle-${h}`}
+                data-handle={h}
+                data-annot-id={single.id}
+                className="absolute z-10 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[1px] border border-sky-600 bg-white"
+                style={{ left: x, top: y, cursor: `${h}-resize` }}
+              />
+            )
+          })}
+        </>
+      )}
+      {single?.type === 'Line' && single.editable && single.line && !draft && (
+        <>
+          {single.line.map((p, i) => {
+            const [x, y] = px(p)
+            return (
+              <div
+                key={i}
+                data-testid={`handle-end-${i}`}
+                data-handle={`end-${i}`}
+                data-annot-id={single.id}
+                className="absolute z-10 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-600 bg-white"
+                style={{ left: x, top: y, cursor: 'move' }}
+              />
+            )
+          })}
+        </>
+      )}
       {hovered && !selected.includes(hovered.id) && (
         <div
           data-testid="annot-hover"

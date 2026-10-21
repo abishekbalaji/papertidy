@@ -31,6 +31,8 @@ const base: AnnotInfo = {
   locked: false,
   editable: true,
   deletable: true,
+  movable: true,
+  resizable: true,
   hasPopup: false
 }
 const a = (over: Partial<AnnotInfo>): AnnotInfo => ({ ...base, ...over })

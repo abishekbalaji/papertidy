@@ -14,6 +14,7 @@ export type EngineErrorCode =
   | 'CANCELLED'
   | 'READ_ONLY'
   | 'NOT_FOUND'
+  | 'UNSUPPORTED'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -134,6 +135,28 @@ export type EditCommand =
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]
+    }
+  | {
+      /** Moves annotations of one page by a page-space offset (their own appearance moves with them). */
+      readonly kind: 'moveAnnotations'
+      readonly page: number
+      readonly ids: readonly number[]
+      readonly dx: number
+      readonly dy: number
+    }
+  | {
+      /** Resizes one annotation to new bounds (page space). */
+      readonly kind: 'resizeAnnotation'
+      readonly page: number
+      readonly id: number
+      readonly rect: readonly [number, number, number, number]
+    }
+  | {
+      /** Moves a line's end points. */
+      readonly kind: 'setLineEnds'
+      readonly page: number
+      readonly id: number
+      readonly line: readonly [ShapePoint, ShapePoint]
     }
   | {
       /** Deletes annotations of one page, with their replies and pop-ups. */
@@ -262,6 +285,10 @@ export interface AnnotInfo {
   readonly editable: boolean
   /** Folio may delete it (any type, unless locked). */
   readonly deletable: boolean
+  /** Can be dragged to a new place (editable, and not text markup). */
+  readonly movable: boolean
+  /** Has resize handles (boxes, ink, polylines, stamps; lines use end points). */
+  readonly resizable: boolean
   readonly hasPopup: boolean
 }
 

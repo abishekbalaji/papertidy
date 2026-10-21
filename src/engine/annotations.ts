@@ -91,6 +91,8 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
     locked,
     editable: EDITABLE_TYPES.has(type) && !locked && id > 0,
     deletable: !locked && id > 0,
+    movable: canMove(a) && id > 0,
+    resizable: canResize(a) && id > 0,
     hasPopup: !obj.get('Popup').isNull(),
     ...(safe(() => a.hasQuadPoints(), false)
       ? { quads: safe(() => a.getQuadPoints().map((q) => [...q]), []) }
@@ -238,3 +240,165 @@ const LINE_ENDINGS: readonly Mupdf.PDFAnnotationLineEndingStyle[] = [
 function lineEnding(name: string): Mupdf.PDFAnnotationLineEndingStyle {
   return LINE_ENDINGS.find((e) => e === name) ?? 'None'
 }
+
+/** Text markup belongs to its text: it can't be moved or resized (as in Acrobat). */
+const MARKUP: ReadonlySet<string> = new Set(['Highlight', 'Underline', 'StrikeOut', 'Squiggly'])
+/** Types that resize by dragging handles (notes are a fixed icon; lines use their end points). */
+const RESIZABLE: ReadonlySet<string> = new Set([
+  'Square',
+  'Circle',
+  'FreeText',
+  'Stamp',
+  'Ink',
+  'PolyLine',
+  'Polygon'
+])
+
+export function canMove(a: Mupdf.PDFAnnotation): boolean {
+  return !isLocked(a) && EDITABLE_TYPES.has(a.getType()) && !MARKUP.has(a.getType())
+}
+
+export function canResize(a: Mupdf.PDFAnnotation): boolean {
+  return !isLocked(a) && RESIZABLE.has(a.getType())
+}
+
+/** A PDF date string for "now" (/M), written directly so the appearance stays as it is. */
+function pdfNow(): string {
+  const d = new Date()
+  const p = (n: number): string => String(n).padStart(2, '0')
+  return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`
+}
+
+/** Adds (ux, uy) to every x, y pair of a flat number array (Rect, QuadPoints, Vertices, L, CL). */
+function shiftPairs(
+  doc: Mupdf.PDFDocument,
+  arr: Mupdf.PDFObject,
+  ux: number,
+  uy: number
+): Mupdf.PDFObject | null {
+  if (!arr.isArray()) return null
+  const out = doc.newArray()
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr.get(i)
+    out.push(v.isNumber() ? v.asNumber() + (i % 2 === 0 ? ux : uy) : 0)
+  }
+  return out
+}
+
+/** Page-space point to PDF user space (the inverse of getTransform). */
+function toUser(m: Mupdf.Matrix, x: number, y: number): [number, number] {
+  const [a, b, c, d, e, f] = m
+  const det = a * d - b * c || 1
+  return [((x - e) * d - (y - f) * c) / det, ((y - f) * a - (x - e) * b) / det]
+}
+
+/**
+ * Moves annotations by a page-space offset. The geometry is edited directly
+ * in PDF user space, without regenerating the appearance, so annotations
+ * made elsewhere keep their own look (spike S12). Replies and pop-ups move
+ * with their annotation.
+ */
+export function moveAnnotations(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  ids: readonly number[],
+  dx: number,
+  dy: number
+): void {
+  const page = doc.loadPage(pageIndex)
+  const m = page.getTransform()
+  const o = toUser(m, 0, 0)
+  const t = toUser(m, dx, dy)
+  const ux = t[0] - o[0]
+  const uy = t[1] - o[1]
+  const moving = new Set(ids)
+  for (const annot of page.getAnnotations()) {
+    const irt = annot.getObject().get('IRT')
+    if (irt.isIndirect() && moving.has(irt.asIndirect())) moving.add(idOf(annot))
+  }
+  const now = doc.newString(pdfNow())
+  for (const annot of page.getAnnotations()) {
+    if (!moving.has(idOf(annot))) continue
+    const obj = annot.getObject()
+    for (const key of ['Rect', 'QuadPoints', 'Vertices', 'L', 'CL']) {
+      const moved = shiftPairs(doc, obj.get(key), ux, uy)
+      if (moved) obj.put(key, moved)
+    }
+    const ink = obj.get('InkList')
+    if (ink.isArray()) {
+      const strokes = doc.newArray()
+      for (let i = 0; i < ink.length; i++) strokes.push(shiftPairs(doc, ink.get(i), ux, uy) ?? doc.newArray())
+      obj.put('InkList', strokes)
+    }
+    const popup = obj.get('Popup')
+    if (popup.isDictionary()) {
+      const r = shiftPairs(doc, popup.get('Rect'), ux, uy)
+      if (r) popup.put('Rect', r)
+    }
+    obj.put('M', now)
+  }
+}
+
+/** Resizes one annotation to `rect` (page space). Its appearance is rebuilt, except a stamp's, which scales. */
+export function resizeAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, id: number, rect: Rect4): void {
+  const page = doc.loadPage(pageIndex)
+  const annot = page.getAnnotations().find((x) => idOf(x) === id)
+  if (!annot) return
+  const from = annot.getBounds()
+  const map = (p: Mupdf.Point): Mupdf.Point => {
+    const fw = from[2] - from[0] || 1
+    const fh = from[3] - from[1] || 1
+    return [
+      rect[0] + ((p[0] - from[0]) * (rect[2] - rect[0])) / fw,
+      rect[1] + ((p[1] - from[1]) * (rect[3] - rect[1])) / fh
+    ]
+  }
+  switch (annot.getType()) {
+    case 'Stamp': {
+      // The appearance is mapped onto /Rect, so the stamp (image or text) scales with it.
+      const m = page.getTransform()
+      const p0 = toUser(m, rect[0], rect[1])
+      const p1 = toUser(m, rect[2], rect[3])
+      annot
+        .getObject()
+        .put('Rect', [
+          Math.min(p0[0], p1[0]),
+          Math.min(p0[1], p1[1]),
+          Math.max(p0[0], p1[0]),
+          Math.max(p0[1], p1[1])
+        ])
+      annot.getObject().put('M', doc.newString(pdfNow()))
+      return
+    }
+    case 'Ink':
+      annot.setInkList(annot.getInkList().map((s) => s.map(map)))
+      break
+    case 'PolyLine':
+    case 'Polygon':
+      annot.setVertices(annot.getVertices().map(map))
+      break
+    default:
+      annot.setRect([rect[0], rect[1], rect[2], rect[3]])
+  }
+  annot.setModificationDate(new Date())
+  annot.update()
+}
+
+export function setLineEnds(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  id: number,
+  line: readonly [Pt, Pt]
+): void {
+  const annot = doc
+    .loadPage(pageIndex)
+    .getAnnotations()
+    .find((x) => idOf(x) === id)
+  if (!annot) return
+  annot.setLine([line[0][0], line[0][1]], [line[1][0], line[1][1]])
+  annot.setModificationDate(new Date())
+  annot.update()
+}
+
+type Rect4 = readonly [number, number, number, number]
+type Pt = readonly [number, number]

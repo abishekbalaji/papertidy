@@ -18,7 +18,7 @@ import { exportText } from './viewer/export-text'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
-import { deleteSelectedAnnotations } from './viewer/annotations/actions'
+import { deleteSelectedAnnotations, nudgeSelectedAnnotations } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
@@ -167,6 +167,18 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       if (!e.ctrlKey && !e.altKey && !e.metaKey && !isEditable(target)) {
         const id = useDocuments.getState().activeId
         if ((e.key === 'Delete' || e.key === 'Backspace') && id && deleteSelectedAnnotations(commands, id)) {
+          e.preventDefault()
+          return
+        }
+        const arrows: Record<string, [number, number]> = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1]
+        }
+        const arrow = arrows[e.key]
+        const step = e.shiftKey ? 10 : 1
+        if (arrow && id && nudgeSelectedAnnotations(commands, id, arrow[0] * step, arrow[1] * step)) {
           e.preventDefault()
           return
         }
