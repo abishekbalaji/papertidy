@@ -15,6 +15,7 @@ export type ToolId =
   | 'polygon'
   | 'pen'
   | 'eraser'
+  | 'note'
 
 /** Freehand ink and its eraser (M4). */
 export const INK_TOOLS: ReadonlySet<ToolId> = new Set(['pen', 'eraser'])
@@ -66,7 +67,8 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   polyline: [0.9, 0.12, 0.12],
   polygon: [0.9, 0.12, 0.12],
   pen: [0.13, 0.4, 0.95],
-  eraser: [0, 0, 0]
+  eraser: [0, 0, 0],
+  note: [1, 0.85, 0.2]
 }
 
 const DEFAULT_WIDTH = 2

@@ -2,6 +2,9 @@ import type * as Mupdf from 'mupdf'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
 import { typeName } from '@shared/annot-names'
 import {
+  EDITABLE_TYPES,
+  addReply,
+  setContents,
   annotsById,
   canMove,
   canResize,
@@ -133,6 +136,31 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run(doc, cmd) {
       setLineEnds(doc, cmd.page, cmd.id, cmd.line)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  addReply: {
+    label: 'Add Reply',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.parentId])
+      if (!a) return 'NOT_FOUND'
+      return isLocked(a) ? 'READ_ONLY' : null
+    },
+    run: (doc, cmd) => [addReply(doc, cmd.page, cmd.parentId, cmd.contents, cmd.author)],
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  setAnnotationContents: {
+    label: 'Edit Text',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.id])
+      if (!a) return 'NOT_FOUND'
+      if (isLocked(a)) return 'READ_ONLY'
+      return EDITABLE_TYPES.has(a.getType()) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      setContents(doc, cmd.page, cmd.id, cmd.contents)
     },
     touches: (cmd) => ({ pages: [cmd.page], text: false })
   },

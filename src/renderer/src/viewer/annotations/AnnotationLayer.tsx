@@ -6,7 +6,9 @@ import { HANDLES, handlePoint, moveRect } from '@shared/annot-transform'
 import { pageRectToPixels, pageToPixel } from '@shared/geometry'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
-import { annotSelection, loadAnnotations, useAnnotSelection } from './annotation-store'
+import { annotSelection, loadAnnotations, useAnnotSelection, useFreshNote } from './annotation-store'
+import { NotePopup } from './NotePopup'
+import type { CommandBus } from '../../state/commands'
 import { useAnnotHover } from './hover'
 import { useTransform } from './transform-store'
 
@@ -23,8 +25,10 @@ export function AnnotationLayer({
   version,
   size,
   zoom,
-  rotation
+  rotation,
+  commands
 }: {
+  commands: CommandBus
   render: RenderService
   docId: string
   page: number
@@ -37,6 +41,7 @@ export function AnnotationLayer({
   const selection = useAnnotSelection()
   const hover = useAnnotHover()
   const transform = useTransform((s) => s.draft)
+  const fresh = useFreshNote((s) => s.id)
   useEffect(() => {
     let live = true
     void loadAnnotations(render, docId, page, version).then((list) => {
@@ -142,6 +147,17 @@ export function AnnotationLayer({
             )
           })}
         </>
+      )}
+      {single?.type === 'Text' && !isReply(single) && !draft && (
+        <NotePopup
+          key={`${single.id}|${single.contents}`}
+          docId={docId}
+          note={single}
+          annots={annots}
+          at={box(single)}
+          autoFocus={fresh === single.id}
+          commands={commands}
+        />
       )}
       {hovered && !selected.includes(hovered.id) && (
         <div

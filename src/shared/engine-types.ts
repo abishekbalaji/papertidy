@@ -159,6 +159,21 @@ export type EditCommand =
       readonly line: readonly [ShapePoint, ShapePoint]
     }
   | {
+      /** Replies to an annotation (a note's thread): a note that points to it with /IRT. */
+      readonly kind: 'addReply'
+      readonly page: number
+      readonly parentId: number
+      readonly contents: string
+      readonly author: string
+    }
+  | {
+      /** Changes an annotation's text (note, comment, free-text box). */
+      readonly kind: 'setAnnotationContents'
+      readonly page: number
+      readonly id: number
+      readonly contents: string
+    }
+  | {
       /** The ink eraser: new strokes for ink annotations of one page; none left deletes it. */
       readonly kind: 'eraseInk'
       readonly page: number
@@ -234,6 +249,13 @@ export type AnnotSpec =
       readonly borderWidth: number
       /** e.g. { start: 'None', end: 'OpenArrow' } for an arrow. */
       readonly lineEndings: { readonly start: string; readonly end: string }
+    })
+  | (SpecBase & {
+      /** A sticky note: an icon at `at` (its top-left), with a pop-up. */
+      readonly type: 'Text'
+      readonly at: ShapePoint
+      /** Note icon: Comment, Note, Help, Insert, Key, NewParagraph, Paragraph. */
+      readonly icon: string
     })
   | (SpecBase & {
       readonly type: 'Ink'

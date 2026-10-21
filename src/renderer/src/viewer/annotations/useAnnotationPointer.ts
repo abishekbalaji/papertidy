@@ -81,6 +81,7 @@ export function useAnnotationPointer(
         annotSelection.clear()
         return
       }
+      if (target.closest('[data-popup]')) return
       const handle = target.closest('[data-handle]')
       if (handle) {
         const sel = annotSelection.get()
@@ -145,7 +146,7 @@ export function useAnnotationPointer(
         return
       }
       if (e.buttons !== 0 || tools.get().tool !== 'select') return
-      if ((e.target as Element).closest('[data-handle]')) {
+      if ((e.target as Element).closest('[data-handle], [data-popup]')) {
         e.stopImmediatePropagation()
         return
       }

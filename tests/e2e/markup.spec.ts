@@ -142,6 +142,8 @@ test('tool keys work while the Comment toolbar is open, never while typing', asy
   await win.keyboard.press('h')
   await expect(win.getByTestId('comment-toolbar')).toHaveCount(0) // closed: H does nothing
   await menu('view-comment-toolbar')
+  // The menu reaches the renderer over IPC: wait for the toolbar before typing.
+  await expect(win.getByTestId('comment-toolbar')).toBeVisible()
   await win.keyboard.press('h')
   await expect(win.getByTestId('tool-highlight')).toHaveAttribute('aria-pressed', 'true')
   await win.keyboard.press('v')

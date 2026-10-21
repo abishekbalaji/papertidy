@@ -604,3 +604,99 @@ describe('ink and the eraser', () => {
     )
   })
 })
+
+describe('notes and replies', () => {
+  it('a note has its icon, a pop-up beside it, and an appearance', () => {
+    const e = opened('simple')
+    const id =
+      expectOk(
+        e.apply('d', {
+          kind: 'addAnnotations',
+          items: [
+            {
+              page: 0,
+              spec: {
+                type: 'Text',
+                author: 'Ann',
+                color: [1, 0.85, 0.2],
+                opacity: 1,
+                at: [100, 100],
+                icon: 'Comment',
+                contents: 'First'
+              }
+            }
+          ]
+        })
+      ).created?.[0] ?? -1
+    const [note] = expectOk(e.pageAnnotations('d', 0))
+    expect(note).toMatchObject({
+      id,
+      type: 'Text',
+      icon: 'Comment',
+      contents: 'First',
+      author: 'Ann',
+      hasPopup: true
+    })
+    expect(note?.rect.map(Math.round)).toEqual([100, 100, 116, 116])
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Note')
+  })
+
+  it('replies thread under their note (IRT, RT /R, the same rect) and survive save and reopen', () => {
+    const e = opened('foreignAnnots')
+    const note = expectOk(e.pageAnnotations('d', 0)).find((a) => a.type === 'Text' && a.inReplyTo === null)
+    if (!note) throw new Error('fixture')
+    const r = expectOk(
+      e.apply('d', { kind: 'addReply', page: 0, parentId: note.id, contents: 'Third opinion', author: 'Me' })
+    )
+    expect(r.state.undoLabel).toBe('Add Reply')
+    const replyId = r.created?.[0]
+    const reply = expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === replyId)
+    expect(reply).toMatchObject({
+      inReplyTo: note.id,
+      replyType: 'R',
+      contents: 'Third opinion',
+      author: 'Me'
+    })
+    // Same spot as its note (MuPDF reports notes at its fixed 16 pt icon size, NoZoom).
+    expect(reply?.rect.slice(0, 2)).toEqual(note.rect.slice(0, 2))
+
+    const bytes = expectOk(e.save('d', 'incremental')).bytes
+    const re = new Engine(mupdf)
+    expectOk(re.open('x', bytes))
+    const thread = expectOk(re.pageAnnotations('x', 0)).filter((a) => a.inReplyTo === note.id)
+    expect(thread.map((a) => a.contents)).toEqual([
+      'Looks good',
+      'Accepted set by Second Reviewer',
+      'Third opinion'
+    ])
+  })
+
+  it('editing a note’s text keeps its appearance; a free-text box is redrawn with its new text', () => {
+    const e = opened('foreignAnnots')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const square = list.find((a) => a.type === 'Square')
+    if (!square) throw new Error('fixture')
+    expectOk(e.apply('d', { kind: 'setAnnotationContents', page: 0, id: square.id, contents: 'Renamed box' }))
+    expect(expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === square.id)?.contents).toBe('Renamed box')
+    const img = expectOk(e.renderPage('d', 0, 1, 0))
+    const i = (Math.round(square.rect[1] + 20) * img.width + Math.round(square.rect[0] + 20)) * 4
+    expect([img.pixels[i], img.pixels[i + 1], img.pixels[i + 2]]).toEqual([255, 0, 255])
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Edit Text')
+
+    const locked = list.find((a) => a.type === 'FreeText')
+    expect(
+      e.apply('d', { kind: 'setAnnotationContents', page: 0, id: locked?.id ?? -1, contents: 'x' })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'READ_ONLY' }
+    })
+
+    const a = opened('annotated')
+    const ft = expectOk(a.pageAnnotations('d', 0)).find((x) => x.type === 'FreeText')
+    expectOk(
+      a.apply('d', { kind: 'setAnnotationContents', page: 0, id: ft?.id ?? -1, contents: 'Brand new words' })
+    )
+    expect(expectOk(a.pageText('d', 0)).lines.length).toBeGreaterThan(0)
+    expect(expectOk(a.pageAnnotations('d', 0)).find((x) => x.id === ft?.id)?.contents).toBe('Brand new words')
+  })
+})

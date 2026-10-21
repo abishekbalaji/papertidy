@@ -211,6 +211,16 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
       a.setBorderWidth(spec.borderWidth)
       a.setLineEndingStyles(lineEnding(spec.lineEndings.start), lineEnding(spec.lineEndings.end))
       break
+    case 'Text': {
+      // The icon with its pop-up to the right (or left, where it fits on the page).
+      const [x, y] = spec.at
+      a.setRect([x, y, x + NOTE_SIZE, y + NOTE_SIZE])
+      a.setIcon(noteIcon(spec.icon))
+      const pb = page.getBounds()
+      const left = x + NOTE_SIZE + POPUP_W <= pb[2] ? x + NOTE_SIZE : Math.max(0, x - POPUP_W)
+      a.setPopup([left, y, left + POPUP_W, y + POPUP_H])
+      break
+    }
     case 'Ink':
       a.setInkList(spec.ink.map((s) => s.map((p) => [p[0], p[1]] as Mupdf.Point)))
       a.setBorderWidth(spec.borderWidth)
@@ -428,4 +438,68 @@ export function eraseInk(
     annot.update()
   }
   if (emptied.length > 0) deleteWithReplies(doc, pageIndex, emptied)
+}
+
+// MuPDF draws (and sizes) note icons at 16 pt.
+const NOTE_SIZE = 16
+const POPUP_W = 200
+const POPUP_H = 120
+const NOTE_ICONS = ['Comment', 'Note', 'Help', 'Insert', 'Key', 'NewParagraph', 'Paragraph']
+
+function noteIcon(name: string): string {
+  return NOTE_ICONS.includes(name) ? name : 'Comment'
+}
+
+/**
+ * A reply in an annotation's thread: a note with the parent's rect and icon
+ * (so other viewers draw one icon), /IRT to the parent and /RT /R (S14).
+ */
+export function addReply(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  parentId: number,
+  contents: string,
+  author: string
+): number {
+  const page = doc.loadPage(pageIndex)
+  const parent = page.getAnnotations().find((x) => idOf(x) === parentId)
+  if (!parent) return -1
+  const r = page.createAnnotation('Text')
+  r.setRect(parent.getBounds())
+  r.setIcon(safe(() => (parent.hasIcon() ? parent.getIcon() : 'Comment'), 'Comment'))
+  const now = new Date()
+  r.setAuthor(author)
+  r.setCreationDate(now)
+  r.setModificationDate(now)
+  r.setContents(contents)
+  r.getObject().put('NM', doc.newString(uniqueName()))
+  r.getObject().put('IRT', parent.getObject())
+  // A JS string becomes a PDF name here: /RT /R (D-003 quirk, wanted this time).
+  r.getObject().put('RT', 'R')
+  r.update()
+  // update() resizes the icon to MuPDF's 16 pt; put the parent's rect back (the appearance scales to it).
+  const pr = parent.getObject().get('Rect')
+  if (pr.isArray()) r.getObject().put('Rect', pr)
+  return idOf(r)
+}
+
+/**
+ * Changes an annotation's text. A free-text box is redrawn (its text is its
+ * look); anything else keeps its appearance, so /Contents is written
+ * directly (MuPDF's setter would mark the appearance stale, see S12).
+ */
+export function setContents(doc: Mupdf.PDFDocument, pageIndex: number, id: number, contents: string): void {
+  const annot = doc
+    .loadPage(pageIndex)
+    .getAnnotations()
+    .find((x) => idOf(x) === id)
+  if (!annot) return
+  if (annot.getType() === 'FreeText') {
+    annot.setContents(contents)
+    annot.setModificationDate(new Date())
+    annot.update()
+    return
+  }
+  annot.getObject().put('Contents', doc.newString(contents))
+  annot.getObject().put('M', doc.newString(pdfNow()))
 }

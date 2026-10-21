@@ -572,6 +572,7 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
             <PageSlot
               key={`${i}|${pageVersion(view, i)}`}
               version={pageVersion(view, i)}
+              commands={commands}
               index={i}
               layout={layout}
               docId={docId}
@@ -591,7 +592,8 @@ function PageSlot({
   docId,
   render,
   size,
-  version
+  version,
+  commands
 }: {
   index: number
   layout: DocLayout
@@ -599,6 +601,7 @@ function PageSlot({
   render: RenderService
   size: PageSize | undefined
   version: number
+  commands: CommandBus
 }): React.JSX.Element | null {
   const box = layout.pages[index]
   if (!box || !size) return null
@@ -632,6 +635,7 @@ function PageSlot({
       )}
       {!slow && (
         <AnnotationLayer
+          commands={commands}
           render={render}
           docId={docId}
           page={index}

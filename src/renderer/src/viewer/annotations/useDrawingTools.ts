@@ -11,7 +11,7 @@ import { drafts } from './draft-store'
 import { INK_TOOLS, SHAPE_TOOLS, tools, useTools, type ToolId } from './tool-store'
 import { eraseStrokes, smoothStroke } from '@shared/ink'
 import { pageVersion, views } from '../view-store'
-import { peekAnnotations } from './annotation-store'
+import { peekAnnotations, useFreshNote } from './annotation-store'
 
 /** A second click within this time (ms) and distance (CSS px) is a double-click. */
 const DOUBLE_MS = 400
@@ -111,9 +111,42 @@ export function useDrawingTools(
       if (id !== undefined) annotSelection.select(docId, d.page, id)
     }
 
+    /** The note tool: a note at the click (its top-left), selected with its pop-up open for typing. */
+    const placeNote = async (page: number, at: ShapePoint): Promise<void> => {
+      const s = style('note')
+      const r = await commands.runEdit(docId, {
+        kind: 'addAnnotations',
+        items: [
+          { page, spec: { type: 'Text', author: s.author, color: s.color, opacity: 1, at, icon: 'Comment' } }
+        ]
+      })
+      tools.setTool('select')
+      const id = r.ok ? r.value.created[0] : undefined
+      if (id === undefined) return
+      useFreshNote.setState({ id })
+      annotSelection.select(docId, page, id)
+    }
+
     const onDown = (e: PointerEvent): void => {
       const t = tool()
-      if (e.button !== 0 || !isDrawTool(t) || (e.target as Element).closest('a, button, input, textarea'))
+      if (
+        t === 'note' &&
+        e.button === 0 &&
+        !(e.target as Element).closest('a, button, input, textarea, [data-popup]')
+      ) {
+        const at = locate(el, live(), e.clientX, e.clientY, false)
+        if (!at) return
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        selection.clear()
+        void placeNote(at.page, [at.pt[0], at.pt[1]])
+        return
+      }
+      if (
+        e.button !== 0 ||
+        !isDrawTool(t) ||
+        (e.target as Element).closest('a, button, input, textarea, [data-popup]')
+      )
         return
       e.stopImmediatePropagation()
       e.preventDefault()
@@ -158,6 +191,11 @@ export function useDrawingTools(
 
     const onMove = (e: PointerEvent): void => {
       const t = tool()
+      if (t === 'note') {
+        e.stopImmediatePropagation()
+        el.style.cursor = 'copy'
+        return
+      }
       if (!isDrawTool(t)) return
       e.stopImmediatePropagation()
       el.style.cursor = 'crosshair'

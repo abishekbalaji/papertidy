@@ -95,3 +95,6 @@ export const annotSelection = {
     if (useAnnotSelection.getState().docId === docId) annotSelection.clear()
   }
 }
+
+/** A note just placed with the note tool: its pop-up opens ready for typing. */
+export const useFreshNote = create<{ readonly id: number | null }>(() => ({ id: null }))
