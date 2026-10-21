@@ -26,6 +26,13 @@ export interface FolioApi {
     openDialog(): Promise<FileHandle[]>
     /** For drag-drop: grants access to a dropped `File` (PDFs only). */
     grantDropped(file: File, asSource?: boolean): Promise<FileHandle | null>
+    /** Split (M5): a folder to write into. */
+    chooseFolder(title: string): Promise<{ readonly id: string; readonly name: string } | null>
+    /** Split (M5): new PDFs into that folder; asks before replacing files. */
+    writeParts(
+      folderId: string,
+      files: readonly { readonly name: string; readonly bytes: ArrayBuffer }[]
+    ): Promise<IpcContract['files:writeParts']['result']>
     /** Pick PDFs to take pages from (insert, merge); they don't become recent files. */
     choosePdfs(title: string, multiple: boolean): Promise<FileHandle[]>
     openRecent(path: string): Promise<FileHandle | null>
@@ -87,9 +94,7 @@ export interface FolioApi {
     write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>
     remove(fileId: string): Promise<undefined>
     pending(): Promise<RecoveryEntry[]>
-    restore(
-      id: string
-    ): Promise<{
+    restore(id: string): Promise<{
       readonly handle: FileHandle | null
       readonly name: string
       readonly bytes: ArrayBuffer

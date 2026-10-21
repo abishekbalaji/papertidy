@@ -121,6 +121,21 @@ export interface IpcContract {
   'files:takePending': { args: []; result: FileHandle[] }
   /** `asSource`: pages are taken from it (M5 insert, merge); it isn't opened, so it isn't a recent file. */
   'files:grantDropped': { args: [path: string, asSource?: boolean]; result: FileHandle | null }
+  /** M5 (split): pick a folder to write into; an id for it, or null. */
+  'files:chooseFolder': {
+    args: [title: string]
+    result: { readonly id: string; readonly name: string } | null
+  }
+  /**
+   * M5 (split): write new PDFs into a chosen folder. Asks once before
+   * replacing files that exist (`cancelled` if the user said no).
+   */
+  'files:writeParts': {
+    args: [folderId: string, files: readonly { readonly name: string; readonly bytes: ArrayBuffer }[]]
+    result:
+      | { readonly ok: true; readonly written: number }
+      | { readonly ok: false; readonly cancelled: boolean; readonly message: string }
+  }
   /** M5: pick PDFs to take pages from (insert, merge). Not added to recent files. */
   'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
@@ -257,6 +272,8 @@ export type MenuCommand =
   | 'organizePages'
   | 'insertBlankPages'
   | 'insertFromFile'
+  | 'extractPages'
+  | 'splitDocument'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

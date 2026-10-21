@@ -166,6 +166,11 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
   }
 
+  /** The document as it is now (unsaved changes included), for jobs that read it. Changes nothing. */
+  currentBytes(docId: string): Promise<EngineResult<Uint8Array>> {
+    return this.withSlot(docId, (slot) => slot.api.currentBytes(docId))
+  }
+
   /** Another PDF's page count (insert from file), on the worker of the document it goes into. */
   probe(docId: string, bytes: Uint8Array, password?: string): Promise<EngineResult<{ pageCount: number }>> {
     return this.withSlot(docId, (slot) => slot.api.probe(bytes, password))

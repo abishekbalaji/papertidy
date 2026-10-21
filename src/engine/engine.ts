@@ -386,6 +386,24 @@ export class Engine {
     return ok(this.changed(docId, d, change))
   }
 
+  /**
+   * The document as it is now, unsaved changes included, for jobs that read
+   * it (M5: extract, split). Unlike save(), it changes nothing about how
+   * the document is saved next.
+   */
+  currentBytes(docId: string): EngineResult<Uint8Array> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const buf = d.doc.saveToBuffer('')
+      const bytes = buf.asUint8Array().slice()
+      buf.destroy()
+      return ok(bytes)
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   /** Another PDF's page count, checking its password (M5: insert pages from a file). */
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }> {
     const src = openSource(bytes, password)

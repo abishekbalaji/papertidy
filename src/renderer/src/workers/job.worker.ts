@@ -1,8 +1,11 @@
 import * as Comlink from 'comlink'
+import type * as Mupdf from 'mupdf'
 import { Engine } from '@engine/engine'
 import { classifyError } from '@engine/errors'
 import { loadMupdf } from '@engine/load-mupdf'
 import { flattenAnnotations } from '@engine/flatten'
+import { OUTPUT_OPTIONS, extractDocument, planBySize, planParts } from '@engine/assemble'
+import { provideMupdf } from '@engine/annotations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
 
@@ -15,6 +18,7 @@ const api: JobWorkerApi = {
   async init(wasmModule) {
     mupdf = await loadMupdf({ wasmModule })
     mupdf.setLog(null)
+    provideMupdf(mupdf)
   },
 
   roundTrip(bytes) {
@@ -53,6 +57,62 @@ const api: JobWorkerApi = {
     }
   },
 
+  extractPages(bytes, password, pages) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const out = extractDocument(src.value, pages)
+      try {
+        const buf = out.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+        return Comlink.transfer({ ok: true, value: buf.buffer }, [buf.buffer])
+      } finally {
+        out.destroy()
+      }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  async splitDocument(bytes, password, plan, progress) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const total = src.value.countPages()
+      let oversized: number[] = []
+      let parts = planParts(src.value, plan)
+      if (plan.mode === 'size') {
+        const r = planBySize(src.value, plan.maxBytes, (done) => {
+          void progress(done, total)
+        })
+        parts = r.parts
+        oversized = r.oversized
+      }
+      const outputs = []
+      let done = 0
+      for (const part of parts) {
+        const doc = extractDocument(src.value, part.pages)
+        try {
+          const buf = doc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+          outputs.push({ label: part.label, pages: part.pages.length, bytes: buf.buffer })
+        } finally {
+          doc.destroy()
+        }
+        done += part.pages.length
+        if (plan.mode !== 'size') await progress(Math.min(done, total), total)
+      }
+      return Comlink.transfer(
+        { ok: true as const, value: { parts: outputs, oversized } },
+        outputs.map((o) => o.bytes)
+      )
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
   async testClearPage(bytes, password, page, delayMs) {
     if (!mupdf) throw new Error('job worker not initialised')
     if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
@@ -70,6 +130,27 @@ const api: JobWorkerApi = {
       }
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+}
+
+/** Opens a job's input (bytes of an open document, so a password is the one it was opened with). */
+function openJobDoc(
+  bytes: ArrayBuffer,
+  password: string | undefined
+):
+  | { ok: true; value: Mupdf.PDFDocument }
+  | { ok: false; error: { code: 'NOT_A_PDF' | 'UNKNOWN'; message: string } } {
+  if (!mupdf) throw new Error('job worker not initialised')
+  try {
+    const doc = mupdf.Document.openDocument(new Uint8Array(bytes), 'application/pdf').asPDF()
+    if (!doc) return { ok: false, error: { code: 'NOT_A_PDF', message: "This file isn't a PDF document." } }
+    if (password !== undefined && doc.needsPassword()) doc.authenticatePassword(password)
+    return { ok: true, value: doc }
+  } catch (err) {
+    return {
+      ok: false,
+      error: { code: 'UNKNOWN', message: err instanceof Error ? err.message : String(err) }
     }
   }
 }

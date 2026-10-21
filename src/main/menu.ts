@@ -331,6 +331,20 @@ export function installMenu(
           }
         },
         {
+          id: 'doc-extract-pages',
+          label: 'Extract Pages…',
+          click: () => {
+            actions.command('extractPages')
+          }
+        },
+        {
+          id: 'doc-split',
+          label: 'Split Document…',
+          click: () => {
+            actions.command('splitDocument')
+          }
+        },
+        {
           id: 'doc-delete-pages',
           label: 'Delete Pages',
           click: () => {

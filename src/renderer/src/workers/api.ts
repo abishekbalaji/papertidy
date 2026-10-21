@@ -1,20 +1,22 @@
 import type {
   AnnotInfo,
   DocInfo,
-  EditResult,
   EditCommand,
+  EditResult,
   EditState,
   EngineResult,
   OutlineNode,
   PageLink,
   PageSize,
   PageText,
+  PixelRect,
+  SavedBytes,
+  SearchHit,
+  SearchOptions,
+  SplitOutput,
+  SplitPlan,
   TextHit,
   TextSearchOptions,
-  PixelRect,
-  SearchHit,
-  SavedBytes,
-  SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
 
@@ -67,6 +69,7 @@ export interface ViewWorkerApi {
   annotationIndex(docId: string, from: number, to: number): EngineResult<AnnotInfo[]>
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }>
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
+  currentBytes(docId: string): EngineResult<Uint8Array>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
   markSaved(docId: string, position: number): EngineResult<EditState>
@@ -94,6 +97,24 @@ export interface JobWorkerApi {
    * Test-only destructive job (reached only through the E2E test hooks):
    * empties a page's content, after an optional delay to test cancelling.
    */
+  /** M5: a new document of `pages` (0-based, in this order), with the bookmarks into them. */
+  extractPages(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    pages: readonly number[]
+  ): EngineResult<ArrayBuffer>
+  /**
+   * M5: the files a split makes. `progress` hears how many pages are done
+   * (split by size measures as it goes). `oversized` lists pages over the
+   * size limit on their own.
+   */
+  splitDocument(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    plan: SplitPlan,
+    // A Comlink proxy: a promise on the worker side.
+    progress: (pagesDone: number, total: number) => Promise<void> | void
+  ): Promise<EngineResult<{ readonly parts: readonly SplitOutput[]; readonly oversized: readonly number[] }>>
   testClearPage(
     bytes: ArrayBuffer,
     password: string | undefined,

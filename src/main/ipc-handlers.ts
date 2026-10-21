@@ -25,6 +25,7 @@ import type {
 } from '@shared/ipc'
 import { openableExternalUrl } from '@shared/constants'
 import { writeFileAtomic } from './atomic-write'
+import { existingNames, parseOutputFiles, writeOutputs } from './folder-output'
 import type { CloseGuard } from './close-guard'
 import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
@@ -101,6 +102,57 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (!isAbsolute(p) || extname(p).toLowerCase() !== '.pdf') return null
     if (!(await isFile(p))) return null
     return asSource === true ? grants.grant(p) : grantAndRemember(p)
+  })
+
+  /** Folders the user chose this run (split output), by id. */
+  const folders = new Map<string, string>()
+  handle('files:chooseFolder', async (event, title) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: expectString(title).slice(0, 100),
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const dir = res.filePaths[0]
+    if (res.canceled || !dir) return null
+    const id = randomUUID()
+    folders.set(id, dir)
+    return { id, name: basename(dir) || dir }
+  })
+
+  handle('files:writeParts', async (event, folderId, files) => {
+    const dir = folders.get(expectString(folderId))
+    if (!dir) return { ok: false, cancelled: false, message: 'Choose the folder again.' }
+    const parts = parseOutputFiles(files)
+    if (!parts) return { ok: false, cancelled: false, message: 'Folio couldn’t name the files.' }
+    const existing = await existingNames(
+      dir,
+      parts.map((p) => p.name)
+    )
+    if (existing.length > 0) {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const list =
+        existing.slice(0, 5).join('\n') + (existing.length > 5 ? `\n…and ${existing.length - 5} more` : '')
+      const opts: MessageBoxOptions = {
+        type: 'question',
+        buttons: ['Replace', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        message:
+          existing.length === 1
+            ? `Replace “${existing[0] ?? ''}” in ${basename(dir)}?`
+            : `Replace ${existing.length} files in ${basename(dir)}?`,
+        detail: list
+      }
+      const r = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
+      if (r.response !== 0) return { ok: false, cancelled: true, message: 'Nothing was written.' }
+    }
+    try {
+      await writeOutputs(dir, parts)
+    } catch (err) {
+      return { ok: false, cancelled: false, message: err instanceof Error ? err.message : String(err) }
+    }
+    return { ok: true, written: parts.length }
   })
 
   handle('files:choosePdfs', async (event, title, multiple) => {

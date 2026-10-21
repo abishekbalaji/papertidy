@@ -179,6 +179,11 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
+        case 'extractPages':
+        case 'splitDocument':
+          if (active && views.get(active))
+            organizer.openDialog(cmd === 'extractPages' ? 'extract' : 'split', active)
+          break
         case 'insertFromFile':
           if (active && views.get(active)) void pageActions.insertFromFile(render.host, active)
           break
@@ -340,7 +345,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           }}
         />
       )}
-      <PageDialogs commands={commands} host={render.host} />
+      <PageDialogs commands={commands} host={render.host} docs={docs} />
       <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

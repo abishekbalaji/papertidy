@@ -25,6 +25,8 @@ const api: FolioApi = {
       return path ? invoke('files:grantDropped', path, asSource) : Promise.resolve(null)
     },
     choosePdfs: (title, multiple) => invoke('files:choosePdfs', title, multiple),
+    chooseFolder: (title) => invoke('files:chooseFolder', title),
+    writeParts: (folderId, files) => invoke('files:writeParts', folderId, files),
     openRecent: (path) => invoke('files:openRecent', path),
     read: (id) => invoke('files:read', id),
     save: (id, bytes) => invoke('files:save', id, bytes),

@@ -430,3 +430,17 @@ export interface RenderedPage {
   /** RGBA, premultiplied, opaque white background. Length = width × height × 4. */
   readonly pixels: Uint8ClampedArray<ArrayBuffer>
 }
+
+/** How Split cuts a document (M5). Pages are 0-based. */
+export type SplitPlan =
+  | { readonly mode: 'ranges'; readonly groups: readonly (readonly number[])[] }
+  | { readonly mode: 'every'; readonly pages: number }
+  | { readonly mode: 'bookmarks' }
+  | { readonly mode: 'size'; readonly maxBytes: number }
+
+/** One file Split makes: a name suffix and its bytes. */
+export interface SplitOutput {
+  readonly label: string
+  readonly pages: number
+  readonly bytes: ArrayBuffer
+}

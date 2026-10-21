@@ -1,5 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, Copy, FilePlus, RotateCcw, RotateCw, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Copy,
+  FileInput,
+  FileOutput,
+  FilePlus,
+  RotateCcw,
+  RotateCw,
+  Scissors,
+  Trash2,
+  X,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
@@ -9,7 +22,7 @@ import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'
 import { navigation } from '../view-actions'
 import { pageVersion, type TabView } from '../view-store'
-import { deletePages, duplicatePages, insertDropped, movePages, rotatePages } from './actions'
+import { deletePages, duplicatePages, insertDropped, insertFromFile, movePages, rotatePages } from './actions'
 import { ORGANIZER_SIZES, organizer, useOrganizer } from '../core/organizer-store'
 
 const PAD = 24
@@ -376,6 +389,32 @@ export function Organizer({
           }}
         >
           <FilePlus />
+        </ToolButton>
+        <ToolButton
+          label="Insert pages from a file…"
+          disabled={false}
+          onClick={() => void insertFromFile(render.host, docId)}
+        >
+          <FileInput />
+        </ToolButton>
+        <div className="mx-2 h-5 w-px bg-border" />
+        <ToolButton
+          label="Extract pages…"
+          disabled={none}
+          onClick={() => {
+            organizer.openDialog('extract', docId)
+          }}
+        >
+          <FileOutput />
+        </ToolButton>
+        <ToolButton
+          label="Split document…"
+          disabled={false}
+          onClick={() => {
+            organizer.openDialog('split', docId)
+          }}
+        >
+          <Scissors />
         </ToolButton>
         <span className="ml-2 text-xs text-muted-foreground" data-testid="organizer-status">
           {none ? `${count} pages` : `${selection.length} of ${count} selected`}
