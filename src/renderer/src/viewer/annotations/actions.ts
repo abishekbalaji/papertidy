@@ -102,3 +102,33 @@ export async function flattenAnnotations(
         : `Flattened ${count === 1 ? '1 annotation' : `${count} annotations`}. Undo restores them.`
     )
 }
+
+/** File > Export Annotations: all of them as XFDF, to a file the user picks. */
+export async function exportXfdf(host: EngineHost, docId: string, fileName: string): Promise<void> {
+  const base = fileName.replace(/\.pdf$/i, '')
+  const target = await window.folio.files.chooseTextPath(`${base}.xfdf`, 'xfdf')
+  if (!target) return
+  const r = await host.exportXfdf(docId, fileName)
+  if (!r.ok) {
+    toast.error('Couldn’t export the annotations', { description: r.error.message })
+    return
+  }
+  const w = await window.folio.files.writeTextTo(target.id, r.value.xml)
+  if (!w.ok) toast.error('Couldn’t export the annotations', { description: w.message })
+  else
+    toast.success(
+      `Exported ${r.value.count === 1 ? '1 annotation' : `${r.value.count} annotations`} to ${target.name}`
+    )
+}
+
+/** File > Import Annotations: from an XFDF file, as one undo step. */
+export async function importXfdf(commands: CommandBus, docId: string): Promise<void> {
+  const file = await window.folio.files.openXfdf()
+  if (!file) return
+  if ('error' in file) {
+    toast.error('Couldn’t import the annotations', { description: file.error })
+    return
+  }
+  const r = await commands.run(docId, { kind: 'importXfdf', xml: file.text })
+  if (r.ok) toast.success(`Imported the annotations from ${file.name}`)
+}

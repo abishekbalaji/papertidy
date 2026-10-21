@@ -65,6 +65,7 @@ export interface ViewWorkerApi {
   redo(docId: string): EngineResult<EditResult>
   pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]>
   annotationIndex(docId: string, from: number, to: number): EngineResult<AnnotInfo[]>
+  exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
   markSaved(docId: string, position: number): EngineResult<EditState>

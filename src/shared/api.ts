@@ -31,7 +31,11 @@ export interface FolioApi {
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
     /** Save As / Save a Copy: pick a target (granted), then save() to it. */
     chooseSavePath(currentId: string | null, purpose: SavePurpose): Promise<FileHandle | null>
-    chooseTextPath(suggestedName: string, kind: 'txt' | 'md'): Promise<{ id: string; name: string } | null>
+    chooseTextPath(
+      suggestedName: string,
+      kind: 'txt' | 'md' | 'xfdf'
+    ): Promise<{ id: string; name: string } | null>
+    openXfdf(): Promise<{ readonly name: string; readonly text: string } | { readonly error: string } | null>
     writeTextTo(id: string, text: string): Promise<TextSaveResult>
     /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */
     takePending(): Promise<FileHandle[]>

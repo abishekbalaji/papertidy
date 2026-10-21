@@ -162,22 +162,27 @@ describe('searchText', () => {
     expect(ours).toBeGreaterThan(1000)
   })
 
-  it('searches the whole 1500-page file in 25-page chunks fast enough to interleave renders', () => {
-    const fresh = new Engine(mupdf)
-    expectOk(fresh.open('big', fixture('pages1500').bytes()))
-    const chunks: number[] = []
-    let total = 0
-    for (let from = 0; from < 1500; from += 25) {
-      const t = performance.now()
-      total += expectOk(fresh.searchText('big', 'harbor', { wholeWord: true }, from, from + 25)).length
-      chunks.push(performance.now() - t)
+  it(
+    'searches the whole 1500-page file in 25-page chunks fast enough to interleave renders',
+    // Timing under a parallel test run is noisy (M3/M4 logs): retry, so only a real slowdown fails.
+    { retry: 2 },
+    () => {
+      const fresh = new Engine(mupdf)
+      expectOk(fresh.open('big', fixture('pages1500').bytes()))
+      const chunks: number[] = []
+      let total = 0
+      for (let from = 0; from < 1500; from += 25) {
+        const t = performance.now()
+        total += expectOk(fresh.searchText('big', 'harbor', { wholeWord: true }, from, from + 25)).length
+        chunks.push(performance.now() - t)
+      }
+      const sorted = [...chunks].sort((a, b) => a - b)
+      console.log(
+        `[M2] text search 1500 pages: ${chunks.reduce((a, b) => a + b, 0).toFixed(0)} ms, ` +
+          `chunk median ${sorted[30]?.toFixed(0)} ms, max ${sorted.at(-1)?.toFixed(0)} ms, ${total} hits`
+      )
+      expect(total).toBeGreaterThan(0)
+      expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThan(200)
     }
-    const sorted = [...chunks].sort((a, b) => a - b)
-    console.log(
-      `[M2] text search 1500 pages: ${chunks.reduce((a, b) => a + b, 0).toFixed(0)} ms, ` +
-        `chunk median ${sorted[30]?.toFixed(0)} ms, max ${sorted.at(-1)?.toFixed(0)} ms, ${total} hits`
-    )
-    expect(total).toBeGreaterThan(0)
-    expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThan(200)
-  })
+  )
 })

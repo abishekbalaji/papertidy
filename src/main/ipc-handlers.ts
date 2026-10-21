@@ -269,17 +269,37 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   // Export Text targets: only paths the user picked in a save dialog.
   const textTargets = new Map<string, string>()
   handle('files:chooseTextPath', async (event, suggestedName, kind) => {
-    const k = kind === 'md' ? 'md' : 'txt'
+    const k = kind === 'md' ? 'md' : kind === 'xfdf' ? 'xfdf' : 'txt'
     const win = BrowserWindow.fromWebContents(event.sender)
-    const opts: SaveDialogOptions = {
-      defaultPath: expectString(suggestedName),
-      filters: [k === 'md' ? { name: 'Markdown', extensions: ['md'] } : { name: 'Text', extensions: ['txt'] }]
+    const filters = {
+      md: { name: 'Markdown', extensions: ['md'] },
+      xfdf: { name: 'XFDF annotations', extensions: ['xfdf'] },
+      txt: { name: 'Text', extensions: ['txt'] }
     }
+    const opts: SaveDialogOptions = { defaultPath: expectString(suggestedName), filters: [filters[k]] }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
     const id = randomUUID()
     textTargets.set(id, res.filePath)
     return { id, name: basename(res.filePath) }
+  })
+  handle('files:openXfdf', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Import Annotations',
+      properties: ['openFile'],
+      filters: [{ name: 'XFDF annotations', extensions: ['xfdf', 'xml'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    try {
+      const st = await fsp.stat(path)
+      if (st.size > 20 * 1024 * 1024) return { error: 'That file is too large for annotations (over 20 MB).' }
+      return { name: basename(path), text: await fsp.readFile(path, 'utf8') }
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'The file could not be read.' }
+    }
   })
   handle('files:writeTextTo', async (_e, id, text) => {
     const path = textTargets.get(expectString(id))

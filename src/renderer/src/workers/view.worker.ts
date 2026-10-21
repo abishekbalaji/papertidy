@@ -54,6 +54,7 @@ const api: ViewWorkerApi = {
   redo: (docId) => getEngine().redo(docId),
   pageAnnotations: (docId, pageIndex) => getEngine().pageAnnotations(docId, pageIndex),
   annotationIndex: (docId, from, to) => getEngine().annotationIndex(docId, from, to),
+  exportXfdf: (docId, href) => getEngine().exportXfdf(docId, href),
   save(docId, mode) {
     const r = getEngine().save(docId, mode)
     return r.ok ? Comlink.transfer(r, [r.value.bytes.buffer]) : r

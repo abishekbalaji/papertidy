@@ -1,6 +1,7 @@
 import type * as Mupdf from 'mupdf'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
 import { typeName } from '@shared/annot-names'
+import { importXfdf, readXfdf, xfdfPages } from './xfdf'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -151,6 +152,26 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run: (doc, cmd) => [addReply(doc, cmd.page, cmd.parentId, cmd.contents, cmd.author)],
     touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  importXfdf: {
+    label: 'Import Annotations',
+    permission: 'annotate',
+    check(doc, cmd) {
+      if (cmd.xml.length > 20 * 1024 * 1024) return 'BAD_XFDF'
+      try {
+        return readXfdf(cmd.xml, doc.countPages()).length > 0 ? null : 'BAD_XFDF'
+      } catch {
+        return 'BAD_XFDF'
+      }
+    },
+    run(doc, cmd) {
+      importXfdf(doc, cmd.xml)
+    },
+    // touches() has no document: the pages come from the XFDF itself.
+    touches: (cmd) => {
+      const pages = xfdfPages(cmd.xml, Number.MAX_SAFE_INTEGER)
+      return { pages, text: false }
+    }
   },
   setAnnotationProps: {
     label: (cmd) => propsLabel(cmd.props),

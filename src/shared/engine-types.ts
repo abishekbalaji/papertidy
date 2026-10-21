@@ -15,6 +15,7 @@ export type EngineErrorCode =
   | 'READ_ONLY'
   | 'NOT_FOUND'
   | 'UNSUPPORTED'
+  | 'BAD_XFDF'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -165,6 +166,11 @@ export type EditCommand =
       readonly parentId: number
       readonly contents: string
       readonly author: string
+    }
+  | {
+      /** Imports annotations from XFDF (replacing ones with the same name). */
+      readonly kind: 'importXfdf'
+      readonly xml: string
     }
   | {
       /** Changes properties of annotations of one page. */

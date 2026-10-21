@@ -126,8 +126,13 @@ export interface IpcContract {
    * (the renderer never names paths) or null if cancelled.
    */
   'files:chooseTextPath': {
-    args: [suggestedName: string, kind: 'txt' | 'md']
+    args: [suggestedName: string, kind: 'txt' | 'md' | 'xfdf']
     result: { readonly id: string; readonly name: string } | null
+  }
+  /** File > Import Annotations (M4): pick an XFDF file; its text (at most 20 MB), or null. */
+  'files:openXfdf': {
+    args: []
+    result: { readonly name: string; readonly text: string } | { readonly error: string } | null
   }
   /** Step 2: write UTF-8 text atomically to the chosen path. */
   'files:writeTextTo': { args: [id: string, text: string]; result: TextSaveResult }
@@ -234,6 +239,8 @@ export type MenuCommand =
   | 'preferences'
   | 'flattenAll'
   | 'flattenSelected'
+  | 'exportXfdf'
+  | 'importXfdf'
   | 'save'
   | 'saveAs'
   | 'saveCopy'

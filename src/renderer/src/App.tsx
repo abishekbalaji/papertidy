@@ -22,7 +22,9 @@ import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import {
   deleteSelectedAnnotations,
+  exportXfdf,
   flattenAnnotations,
+  importXfdf,
   nudgeSelectedAnnotations
 } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
@@ -110,6 +112,14 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'findNext':
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
+          break
+        case 'exportXfdf': {
+          const tab = useDocuments.getState().tabs.find((t) => t.id === active)
+          if (tab?.status.kind === 'ready') void exportXfdf(render.host, tab.id, tab.handle.name)
+          break
+        }
+        case 'importXfdf':
+          if (active) void importXfdf(commands, active)
           break
         case 'flattenAll':
         case 'flattenSelected':

@@ -27,6 +27,7 @@ import { classifyError, fail, ok } from './errors'
 import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 import { readAnnotations, provideMupdf } from './annotations'
+import { exportXfdf } from './xfdf'
 import {
   ALL_CHANGED,
   commandCheck,
@@ -375,6 +376,17 @@ export class Engine {
     d.doc.redo()
     const change = d.track.steps.get(d.doc.getJournal().position) ?? ALL_CHANGED
     return ok(this.changed(docId, d, change))
+  }
+
+  /** All annotations as XFDF (File > Export Annotations, M4). */
+  exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(exportXfdf(d.doc, href))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
   }
 
   /**

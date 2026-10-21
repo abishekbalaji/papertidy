@@ -103,6 +103,20 @@ export function installMenu(
             }
           ]
         },
+        {
+          id: 'file-export-xfdf',
+          label: 'Export Annotations…',
+          click: () => {
+            actions.command('exportXfdf')
+          }
+        },
+        {
+          id: 'file-import-xfdf',
+          label: 'Import Annotations…',
+          click: () => {
+            actions.command('importXfdf')
+          }
+        },
         { type: 'separator' },
         {
           id: 'file-close-tab',

@@ -166,6 +166,10 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
   }
 
+  exportXfdf(docId: string, href: string): Promise<EngineResult<{ xml: string; count: number }>> {
+    return this.withSlot(docId, (slot) => slot.api.exportXfdf(docId, href))
+  }
+
   save(docId: string, mode: SavedBytes['mode']): Promise<EngineResult<SavedBytes>> {
     return this.withSlot(docId, (slot) => slot.api.save(docId, mode))
   }
