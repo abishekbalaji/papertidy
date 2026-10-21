@@ -5,6 +5,10 @@ import { selection } from '../selection/selection'
 import { pageVersion, views } from '../view-store'
 import { annotSelection, peekAnnotations } from './annotation-store'
 import { setAnnotHover } from './hover'
+import type { CommandBus } from '../../state/commands'
+import type { RenderService } from '../render-service'
+import { markupSelection } from './markup'
+import { MARKUP_TOOLS, tools } from './tool-store'
 
 /** How close (CSS px) the pointer must be to a stroke to grab it. */
 const GRAB_PX = 5
@@ -18,7 +22,9 @@ const GRAB_PX = 5
 export function useAnnotationPointer(
   scrollRef: RefObject<HTMLDivElement | null>,
   docId: string,
-  live: () => Live
+  live: () => Live,
+  render: RenderService,
+  commands: CommandBus
 ): void {
   useEffect(() => {
     const el = scrollRef.current
@@ -37,6 +43,11 @@ export function useAnnotationPointer(
 
     const onDown = (e: PointerEvent): void => {
       if (e.button !== 0 || (e.target as Element).closest('a, button, input, textarea')) return
+      // Markup tools select text (the text-selection handlers do that); see onUp.
+      if (tools.get().tool !== 'select') {
+        annotSelection.clear()
+        return
+      }
       const hit = hitAt(e.clientX, e.clientY)
       if (!hit) {
         if (!e.shiftKey) annotSelection.clear()
@@ -51,7 +62,7 @@ export function useAnnotationPointer(
     }
 
     const onMove = (e: PointerEvent): void => {
-      if (e.buttons !== 0) return
+      if (e.buttons !== 0 || tools.get().tool !== 'select') return
       const hit = hitAt(e.clientX, e.clientY)
       if (!hit) {
         setAnnotHover(null)
@@ -66,14 +77,24 @@ export function useAnnotationPointer(
       setAnnotHover(null)
     }
 
+    // After the text-selection handlers (registered earlier, same phase) end a drag.
+    const onUp = (e: PointerEvent): void => {
+      if (e.button !== 0) return
+      const tool = tools.get().tool
+      const markup = MARKUP_TOOLS[tool]
+      if (markup) void markupSelection(render, commands, docId, markup, tool, false)
+    }
+
     el.addEventListener('pointerdown', onDown, true)
     el.addEventListener('pointermove', onMove, true)
     el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('pointerup', onUp)
     return () => {
+      el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointerdown', onDown, true)
       el.removeEventListener('pointermove', onMove, true)
       el.removeEventListener('pointerleave', onLeave)
       setAnnotHover(null)
     }
-  }, [scrollRef, docId, live])
+  }, [scrollRef, docId, live, render, commands])
 }

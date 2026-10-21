@@ -32,6 +32,8 @@ export interface Settings {
   readonly recentFilesLimit: number
   /** Crash recovery: how often unsaved documents are written aside, in seconds (5–600). */
   readonly recoveryIntervalSec: number
+  /** Author written into new annotations (M4); the OS user name until changed. */
+  readonly annotationAuthor: string
 }
 
 export type SettingsPatch = Partial<Settings>
@@ -202,6 +204,7 @@ export type MenuCommand =
   | 'undo'
   | 'redo'
   | 'deleteSelection'
+  | 'toggleCommentToolbar'
   | 'save'
   | 'saveAs'
   | 'saveCopy'

@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import type { AnnotColor, AnnotInfo } from '@shared/engine-types'
+import type { AnnotColor, AnnotInfo, AnnotSpec } from '@shared/engine-types'
 
 /** Types Folio can create and edit (M4). Others display and can be deleted, but not edited. */
 export const EDITABLE_TYPES: ReadonlySet<string> = new Set([
@@ -64,7 +64,9 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
   const locked = (flags & (READ_ONLY | LOCKED)) !== 0
   const b = safe(() => a.getBounds(), [0, 0, 0, 0] as Mupdf.Rect)
   const irt = obj.get('IRT')
-  const color = (read: () => Mupdf.AnnotColor): AnnotColor => safe(() => [...read()], [])
+  // Rounded: MuPDF hands back float32s (0.8 comes back as 0.800000011920929).
+  const color = (read: () => Mupdf.AnnotColor): AnnotColor =>
+    safe(() => [...read()].map((c) => Math.round(c * 1e4) / 1e4), [])
   const info: AnnotInfo = {
     id,
     page: pageIndex,
@@ -111,7 +113,15 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
     ...(type === 'FreeText'
       ? (() => {
           const da = safe(() => a.getDefaultAppearance(), null)
-          return da ? { font: { name: da.font, size: da.size, color: [...da.color] } } : {}
+          return da
+            ? {
+                font: {
+                  name: da.font,
+                  size: da.size,
+                  color: [...da.color].map((c) => Math.round(c * 1e4) / 1e4)
+                }
+              }
+            : {}
         })()
       : {})
   }
@@ -159,4 +169,36 @@ export function deleteWithReplies(doc: Mupdf.PDFDocument, pageIndex: number, ids
     if (!next) break
     page.deleteAnnotation(next)
   }
+}
+
+let nameSeq = 0
+
+/** A unique /NM for a new annotation (XFDF import matches on it). */
+function uniqueName(): string {
+  nameSeq = (nameSeq + 1) % 1e6
+  return `folio-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}-${nameSeq}`
+}
+
+/** Creates an annotation from a spec, with its appearance stream (rule 2). Returns its id. */
+export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec: AnnotSpec): number {
+  const page = doc.loadPage(pageIndex)
+  const a = page.createAnnotation(spec.type)
+  const now = new Date()
+  a.setAuthor(spec.author)
+  a.setCreationDate(now)
+  a.setModificationDate(now)
+  a.getObject().put('NM', doc.newString(uniqueName()))
+  if (spec.contents) a.setContents(spec.contents)
+  a.setColor([...spec.color] as Mupdf.AnnotColor)
+  a.setOpacity(spec.opacity)
+  switch (spec.type) {
+    case 'Highlight':
+    case 'Underline':
+    case 'StrikeOut':
+    case 'Squiggly':
+      a.setQuadPoints(spec.quads.map((q) => [...q] as unknown as Mupdf.Quad))
+      break
+  }
+  a.update()
+  return idOf(a)
 }

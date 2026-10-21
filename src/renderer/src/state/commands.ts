@@ -65,11 +65,21 @@ export class CommandBus {
   ) {}
 
   run(docId: string, cmd: EditCommand): Promise<EngineResult<EditState>> {
+    return this.runEdit(docId, cmd).then((r) => (r.ok ? { ok: true, value: r.value.state } : r))
+  }
+
+  /** Like run, and also says which annotations the command created (to select them). */
+  runEdit(
+    docId: string,
+    cmd: EditCommand
+  ): Promise<EngineResult<{ readonly state: EditState; readonly created: readonly number[] }>> {
     return this.after(docId, async () => {
       const r = await this.host.apply(docId, cmd)
       // A new change after undoing the operation: it can't be redone any more.
       if (r.ok && this.boundaries.get(docId)?.state === 'undone') this.dropBoundary(docId)
-      return this.finishEdit(docId, r)
+      const shown = await this.finishEdit(docId, r)
+      if (!shown.ok) return shown
+      return { ok: true, value: { state: shown.value, created: r.ok ? (r.value.created ?? []) : [] } }
     })
   }
 

@@ -191,6 +191,14 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'view-comment-toolbar',
+          label: 'Comment Toolbar',
+          accelerator: 'CmdOrCtrl+Shift+E',
+          click: () => {
+            actions.command('toggleCommentToolbar')
+          }
+        },
+        {
           id: 'view-toggle-sidebar',
           label: 'Show/Hide Sidebar',
           accelerator: 'F4',

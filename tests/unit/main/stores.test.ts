@@ -37,6 +37,14 @@ describe('settings', () => {
     expect(sanitizeSettings({ renderCacheMB: 1024 }).renderCacheMB).toBe(1024)
   })
 
+  it('annotation author: the OS user name by default; trimmed, at most 100 characters', async () => {
+    const store = new SettingsStore(dir, 'alice')
+    expect((await store.load()).annotationAuthor).toBe('alice')
+    expect((await store.update({ annotationAuthor: '  Bob  ' })).annotationAuthor).toBe('Bob')
+    expect((await store.update({ annotationAuthor: 'x'.repeat(300) })).annotationAuthor).toHaveLength(100)
+    expect(sanitizeSettings({ annotationAuthor: 7 }).annotationAuthor).toBe(DEFAULT_SETTINGS.annotationAuthor)
+  })
+
   it('recovery interval: 30 s by default, 5–600 s accepted', () => {
     expect(DEFAULT_SETTINGS.recoveryIntervalSec).toBe(30)
     expect(sanitizeSettings({ recoveryIntervalSec: 5 }).recoveryIntervalSec).toBe(5)

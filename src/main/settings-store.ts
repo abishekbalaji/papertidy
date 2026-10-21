@@ -8,7 +8,8 @@ export const DEFAULT_SETTINGS: Settings = {
   renderCacheMB: 512,
   theme: 'system',
   recentFilesLimit: 20,
-  recoveryIntervalSec: 30
+  recoveryIntervalSec: 30,
+  annotationAuthor: ''
 }
 
 const THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark']
@@ -37,17 +38,25 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     recoveryIntervalSec: pick(
       'recoveryIntervalSec',
       (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 5 && v <= 600
-    )
+    ),
+    annotationAuthor: (() => {
+      const v = r['annotationAuthor']
+      return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor
+    })()
   }
 }
 
 /** Settings as JSON in `userData/settings.json`, written atomically. */
 export class SettingsStore {
-  private current: Settings = DEFAULT_SETTINGS
+  private current: Settings
   private readonly file: string
+  /** Defaults for this machine: the author starts as the OS user name. */
+  private readonly defaults: Settings
 
-  constructor(userDataDir: string) {
+  constructor(userDataDir: string, defaultAuthor = '') {
     this.file = join(userDataDir, 'settings.json')
+    this.defaults = { ...DEFAULT_SETTINGS, annotationAuthor: defaultAuthor.slice(0, 100) }
+    this.current = this.defaults
   }
 
   /** Loads from disk. A corrupt file is moved aside and defaults are used. */
@@ -56,14 +65,14 @@ export class SettingsStore {
     try {
       text = await fsp.readFile(this.file, 'utf8')
     } catch {
-      this.current = DEFAULT_SETTINGS
+      this.current = this.defaults
       return this.current
     }
     try {
-      this.current = sanitizeSettings(JSON.parse(text))
+      this.current = sanitizeSettings(JSON.parse(text), this.defaults)
     } catch {
       await fsp.rename(this.file, `${this.file}.corrupt-${Date.now()}`).catch(() => undefined)
-      this.current = DEFAULT_SETTINGS
+      this.current = this.defaults
     }
     return this.current
   }

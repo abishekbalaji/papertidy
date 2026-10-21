@@ -1,25 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { AnnotInfo, PageSize, ViewRotation } from '@shared/engine-types'
 import { isReply } from '@shared/annot-geometry'
+import { typeName } from '@shared/annot-names'
 import { pageRectToPixels } from '@shared/geometry'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { annotSelection, loadAnnotations, useAnnotSelection } from './annotation-store'
 import { useAnnotHover } from './hover'
-
-const TYPE_NAMES: Record<string, string> = {
-  Text: 'Note',
-  FreeText: 'Text box',
-  Square: 'Rectangle',
-  Circle: 'Ellipse',
-  PolyLine: 'Polyline',
-  StrikeOut: 'Strikethrough',
-  FileAttachment: 'Attached file'
-}
-
-export function typeName(type: string): string {
-  return TYPE_NAMES[type] ?? type
-}
 
 /**
  * Per-page annotation overlay: loads the page's annotations (for hit-testing

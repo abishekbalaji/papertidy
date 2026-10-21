@@ -10,6 +10,7 @@ import { startWindowSync } from './state/window-sync'
 import { ExternalChanges } from './state/external-changes'
 import { RecoveryAutosaver } from './state/recovery'
 import { SaveController } from './state/save'
+import { setSettings } from './state/settings'
 import { UnsavedGuard } from './state/unsaved'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
@@ -66,11 +67,13 @@ documents.onReleased((docId) => {
   if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {
+  setSettings(s)
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)
 })
 window.folio.settings.onChanged((s) => {
+  setSettings(s)
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)

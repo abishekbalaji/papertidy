@@ -20,6 +20,8 @@ import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
 import { deleteSelectedAnnotations } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
+import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
+import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
 import type { RecoveryAutosaver } from './state/recovery'
@@ -101,6 +103,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
           break
+        case 'toggleCommentToolbar':
+          tools.toggleToolbar()
+          break
         case 'deleteSelection':
           if (active && !isEditable(document.activeElement)) deleteSelectedAnnotations(commands, active)
           break
@@ -167,6 +172,16 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         }
         if (e.key === 'Escape' && annotSelection.get().ids.length > 0) {
           annotSelection.clear()
+          return
+        }
+        if (e.key === 'Escape' && tools.get().tool !== 'select') {
+          tools.setTool('select')
+          return
+        }
+        // Tool keys (V, H, U, …) while the Comment toolbar is open.
+        const toolKey = TOOL_KEYS[e.key.toLowerCase()]
+        if (toolKey && !e.shiftKey && tools.get().toolbarOpen) {
+          tools.setTool(toolKey)
           return
         }
       }
@@ -237,7 +252,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
               />
             )}
           >
-            <DocumentPane tab={active} render={render} docs={docs} unsaved={unsaved} />
+            <DocumentPane tab={active} render={render} docs={docs} unsaved={unsaved} commands={commands} />
           </ErrorBoundary>
         ) : (
           <Welcome docs={docs} />
@@ -333,12 +348,14 @@ function DocumentPane({
   tab,
   render,
   docs,
-  unsaved
+  unsaved,
+  commands
 }: {
   tab: Tab
   render: RenderService
   docs: DocumentController
   unsaved: UnsavedGuard
+  commands: CommandBus
 }): React.JSX.Element {
   const { status } = tab
   switch (status.kind) {
@@ -381,7 +398,7 @@ function DocumentPane({
         />
       )
     case 'ready':
-      return <ViewerPane docId={tab.id} render={render} />
+      return <ViewerPane docId={tab.id} render={render} commands={commands} />
   }
 }
 

@@ -1,6 +1,7 @@
 import type * as Mupdf from 'mupdf'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
-import { annotsById, deleteWithReplies, isLocked } from './annotations'
+import { typeName } from '@shared/annot-names'
+import { annotsById, createAnnotation, deleteWithReplies, isLocked } from './annotations'
 
 /**
  * Editing state of one open document (D-005: undo is MuPDF's journal).
@@ -46,8 +47,8 @@ interface CommandSpec<K extends Kind> {
   readonly check?: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => EngineErrorCode | null
   /** Permission the document must grant (ISO 32000 flags, as MuPDF names them). */
   readonly permission: 'assemble' | 'edit' | 'annotate'
-  /** The mutation; runs inside a journal operation. */
-  readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => void
+  /** The mutation; runs inside a journal operation. Returns the ids of annotations it created, if any. */
+  readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => readonly number[] | undefined
   /** Which pages it changes, and whether their text changes too. */
   readonly touches: (cmd: CommandOf<K>) => PageChange
 }
@@ -64,6 +65,21 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Rotating moves every glyph: text, links and search hits change too.
     touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  addAnnotations: {
+    label: (cmd) => {
+      const types = new Set(cmd.items.map((i) => i.spec.type))
+      const [only] = types
+      return types.size === 1 && only ? `Add ${typeName(only)}` : 'Add Annotations'
+    },
+    permission: 'annotate',
+    check(doc, cmd) {
+      if (cmd.items.length === 0) return 'UNKNOWN'
+      const pages = doc.countPages()
+      return cmd.items.every((i) => i.page >= 0 && i.page < pages) ? null : 'NO_SUCH_PAGE'
+    },
+    run: (doc, cmd) => cmd.items.map((i) => createAnnotation(doc, i.page, i.spec)),
+    touches: (cmd) => ({ pages: [...new Set(cmd.items.map((i) => i.page))], text: false })
   },
   deleteAnnotations: {
     label: (cmd) => (cmd.ids.length === 1 ? 'Delete Annotation' : 'Delete Annotations'),
@@ -97,8 +113,9 @@ export function commandPermission(cmd: EditCommand): CommandSpec<Kind>['permissi
   return spec(cmd).permission
 }
 
-export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): void {
-  spec(cmd).run(doc, cmd)
+/** Runs the command; returns the ids of annotations it created. */
+export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): readonly number[] {
+  return spec(cmd).run(doc, cmd) ?? []
 }
 
 export function commandTouches(cmd: EditCommand): PageChange {

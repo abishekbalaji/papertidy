@@ -340,8 +340,9 @@ export class Engine {
     const refused = commandCheck(d.doc, cmd)
     if (refused) return fail(refused)
     d.doc.beginOperation(commandLabel(cmd))
+    let created: readonly number[]
     try {
-      mutate(d.doc, cmd)
+      created = mutate(d.doc, cmd)
     } catch (err) {
       // End + undo rather than abandonOperation, which leaves MuPDF's page cache stale (S9).
       d.doc.endOperation()
@@ -351,7 +352,8 @@ export class Engine {
     d.doc.endOperation()
     const change = commandTouches(cmd)
     recordStep(d.track, d.doc.getJournal().position, change)
-    return ok(this.changed(docId, d, change))
+    const result = this.changed(docId, d, change)
+    return ok(created.length > 0 ? { ...result, created } : result)
   }
 
   undo(docId: string): EngineResult<EditResult> {

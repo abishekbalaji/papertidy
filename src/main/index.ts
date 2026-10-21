@@ -1,3 +1,4 @@
+import { userInfo } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
@@ -97,7 +98,7 @@ function start(): void {
       handleAppProtocol(join(__dirname, '../renderer'))
 
       const userData = app.getPath('userData')
-      const settings = new SettingsStore(userData)
+      const settings = new SettingsStore(userData, defaultAuthorName())
       const recent = new RecentFilesStore(userData)
       const viewState = new ViewStateStore(userData)
       await Promise.all([settings.load(), recent.load(), viewState.load()])
@@ -212,4 +213,13 @@ function start(): void {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
+}
+
+/** The OS account name: the default author of new annotations (M4). */
+function defaultAuthorName(): string {
+  try {
+    return userInfo().username
+  } catch {
+    return ''
+  }
 }

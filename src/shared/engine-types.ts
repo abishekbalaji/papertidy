@@ -131,6 +131,11 @@ export type EditCommand =
       readonly delta: 90 | -90 | 180
     }
   | {
+      /** Adds annotations, possibly on several pages (a highlight across a page break). */
+      readonly kind: 'addAnnotations'
+      readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]
+    }
+  | {
       /** Deletes annotations of one page, with their replies and pop-ups. */
       readonly kind: 'deleteAnnotations'
       readonly page: number
@@ -163,6 +168,26 @@ export interface PageChange {
 export interface EditResult {
   readonly state: EditState
   readonly change: PageChange
+  /** Ids of annotations this step created (to select them). */
+  readonly created?: readonly number[]
+}
+
+/** What every new annotation carries (M4). */
+interface SpecBase {
+  readonly author: string
+  readonly color: AnnotColor
+  /** 0..1 */
+  readonly opacity: number
+  readonly contents?: string
+}
+
+export type MarkupType = 'Highlight' | 'Underline' | 'StrikeOut' | 'Squiggly'
+
+/** A new annotation, as the renderer asks for it. Geometry in page space. */
+export type AnnotSpec = SpecBase & {
+  readonly type: MarkupType
+  /** MuPDF quads [ulx, uly, urx, ury, llx, lly, lrx, lry], one per line segment. */
+  readonly quads: readonly (readonly number[])[]
 }
 
 /** A colour as PDF stores it: [] none, [g], [r, g, b] or [c, m, y, k], each 0..1. */

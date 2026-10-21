@@ -2,6 +2,7 @@ import {
   BookOpen,
   Columns2,
   File,
+  MessageSquare,
   Moon,
   PanelLeft,
   Presentation,
@@ -23,14 +24,19 @@ import { activateTarget } from './links'
 import { Viewer } from './Viewer'
 import { ZoomControls } from './ZoomControls'
 import { FindBar } from './search/FindBar'
+import type { CommandBus } from '../state/commands'
+import { CommentToolbar } from './annotations/CommentToolbar'
+import { tools, useTools } from './annotations/tool-store'
 
 interface Props {
   readonly docId: string
   readonly render: RenderService
+  readonly commands: CommandBus
 }
 
-export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
+export function ViewerPane({ docId, render, commands }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
+  const commentToolbar = useTools((s) => s.toolbarOpen)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
@@ -155,12 +161,23 @@ export function ViewerPane({ docId, render }: Props): React.JSX.Element | null {
         >
           <RotateCw />
         </Button>
+        <div className="mx-2 h-5 w-px bg-border" />
+        <ToggleButton
+          label="Comment toolbar"
+          active={commentToolbar}
+          onClick={() => {
+            tools.toggleToolbar()
+          }}
+        >
+          <MessageSquare />
+        </ToggleButton>
       </div>
+      <CommentToolbar docId={docId} render={render} commands={commands} />
       <FindBar docId={docId} render={render} />
       <div className="flex min-h-0 flex-1">
         <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Viewer docId={docId} render={render} invert={night} />
+          <Viewer docId={docId} render={render} commands={commands} invert={night} />
         </div>
       </div>
     </div>

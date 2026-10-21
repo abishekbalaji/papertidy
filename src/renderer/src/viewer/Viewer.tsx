@@ -21,6 +21,7 @@ import { NoTextHint } from './selection/NoTextHint'
 import { SearchHighlights } from './search/SearchHighlights'
 import { AnnotationLayer } from './annotations/AnnotationLayer'
 import { useAnnotationPointer } from './annotations/useAnnotationPointer'
+import type { CommandBus } from '../state/commands'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
 import { useUi } from './ui-store'
@@ -58,6 +59,7 @@ function useDevicePixelRatio(): number {
 interface Props {
   readonly docId: string
   readonly render: RenderService
+  readonly commands: CommandBus
   readonly invert: boolean
 }
 
@@ -67,7 +69,7 @@ interface Props {
  * tiles at high zoom); a transparent content div provides the scrollbars and
  * hosts per-page overlays.
  */
-export function Viewer({ docId, render, invert }: Props): React.JSX.Element | null {
+export function Viewer({ docId, render, commands, invert }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   // The canvas paints the theme's background, so repaint on theme change.
   const dark = useUi((s) => s.dark)
@@ -316,7 +318,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
   )
   useTextSelection(scrollRef, docId, render, selectionLive)
   // Annotations (M4): clicks on them select them instead of text.
-  useAnnotationPointer(scrollRef, docId, selectionLive)
+  useAnnotationPointer(scrollRef, docId, selectionLive, render, commands)
 
   // Test support: where a character is on screen.
   useEffect(

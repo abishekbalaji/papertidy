@@ -164,3 +164,80 @@ describe('deleteAnnotations', () => {
     })
   })
 })
+
+describe('addAnnotations: text markup', () => {
+  const quad = [72, 70, 200, 70, 72, 86, 200, 86]
+  const spec = (type: 'Highlight' | 'Underline' | 'StrikeOut' | 'Squiggly') => ({
+    type,
+    author: 'Test Author',
+    color: [1, 0.8, 0],
+    opacity: 1,
+    quads: [quad]
+  })
+
+  it('creates each markup type with author, colour, quads, a unique name and an appearance', () => {
+    const e = opened('simple')
+    for (const type of ['Highlight', 'Underline', 'StrikeOut', 'Squiggly'] as const) {
+      const r = expectOk(e.apply('d', { kind: 'addAnnotations', items: [{ page: 0, spec: spec(type) }] }))
+      expect(r.created).toHaveLength(1)
+      expect(r.change).toEqual({ pages: [0], text: false })
+    }
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Add Squiggly Underline')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    expect(list.map((a) => a.type)).toEqual(['Highlight', 'Underline', 'StrikeOut', 'Squiggly'])
+    for (const a of list) {
+      expect(a).toMatchObject({ author: 'Test Author', color: [1, 0.8, 0], editable: true })
+      expect(a.quads?.[0]?.map(Math.round)).toEqual(quad)
+      expect(a.name).toMatch(/^folio-/)
+      expect(a.created).not.toBeNull()
+    }
+    expect(new Set(list.map((a) => a.name)).size).toBe(4)
+
+    // Every one has a normal appearance stream after save and reopen (rule 2).
+    const saved = expectOk(e.save('d', 'incremental')).bytes
+    const doc = mupdf.Document.openDocument(saved, 'application/pdf').asPDF()
+    const annots = doc?.findPage(0).get('Annots')
+    let withAp = 0
+    annots?.forEach((v) => {
+      if (!v.get('AP', 'N').isNull()) withAp++
+    })
+    expect(withAp).toBe(4)
+  })
+
+  it('a highlight across a page break is one step over two pages; undo removes both', () => {
+    const e = opened('simple')
+    const r = expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          { page: 0, spec: spec('Highlight') },
+          { page: 1, spec: spec('Highlight') }
+        ]
+      })
+    )
+    expect(r.change.pages).toEqual([0, 1])
+    expect(r.state.undoLabel).toBe('Add Highlight')
+    expectOk(e.undo('d'))
+    expect(expectOk(e.pageAnnotations('d', 0))).toEqual([])
+    expect(expectOk(e.pageAnnotations('d', 1))).toEqual([])
+    expectOk(e.redo('d'))
+    expect(expectOk(e.pageAnnotations('d', 1))).toHaveLength(1)
+  })
+
+  it('refuses a page that does not exist, and documents that forbid annotating', () => {
+    const e = opened('simple')
+    expect(
+      e.apply('d', { kind: 'addAnnotations', items: [{ page: 5, spec: spec('Highlight') }] })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'NO_SUCH_PAGE' }
+    })
+    const r = opened('ownerRestricted')
+    expect(
+      r.apply('d', { kind: 'addAnnotations', items: [{ page: 0, spec: spec('Highlight') }] })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'PERMISSION_DENIED' }
+    })
+  })
+})
