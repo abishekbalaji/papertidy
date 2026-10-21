@@ -865,3 +865,91 @@ describe('stamps', () => {
     expect(expectOk(e.pageAnnotations('d', 0))).toEqual([])
   })
 })
+
+describe('setAnnotationProps', () => {
+  it('colour, fill, opacity, width, dashes, line ends and fonts; each labelled', () => {
+    const e = opened('annotated')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const sq = list.find((a) => a.type === 'Square')
+    const ft = list.find((a) => a.type === 'FreeText')
+    if (!sq || !ft) throw new Error('fixture')
+    const set = (ids: number[], props: Record<string, unknown>) =>
+      expectOk(e.apply('d', { kind: 'setAnnotationProps', page: 0, ids, props })).state.undoLabel
+    expect(set([sq.id], { color: [0, 0, 1] })).toBe('Change Colour')
+    expect(set([sq.id], { interiorColor: [1, 1, 0] })).toBe('Change Fill')
+    expect(set([sq.id], { opacity: 0.5 })).toBe('Change Opacity')
+    expect(set([sq.id], { borderWidth: 6 })).toBe('Change Line Width')
+    expect(set([sq.id], { borderStyle: 'Dashed' })).toBe('Change Line Style')
+    expect(set([ft.id], { font: { name: 'Cour', size: 20, color: [1, 0, 0] } })).toBe('Change Font')
+    expect(set([sq.id], { color: [0, 1, 0], opacity: 0.8 })).toBe('Change Properties')
+    const after = expectOk(e.pageAnnotations('d', 0))
+    expect(after.find((a) => a.id === sq.id)).toMatchObject({
+      color: [0, 1, 0],
+      interiorColor: [1, 1, 0],
+      opacity: 0.8,
+      borderWidth: 6,
+      borderStyle: 'Dashed'
+    })
+    expect(after.find((a) => a.id === ft.id)?.font).toEqual({ name: 'Cour', size: 20, color: [1, 0, 0] })
+  })
+
+  it('line ends on a line; author alone keeps a foreign appearance; locked refused', () => {
+    const e = opened('foreignAnnots')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const sq = list.find((a) => a.type === 'Square')
+    const locked = list.find((a) => a.type === 'FreeText')
+    if (!sq || !locked) throw new Error('fixture')
+    expect(
+      expectOk(
+        e.apply('d', { kind: 'setAnnotationProps', page: 0, ids: [sq.id], props: { author: 'New Name' } })
+      ).state.undoLabel
+    ).toBe('Change Author')
+    expect(expectOk(e.pageAnnotations('d', 0)).find((a) => a.id === sq.id)?.author).toBe('New Name')
+    const img = expectOk(e.renderPage('d', 0, 1, 0))
+    const i = (Math.round(sq.rect[1] + 20) * img.width + Math.round(sq.rect[0] + 20)) * 4
+    expect([img.pixels[i], img.pixels[i + 1], img.pixels[i + 2]]).toEqual([255, 0, 255])
+    expect(
+      e.apply('d', { kind: 'setAnnotationProps', page: 0, ids: [locked.id], props: { color: [0, 0, 0] } })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'READ_ONLY' }
+    })
+
+    const s = opened('simple')
+    const id =
+      expectOk(
+        s.apply('d', {
+          kind: 'addAnnotations',
+          items: [
+            {
+              page: 0,
+              spec: {
+                type: 'Line',
+                author: 'A',
+                color: [0, 0, 0],
+                opacity: 1,
+                line: [
+                  [10, 10],
+                  [100, 100]
+                ],
+                borderWidth: 1,
+                lineEndings: { start: 'None', end: 'None' }
+              }
+            }
+          ]
+        })
+      ).created?.[0] ?? -1
+    expectOk(
+      s.apply('d', {
+        kind: 'setAnnotationProps',
+        page: 0,
+        ids: [id],
+        props: { lineEndings: { start: 'Circle', end: 'ClosedArrow' } }
+      })
+    )
+    expect(expectOk(s.pageAnnotations('d', 0))[0]?.lineEndings).toEqual({
+      start: 'Circle',
+      end: 'ClosedArrow'
+    })
+  })
+})

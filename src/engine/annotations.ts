@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import type { AnnotColor, AnnotInfo, AnnotSpec } from '@shared/engine-types'
+import type { AnnotColor, AnnotInfo, AnnotProps, AnnotSpec } from '@shared/engine-types'
 import type { MupdfModule } from './engine'
 
 /** Types Folio can create and edit (M4). Others display and can be deleted, but not edited. */
@@ -554,4 +554,78 @@ let mupdfRef: MupdfModule | null = null
 
 export function provideMupdf(mupdf: MupdfModule): void {
   mupdfRef = mupdf
+}
+
+/** What the Edit menu says for a property change. */
+export function propsLabel(p: AnnotProps): string {
+  const keys = Object.keys(p).filter((k) => p[k as keyof AnnotProps] !== undefined)
+  if (keys.length !== 1) return 'Change Properties'
+  const names: Record<string, string> = {
+    color: 'Change Colour',
+    interiorColor: 'Change Fill',
+    opacity: 'Change Opacity',
+    borderWidth: 'Change Line Width',
+    borderStyle: 'Change Line Style',
+    lineEndings: 'Change Line Ends',
+    font: 'Change Font',
+    author: 'Change Author'
+  }
+  return names[keys[0] ?? ''] ?? 'Change Properties'
+}
+
+const unit = (c: AnnotColor): Mupdf.AnnotColor =>
+  c.map((v) => Math.min(1, Math.max(0, v))).slice(0, 4) as unknown as Mupdf.AnnotColor
+
+/**
+ * Applies property changes. The appearance is rebuilt (rule 2: it must
+ * match), except for an author-only change, which keeps it (S12).
+ */
+export function setProps(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  ids: readonly number[],
+  p: AnnotProps
+): void {
+  const want = new Set(ids)
+  const annots = doc
+    .loadPage(pageIndex)
+    .getAnnotations()
+    .filter((a) => want.has(idOf(a)))
+  const onlyAuthor = Object.keys(p).every((k) => k === 'author' || p[k as keyof AnnotProps] === undefined)
+  for (const a of annots) {
+    if (p.author !== undefined) {
+      a.getObject().put('T', doc.newString(p.author.slice(0, 100)))
+      if (onlyAuthor) {
+        a.getObject().put('M', doc.newString(pdfNow()))
+        continue
+      }
+    }
+    if (p.color) a.setColor(unit(p.color))
+    if (p.interiorColor && safe(() => a.hasInteriorColor(), false)) a.setInteriorColor(unit(p.interiorColor))
+    if (p.opacity !== undefined) a.setOpacity(Math.min(1, Math.max(0.05, p.opacity)))
+    if (safe(() => a.hasBorder(), false)) {
+      if (p.borderWidth !== undefined) a.setBorderWidth(Math.min(72, Math.max(0, p.borderWidth)))
+      if (p.borderStyle) {
+        a.setBorderStyle(p.borderStyle)
+        if (p.borderStyle === 'Dashed') a.setBorderDashPattern([3, 2])
+        else a.clearBorderDash()
+      }
+    }
+    if (p.lineEndings && safe(() => a.hasLineEndingStyles(), false))
+      a.setLineEndingStyles(lineEnding(p.lineEndings.start), lineEnding(p.lineEndings.end))
+    if (p.font && a.getType() === 'FreeText') {
+      const da = safe(() => a.getDefaultAppearance(), {
+        font: 'Helv',
+        size: 12,
+        color: [0] as Mupdf.AnnotColor
+      })
+      a.setDefaultAppearance(
+        freeTextFont(p.font.name ?? da.font),
+        Math.min(144, Math.max(4, p.font.size ?? da.size)),
+        p.font.color ? unit(p.font.color) : da.color
+      )
+    }
+    a.setModificationDate(new Date())
+    a.update()
+  }
 }

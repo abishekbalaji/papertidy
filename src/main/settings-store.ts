@@ -1,6 +1,6 @@
 import { promises as fsp } from 'node:fs'
 import { join } from 'node:path'
-import type { Settings, SettingsPatch, ThemeSetting } from '@shared/ipc'
+import type { AnnotationToolDefaults, Settings, SettingsPatch, ThemeSetting } from '@shared/ipc'
 import { writeFileAtomic } from './atomic-write'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -9,7 +9,47 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   recentFilesLimit: 20,
   recoveryIntervalSec: 30,
-  annotationAuthor: ''
+  annotationAuthor: '',
+  annotationTools: { colors: {}, widths: {}, fills: {}, textFont: 'Helv', textSize: 14 }
+}
+
+const TOOL_KEY = /^[a-z]{2,16}$/
+
+/** Tool defaults from disk or the renderer: only well-formed entries survive. */
+export function sanitizeToolDefaults(raw: unknown, base: AnnotationToolDefaults): AnnotationToolDefaults {
+  if (raw === null || typeof raw !== 'object') return base
+  const r = raw as Record<string, unknown>
+  const color = (v: unknown): number[] | null =>
+    Array.isArray(v) &&
+    [0, 1, 3, 4].includes(v.length) &&
+    v.every((n) => typeof n === 'number' && n >= 0 && n <= 1)
+      ? (v as number[])
+      : null
+  const record = <T>(v: unknown, ok: (x: unknown) => T | null): Record<string, T> => {
+    const out: Record<string, T> = {}
+    if (v === null || typeof v !== 'object') return out
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      const good = TOOL_KEY.test(k) ? ok(x) : null
+      if (good !== null) out[k] = good
+    }
+    return out
+  }
+  const nonEmpty = (v: unknown): number[] | null => {
+    const c = color(v)
+    return c && c.length > 0 ? c : null
+  }
+  return {
+    colors: record(r['colors'], nonEmpty),
+    widths: record(r['widths'], (x) => (typeof x === 'number' && x >= 0 && x <= 72 ? x : null)),
+    fills: record(r['fills'], color),
+    textFont: ['Helv', 'TiRo', 'Cour'].includes(r['textFont'] as string)
+      ? (r['textFont'] as string)
+      : base.textFont,
+    textSize:
+      typeof r['textSize'] === 'number' && r['textSize'] >= 4 && r['textSize'] <= 144
+        ? r['textSize']
+        : base.textSize
+  }
 }
 
 const THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark']
@@ -39,6 +79,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
       'recoveryIntervalSec',
       (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 5 && v <= 600
     ),
+    annotationTools: sanitizeToolDefaults(r['annotationTools'], base.annotationTools),
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

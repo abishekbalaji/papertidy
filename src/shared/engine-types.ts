@@ -167,6 +167,13 @@ export type EditCommand =
       readonly author: string
     }
   | {
+      /** Changes properties of annotations of one page. */
+      readonly kind: 'setAnnotationProps'
+      readonly page: number
+      readonly ids: readonly number[]
+      readonly props: AnnotProps
+    }
+  | {
       /** Changes an annotation's text (note, comment, free-text box). */
       readonly kind: 'setAnnotationContents'
       readonly page: number
@@ -289,6 +296,21 @@ export type AnnotSpec =
       readonly borderWidth: number
       readonly interiorColor: AnnotColor
     })
+
+/** Properties to change on annotations (the properties panel, M4). Missing = unchanged. */
+export interface AnnotProps {
+  /** Stroke / markup / note colour; for free text, its background. */
+  readonly color?: AnnotColor
+  /** Fill of rectangles, ellipses and polygons. */
+  readonly interiorColor?: AnnotColor
+  readonly opacity?: number
+  readonly borderWidth?: number
+  readonly borderStyle?: 'Solid' | 'Dashed'
+  readonly lineEndings?: { readonly start: string; readonly end: string }
+  /** Free text: any of font name, size and text colour. */
+  readonly font?: { readonly name?: string; readonly size?: number; readonly color?: AnnotColor }
+  readonly author?: string
+}
 
 /** A colour as PDF stores it: [] none, [g], [r, g, b] or [c, m, y, k], each 0..1. */
 export type AnnotColor = readonly number[]

@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp } from './launch'
+import { launchApp, openCommentToolbar } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -17,9 +17,7 @@ async function open(): Promise<void> {
   await expect(win.getByTestId('page-indicator')).toBeVisible()
   await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
   doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  await app.evaluate(({ Menu }) => {
-    ;(Menu.getApplicationMenu()?.getMenuItemById('view-comment-toolbar')?.click as () => void)()
-  })
+  await openCommentToolbar(app, win, doc)
 }
 
 type Ink = {

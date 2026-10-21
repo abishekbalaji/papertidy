@@ -11,6 +11,7 @@ import { ExternalChanges } from './state/external-changes'
 import { RecoveryAutosaver } from './state/recovery'
 import { SaveController } from './state/save'
 import { setSettings } from './state/settings'
+import { tools, useTools } from './viewer/annotations/tool-store'
 import { UnsavedGuard } from './state/unsaved'
 import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
@@ -68,6 +69,20 @@ documents.onReleased((docId) => {
 })
 void window.folio.settings.get().then((s) => {
   setSettings(s)
+  tools.hydrate(s.annotationTools)
+  // From now on, the Comment toolbar's choices are kept (debounced).
+  let pending = 0
+  let last = JSON.stringify(tools.defaults())
+  useTools.subscribe(() => {
+    const now = JSON.stringify(tools.defaults())
+    if (now === last) return
+    last = now
+    window.clearTimeout(pending)
+    pending = window.setTimeout(
+      () => void window.folio.settings.update({ annotationTools: tools.defaults() }),
+      500
+    )
+  })
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)

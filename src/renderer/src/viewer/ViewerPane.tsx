@@ -26,6 +26,7 @@ import { ZoomControls } from './ZoomControls'
 import { FindBar } from './search/FindBar'
 import type { CommandBus } from '../state/commands'
 import { CommentToolbar } from './annotations/CommentToolbar'
+import { PropertiesPanel } from './annotations/PropertiesPanel'
 import { tools, useTools } from './annotations/tool-store'
 
 interface Props {
@@ -179,6 +180,8 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
         <div className="flex min-w-0 flex-1 flex-col">
           <Viewer docId={docId} render={render} commands={commands} invert={night} />
         </div>
+        {/* Open with the Comment toolbar, so selecting never changes the layout (and the zoom). */}
+        {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
       </div>
     </div>
   )

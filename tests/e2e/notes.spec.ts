@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp } from './launch'
+import { launchApp, openCommentToolbar } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -44,9 +44,7 @@ async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
 
 test('the note tool places a note with its pop-up open; the text is saved when you leave the box', async () => {
   await open('simple')
-  await app.evaluate(({ Menu }) => {
-    ;(Menu.getApplicationMenu()?.getMenuItemById('view-comment-toolbar')?.click as () => void)()
-  })
+  await openCommentToolbar(app, win, doc)
   await win.getByTestId('tool-note').click()
   const at = await screen(400, 200)
   await win.mouse.click(at.x, at.y)

@@ -4,7 +4,12 @@ import { join, resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FileGrants } from '../../../src/main/file-grants'
 import { pushRecent, RecentFilesStore } from '../../../src/main/recent-files'
-import { DEFAULT_SETTINGS, sanitizeSettings, SettingsStore } from '../../../src/main/settings-store'
+import {
+  DEFAULT_SETTINGS,
+  sanitizeSettings,
+  sanitizeToolDefaults,
+  SettingsStore
+} from '../../../src/main/settings-store'
 
 let dir: string
 beforeEach(() => {
@@ -43,6 +48,28 @@ describe('settings', () => {
     expect((await store.update({ annotationAuthor: '  Bob  ' })).annotationAuthor).toBe('Bob')
     expect((await store.update({ annotationAuthor: 'x'.repeat(300) })).annotationAuthor).toHaveLength(100)
     expect(sanitizeSettings({ annotationAuthor: 7 }).annotationAuthor).toBe(DEFAULT_SETTINGS.annotationAuthor)
+  })
+
+  it('tool defaults: only well-formed colours, widths and fonts survive', () => {
+    const base = DEFAULT_SETTINGS.annotationTools
+    const t = sanitizeToolDefaults(
+      {
+        colors: { pen: [1, 0, 0], bad: [2, 0, 0], '../x': [0, 0, 0], text: [] },
+        widths: { pen: 4, rect: 1000 },
+        fills: { rect: [], ellipse: [0, 0, 1] },
+        textFont: 'Comic',
+        textSize: 24
+      },
+      base
+    )
+    expect(t).toEqual({
+      colors: { pen: [1, 0, 0] },
+      widths: { pen: 4 },
+      fills: { rect: [], ellipse: [0, 0, 1] },
+      textFont: 'Helv',
+      textSize: 24
+    })
+    expect(sanitizeToolDefaults('nope', base)).toEqual(base)
   })
 
   it('recovery interval: 30 s by default, 5–600 s accepted', () => {

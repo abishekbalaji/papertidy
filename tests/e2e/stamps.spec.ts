@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
 import { makePng } from '../support/png'
-import { launchApp, makeTempDir, stubDialogs } from './launch'
+import { launchApp, makeTempDir, stubDialogs, openCommentToolbar } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -20,10 +20,7 @@ async function open(userDataDir?: string): Promise<void> {
   await expect(win.getByTestId('page-indicator')).toBeVisible()
   await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
   doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  await app.evaluate(({ Menu }) => {
-    ;(Menu.getApplicationMenu()?.getMenuItemById('view-comment-toolbar')?.click as () => void)()
-  })
-  await expect(win.getByTestId('comment-toolbar')).toBeVisible()
+  await openCommentToolbar(app, win, doc)
 }
 
 type S = { id: number; type: string; icon: string; rect: readonly [number, number, number, number] }

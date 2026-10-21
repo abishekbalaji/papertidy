@@ -5,6 +5,8 @@ import {
   EDITABLE_TYPES,
   addReply,
   setContents,
+  propsLabel,
+  setProps,
   annotsById,
   canMove,
   canResize,
@@ -148,6 +150,20 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       return isLocked(a) ? 'READ_ONLY' : null
     },
     run: (doc, cmd) => [addReply(doc, cmd.page, cmd.parentId, cmd.contents, cmd.author)],
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  setAnnotationProps: {
+    label: (cmd) => propsLabel(cmd.props),
+    permission: 'annotate',
+    check(doc, cmd) {
+      const found = annotsById(doc, cmd.page, cmd.ids)
+      if (found.length !== cmd.ids.length || found.length === 0) return 'NOT_FOUND'
+      if (found.some((a) => isLocked(a))) return 'READ_ONLY'
+      return found.every((a) => EDITABLE_TYPES.has(a.getType())) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      setProps(doc, cmd.page, cmd.ids, cmd.props)
+    },
     touches: (cmd) => ({ pages: [cmd.page], text: false })
   },
   setAnnotationContents: {

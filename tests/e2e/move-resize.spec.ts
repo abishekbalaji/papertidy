@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp } from './launch'
+import { launchApp, openCommentToolbar } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -152,9 +152,7 @@ test('handles resize; a line moves its ends; Shift+click selects several and the
 
 test('a line end is dragged by its handle; arrow keys nudge the selection', async () => {
   await open('simple', false)
-  await app.evaluate(({ Menu }) => {
-    ;(Menu.getApplicationMenu()?.getMenuItemById('view-comment-toolbar')?.click as () => void)()
-  })
+  await openCommentToolbar(app, win, doc)
   await win.getByTestId('tool-line').click()
   const a = await screen(100, 300)
   const b = await screen(250, 300)

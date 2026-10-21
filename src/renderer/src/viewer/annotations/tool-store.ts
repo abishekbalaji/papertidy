@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { AnnotColor, MarkupType } from '@shared/engine-types'
+import type { AnnotationToolDefaults } from '@shared/ipc'
 
 export type ToolId =
   | 'select'
@@ -111,6 +112,21 @@ export const useTools = create<ToolState>(() => ({
 }))
 
 export const tools = {
+  /** Takes the saved choices (settings) over the built-in defaults. */
+  hydrate(saved: AnnotationToolDefaults): void {
+    useTools.setState((s) => ({
+      colors: { ...s.colors, ...(saved.colors as Partial<Record<ToolId, AnnotColor>>) },
+      widths: { ...saved.widths },
+      fills: { ...saved.fills },
+      textFont: saved.textFont,
+      textSize: saved.textSize
+    }))
+  },
+  /** The choices worth keeping between runs. */
+  defaults(): AnnotationToolDefaults {
+    const s = useTools.getState()
+    return { colors: s.colors, widths: s.widths, fills: s.fills, textFont: s.textFont, textSize: s.textSize }
+  },
   get: (): ToolState => useTools.getState(),
   setTool(tool: ToolId): void {
     useTools.setState({ tool, ...(tool !== 'select' ? { toolbarOpen: true } : {}) })

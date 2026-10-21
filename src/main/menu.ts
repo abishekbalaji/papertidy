@@ -145,6 +145,15 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'edit-preferences',
+          label: 'Preferences…',
+          accelerator: 'CmdOrCtrl+,',
+          click: () => {
+            actions.command('preferences')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'edit-find',
           label: 'Find…',
           accelerator: 'CmdOrCtrl+F',

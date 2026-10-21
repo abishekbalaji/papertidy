@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PasswordDialog } from './components/PasswordDialog'
 import { RecoveryDialog } from './components/RecoveryDialog'
+import { PreferencesDialog } from './components/PreferencesDialog'
+import { useSettings } from './state/settings'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { PresentationMode } from './viewer/PresentationMode'
@@ -48,6 +50,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
   const activeId = useDocuments((s) => s.activeId)
   const active = tabs.find((t) => t.id === activeId) ?? null
   const [dragging, setDragging] = useState(false)
+  const [prefsOpen, setPrefsOpen] = useState(false)
+  const settings = useSettings((s) => s.settings)
 
   // Files from main (menu, argv, second instance, open-file) and menu commands.
   useEffect(() => {
@@ -102,6 +106,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'findNext':
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
+          break
+        case 'preferences':
+          setPrefsOpen(true)
           break
         case 'toggleCommentToolbar':
           tools.toggleToolbar()
@@ -277,6 +284,14 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       </main>
       <ExternalLinkDialog />
       <RecoveryDialog docs={docs} autosaver={autosaver} />
+      {prefsOpen && settings && (
+        <PreferencesDialog
+          settings={settings}
+          onClose={() => {
+            setPrefsOpen(false)
+          }}
+        />
+      )}
       <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

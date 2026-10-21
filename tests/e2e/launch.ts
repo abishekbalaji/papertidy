@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, type ElectronApplication } from '@playwright/test'
+import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test'
 
 export interface LaunchOptions {
   /** Reuse a userData folder (e.g. to test persistence across restarts). */
@@ -93,4 +93,26 @@ export async function stubMessageBox(app: ElectronApplication, response: number)
 /** The message boxes shown so far (see stubMessageBox). */
 export async function shownMessages(app: ElectronApplication): Promise<string[]> {
   return app.evaluate(() => [...((globalThis as { __folioMessages?: string[] }).__folioMessages ?? [])])
+}
+
+/**
+ * Opens View > Comment Toolbar and waits until the page has re-fitted to the
+ * narrower viewer (the properties panel opens with it), so page coordinates
+ * computed afterwards are stable.
+ */
+export async function openCommentToolbar(app: ElectronApplication, win: Page, docId: string): Promise<void> {
+  await app.evaluate(({ Menu }) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById('view-comment-toolbar')?.click as () => void)()
+  })
+  await expect(win.getByTestId('comment-toolbar')).toBeVisible()
+  await expect(win.getByTestId('properties-panel')).toBeVisible()
+  let last = -1
+  await expect
+    .poll(async () => {
+      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, docId)) ?? -1
+      const still = z === last
+      last = z
+      return still
+    })
+    .toBe(true)
 }

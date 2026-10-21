@@ -2,7 +2,7 @@ import { copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp, makeTempDir } from './launch'
+import { launchApp, makeTempDir, openCommentToolbar } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -70,8 +70,7 @@ test('select text, then Highlight: one highlight in yellow with the author, sele
   const path = copyOf('simple')
   await open(path)
   await win.evaluate(() => window.folio.settings.update({ annotationAuthor: 'E2E Tester' }))
-  await menu('view-comment-toolbar')
-  await expect(win.getByTestId('comment-toolbar')).toBeVisible()
+  await openCommentToolbar(app, win, doc)
 
   // "Hello Folio": line 0, characters 0..10.
   await drag(await at(0, 0, 0, 'start'), await at(0, 0, 10, 'end'))
@@ -109,7 +108,7 @@ test('select text, then Highlight: one highlight in yellow with the author, sele
 
 test('the Underline tool marks up whatever is dragged over, in the chosen colour; Esc returns to Select', async () => {
   await open(fixture('simple').path)
-  await menu('view-comment-toolbar')
+  await openCommentToolbar(app, win, doc)
   await win.getByTestId('tool-underline').click()
   await expect(win.getByTestId('tool-underline')).toHaveAttribute('aria-pressed', 'true')
   await win.getByTestId('color-red').click()
@@ -126,8 +125,8 @@ test('the Underline tool marks up whatever is dragged over, in the chosen colour
 
 test('a highlight across a page break is one undo step with one highlight per page', async () => {
   await open(fixture('simple').path)
+  await openCommentToolbar(app, win, doc)
   await win.getByTestId('zoom-select').selectOption('0.5')
-  await menu('view-comment-toolbar')
   await win.getByTestId('tool-highlight').click()
   await drag(await at(0, 2, 0, 'start'), await at(1, 0, 10, 'end'))
   await expect.poll(async () => [(await annots(0)).length, (await annots(1)).length]).toEqual([1, 1])

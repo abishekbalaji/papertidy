@@ -34,6 +34,16 @@ export interface Settings {
   readonly recoveryIntervalSec: number
   /** Author written into new annotations (M4); the OS user name until changed. */
   readonly annotationAuthor: string
+  /** The Comment toolbar's choices per tool (colour, width, fill, text font and size), kept between runs. */
+  readonly annotationTools: AnnotationToolDefaults
+}
+
+export interface AnnotationToolDefaults {
+  readonly colors: Readonly<Record<string, readonly number[]>>
+  readonly widths: Readonly<Record<string, number>>
+  readonly fills: Readonly<Record<string, readonly number[]>>
+  readonly textFont: string
+  readonly textSize: number
 }
 
 export type SettingsPatch = Partial<Settings>
@@ -221,6 +231,7 @@ export type MenuCommand =
   | 'redo'
   | 'deleteSelection'
   | 'toggleCommentToolbar'
+  | 'preferences'
   | 'save'
   | 'saveAs'
   | 'saveCopy'
