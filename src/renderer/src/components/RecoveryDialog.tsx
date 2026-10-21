@@ -39,7 +39,13 @@ export function RecoveryDialog({
     setBusy(true)
     for (const e of entries) {
       const r = await window.folio.recovery.restore(e.id)
-      if (r) autosaver.adoptRestored(await docs.openRecovered(r.handle, r.bytes), r.handle.id)
+      if (!r) continue
+      if (r.handle) autosaver.adoptRestored(await docs.openRecovered(r.handle, r.bytes), r.handle.id)
+      // A document that had no file comes back as one without a file (M5); its old entry goes.
+      else {
+        await docs.openNew(r.name, r.bytes)
+        await window.folio.recovery.discard(e.id)
+      }
     }
     setEntries([])
   }
@@ -74,7 +80,7 @@ export function RecoveryDialog({
             <li key={e.id} data-testid="recovery-entry">
               <div className="font-medium">{e.name}</div>
               <div className="truncate text-xs text-muted-foreground" title={e.path}>
-                {e.path} · {time.format(e.savedAt)}
+                {e.untitled ? 'Never saved' : e.path} · {time.format(e.savedAt)}
               </div>
             </li>
           ))}

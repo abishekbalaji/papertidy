@@ -34,7 +34,7 @@ export function startWindowSync(): () => void {
       void window.folio.window.setDirty(anyDirty)
     }
 
-    const files = tabs.map((t) => t.handle.id)
+    const files = tabs.filter((t) => !t.untitled).map((t) => t.handle.id)
     if (files.join('|') !== lastWatched) {
       lastWatched = files.join('|')
       void window.folio.files.watch(files)

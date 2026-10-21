@@ -5,9 +5,15 @@ import type { RecoveryEntry } from '@shared/ipc'
 import { writeFileAtomic } from './atomic-write'
 
 interface Meta {
+  /** '' for a document that has no file yet (M5). */
   readonly path: string
   readonly savedAt: number
+  /** The name shown for a document without a file. */
+  readonly name?: string
 }
+
+/** Keys of documents without a file: the renderer's random ids. */
+const UNTITLED_KEY = /^[A-Za-z0-9-]{1,64}$/
 
 const ID = /^[0-9a-f]{40}$/
 
@@ -40,6 +46,21 @@ export class RecoveryStore {
     await this.discard(RecoveryStore.idFor(path))
   }
 
+  /** A document that has no file yet (M5: extract, merge): kept by its key, shown by its name. */
+  async writeUntitled(key: string, name: string, bytes: Uint8Array, now = Date.now()): Promise<void> {
+    if (!UNTITLED_KEY.test(key)) throw new Error('bad recovery key')
+    await fsp.mkdir(this.dir, { recursive: true })
+    const id = RecoveryStore.idFor(`untitled:${key}`)
+    this.own.add(id)
+    await writeFileAtomic(this.pdf(id), bytes, { keepBackup: false })
+    const meta: Meta = { path: '', name: cleanName(name), savedAt: now }
+    await writeFileAtomic(this.json(id), Buffer.from(JSON.stringify(meta)), { keepBackup: false })
+  }
+
+  async removeUntitled(key: string): Promise<void> {
+    if (UNTITLED_KEY.test(key)) await this.discard(RecoveryStore.idFor(`untitled:${key}`))
+  }
+
   async discard(id: string): Promise<void> {
     if (!ID.test(id)) return
     this.own.delete(id)
@@ -59,7 +80,9 @@ export class RecoveryStore {
         const meta = JSON.parse(await fsp.readFile(this.json(id), 'utf8')) as Partial<Meta>
         if (typeof meta.path !== 'string' || typeof meta.savedAt !== 'number') continue
         const stat = await fsp.stat(this.pdf(id))
-        out.push({ id, path: meta.path, name: basename(meta.path), savedAt: meta.savedAt, size: stat.size })
+        const untitled = meta.path === ''
+        const name = untitled ? cleanName(meta.name ?? '') : basename(meta.path)
+        out.push({ id, path: meta.path, name, untitled, savedAt: meta.savedAt, size: stat.size })
       } catch {
         // Unreadable or incomplete entry: skip it.
       }
@@ -68,14 +91,15 @@ export class RecoveryStore {
   }
 
   /** The entry's bytes; it now belongs to this run (removed at a clean quit, rewritten by autosave). */
-  async take(id: string): Promise<{ path: string; bytes: Buffer<ArrayBuffer> } | null> {
+  async take(id: string): Promise<{ path: string; name: string; bytes: Buffer<ArrayBuffer> } | null> {
     if (!ID.test(id)) return null
     try {
       const meta = JSON.parse(await fsp.readFile(this.json(id), 'utf8')) as Partial<Meta>
       if (typeof meta.path !== 'string') return null
       const bytes = await fsp.readFile(this.pdf(id))
       this.own.add(id)
-      return { path: meta.path, bytes }
+      const name = meta.path === '' ? cleanName(meta.name ?? '') : basename(meta.path)
+      return { path: meta.path, name, bytes }
     } catch {
       return null
     }
@@ -97,4 +121,13 @@ export class RecoveryStore {
   private json(id: string): string {
     return join(this.dir, `${id}.json`)
   }
+}
+
+/** A plain file name ending in .pdf, at most 120 characters. */
+function cleanName(name: string): string {
+  let clean = ''
+  for (const ch of name) if (ch >= ' ' && !'/\\:*?"<>|'.includes(ch)) clean += ch
+  clean = clean.trim().slice(0, 120)
+  if (!clean) return 'Untitled.pdf'
+  return clean.toLowerCase().endsWith('.pdf') ? clean : `${clean}.pdf`
 }

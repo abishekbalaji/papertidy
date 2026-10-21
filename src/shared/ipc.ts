@@ -81,8 +81,10 @@ export type SavePurpose = 'saveAs' | 'saveCopy'
 /** Unsaved changes from a run that didn't quit cleanly (crash recovery, M3). */
 export interface RecoveryEntry {
   readonly id: string
+  /** '' for a document that had no file yet. */
   readonly path: string
   readonly name: string
+  readonly untitled: boolean
   readonly savedAt: number
   readonly size: number
 }
@@ -145,7 +147,8 @@ export interface IpcContract {
    * is files:save to that handle.
    */
   'files:chooseSavePath': {
-    args: [currentId: string | null, purpose: SavePurpose]
+    /** `suggestedName` for a document without a file (M5). */
+    args: [currentId: string | null, purpose: SavePurpose, suggestedName?: string]
     result: FileHandle | null
   }
   /** Opens an http(s)/mailto URL in the system browser or mail app; false if refused. */
@@ -159,7 +162,8 @@ export interface IpcContract {
   'stamps:read': { args: [id: string]; result: ArrayBuffer }
   'stamps:remove': { args: [id: string]; result: undefined }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
-  'recovery:write': { args: [fileId: string, bytes: ArrayBuffer]; result: undefined }
+  /** `fileId` is a file grant, or "new:<key>" for a document without a file (M5; `name` then names it). */
+  'recovery:write': { args: [fileId: string, bytes: ArrayBuffer, name?: string]; result: undefined }
   /** The document was saved or closed: its recovery entry goes. */
   'recovery:remove': { args: [fileId: string]; result: undefined }
   /** Entries left by an earlier run that didn't quit cleanly (read at startup). */
@@ -167,7 +171,8 @@ export interface IpcContract {
   /** Restore an entry: a grant for its original file plus the recovered bytes. */
   'recovery:restore': {
     args: [id: string]
-    result: { readonly handle: FileHandle; readonly bytes: ArrayBuffer } | null
+    /** No handle for a document that had no file. */
+    result: { readonly handle: FileHandle | null; readonly name: string; readonly bytes: ArrayBuffer } | null
   }
   'recovery:discard': { args: [id: string]; result: undefined }
   /** Destructive operations (M3): keep a full copy of the document for undo. Returns its id. */

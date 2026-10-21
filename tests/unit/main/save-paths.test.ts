@@ -12,4 +12,8 @@ describe('suggestedSavePath', () => {
   it('without a current file: Untitled.pdf', () => {
     expect(suggestedSavePath(null, true)).toBe('Untitled.pdf')
   })
+  it('a document without a file suggests its own name, never a path (M5)', () => {
+    expect(suggestedSavePath(null, false, 'Merged.pdf')).toBe('Merged.pdf')
+    expect(suggestedSavePath(null, false, '../up/Merged.pdf')).toBe('.._up_Merged.pdf')
+  })
 })

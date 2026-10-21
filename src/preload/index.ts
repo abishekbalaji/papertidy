@@ -28,7 +28,8 @@ const api: FolioApi = {
     openRecent: (path) => invoke('files:openRecent', path),
     read: (id) => invoke('files:read', id),
     save: (id, bytes) => invoke('files:save', id, bytes),
-    chooseSavePath: (currentId, purpose) => invoke('files:chooseSavePath', currentId, purpose),
+    chooseSavePath: (currentId, purpose, suggestedName) =>
+      invoke('files:chooseSavePath', currentId, purpose, suggestedName),
     watch: (fileIds) => invoke('files:watch', fileIds),
     onChangedOnDisk: (listener) => {
       const wrapped = (_e: IpcRendererEvent, p: { fileId: string; change: ExternalChange }): void => {
@@ -105,7 +106,7 @@ const api: FolioApi = {
     remove: (id) => invoke('stamps:remove', id)
   },
   recovery: {
-    write: (fileId, bytes) => invoke('recovery:write', fileId, bytes),
+    write: (fileId, bytes, name) => invoke('recovery:write', fileId, bytes, name),
     remove: (fileId) => invoke('recovery:remove', fileId),
     pending: () => invoke('recovery:pending'),
     restore: (id) => invoke('recovery:restore', id),

@@ -31,8 +31,10 @@ export function startViewPersistence(): { flush(docId: string): void } {
   const lastSaved = new Map<string, SavedView>()
   const timers = new Map<string, number>()
 
-  const fileIdOf = (docId: string): string | undefined =>
-    useDocuments.getState().tabs.find((t) => t.id === docId)?.handle.id
+  const fileIdOf = (docId: string): string | undefined => {
+    const tab = useDocuments.getState().tabs.find((t) => t.id === docId)
+    return tab && !tab.untitled ? tab.handle.id : undefined
+  }
 
   const save = (docId: string): void => {
     timers.delete(docId)

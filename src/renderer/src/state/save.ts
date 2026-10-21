@@ -26,6 +26,8 @@ export class SaveController {
   async save(tabId: string): Promise<boolean> {
     const tab = this.docs.tab(tabId)
     if (tab?.status.kind !== 'ready') return false
+    // A document without a file: Save means choosing where (M5).
+    if (tab.untitled) return this.saveAs(tabId, 'saveAs')
     if (!edits.isDirty(tabId)) return true
     return this.write(tabId, tab.handle, 'incremental', true)
   }
@@ -34,9 +36,11 @@ export class SaveController {
   async saveAs(tabId: string, purpose: SavePurpose): Promise<boolean> {
     const tab = this.docs.tab(tabId)
     if (tab?.status.kind !== 'ready') return false
-    const target = await window.folio.files.chooseSavePath(tab.handle.id, purpose)
+    const target = tab.untitled
+      ? await window.folio.files.chooseSavePath(null, purpose, tab.handle.name)
+      : await window.folio.files.chooseSavePath(tab.handle.id, purpose)
     if (!target) return false
-    if (target.id === tab.handle.id) {
+    if (!tab.untitled && target.id === tab.handle.id) {
       // Chose the file itself: that's a plain Save.
       return edits.isDirty(tabId) ? this.write(tabId, tab.handle, 'incremental', true) : true
     }

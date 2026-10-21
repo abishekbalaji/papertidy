@@ -134,13 +134,17 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return saveTo(h, expectArrayBuffer(bytes))
   })
 
-  handle('files:chooseSavePath', async (event, currentId, purpose) => {
+  handle('files:chooseSavePath', async (event, currentId, purpose, suggestedName) => {
     const copy = purpose === 'saveCopy'
     const current = typeof currentId === 'string' ? grants.get(currentId) : undefined
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: SaveDialogOptions = {
       title: copy ? 'Save a Copy' : 'Save As',
-      defaultPath: suggestedSavePath(current?.path ?? null, copy),
+      defaultPath: suggestedSavePath(
+        current?.path ?? null,
+        copy,
+        typeof suggestedName === 'string' ? suggestedName : undefined
+      ),
       filters: PDF_FILTERS
     }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
@@ -214,14 +218,25 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     await deps.stamps.remove(expectString(id))
     return undefined
   })
-  handle('recovery:write', async (_e, id, bytes) => {
-    const h = grants.get(expectString(id))
+  handle('recovery:write', async (_e, id, bytes, name) => {
+    const fileId = expectString(id)
+    if (fileId.startsWith('new:')) {
+      const label = typeof name === 'string' ? name : 'Untitled.pdf'
+      await deps.recovery.writeUntitled(fileId.slice(4), label, new Uint8Array(expectArrayBuffer(bytes)))
+      return undefined
+    }
+    const h = grants.get(fileId)
     if (!h) throw new IpcArgError('File was not opened through Folio')
     await deps.recovery.write(h.path, new Uint8Array(expectArrayBuffer(bytes)))
     return undefined
   })
   handle('recovery:remove', async (_e, id) => {
-    const h = grants.get(expectString(id))
+    const fileId = expectString(id)
+    if (fileId.startsWith('new:')) {
+      await deps.recovery.removeUntitled(fileId.slice(4))
+      return undefined
+    }
+    const h = grants.get(fileId)
     if (h) await deps.recovery.remove(h.path)
     return undefined
   })
@@ -236,7 +251,8 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const r = await deps.recovery.take(entryId)
     if (!r) return null
     return {
-      handle: grants.grant(r.path),
+      handle: r.path === '' ? null : grants.grant(r.path),
+      name: r.name,
       bytes: r.bytes.buffer.slice(r.bytes.byteOffset, r.bytes.byteOffset + r.bytes.byteLength)
     }
   })

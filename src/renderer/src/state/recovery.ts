@@ -76,7 +76,12 @@ export class RecoveryAutosaver {
       if (!r.ok) return
       const before = this.written.get(id)
       try {
-        await window.folio.recovery.write(fileId, r.value.bytes.buffer as ArrayBuffer)
+        // A document without a file is kept under its key, with its name (M5).
+        await window.folio.recovery.write(
+          fileId,
+          r.value.bytes.buffer as ArrayBuffer,
+          this.docs.tab(id)?.handle.name
+        )
       } catch (err) {
         console.warn('[recovery] write failed:', err)
         return

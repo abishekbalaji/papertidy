@@ -46,6 +46,7 @@ export function installTestHooks(
     run: (docId, cmd) => commands.run(docId, cmd),
     undo: (docId) => commands.undo(docId),
     redo: (docId) => commands.redo(docId),
+    openNew: (name, bytes) => docs.openNew(name, bytes),
     recoveryTick: () => autosaver.tick(),
     annotSelection: () => {
       const { docId, page, ids } = annotSelection.get()

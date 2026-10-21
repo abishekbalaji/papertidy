@@ -44,6 +44,8 @@ export interface FolioTestHooks {
   /** Undo / redo through the command bus. */
   undo(docId: string): Promise<EngineResult<EditState>>
   redo(docId: string): Promise<EngineResult<EditState>>
+  /** Opens bytes as a new document without a file (M5), as extract and merge do. */
+  openNew(name: string, bytes: ArrayBuffer): Promise<string>
   /** Runs one crash-recovery tick now instead of waiting for the interval. */
   recoveryTick(): Promise<void>
   /** The selected annotations: page and ids (empty when none). */

@@ -15,9 +15,18 @@ export type TabStatus =
 export interface Tab {
   /** Also the engine docId. */
   readonly id: string
+  /**
+   * The file. A document that has no file yet (M5: extracted or merged
+   * pages) has a stand-in: id "new:<random>", no path, its suggested name.
+   */
   readonly handle: FileHandle
+  /** No file yet: Save asks where (Save As), and the document starts unsaved. */
+  readonly untitled: boolean
   readonly status: TabStatus
 }
+
+/** Handle ids of documents without a file (recovery keys them by this). */
+export const isUntitledId = (handleId: string): boolean => handleId.startsWith('new:')
 
 interface DocumentsState {
   readonly tabs: readonly Tab[]
@@ -102,7 +111,7 @@ export class DocumentController {
         continue
       }
       const id = `doc-${this.nextId++}`
-      const tab: Tab = { id, handle, status: { kind: 'loading' } }
+      const tab: Tab = { id, handle, untitled: false, status: { kind: 'loading' } }
       useDocuments.setState((s) => ({ tabs: [...s.tabs, tab], activeId: id }))
       try {
         this.bytes.set(id, await window.folio.files.read(handle.id))
@@ -130,7 +139,7 @@ export class DocumentController {
       patchTab(id, { status: { kind: 'loading' } })
       this.activate(id)
     } else {
-      const tab: Tab = { id, handle, status: { kind: 'loading' } }
+      const tab: Tab = { id, handle, untitled: isUntitledId(handle.id), status: { kind: 'loading' } }
       useDocuments.setState((s) => ({ tabs: [...s.tabs, tab], activeId: id }))
     }
     // A crashed worker reopens these, not the older file on disk.
@@ -138,6 +147,15 @@ export class DocumentController {
     this.recovered.add(id)
     await this.load(id)
     return id
+  }
+
+  /**
+   * A new document without a file (M5: extracted, merged or N-up pages): a
+   * tab named `name`, unsaved from the start. Save asks where to put it.
+   */
+  async openNew(name: string, bytes: ArrayBuffer): Promise<string> {
+    const handle: FileHandle = { id: `new:${crypto.randomUUID()}`, path: '', name }
+    return this.openRecovered(handle, bytes)
   }
 
   /** Size of the document's file (crash recovery skips huge ones). */
@@ -200,9 +218,9 @@ export class DocumentController {
     return useDocuments.getState().tabs.find((t) => t.handle.id === handleId)
   }
 
-  /** The tab now shows another file (Save As). */
+  /** The tab now shows another file (Save As); a document without a file now has one. */
   setHandle(id: string, handle: FileHandle): void {
-    patchTab(id, { handle })
+    patchTab(id, { handle, untitled: false })
   }
 
   /** What's on disk now (after a save): a restarted worker reopens these bytes. */
@@ -259,7 +277,9 @@ export class DocumentController {
       const previous = views.get(id)
       const handleId = useDocuments.getState().tabs.find((t) => t.id === id)?.handle.id
       const saved =
-        previous || !handleId ? null : await window.folio.viewState.get(handleId).catch(() => null)
+        previous || !handleId || isUntitledId(handleId)
+          ? null
+          : await window.folio.viewState.get(handleId).catch(() => null)
       if (!previous && saved) {
         views.init(id, sizes.value, {
           version,

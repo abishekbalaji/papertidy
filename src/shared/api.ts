@@ -32,7 +32,11 @@ export interface FolioApi {
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
     /** Save As / Save a Copy: pick a target (granted), then save() to it. */
-    chooseSavePath(currentId: string | null, purpose: SavePurpose): Promise<FileHandle | null>
+    chooseSavePath(
+      currentId: string | null,
+      purpose: SavePurpose,
+      suggestedName?: string
+    ): Promise<FileHandle | null>
     chooseTextPath(
       suggestedName: string,
       kind: 'txt' | 'md' | 'xfdf'
@@ -80,10 +84,16 @@ export interface FolioApi {
     remove(id: string): Promise<undefined>
   }
   readonly recovery: {
-    write(fileId: string, bytes: ArrayBuffer): Promise<undefined>
+    write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>
     remove(fileId: string): Promise<undefined>
     pending(): Promise<RecoveryEntry[]>
-    restore(id: string): Promise<{ readonly handle: FileHandle; readonly bytes: ArrayBuffer } | null>
+    restore(
+      id: string
+    ): Promise<{
+      readonly handle: FileHandle | null
+      readonly name: string
+      readonly bytes: ArrayBuffer
+    } | null>
     discard(id: string): Promise<undefined>
   }
   readonly snapshots: {

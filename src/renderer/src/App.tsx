@@ -367,7 +367,7 @@ function TabBar({
           data-testid="tab"
           data-doc-id={t.id}
           aria-selected={t.id === activeId}
-          title={t.handle.path}
+          title={t.untitled ? `${t.handle.name} (not saved yet)` : t.handle.path}
           className={cn(
             'group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-2 rounded-t-md border border-b-0 px-3 text-sm',
             t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
@@ -384,7 +384,7 @@ function TabBar({
           ) : (
             <FileText className="size-3.5" aria-hidden />
           )}
-          <span className="truncate">{t.handle.name}</span>
+          <span className={cn('truncate', t.untitled && 'italic')}>{t.handle.name}</span>
           <DirtyDot tabId={t.id} ready={t.status.kind === 'ready'} />
           <button
             type="button"
