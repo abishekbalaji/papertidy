@@ -12,6 +12,8 @@ export type EngineErrorCode =
   | 'WORKER_CRASHED'
   | 'PERMISSION_DENIED'
   | 'CANCELLED'
+  | 'READ_ONLY'
+  | 'NOT_FOUND'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -122,11 +124,18 @@ export interface TextHit {
 }
 
 /** Edits that go through the command bus (M3+). Each is one journal operation. */
-export type EditCommand = {
-  readonly kind: 'rotatePage'
-  readonly page: number
-  readonly delta: 90 | -90 | 180
-}
+export type EditCommand =
+  | {
+      readonly kind: 'rotatePage'
+      readonly page: number
+      readonly delta: 90 | -90 | 180
+    }
+  | {
+      /** Deletes annotations of one page, with their replies and pop-ups. */
+      readonly kind: 'deleteAnnotations'
+      readonly page: number
+      readonly ids: readonly number[]
+    }
 
 /** Undo/redo/dirty state of a document after an edit, undo, redo or save. */
 export interface EditState {

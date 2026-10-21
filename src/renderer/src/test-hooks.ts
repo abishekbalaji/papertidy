@@ -4,6 +4,7 @@ import type { DocumentController } from './state/documents'
 import type { RecoveryAutosaver } from './state/recovery'
 import type {} from './test-hooks-types'
 import { useDocuments } from './state/documents'
+import { annotSelection } from './viewer/annotations/annotation-store'
 import { edits } from './state/edits'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
@@ -43,6 +44,10 @@ export function installTestHooks(
         host.runJob((api) => api.testClearPage(bytes, docs.passwordOf(docId), page, delayMs), signal)
       ),
     recoveryTick: () => autosaver.tick(),
+    annotSelection: () => {
+      const { docId, page, ids } = annotSelection.get()
+      return { docId, page, ids: [...ids] }
+    },
     activeDoc: () => useDocuments.getState().activeId,
     edit: (docId) => edits.get(docId),
     canvasPixel(x, y) {

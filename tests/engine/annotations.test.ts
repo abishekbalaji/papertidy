@@ -81,3 +81,86 @@ describe('what each edit changed (per-page versions, M4)', () => {
     expect(r.state.version).toBe(1)
   })
 })
+
+describe('annotations from other apps (foreignAnnots fixture)', () => {
+  it('lists every type with the right editable / deletable flags', () => {
+    const e = opened('foreignAnnots')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    expect(list.map((a) => a.type)).toEqual(fixture('foreignAnnots').expect?.['annotationTypes'])
+    const by = (type: string) => list.filter((a) => a.type === type)
+    const [square] = by('Square')
+    expect(square).toMatchObject({ editable: true, author: 'Acrobat User', name: 'acro-square-1' })
+    expect(square?.created).toBe(Date.UTC(2025, 0, 2, 3, 4, 5))
+    // Page space (y down): user-space Rect [72 600 172 680] on a 792 pt page.
+    expect(square?.rect.map(Math.round)).toEqual(fixture('foreignAnnots').expect?.['squareRect'])
+    for (const t of ['FileAttachment', 'Caret'])
+      expect(by(t)[0]).toMatchObject({ editable: false, deletable: true })
+    const [note, reply, review] = by('Text')
+    expect(note).toMatchObject({ contents: 'Please review', hasPopup: true, inReplyTo: null })
+    expect(reply).toMatchObject({ inReplyTo: note?.id, replyType: 'R', author: 'Second Reviewer' })
+    expect(review).toMatchObject({ inReplyTo: note?.id, state: 'Accepted' })
+    expect(by('FreeText')[0]).toMatchObject({ locked: true, editable: false, deletable: false })
+    expect(by('Ink')[0]?.ink?.[0]).toHaveLength(3)
+  })
+
+  it('renders the foreign appearances as they are, and ink without one', () => {
+    const e = opened('foreignAnnots')
+    const r = expectOk(e.renderPage('d', 0, 1, 0))
+    const at = (x: number, y: number): number[] => {
+      const i = (Math.round(y) * r.width + Math.round(x)) * 4
+      return [r.pixels[i] ?? 0, r.pixels[i + 1] ?? 0, r.pixels[i + 2] ?? 0]
+    }
+    expect(at(120, 150)).toEqual([255, 0, 255]) // the magenta square's own appearance
+    // Ink (user-space y 300..350 → page space 442..492) drawn in green somewhere along its stroke.
+    let green = 0
+    for (let x = 100; x < 200; x++)
+      for (let y = 437; y < 497; y++) {
+        const [rr = 0, g = 0, bb = 0] = at(x, y)
+        if (g > 80 && rr < 80 && bb < 80) green++
+      }
+    expect(green).toBeGreaterThan(50)
+  })
+})
+
+describe('deleteAnnotations', () => {
+  it('deletes with its replies and pop-up; undo brings them back', () => {
+    const e = opened('foreignAnnots')
+    const before = expectOk(e.pageAnnotations('d', 0))
+    const note = before.find((a) => a.type === 'Text' && a.inReplyTo === null)
+    if (!note) throw new Error('no note')
+    const r = expectOk(e.apply('d', { kind: 'deleteAnnotations', page: 0, ids: [note.id] }))
+    expect(r.state.undoLabel).toBe('Delete Annotation')
+    expect(r.change).toEqual({ pages: [0], text: false })
+    const after = expectOk(e.pageAnnotations('d', 0))
+    expect(after.filter((a) => a.type === 'Text')).toEqual([])
+    expect(after).toHaveLength(before.length - 3)
+    expectOk(e.undo('d'))
+    expect(expectOk(e.pageAnnotations('d', 0)).map((a) => a.id)).toEqual(before.map((a) => a.id))
+  })
+
+  it('deletes types Folio can’t edit; refuses locked ones and unknown ids', () => {
+    const e = opened('foreignAnnots')
+    const list = expectOk(e.pageAnnotations('d', 0))
+    const id = (type: string) => list.find((a) => a.type === type)?.id ?? -1
+    expectOk(e.apply('d', { kind: 'deleteAnnotations', page: 0, ids: [id('FileAttachment'), id('Caret')] }))
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Delete Annotations')
+    expect(e.apply('d', { kind: 'deleteAnnotations', page: 0, ids: [id('FreeText')] })).toMatchObject({
+      ok: false,
+      error: { code: 'READ_ONLY' }
+    })
+    expect(e.apply('d', { kind: 'deleteAnnotations', page: 0, ids: [99999] })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' }
+    })
+    // A refused command leaves no journal step behind.
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Delete Annotations')
+  })
+
+  it('needs the annotate permission', () => {
+    const e = opened('ownerRestricted')
+    expect(e.apply('d', { kind: 'deleteAnnotations', page: 0, ids: [1] })).toMatchObject({
+      ok: false,
+      error: { code: 'PERMISSION_DENIED' }
+    })
+  })
+})

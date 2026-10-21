@@ -14,6 +14,7 @@
 | ownerRestricted | owner-restricted.pdf | No user password; owner `folio-owner`; no permissions granted |
 | forms | forms-all-fields.pdf | Text (single, multiline, comb, maxlen), checkbox, radio group, combo, list box, signature, push button |
 | annotated | annotated.pdf | Highlight, ink, square, free text, a note with a reply (IRT), an Approved stamp |
+| foreignAnnots | foreign-annotations.pdf | Annotations as other apps write them: own appearances (magenta square with a cloudy border, multiply highlight), a file attachment, a caret, a note with a pop-up, a reply and a review state, a locked free-text box, ink without `/AP` (M4) |
 | outline | outline.pdf | Two-level outline |
 | attachments | attachments.pdf | notes.txt, data.csv |
 | scanned | scanned-image-only.pdf | Text pages rasterized at 150 dpi; no text layer |

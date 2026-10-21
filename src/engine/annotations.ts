@@ -117,3 +117,46 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
   }
   return info
 }
+
+export function isLocked(a: Mupdf.PDFAnnotation): boolean {
+  return (safe(() => a.getFlags(), 0) & (READ_ONLY | LOCKED)) !== 0
+}
+
+function idOf(a: Mupdf.PDFAnnotation): number {
+  const obj = a.getObject()
+  return obj.isIndirect() ? obj.asIndirect() : -1
+}
+
+/** The annotations of a page with these ids (in page order). */
+export function annotsById(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  ids: readonly number[]
+): Mupdf.PDFAnnotation[] {
+  const want = new Set(ids)
+  const page = doc.loadPage(pageIndex)
+  return page.getAnnotations().filter((a) => want.has(idOf(a)))
+}
+
+/** Deletes annotations and, like Acrobat, the replies that hang off them (MuPDF removes pop-ups). */
+export function deleteWithReplies(doc: Mupdf.PDFDocument, pageIndex: number, ids: readonly number[]): void {
+  const page = doc.loadPage(pageIndex)
+  const doomed = new Set(ids)
+  // Replies to replies too: grow the set until it stops changing.
+  for (let grew = true; grew;) {
+    grew = false
+    for (const a of page.getAnnotations()) {
+      const irt = a.getObject().get('IRT')
+      if (irt.isIndirect() && doomed.has(irt.asIndirect()) && !doomed.has(idOf(a))) {
+        doomed.add(idOf(a))
+        grew = true
+      }
+    }
+  }
+  // One at a time, re-reading the list: deleting changes it (and removes pop-ups).
+  for (;;) {
+    const next = page.getAnnotations().find((a) => doomed.has(idOf(a)))
+    if (!next) break
+    page.deleteAnnotation(next)
+  }
+}

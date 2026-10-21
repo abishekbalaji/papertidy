@@ -29,6 +29,7 @@ import { PageTextCache, extractLines } from './text'
 import { readAnnotations } from './annotations'
 import {
   ALL_CHANGED,
+  commandCheck,
   commandLabel,
   commandPermission,
   commandTouches,
@@ -336,6 +337,8 @@ export class Engine {
     if (!d) return fail('NO_SUCH_DOCUMENT')
     if (!d.doc.hasPermission(commandPermission(cmd))) return fail('PERMISSION_DENIED')
     if ('page' in cmd && (cmd.page < 0 || cmd.page >= d.info.pageCount)) return fail('NO_SUCH_PAGE')
+    const refused = commandCheck(d.doc, cmd)
+    if (refused) return fail(refused)
     d.doc.beginOperation(commandLabel(cmd))
     try {
       mutate(d.doc, cmd)

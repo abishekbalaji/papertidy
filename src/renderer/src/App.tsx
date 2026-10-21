@@ -18,6 +18,8 @@ import { exportText } from './viewer/export-text'
 import { ui } from './viewer/ui-store'
 import { navigation, zoomActions } from './viewer/view-actions'
 import { ViewerPane } from './viewer/ViewerPane'
+import { deleteSelectedAnnotations } from './viewer/annotations/actions'
+import { annotSelection } from './viewer/annotations/annotation-store'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
 import type { RecoveryAutosaver } from './state/recovery'
@@ -99,6 +101,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'findPrev':
           search.next(cmd === 'findNext' ? 1 : -1)
           break
+        case 'deleteSelection':
+          if (active && !isEditable(document.activeElement)) deleteSelectedAnnotations(commands, active)
+          break
         case 'undo':
         case 'redo':
           // A focused text field undoes its own typing (main handles that).
@@ -152,6 +157,19 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     // Windows/Linux: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z come here (the menu only
     // displays them), so text fields keep their native undo. macOS uses the menu.
     const onKeyDown = (e: KeyboardEvent): void => {
+      const target = e.target instanceof Element ? e.target : null
+      // Selected annotations (M4): Delete / Backspace removes them, Escape deselects.
+      if (!e.ctrlKey && !e.altKey && !e.metaKey && !isEditable(target)) {
+        const id = useDocuments.getState().activeId
+        if ((e.key === 'Delete' || e.key === 'Backspace') && id && deleteSelectedAnnotations(commands, id)) {
+          e.preventDefault()
+          return
+        }
+        if (e.key === 'Escape' && annotSelection.get().ids.length > 0) {
+          annotSelection.clear()
+          return
+        }
+      }
       if (window.folio.platform === 'darwin' || !e.ctrlKey || e.altKey || e.metaKey) return
       if (isEditable(e.target instanceof Element ? e.target : null)) return
       const key = e.key.toLowerCase()

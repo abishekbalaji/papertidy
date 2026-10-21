@@ -124,6 +124,16 @@ export function installMenu(
         // Copy fires a DOM "copy" event; the viewer copies its own selection from it.
         { id: 'edit-copy', role: 'copy' },
         { role: 'paste' },
+        {
+          // Selected annotations (M4). The key goes to the renderer, so text fields keep it.
+          id: 'edit-delete',
+          label: 'Delete',
+          accelerator: 'Delete',
+          registerAccelerator: false,
+          click: () => {
+            actions.command('deleteSelection')
+          }
+        },
         { type: 'separator' },
         {
           id: 'edit-select-all',

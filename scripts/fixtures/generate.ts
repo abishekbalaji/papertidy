@@ -362,6 +362,154 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
+  // --- foreign annotations (M4): written the way other apps write them -------
+  write(
+    'foreignAnnots',
+    'foreign-annotations.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Foreign annotations made by other apps', filler(60, 12)])
+      const doc = b.doc
+      const str = (v: string): Mupdf.PDFObject => doc.newString(v)
+      const helv = b.resources.get('Font', 'F1')
+      const form = (
+        w: number,
+        h: number,
+        content: string,
+        res: Record<string, unknown> = {}
+      ): Mupdf.PDFObject =>
+        doc.addStream(content, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, w, h], Resources: res })
+      const annots = doc.newArray()
+      doc.findPage(0).put('Annots', annots)
+      const add = (dict: Record<string, unknown>): Mupdf.PDFObject => {
+        const ref = doc.addObject({ Type: 'Annot', F: 4, ...dict })
+        annots.push(ref)
+        return ref
+      }
+      const dates = { CreationDate: str('D:20250102030405Z'), M: str('D:20250102030405Z') }
+      // PDF user space below (y up). 1. Acrobat-style cloudy square with its own (magenta) appearance.
+      add({
+        Subtype: 'Square',
+        Rect: [72, 600, 172, 680],
+        C: [0, 0, 1],
+        BS: { W: 2 },
+        BE: { S: 'C', I: 1 },
+        T: str('Acrobat User'),
+        NM: str('acro-square-1'),
+        Contents: str('Cloudy box from Acrobat'),
+        ...dates,
+        AP: { N: form(100, 80, '1 0 1 rg 0 0 100 80 re f') }
+      })
+      // 2. Preview-style highlight: quads plus its own multiply appearance.
+      const gs = doc.addObject({ Type: 'ExtGState', BM: 'Multiply' })
+      add({
+        Subtype: 'Highlight',
+        Rect: [72, 714, 300, 734],
+        QuadPoints: [72, 734, 300, 734, 72, 714, 300, 714],
+        C: [1, 1, 0],
+        T: str('Preview User'),
+        NM: str('preview-highlight-1'),
+        ...dates,
+        AP: { N: form(228, 20, '/G0 gs 1 1 0 rg 0 0 228 20 re f', { ExtGState: { G0: gs } }) }
+      })
+      // 3. A file attachment (a type Folio doesn't edit).
+      const file = doc.addStream('notes from another app', { Type: 'EmbeddedFile' })
+      add({
+        Subtype: 'FileAttachment',
+        Rect: [500, 600, 520, 620],
+        Name: 'PushPin',
+        Contents: str('Attached notes'),
+        T: str('Acrobat User'),
+        FS: { Type: 'Filespec', F: str('notes.txt'), EF: { F: file } },
+        AP: { N: form(20, 20, '0.4 g 2 2 16 16 re f') }
+      })
+      // 4. An insertion mark (caret), also not editable in Folio.
+      add({
+        Subtype: 'Caret',
+        Rect: [300, 690, 312, 702],
+        C: [0, 0, 1],
+        Contents: str('insert a word here'),
+        AP: { N: form(12, 12, '0 0 1 rg 0 0 m 12 0 l 6 12 l f') }
+      })
+      // 5. A note with a pop-up, a reply and a review state.
+      const noteAp = form(20, 20, '1 0.9 0.3 rg 0 0 20 20 re f')
+      const note = add({
+        Subtype: 'Text',
+        Rect: [540, 700, 560, 720],
+        Name: 'Comment',
+        Contents: str('Please review'),
+        T: str('Acrobat User'),
+        NM: str('acro-note-1'),
+        ...dates,
+        AP: { N: noteAp }
+      })
+      const popup = add({ Subtype: 'Popup', Rect: [560, 600, 760, 700], Parent: note, Open: false })
+      note.put('Popup', popup)
+      add({
+        Subtype: 'Text',
+        Rect: [540, 700, 560, 720],
+        IRT: note,
+        RT: 'R',
+        Contents: str('Looks good'),
+        T: str('Second Reviewer'),
+        ...dates,
+        AP: { N: noteAp }
+      })
+      add({
+        Subtype: 'Text',
+        Rect: [540, 700, 560, 720],
+        IRT: note,
+        State: str('Accepted'),
+        StateModel: str('Review'),
+        Contents: str('Accepted set by Second Reviewer'),
+        T: str('Second Reviewer'),
+        AP: { N: noteAp }
+      })
+      // 6. A locked free-text box (flag 128 = Locked).
+      add({
+        Subtype: 'FreeText',
+        Rect: [72, 450, 300, 500],
+        F: 4 | 128,
+        DA: str('0 0 1 rg /Helv 14 Tf'),
+        Contents: str('Locked text box'),
+        T: str('Acrobat User'),
+        AP: {
+          N: form(228, 50, 'BT /Helv 14 Tf 0 0 1 rg 4 20 Td (Locked text box) Tj ET', {
+            Font: { Helv: helv }
+          })
+        }
+      })
+      // 7. Ink without an appearance stream (some apps leave it to the viewer).
+      add({
+        Subtype: 'Ink',
+        Rect: [95, 295, 205, 355],
+        InkList: [[100, 300, 150, 350, 200, 300]],
+        C: [0, 0.5, 0],
+        BS: { W: 3 }
+      })
+      return b.save('compress')
+    }),
+    {
+      description:
+        'Annotations as other apps write them: own appearances, cloudy border, attachment, caret, note with pop-up, reply and review state, locked free text, ink without /AP',
+      pageCount: 1,
+      expect: {
+        annotationTypes: [
+          'Square',
+          'Highlight',
+          'FileAttachment',
+          'Caret',
+          'Text',
+          'Text',
+          'Text',
+          'FreeText',
+          'Ink'
+        ],
+        squareRect: [72, 112, 172, 192]
+      }
+    },
+    out
+  )
+
   // --- outline -------------------------------------------------------------
   write(
     'outline',

@@ -1,5 +1,6 @@
 import type * as Mupdf from 'mupdf'
-import type { EditCommand, EditState, PageChange } from '@shared/engine-types'
+import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
+import { annotsById, deleteWithReplies, isLocked } from './annotations'
 
 /**
  * Editing state of one open document (D-005: undo is MuPDF's journal).
@@ -40,7 +41,9 @@ type CommandOf<K extends Kind> = Extract<EditCommand, { kind: K }>
 
 interface CommandSpec<K extends Kind> {
   /** Label for the Edit menu ("Undo Rotate Page"). */
-  readonly label: string
+  readonly label: string | ((cmd: CommandOf<K>) => string)
+  /** Refuses the command before anything changes (e.g. a locked annotation). */
+  readonly check?: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => EngineErrorCode | null
   /** Permission the document must grant (ISO 32000 flags, as MuPDF names them). */
   readonly permission: 'assemble' | 'edit' | 'annotate'
   /** The mutation; runs inside a journal operation. */
@@ -61,6 +64,19 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Rotating moves every glyph: text, links and search hits change too.
     touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  deleteAnnotations: {
+    label: (cmd) => (cmd.ids.length === 1 ? 'Delete Annotation' : 'Delete Annotations'),
+    permission: 'annotate',
+    check(doc, cmd) {
+      const found = annotsById(doc, cmd.page, cmd.ids)
+      if (found.length !== cmd.ids.length) return 'NOT_FOUND'
+      return found.some((a) => isLocked(a)) ? 'READ_ONLY' : null
+    },
+    run(doc, cmd) {
+      deleteWithReplies(doc, cmd.page, cmd.ids)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
   }
 }
 
@@ -69,7 +85,12 @@ function spec<K extends Kind>(cmd: CommandOf<K>): CommandSpec<K> {
 }
 
 export function commandLabel(cmd: EditCommand): string {
-  return spec(cmd).label
+  const label = spec(cmd).label
+  return typeof label === 'string' ? label : label(cmd)
+}
+
+export function commandCheck(doc: Mupdf.PDFDocument, cmd: EditCommand): EngineErrorCode | null {
+  return spec(cmd).check?.(doc, cmd) ?? null
 }
 
 export function commandPermission(cmd: EditCommand): CommandSpec<Kind>['permission'] {

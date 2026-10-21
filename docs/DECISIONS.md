@@ -105,6 +105,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`PDFAnnotation.setRect()` discards a hand-made appearance** (it marks the annotation for a new MuPDF appearance). To move an annotation and keep its look, edit `/Rect` and the point arrays in PDF user space instead (S12).
 - **Free text has no interior colour:** `setInteriorColor` throws; `/C` is its background, and MuPDF strokes the border in the text colour (S11).
 - **`Pixmap.clear(value)` sets alpha to opaque** as well as the colour.
+- **Deleting annotations while looping over one `getAnnotations()` result skips some** (deleting changes the page's list, and pop-ups go with their parent). Delete one at a time, re-reading the list.
 - **After an `'incremental'` `saveToBuffer`, a second incremental save is corrupt:** it appends to the original bytes, but its trailer `/Prev` points at the earlier output's xref, so readers have to repair it. The engine saves incrementally only until the first incremental save after opening, then uses full saves (`EditTrack.savedIncrementally`, M3 spike). Full saves (`garbage=1`) leave later incremental saves correct.
 - **`garbage=compact` (and `deduplicate`) renumber objects in the open document,** so journal undo past that save silently does nothing. Full saves use `garbage=1,compress`. Compaction is a destructive job (M12).
 - **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.

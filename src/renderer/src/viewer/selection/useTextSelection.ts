@@ -1,19 +1,12 @@
 import { useEffect, type RefObject } from 'react'
-import type { PageSize } from '@shared/engine-types'
-import { pixelToPage, type Point } from '@shared/geometry'
 import { hitTest, wordRange, type TextPos } from '@shared/text'
-import { CSS_PX_PER_PT, visiblePages, type DocLayout } from '../core/layout'
+import { locate, type Live } from '../locate'
 import type { RenderService } from '../render-service'
 import { loadPageText, peekPageText, selection } from './selection'
 
 const START_TOLERANCE_PT = 24
 const AUTOSCROLL_EDGE_PX = 32
 const WORD_CHAR = /[\p{L}\p{N}_'’-]/u
-
-interface Live {
-  readonly layout: DocLayout | null
-  readonly sizes: readonly PageSize[]
-}
 
 /**
  * Text selection with the pointer in the page area: click-drag across lines
@@ -35,42 +28,13 @@ export function useTextSelection(
     let last = { x: 0, y: 0 }
     let raf = 0
 
-    /** The page under (or, if `nearest`, closest to) a client point, and the point in its page space. */
-    const locate = (cx: number, cy: number, nearest: boolean): { page: number; pt: Point } | null => {
-      const { layout, sizes } = live()
-      if (!layout) return null
-      const rect = el.getBoundingClientRect()
-      const x = cx - rect.left + el.scrollLeft
-      const y = cy - rect.top + el.scrollTop
-      let best: { page: number; d: number } | null = null
-      for (const page of visiblePages(layout, el.scrollTop, el.clientHeight, el.clientHeight)) {
-        const b = layout.pages[page]
-        if (!b) continue
-        const dx = x < b.x ? b.x - x : x > b.x + b.width ? x - b.x - b.width : 0
-        const dy = y < b.y ? b.y - y : y > b.y + b.height ? y - b.y - b.height : 0
-        const d = dy * 4 + dx
-        if (d === 0 || (nearest && (!best || d < best.d))) best = { page, d }
-        if (d === 0) break
-      }
-      if (!best) return null
-      const b = layout.pages[best.page]
-      const size = sizes[best.page]
-      if (!b || !size) return null
-      const view = {
-        pageBounds: [0, 0, size.width, size.height] as const,
-        scale: layout.options.zoom * CSS_PX_PER_PT,
-        rotation: layout.options.rotation
-      }
-      return { page: best.page, pt: pixelToPage([x - b.x, y - b.y], view) }
-    }
-
     const posAt = (
       cx: number,
       cy: number,
       maxDist: number,
       nearest: boolean
     ): (TextPos & { onText: boolean }) | null => {
-      const hit = locate(cx, cy, nearest)
+      const hit = locate(el, live(), cx, cy, nearest)
       if (!hit) return null
       const text = peekPageText(docId, hit.page)
       if (!text) {

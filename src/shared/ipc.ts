@@ -201,6 +201,7 @@ export type MenuCommand =
   | 'exportMd'
   | 'undo'
   | 'redo'
+  | 'deleteSelection'
   | 'save'
   | 'saveAs'
   | 'saveCopy'

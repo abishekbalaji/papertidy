@@ -19,6 +19,8 @@ import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
 import { NoTextHint } from './selection/NoTextHint'
 import { SearchHighlights } from './search/SearchHighlights'
+import { AnnotationLayer } from './annotations/AnnotationLayer'
+import { useAnnotationPointer } from './annotations/useAnnotationPointer'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
 import { useUi } from './ui-store'
@@ -313,6 +315,8 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
     []
   )
   useTextSelection(scrollRef, docId, render, selectionLive)
+  // Annotations (M4): clicks on them select them instead of text.
+  useAnnotationPointer(scrollRef, docId, selectionLive)
 
   // Test support: where a character is on screen.
   useEffect(
@@ -562,6 +566,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
             // Keyed by version: after an edit, overlays reload text and links.
             <PageSlot
               key={`${i}|${pageVersion(view, i)}`}
+              version={pageVersion(view, i)}
               index={i}
               layout={layout}
               docId={docId}
@@ -580,13 +585,15 @@ function PageSlot({
   layout,
   docId,
   render,
-  size
+  size,
+  version
 }: {
   index: number
   layout: DocLayout
   docId: string
   render: RenderService
   size: PageSize | undefined
+  version: number
 }): React.JSX.Element | null {
   const box = layout.pages[index]
   if (!box || !size) return null
@@ -609,6 +616,17 @@ function PageSlot({
         />
       )}
       {!slow && <NoTextHint render={render} docId={docId} page={index} />}
+      {!slow && (
+        <AnnotationLayer
+          render={render}
+          docId={docId}
+          page={index}
+          version={version}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
       {!slow && (
         <SearchHighlights
           docId={docId}

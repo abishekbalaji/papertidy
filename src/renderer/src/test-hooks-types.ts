@@ -40,6 +40,8 @@ export interface FolioTestHooks {
   clearPage(docId: string, page: number, delayMs?: number): Promise<EngineResult<EditState>>
   /** Runs one crash-recovery tick now instead of waiting for the interval. */
   recoveryTick(): Promise<void>
+  /** The selected annotations: page and ids (empty when none). */
+  annotSelection(): { docId: string | null; page: number; ids: readonly number[] }
   /** The id of the active tab (= engine docId), or null. */
   activeDoc(): string | null
   /** The edit state the renderer holds for a document (undo labels, dirty, version). */

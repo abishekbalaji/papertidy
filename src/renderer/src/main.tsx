@@ -15,6 +15,7 @@ import { forgetLinks } from './viewer/links'
 import { forgetPageText, selection, useSelection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
 import { forgetNoText } from './viewer/selection/NoTextHint'
+import { annotSelection, forgetAnnotations } from './viewer/annotations/annotation-store'
 import { RenderService } from './viewer/render-service'
 import { installTestHooks } from './test-hooks'
 import { setTheme } from './theme'
@@ -60,6 +61,8 @@ documents.onReleased((docId) => {
   forgetPageText(docId)
   search.forgetDoc(docId)
   forgetNoText(docId)
+  forgetAnnotations(docId)
+  annotSelection.forgetDoc(docId)
   if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {
