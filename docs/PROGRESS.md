@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M3 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M3 QA checklist (in the M3 log below), then module 4.
+- **Current module:** M4 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M4 QA checklist (in the M4 log below), then module 5.
 - **Open questions for the owner** (carried over):
-  1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA).
+  1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decisions D-006, D-008.
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0/M1/M2 QA.
+  4. M0–M3 QA.
 
 ## Environment
 
@@ -33,7 +33,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M1 Viewer | done (Windows) | Includes view history; trackpad pinch and HiDPI crispness are manual QA |
 | M2 Text, search, copy | done (Windows) | Own matcher over the copy text model (D-018) |
 | M3 Editing core | done (Windows) | Journal undo (D-005), save, close prompts, snapshots, crash recovery, external changes |
-| M4 Annotations | todo | |
+| M4 Annotations | done (Windows) | Journal commands per annotation, per-page render versions (D-026), D-027 |
 | M5 Page organizer | todo | |
 | M6 Forms | todo | |
 | M7 Fill & Sign | todo | |
@@ -357,3 +357,83 @@ Add a section per module when it finishes (or pauses), using this template:
 8. Rotate a page, wait 30 s, then end Folio in Task Manager. Start it again: "Recover unsaved changes?" lists the file. Restore shows the rotated page as unsaved; Save writes it.
 9. With a file open in Folio, change it in another program (e.g. save it from Acrobat). Within ~3 s, or on switching back to Folio, a Reload notice appears. With unsaved changes in Folio you're asked first.
 10. Interop check: the four `m3-*.pdf` files listed above.
+
+### M4: Annotations (done on Windows, 2026-10-21)
+
+**Built:**
+- **Groundwork:**
+  - per-page content versions (D-026): an edit re-renders only its own page, and the previous bitmap stays up meanwhile
+  - the engine annotation model with stable ids (`src/engine/annotations.ts`)
+  - spikes S11–S16
+- **Annotation layer and pointer routing** (`viewer/annotations/`):
+  - hover outline and tooltip; click and Shift+click to select
+  - Delete, Backspace and Edit > Delete; arrow keys nudge (1 pt, Shift 10 pt)
+  - drag to move, handles to resize, line end points
+- **Comment toolbar** (View > Comment Toolbar, Ctrl+Shift+E; keys V H U K Q N T S P E R O L A Y G):
+  - text markup from selected text, or by dragging with a markup tool
+  - notes with Folio's pop-up (text, reply thread with review states, reply, delete reply)
+  - free-text boxes typed in place (double-click to edit)
+  - pen with smoothing, and an eraser that splits strokes
+  - rectangle, ellipse, line, arrow, polyline, polygon (Shift constrains)
+  - standard and custom image stamps (library in `userData/stamps`)
+  - colour palette, width, fill, font and size per tool, kept in settings
+- **Properties panel:** colour, fill, opacity, width, dashed, line ends, font, author and text, each one undo step.
+- **Edit > Preferences:** author, keep `.bak`, recovery interval.
+- **Comments sidebar tab:** by page, with reply counts; filters by type and author; click to jump and select.
+- **Flatten all or selected** (destructive job, snapshot, undo).
+- **XFDF export and import** (Folio's own XML reader).
+- **New fixture `foreignAnnots`** (version 6): annotations as other apps write them.
+
+**Evidence:**
+- **"Annotations made in Folio pass the interop check":**
+  - `tests/engine/m4-interop.test.ts` creates one of every kind plus a reply and checks each has `/AP /N` and survives save and reopen
+  - it writes `m4-annotations.pdf` and `m4-annotations.xfdf` for the owner's check (below)
+- **"Annotations made in Acrobat/Preview display in Folio":** the `foreignAnnots` fixture, with hand-made appearances, cloudy border, attachment, caret, pop-up, replies, review state, locked free text and ink without `/AP`:
+  - `tests/engine/annotations.test.ts` › "annotations from other apps": listing, flags, rendering
+  - `tests/e2e/annotations.spec.ts` › "annotations from other apps show as they are…": its own colours on screen, locked ones protected, unsupported ones deletable
+  - `move-resize.spec.ts` › "a foreign annotation keeps its own look when moved"
+  - Real Acrobat and Preview files are the owner's manual step.
+- **"Everything is undoable and survives save/reopen":**
+  - every command has an undo test: E2E specs `annotations`, `markup`, `shapes`, `move-resize`, `ink`, `notes`, `freetext`, `stamps`, `properties`, `flatten`, `xfdf`; engine tests for each command
+  - save and reopen: `markup.spec.ts` (highlight with author), `m4-interop.test.ts` (every kind), `annotations.test.ts` (replies)
+- **Totals:** 351 unit/engine/spike tests pass. E2E: all 140 pass on the built app and on the packaged `Folio.exe`.
+
+**Dependencies:** none added.
+
+**Found along the way (MuPDF 1.28.1, D-003):**
+- **`setRect()` throws away a hand-made appearance.** Edit `/Rect` directly to keep it.
+- **Free text:** no `/IC` (setting it throws); the border is drawn in the text colour.
+- **`Pixmap.clear()` makes pixels opaque.**
+- **Deleting while looping over `getAnnotations()` skips some annotations.**
+- **Note icons are 16 pt, and MuPDF resets a note's rect on `update()`.**
+
+**Known gaps:**
+- **Free-text borders take the text colour;** no separate border colour (MuPDF's appearance).
+- **No live pixel preview while dragging:** moves and resizes preview the selection outline; the annotation redraws on release. Opacity commits on release.
+- **XFDF doesn't carry** file attachments, sounds, or an image stamp's image (it imports as a plain stamp).
+- **The pen makes one ink annotation per stroke.**
+- **Plain text only** in notes and boxes (no rich text).
+- **Deferred as planned:**
+  - marquee select, vertex editing, copy/paste (M19)
+  - free-text callouts, creating review states
+  - embedded fonts (M8)
+- **Load-sensitive tests:** the M2 search timing test now retries twice. E2E tests that click right after the page re-fits wait for the zoom to settle (`openCommentToolbar`).
+
+**Manual QA checklist (owner):**
+1. Open a PDF and press Ctrl+Shift+E (Comment toolbar).
+   - Select text and click Highlight: the text turns yellow and stays selected as an annotation.
+   - Pick Underline, then drag over other text: it's underlined; Esc goes back to Select.
+2. Draw a rectangle, an ellipse (with Shift, a circle), a line, an arrow, a polyline (double-click to finish) and a polygon (click the first point to close).
+3. Click an annotation, drag it, resize it by a handle, nudge it with the arrow keys, delete it. Ctrl+Z undoes each step.
+4. Pen: draw a few strokes (on a trackpad or tablet, check smoothness). Eraser: rub through the middle of a stroke; it splits.
+5. Sticky note: click to place it, type, click away. Select it again: reply, and see the reply in the thread.
+6. Text box: click to place it, type; double-click to edit; change font, size and colours in the panel on the right.
+7. Stamps: Approved; then add a PNG with transparency via "Add image stamp" and place it.
+8. Comments tab in the sidebar: filter by type and author, and click an entry.
+9. Document > Flatten All Annotations, then Ctrl+Z.
+10. File > Export Annotations, then Import Annotations into another PDF.
+11. Edit > Preferences: change the author, then add a highlight; its tooltip shows the new author.
+12. **Interop check:** open `tests/fixtures/generated/spikes/m4-annotations.pdf` in Acrobat, Preview and Chrome. Each viewer should show the same as Folio: yellow highlight, blue underline, red strikethrough and squiggly, red rectangle, green-filled ellipse, a line and a red arrow, purple polyline, cyan polygon, blue ink, a note with one reply, a yellow text box, an Approved stamp and a green image stamp (its right quarter transparent). Acrobat ☐ Preview ☐ Chrome ☐
+13. **XFDF in Acrobat:** import `m4-annotations.xfdf` into a copy of `simple.pdf` (Comment > Import).
+14. **Annotations from other apps:** annotate a PDF in Acrobat and in Preview (highlight, note with reply, drawing, text box, stamp), save, open in Folio. They look the same; moving one keeps its look.
+

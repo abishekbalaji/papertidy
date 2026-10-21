@@ -149,22 +149,22 @@ Every module follows the workflow in the project guide:
 
 ### M4: Annotations
 **Creating annotations**
-- [ ] Text markup from selection: highlight, underline, strikeout, squiggly; color palette
-- [ ] Sticky notes with popup and reply threads (`IRT`)
-- [ ] Free-text boxes: font, size, color, border, background
-- [ ] Ink pen with stroke smoothing, plus an ink eraser
-- [ ] Shapes: rectangle, ellipse, line, arrow, polyline, polygon
-- [ ] Stamps: built-in set (Approved, Draft, Confidential, etc.) and custom image stamps
+- [x] Text markup from selection: highlight, underline, strikeout, squiggly; color palette
+- [x] Sticky notes with popup and reply threads (`IRT`)
+- [x] Free-text boxes: font, size, color, border, background
+- [x] Ink pen with stroke smoothing, plus an ink eraser
+- [x] Shapes: rectangle, ellipse, line, arrow, polyline, polygon
+- [x] Stamps: built-in set (Approved, Draft, Confidential, etc.) and custom image stamps
 
 **Editing and managing**
-- [ ] Select, move, resize, delete
-- [ ] Properties panel: color, opacity, stroke width, author, contents
-- [ ] Annotations sidebar: grouped by page, filter by type/author, click to jump
-- [ ] Annotations from other apps display and are editable where supported; unsupported types render read-only
-- [ ] Appearance streams generated for every annotation (so they render identically in every viewer)
-- [ ] Flatten annotations, all or selected (destructive, snapshot first)
-- [ ] Import/export annotations as XFDF
-- [ ] Default author name in settings
+- [x] Select, move, resize, delete
+- [x] Properties panel: color, opacity, stroke width, author, contents
+- [x] Annotations sidebar: grouped by page, filter by type/author, click to jump
+- [x] Annotations from other apps display and are editable where supported; unsupported types render read-only
+- [x] Appearance streams generated for every annotation (so they render identically in every viewer)
+- [x] Flatten annotations, all or selected (destructive, snapshot first)
+- [x] Import/export annotations as XFDF
+- [x] Default author name in settings
 
 **Acceptance**
 - Annotations made in Folio pass the interop check.

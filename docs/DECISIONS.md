@@ -350,6 +350,22 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - Document-wide changes (reload, snapshot restore, recovery) still refresh everything.
 - **Consequences:** Commands must declare what they touch (`touches` in `edit.ts`). A step the engine has no record of counts as "everything".
 
+### D-027: Annotations (M4)
+
+- **Status:** Accepted · 2026-10-21 · M4
+- **Model:** the engine reads annotations into `AnnotInfo`: geometry in page space, colours rounded from MuPDF's float32s, ids = PDF object numbers (stable through undo, redo and saves, S16). Links, form fields and pop-ups are not part of it. `editable` = a type Folio creates and not locked; `deletable` = not locked (any type, owner's call); `movable` excludes text markup; `resizable` covers boxes, ink, polylines and stamps.
+- **Commands** (all journal operations, D-005): `addAnnotations` (one or more, e.g. a highlight across a page break), `deleteAnnotations` (with replies and pop-ups), `moveAnnotations`, `resizeAnnotation`, `setLineEnds`, `eraseInk`, `addReply`, `setAnnotationContents`, `setAnnotationProps`, `importXfdf`. Each declares the pages it touches (D-026); none moves text.
+- **Appearances (rule 2):** MuPDF builds them for new and changed annotations. Three changes keep an annotation's own appearance instead, by editing the PDF objects directly (S12): moving it, changing only its author, and changing a non-free-text annotation's text. Resizing or restyling another app's annotation rebuilds its appearance (accepted by the owner at planning). Stamps scale on resize.
+- **Free text:** base-14 fonts only (Helvetica, Times, Courier). `/C` is the background, and the border is drawn in the text colour (MuPDF's appearance, S11).
+- **Notes:** 16 pt icons (MuPDF's size), a standard `/Popup`, replies as notes with `/IRT` and `/RT /R` at the parent's spot (S14). Folio shows its own pop-up panel.
+- **Pointer routing:** capture-phase handlers on the page scroller run before text selection: the select tool (hit-testing per type, `shared/annot-geometry`), drawing tools, then text selection. Floating editors (pop-up, free-text editor) are marked `data-popup` and are not page clicks.
+- **Properties panel:** opens with the Comment toolbar (so selecting never changes the layout or the fitted zoom). Sliders commit on release (one undo step), with no live preview of the pixels.
+- **Tool defaults** (colour, width, fill, text font and size per tool) persist in settings, validated in main.
+- **Custom stamps:** copies of PNG/JPEG files (checked by signature, at most 20 MB) in `userData/stamps`, referred to by id.
+- **Flatten:** a destructive job (D-023). Selected flattening detaches everything else from `/Annots` on every page around `bake()` (S13). Form fields and links stay.
+- **XFDF:** export and import in the engine on the raw dictionaries (user space). Folio's own XML reader in `shared/xml.ts`, which allows no DTDs, no entity expansion, and limits size and depth. This avoided a dependency (owner's choice at planning). Not exchanged: file attachments, sounds, and the image of an image stamp (it arrives as a plain stamp).
+- **Dependencies:** none added.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
