@@ -953,3 +953,15 @@ describe('setAnnotationProps', () => {
     })
   })
 })
+
+describe('annotationIndex', () => {
+  it('lists annotations of a page range, skipping pages without any', () => {
+    const e = opened('annotated')
+    expect(expectOk(e.annotationIndex('d', 0, 1))).toHaveLength(7)
+    expect(expectOk(e.annotationIndex('d', 5, 9))).toEqual([])
+    const big = opened('pages1500')
+    const t = performance.now()
+    expect(expectOk(big.annotationIndex('d', 0, 1500))).toEqual([])
+    expect(performance.now() - t).toBeLessThan(500)
+  })
+})

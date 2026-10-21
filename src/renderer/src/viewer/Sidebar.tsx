@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { cn } from '@/lib/utils'
+import { AnnotationsPanel } from './annotations/AnnotationsPanel'
 import { OutlineTree, type OutlineActivate } from './OutlineTree'
 import type { RenderService } from './render-service'
 import { SearchPanel } from './search/SearchPanel'
@@ -26,7 +27,8 @@ export function Sidebar({
   const tabs: [SidebarTab, string][] = [
     ['thumbnails', 'Pages'],
     ['outline', 'Bookmarks'],
-    ['search', 'Search']
+    ['search', 'Search'],
+    ['annotations', 'Comments']
   ]
   return (
     <aside
@@ -35,7 +37,7 @@ export function Sidebar({
       style={{ width: sidebarWidth }}
       aria-label="Sidebar"
     >
-      <div role="tablist" className="flex h-9 shrink-0 items-end gap-1 border-b px-2">
+      <div role="tablist" className="flex min-h-9 shrink-0 flex-wrap items-end gap-x-1 border-b px-2 pt-1">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -59,6 +61,8 @@ export function Sidebar({
           <Thumbnails docId={docId} view={view} render={render} sidebarWidth={sidebarWidth} />
         ) : sidebarTab === 'outline' ? (
           <OutlineTree docId={docId} render={render} onActivate={onOutlineActivate} />
+        ) : sidebarTab === 'annotations' ? (
+          <AnnotationsPanel docId={docId} render={render} />
         ) : (
           <SearchPanel docId={docId} render={render} />
         )}

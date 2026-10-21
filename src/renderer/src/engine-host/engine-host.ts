@@ -162,6 +162,10 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.pageAnnotations(docId, pageIndex))
   }
 
+  annotationIndex(docId: string, from: number, to: number): Promise<EngineResult<AnnotInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
+  }
+
   save(docId: string, mode: SavedBytes['mode']): Promise<EngineResult<SavedBytes>> {
     return this.withSlot(docId, (slot) => slot.api.save(docId, mode))
   }

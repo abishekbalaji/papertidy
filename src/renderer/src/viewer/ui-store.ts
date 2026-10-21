@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type SidebarTab = 'thumbnails' | 'outline' | 'search'
+export type SidebarTab = 'thumbnails' | 'outline' | 'search' | 'annotations'
 
 interface UiState {
   readonly sidebarOpen: boolean

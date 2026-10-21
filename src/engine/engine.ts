@@ -377,6 +377,24 @@ export class Engine {
     return ok(this.changed(docId, d, change))
   }
 
+  /**
+   * The annotations of pages [from, to) (the Comments sidebar, M4). Pages
+   * without /Annots are skipped without loading them (S16: ~6 ms for 1500).
+   */
+  annotationIndex(docId: string, from: number, to: number): EngineResult<AnnotInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    const out: AnnotInfo[] = []
+    for (let p = Math.max(0, from); p < Math.min(to, d.info.pageCount); p++) {
+      const annots = d.doc.findPage(p).get('Annots')
+      if (!annots.isArray() || annots.length === 0) continue
+      const r = this.pageAnnotations(docId, p)
+      if (!r.ok) return r
+      out.push(...r.value)
+    }
+    return ok(out)
+  }
+
   /** The annotations of one page (M4), Folio's model of them. */
   pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]> {
     const d = this.docs.get(docId)
