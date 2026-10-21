@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import type { OutlineNode } from '@shared/engine-types'
 import { cn } from '@/lib/utils'
 import type { RenderService } from './render-service'
+import { useViews } from './view-store'
 
 export type OutlineActivate = (node: OutlineNode) => void
 
@@ -17,6 +18,8 @@ export function OutlineTree({
   onActivate: OutlineActivate
 }): React.JSX.Element {
   const [outline, setOutline] = useState<readonly OutlineNode[] | null>(null)
+  // Page operations change the outline (M5).
+  const structure = useViews((s) => s.views[docId]?.structure ?? 0)
   useEffect(() => {
     let live = true
     void render.host.outline(docId).then((r) => {
@@ -25,7 +28,7 @@ export function OutlineTree({
     return () => {
       live = false
     }
-  }, [docId, render])
+  }, [docId, render, structure])
 
   if (outline === null) return <p className="p-3 text-sm text-muted-foreground">Loading…</p>
   if (outline.length === 0)

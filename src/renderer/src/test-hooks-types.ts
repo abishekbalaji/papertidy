@@ -1,6 +1,7 @@
 import type {
   AnnotInfo,
   DocInfo,
+  EditCommand,
   EditState,
   EngineResult,
   PageSize,
@@ -38,6 +39,11 @@ export interface FolioTestHooks {
   ): { x: number; y: number } | null
   /** Runs the test-only destructive job (empties a page) through the command bus. */
   clearPage(docId: string, page: number, delayMs?: number): Promise<EngineResult<EditState>>
+  /** Runs an edit command through the command bus, as the UI would. */
+  run(docId: string, cmd: EditCommand): Promise<EngineResult<EditState>>
+  /** Undo / redo through the command bus. */
+  undo(docId: string): Promise<EngineResult<EditState>>
+  redo(docId: string): Promise<EngineResult<EditState>>
   /** Runs one crash-recovery tick now instead of waiting for the interval. */
   recoveryTick(): Promise<void>
   /** The selected annotations: page and ids (empty when none). */

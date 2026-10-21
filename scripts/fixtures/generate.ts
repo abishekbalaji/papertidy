@@ -885,6 +885,125 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
+  // --- organizer (M5): everything a page operation must keep right -------------
+  write(
+    'organizer',
+    'organizer.pdf',
+    withBuilder(mupdf, (b) => {
+      for (let i = 0; i < 6; i++)
+        b.addTextPage([`Organizer page ${i + 1}`, filler(70 + i, 6)], { fontSize: 16 })
+      const d = b.doc
+      const dest = (p: number): string => d.formatLinkURI(new mupdf.LinkDestination(0, p, 'Fit'))
+      const p0 = d.loadPage(0)
+      p0.createLink([72, 200, 300, 220], dest(2))
+      p0.createLink([72, 230, 300, 250], dest(4))
+      d.loadPage(5).createLink([72, 200, 300, 220], dest(0))
+      // A named destination, chap4, in the /Names tree. (Not also an old-style /Root/Dests:
+      // when that exists, MuPDF looks only there.)
+      // The attachment first: inserting an embedded file rewrites /Names.
+      const when = new Date('2026-01-01T00:00:00Z')
+      d.insertEmbeddedFile(
+        'list.txt',
+        d.addEmbeddedFile('list.txt', 'text/plain', 'Attached list', when, when)
+      )
+      const root = d.getTrailer().get('Root')
+      root
+        .get('Names')
+        .put('Dests', d.addObject({ Names: [d.newString('chap4'), [d.findPage(3), d.newName('Fit')]] }))
+      const rawLink = (rect: number[], dst: Mupdf.PDFObject): void => {
+        d.findPage(0)
+          .get('Annots')
+          .push(
+            d.addObject({
+              Type: d.newName('Annot'),
+              Subtype: d.newName('Link'),
+              Rect: rect,
+              Border: [0, 0, 0],
+              Dest: dst
+            })
+          )
+      }
+      rawLink([72, 500, 300, 520], d.newString('chap4'))
+      // Outline: Part A (p1) > A.2, A.3; Part B (p4) > B.5, B.6.
+      const it = d.outlineIterator()
+      it.insert({ title: 'Part A', uri: dest(0), open: true })
+      it.insert({ title: 'Part B', uri: dest(3), open: true })
+      it.prev()
+      it.prev()
+      it.down()
+      it.insert({ title: 'A.2', uri: dest(1), open: false })
+      it.insert({ title: 'A.3', uri: dest(2), open: false })
+      it.up()
+      it.next()
+      it.down()
+      it.insert({ title: 'B.5', uri: dest(4), open: false })
+      it.insert({ title: 'B.6', uri: dest(5), open: false })
+      // Labels: i, ii, then 1, 2, 3, 4.
+      d.setPageLabels(0, 'r')
+      d.setPageLabels(2, 'D', '', 1)
+      // Fields: a merged text field on page 2; a radio group with widgets on pages 3 and 5.
+      const da = '/Helv 12 Tf 0 g'
+      addWidget(b, d.loadPage(1), [72, 300, 300, 320], {
+        DA: da,
+        FT: new PdfName('Tx'),
+        T: 'p2name',
+        V: 'On page two'
+      })
+      const off = new PdfName('Off')
+      const radio = d.addObject({
+        FT: d.newName('Btn'),
+        T: d.newString('choice'),
+        Ff: (1 << 15) | (1 << 14),
+        Kids: [],
+        V: d.newName('Off')
+      })
+      d.getTrailer().get('Root', 'AcroForm', 'Fields').push(radio)
+      for (const [page, opt] of [
+        [2, 'Three'],
+        [4, 'Five']
+      ] as const) {
+        addWidget(
+          b,
+          d.loadPage(page),
+          [72, 300, 88, 316],
+          { DA: da, AS: off, AP: { N: { [opt]: null, Off: null } } },
+          radio
+        )
+      }
+      // A note with a pop-up and a reply on page 2; a highlight on page 4.
+      const p1 = d.loadPage(1)
+      const note = p1.createAnnotation('Text')
+      note.setRect([400, 72, 416, 88])
+      note.setContents('A note on page two')
+      note.setPopup([420, 72, 600, 160])
+      note.update()
+      const reply = p1.createAnnotation('Text')
+      reply.setRect([400, 72, 416, 88])
+      reply.setContents('A reply')
+      reply.getObject().put('IRT', note.getObject())
+      reply.update()
+      const hl = d.loadPage(3).createAnnotation('Highlight')
+      hl.setQuadPoints(d.loadPage(3).search('Organizer page 4', '')[0] ?? [])
+      hl.setColor([1, 1, 0])
+      hl.update()
+      for (let i = 0; i < 6; i++) for (const w of d.loadPage(i).getWidgets()) w.update()
+      root.put('Lang', d.newString('en-GB'))
+      return b.save('compress,garbage')
+    }),
+    {
+      description:
+        'Six pages: links (explicit, /Names and /Dests destinations), a two-level outline, page labels, form fields on several pages, a note with a pop-up and a reply, a highlight, an attachment, /Lang (M5)',
+      pageCount: 6,
+      textByPage: { 0: ['Organizer page 1'], 5: ['Organizer page 6'] },
+      expect: {
+        labels: ['i', 'ii', '1', '2', '3', '4'],
+        links: ['1->3', '1->5', '1->4', '6->1'],
+        outline: ['Part A=1', '  A.2=2', '  A.3=3', 'Part B=4', '  B.5=5', '  B.6=6']
+      }
+    },
+    out
+  )
+
   // --- text features (M2: selection, copy, search) -----------------------------
   write(
     'textFeatures',

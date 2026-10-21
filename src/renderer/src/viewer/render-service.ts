@@ -43,6 +43,17 @@ export class RenderService {
     this.cache.deleteDoc(docId)
   }
 
+  /** Pages were added, removed or moved (M5): keep each page's renders under its new number. */
+  pagesMoved(
+    docId: string,
+    order: readonly number[],
+    version: number,
+    currentVersion: (page: number) => number
+  ): void {
+    this.scheduler.pagesMoved(docId)
+    this.cache.remap(docId, order, version, currentVersion)
+  }
+
   /** After an edit: renders of older versions are wrong now. */
   dropOtherVersions(docId: string, version: number): void {
     this.cache.deleteDoc(docId, version)

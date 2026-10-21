@@ -121,6 +121,36 @@ export class RenderCache<B extends Bitmap = Bitmap> {
     return best ? { bitmap: best.bitmap, scale: best.key.scale } : undefined
   }
 
+  /**
+   * Pages were added, removed or moved (M5; `order` as in shared/page-order).
+   * Current renders move to their page's new number under the new
+   * `version`, so nothing is rendered again; the rest of the document's
+   * entries are dropped. `currentVersion` gives each old page's content version.
+   */
+  remap(
+    docId: string,
+    order: readonly number[],
+    version: number,
+    currentVersion: (page: number) => number
+  ): void {
+    const to = new Map<number, number>()
+    order.forEach((old, i) => {
+      if (old >= 0 && !to.has(old)) to.set(old, i)
+    })
+    const moved: Entry<B>[] = []
+    for (const [k, e] of [...this.entries]) {
+      if (e.key.docId !== docId) continue
+      const page = to.get(e.key.page)
+      if (page === undefined || e.key.version !== currentVersion(e.key.page)) {
+        this.remove(k, e)
+        continue
+      }
+      this.entries.delete(k)
+      moved.push({ ...e, key: { ...e.key, page, version } })
+    }
+    for (const e of moved) this.entries.set(keyString(e.key), e)
+  }
+
   /** Drops everything for a document (closed, reloaded or new version). */
   deleteDoc(docId: string, keepVersion?: number): void {
     for (const [k, e] of [...this.entries]) {

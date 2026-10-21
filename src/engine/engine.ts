@@ -28,6 +28,7 @@ import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
+import { invertOrder, removesPages } from '@shared/page-order'
 import {
   ALL_CHANGED,
   commandCheck,
@@ -62,7 +63,8 @@ export const MAX_RENDER_PIXELS = 40_000_000
 
 interface OpenDoc {
   readonly doc: Mupdf.PDFDocument
-  readonly info: DocInfo
+  /** Kept current: page operations change the page count. */
+  info: DocInfo
   readonly track: EditTrack
 }
 
@@ -342,6 +344,7 @@ export class Engine {
     if ('page' in cmd && (cmd.page < 0 || cmd.page >= d.info.pageCount)) return fail('NO_SUCH_PAGE')
     const refused = commandCheck(d.doc, cmd)
     if (refused) return fail(refused)
+    const pagesBefore = d.doc.countPages()
     d.doc.beginOperation(commandLabel(cmd))
     let created: readonly number[]
     try {
@@ -353,7 +356,7 @@ export class Engine {
       return { ok: false, error: classifyError(err, 'other') }
     }
     d.doc.endOperation()
-    const change = commandTouches(cmd)
+    const change = commandTouches(cmd, pagesBefore)
     recordStep(d.track, d.doc.getJournal().position, change)
     const result = this.changed(docId, d, change)
     return ok(created.length > 0 ? { ...result, created } : result)
@@ -364,8 +367,10 @@ export class Engine {
     if (!d) return fail('NO_SUCH_DOCUMENT')
     if (!d.doc.canUndo()) return ok({ state: editState(d.doc, d.track), change: { pages: [], text: false } })
     // The step being undone is the one that ended at the current position.
-    const change = d.track.steps.get(d.doc.getJournal().position) ?? ALL_CHANGED
+    const step = d.track.steps.get(d.doc.getJournal().position) ?? ALL_CHANGED
     d.doc.undo()
+    // Undoing a page operation moves the pages back: the inverse order.
+    const change = step.order ? { ...step, order: invertOrder(step.order, d.doc.countPages()) } : step
     return ok(this.changed(docId, d, change))
   }
 
@@ -437,7 +442,10 @@ export class Engine {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
     const used =
-      mode === 'incremental' && !d.track.savedIncrementally && d.doc.canBeSavedIncrementally()
+      mode === 'incremental' &&
+      !d.track.savedIncrementally &&
+      !d.track.removedPages &&
+      d.doc.canBeSavedIncrementally()
         ? 'incremental'
         : 'full'
     try {
@@ -447,6 +455,8 @@ export class Engine {
       const buf = d.doc.saveToBuffer(used === 'incremental' ? 'incremental' : 'garbage=1,compress')
       const bytes = buf.asUint8Array().slice()
       buf.destroy()
+      // A full save leaves out unreferenced objects: removed pages are gone from the file.
+      if (used === 'full') d.track.removedPages = false
       return ok({ bytes, mode: used, position: d.doc.getJournal().position })
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -472,6 +482,10 @@ export class Engine {
 
   private changed(docId: string, d: OpenDoc, change: PageChange): EditResult {
     d.track.version++
+    const before = d.info.pageCount
+    const pageCount = d.doc.countPages()
+    if (change.order && removesPages(change.order, before)) d.track.removedPages = true
+    if (pageCount !== before) d.info = { ...d.info, pageCount }
     if (change.text) this.text.forget(docId)
     return { state: editState(d.doc, d.track), change }
   }

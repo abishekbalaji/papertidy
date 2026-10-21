@@ -16,6 +16,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   NOT_FOUND: 'That annotation is no longer there.',
   UNSUPPORTED: 'This annotation can’t be changed that way.',
   BAD_XFDF: 'This isn’t an XFDF file Folio can read.',
+  ALL_PAGES: 'A document needs at least one page.',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

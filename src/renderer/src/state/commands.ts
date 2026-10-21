@@ -15,7 +15,9 @@ import type { RenderService } from '../viewer/render-service'
 import { search } from '../viewer/search/search'
 import { forgetNoText } from '../viewer/selection/NoTextHint'
 import { forgetPageText, selection, useSelection } from '../viewer/selection/selection'
-import { views } from '../viewer/view-store'
+import { pageVersion, views } from '../viewer/view-store'
+import { annotSelection, forgetAnnotations } from '../viewer/annotations/annotation-store'
+import { newIndexOf } from '@shared/page-order'
 import { viewerLocation } from '../viewer/viewer-debug'
 import type { DocumentController } from './documents'
 import { edits } from './edits'
@@ -285,7 +287,7 @@ export class CommandBus {
     const view = views.get(docId)
     if (!view) return
     let sizes = view.sizes
-    if (change.pages === 'all') {
+    if (change.pages === 'all' || change.order) {
       const all = await this.host.pageSizes(docId)
       if (!all.ok) return
       sizes = all.value
@@ -299,9 +301,17 @@ export class CommandBus {
     }
     if (!views.get(docId)) return
     const resized = sizes.length !== view.sizes.length || sizes.some((s, i) => s !== view.sizes[i])
-    const where = resized ? viewerLocation(docId) : null
+    const located = resized || change.order ? viewerLocation(docId) : null
+    const where =
+      located && change.order ? { ...located, page: pageAfter(change.order, located.page) } : located
+    if (change.order) {
+      // Pages moved: what's known per page number is wrong now (renders move instead).
+      this.render.pagesMoved(docId, change.order, version, (p) => pageVersion(view, p))
+      forgetAnnotations(docId)
+      annotSelection.forgetDoc(docId)
+    }
     if (change.text) {
-      const pages = change.pages === 'all' ? undefined : change.pages
+      const pages = change.pages === 'all' || change.order ? undefined : change.pages
       forgetLinks(docId, pages)
       forgetPageText(docId, pages)
       forgetNoText(docId, pages)
@@ -313,4 +323,12 @@ export class CommandBus {
     if (where) views.jumpTo(docId, where.page, null, null, where.fraction)
     if (change.text) void search.refresh(this.render, docId)
   }
+}
+
+/** Where the reader's page is after a page operation: the same page, or the one after it if it went. */
+function pageAfter(order: readonly number[], page: number): number {
+  const moved = newIndexOf(order, page)
+  if (moved >= 0) return moved
+  const next = order.findIndex((old) => old > page)
+  return next >= 0 ? next : Math.max(0, order.length - 1)
 }

@@ -21,6 +21,7 @@
 | hugeImages | huge-images.pdf | 8000×8000 and 12000×6000 RGB images (~80 MB file) |
 | vectorHeavy | vector-heavy.pdf | 80k short contour segments + 3k small filled shapes (render speed, S2) |
 | vectorPathological | vector-pathological.pdf | 30k page-spanning Béziers; tens of seconds to render (stuck-render handling, M1) |
+| organizer | organizer.pdf | Six pages: links (explicit and a `/Names` destination), a two-level outline, page labels (i, ii, 1…), form fields on pages 2, 3 and 5, a note with a pop-up and a reply, a highlight, an attachment, `/Lang` (M5 page operations) |
 | links | links.pdf | Internal Fit/XYZ links, https, mailto, a broken link, a JavaScript link, a link on a rotated page |
 | textFeatures | text-features.pdf | Ligatures, end-of-line hyphens, two columns, rotated text, a /Rotate 90 page, an image-only page (M2) |
 | secrets | secrets.pdf | Secret strings in text, hidden text, image pixels, vector art, metadata, an annotation |

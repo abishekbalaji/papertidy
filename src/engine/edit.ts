@@ -1,7 +1,9 @@
 import type * as Mupdf from 'mupdf'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
 import { typeName } from '@shared/annot-names'
+import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/page-order'
 import { importXfdf, readXfdf, xfdfPages } from './xfdf'
+import { duplicatePage, insertBlankPages, rearrange, rotatePages } from './pages'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -41,6 +43,11 @@ export interface EditTrack {
    */
   savedIncrementally: boolean
   /**
+   * Pages were removed since the last full save (M5). An incremental save
+   * would keep them in the file's earlier revision, so the next save is full.
+   */
+  removedPages: boolean
+  /**
    * What each journal step changed, keyed by the journal position after it,
    * so undo and redo can say which pages to re-render.
    */
@@ -51,7 +58,14 @@ export interface EditTrack {
 export const ALL_CHANGED: PageChange = { pages: 'all', text: true }
 
 export function newTrack(version = 1): EditTrack {
-  return { version, savedPosition: 0, forceDirty: false, savedIncrementally: false, steps: new Map() }
+  return {
+    version,
+    savedPosition: 0,
+    forceDirty: false,
+    savedIncrementally: false,
+    removedPages: false,
+    steps: new Map()
+  }
 }
 
 type Kind = EditCommand['kind']
@@ -66,8 +80,17 @@ interface CommandSpec<K extends Kind> {
   readonly permission: 'assemble' | 'edit' | 'annotate'
   /** The mutation; runs inside a journal operation. Returns the ids of annotations it created, if any. */
   readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => readonly number[] | undefined
-  /** Which pages it changes, and whether their text changes too. */
-  readonly touches: (cmd: CommandOf<K>) => PageChange
+  /** Which pages it changes (given the page count before), and whether their text changes too. */
+  readonly touches: (cmd: CommandOf<K>, pageCount: number) => PageChange
+}
+
+const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
+
+/** Page lists must name existing pages, each once. */
+function checkPages(doc: Mupdf.PDFDocument, pages: readonly number[]): EngineErrorCode | null {
+  const n = doc.countPages()
+  if (pages.length === 0 || new Set(pages).size !== pages.length) return 'NO_SUCH_PAGE'
+  return pages.every((p) => Number.isInteger(p) && p >= 0 && p < n) ? null : 'NO_SUCH_PAGE'
 }
 
 const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
@@ -82,6 +105,66 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Rotating moves every glyph: text, links and search hits change too.
     touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  rotatePages: {
+    label: (cmd) => plural(cmd.pages.length, 'Rotate Page', 'Rotate Pages'),
+    permission: 'assemble',
+    check: (doc, cmd) => checkPages(doc, cmd.pages),
+    run(doc, cmd) {
+      rotatePages(doc, cmd.pages, cmd.delta)
+    },
+    touches: (cmd) => ({ pages: [...cmd.pages], text: true })
+  },
+  movePages: {
+    label: (cmd) => plural(cmd.pages.length, 'Move Page', 'Move Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      const bad = checkPages(doc, cmd.pages)
+      if (bad) return bad
+      return Number.isInteger(cmd.to) && cmd.to >= 0 && cmd.to <= doc.countPages() ? null : 'NO_SUCH_PAGE'
+    },
+    run(doc, cmd) {
+      rearrange(doc, moveOrder(doc.countPages(), cmd.pages, cmd.to))
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: moveOrder(n, cmd.pages, cmd.to) })
+  },
+  deletePages: {
+    label: (cmd) => plural(cmd.pages.length, 'Delete Page', 'Delete Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      const bad = checkPages(doc, cmd.pages)
+      if (bad) return bad
+      return cmd.pages.length < doc.countPages() ? null : 'ALL_PAGES'
+    },
+    run(doc, cmd) {
+      rearrange(doc, deleteOrder(doc.countPages(), cmd.pages))
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: deleteOrder(n, cmd.pages) })
+  },
+  duplicatePages: {
+    label: (cmd) => plural(cmd.pages.length, 'Duplicate Page', 'Duplicate Pages'),
+    permission: 'assemble',
+    check: (doc, cmd) => checkPages(doc, cmd.pages),
+    run(doc, cmd) {
+      // From the last, so earlier indices stay put.
+      for (const p of [...cmd.pages].sort((a, b) => b - a)) duplicatePage(doc, p)
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: duplicateOrder(n, cmd.pages) })
+  },
+  insertBlankPages: {
+    label: (cmd) => plural(cmd.count, 'Insert Blank Page', 'Insert Blank Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      if (!Number.isInteger(cmd.at) || cmd.at < 0 || cmd.at > doc.countPages()) return 'NO_SUCH_PAGE'
+      if (!Number.isInteger(cmd.count) || cmd.count < 1 || cmd.count > 1000) return 'UNSUPPORTED'
+      // PDF's page size limits: 3 pt to 14,400 pt (200 in).
+      const fits = (v: number): boolean => Number.isFinite(v) && v >= 3 && v <= 14400
+      return fits(cmd.width) && fits(cmd.height) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      insertBlankPages(doc, cmd.at, cmd.count, cmd.width, cmd.height)
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.count) })
   },
   addAnnotations: {
     label: (cmd) => {
@@ -256,8 +339,8 @@ export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): readonly numbe
   return spec(cmd).run(doc, cmd) ?? []
 }
 
-export function commandTouches(cmd: EditCommand): PageChange {
-  return spec(cmd).touches(cmd)
+export function commandTouches(cmd: EditCommand, pageCount: number): PageChange {
+  return spec(cmd).touches(cmd, pageCount)
 }
 
 /** After a new step at `position`: record it; redo steps beyond it are gone. */

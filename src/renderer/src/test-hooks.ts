@@ -43,6 +43,9 @@ export function installTestHooks(
       commands.runDestructive(docId, 'Clear Page', (bytes, signal) =>
         host.runJob((api) => api.testClearPage(bytes, docs.passwordOf(docId), page, delayMs), signal)
       ),
+    run: (docId, cmd) => commands.run(docId, cmd),
+    undo: (docId) => commands.undo(docId),
+    redo: (docId) => commands.redo(docId),
     recoveryTick: () => autosaver.tick(),
     annotSelection: () => {
       const { docId, page, ids } = annotSelection.get()

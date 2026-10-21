@@ -13,6 +13,11 @@ export interface TabView {
   readonly baseVersion: number
   /** Pages changed individually since then (annotations, rotation): their content version. */
   readonly pageVersions: Readonly<Record<number, number>>
+  /**
+   * Bumped when pages were added, removed or moved, or the document was
+   * reloaded: the outline and page labels may have changed (M5).
+   */
+  readonly structure: number
   readonly layout: LayoutOptions
   readonly zoomMode: ZoomMode
   /** Current page (0-based), as last reported by the viewer or set by navigation. */
@@ -63,6 +68,7 @@ export const views = {
       version: initial.version ?? 1,
       baseVersion: initial.version ?? 1,
       pageVersions: {},
+      structure: 0,
       layout: initial.layout ?? DEFAULT_LAYOUT,
       zoomMode: initial.zoomMode ?? 'fit-width',
       page,
@@ -90,8 +96,11 @@ export const views = {
     const v = useViews.getState().views[id]
     if (!v) return
     const page = Math.min(v.page, Math.max(0, sizes.length - 1))
-    if (change.pages === 'all') {
-      views.patch(id, { version, sizes, page, baseVersion: version, pageVersions: {} })
+    // After a page operation every page carries the new version: the render
+    // cache moved the current bitmaps there (RenderService.pagesMoved).
+    if (change.pages === 'all' || change.order) {
+      const structure = v.structure + 1
+      views.patch(id, { version, sizes, page, baseVersion: version, pageVersions: {}, structure })
       return
     }
     const pageVersions = { ...v.pageVersions }

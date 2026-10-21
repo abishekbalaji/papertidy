@@ -119,6 +119,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`rearrangePages()` with a repeated index puts the same page object in the tree twice;** a duplicate needs its own page dictionary and annotation copies (S17).
 - **`deletePage()` leaves links and bookmarks to the deleted page pointing at whatever page now has its number.** Delete through `rearrangePages()`: it removes links to deleted pages, removes bookmarks without children that point there, and keeps parent bookmarks with no destination (S17).
 - **`graftPage()` copies only the page's content keys:** no `/Annots`, so annotations, links and form fields are lost. Copy them separately with the same graft map, after removing `/P` in the private source copy, so the source page isn't pulled in too (S18).
+- **Named destinations:** while an old-style `/Root/Dests` dictionary exists, MuPDF looks names up only there, not in the `/Names` tree. It finds a Name-typed `/Dest` (`/sec6`) only in `/Dests`, and a string `/Dest` only in the tree. `rearrangePages` drops links and bookmarks whose names it can't resolve, so the engine moves `/Dests` into the tree first and turns Name destinations into strings (M5).
+- **`insertEmbeddedFile()` rewrites `/Names`,** dropping a `/Dests` tree added before it (found building the organizer fixture).
+- **`PDFObject.Null.get(...)` throws** (it has no document). Check `isDictionary()` before reading a key of something that may be missing.
 - **`setPageBox()` takes MuPDF page space** (as `getBounds` reports it: rotated, y down, origin at the crop box) and writes user space (S20).
 - **Structured text expands ligatures by default, and splits the ligature glyph's box between the letters** ("ﬁ" becomes "f" + "i", side by side). `dehyphenate` joins every line-end hyphen and drops the line break, too blunt for copy, so Folio applies its own rule (D-019).
 - **Electron 44: `clipboard.writeText` returns a Promise.**

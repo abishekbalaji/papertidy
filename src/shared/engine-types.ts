@@ -16,6 +16,7 @@ export type EngineErrorCode =
   | 'NOT_FOUND'
   | 'UNSUPPORTED'
   | 'BAD_XFDF'
+  | 'ALL_PAGES'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -133,6 +134,35 @@ export type EditCommand =
       readonly delta: 90 | -90 | 180
     }
   | {
+      /** Rotates several pages (M5 organizer). */
+      readonly kind: 'rotatePages'
+      readonly pages: readonly number[]
+      readonly delta: 90 | -90 | 180
+    }
+  | {
+      /** Moves pages, in document order, before page `to` (0..count; count = the end). */
+      readonly kind: 'movePages'
+      readonly pages: readonly number[]
+      readonly to: number
+    }
+  | {
+      readonly kind: 'deletePages'
+      readonly pages: readonly number[]
+    }
+  | {
+      /** Copies each page right after itself. */
+      readonly kind: 'duplicatePages'
+      readonly pages: readonly number[]
+    }
+  | {
+      /** Blank pages (size in points) before page `at` (0..count). */
+      readonly kind: 'insertBlankPages'
+      readonly at: number
+      readonly count: number
+      readonly width: number
+      readonly height: number
+    }
+  | {
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]
@@ -220,6 +250,11 @@ export interface PageChange {
   /** 'all' after something document-wide (reload, page count change). */
   readonly pages: readonly number[] | 'all'
   readonly text: boolean
+  /**
+   * Pages were added, removed or moved (M5): for each page now, its index
+   * before, or -1 for a new page (`shared/page-order`). Text changes too.
+   */
+  readonly order?: readonly number[]
 }
 
 export interface EditResult {

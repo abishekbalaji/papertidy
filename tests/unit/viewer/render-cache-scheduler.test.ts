@@ -306,3 +306,50 @@ describe('RenderScheduler clients', () => {
     ])
   })
 })
+
+describe('page operations (M5)', () => {
+  it('RenderCache.remap moves current renders to their new page numbers and drops the rest', () => {
+    const cache = new RenderCache<FakeBitmap>(1e9)
+    const bms = [0, 1, 2, 3].map(() => new FakeBitmap(10, 10))
+    bms.forEach((b, i) => {
+      cache.set(key(i, 1, { version: 2 }), b)
+    })
+    const tile = new FakeBitmap(5, 5)
+    cache.set(key(3, 2, { version: 2, tile: [0, 0, 5, 5] }), tile)
+    const other = new FakeBitmap(10, 10)
+    cache.set({ ...key(0), docId: 'other' }, other)
+    // Page 2 deleted, a new page inserted at 2, page 3 moved to the front.
+    cache.remap('d', [3, 0, -1, 1], 7, () => 2)
+    expect(cache.get(key(0, 1, { version: 7 }))).toBe(bms[3])
+    expect(cache.get(key(1, 1, { version: 7 }))).toBe(bms[0])
+    expect(cache.get(key(3, 1, { version: 7 }))).toBe(bms[1])
+    expect(cache.get(key(0, 2, { version: 7, tile: [0, 0, 5, 5] }))).toBe(tile)
+    expect(cache.has(key(2, 1, { version: 7 }))).toBe(false)
+    expect(bms[2]?.closed).toBe(true)
+    expect(cache.get({ ...key(0), docId: 'other' })).toBe(other)
+    expect(cache.count((k) => k.docId === 'd' && k.version !== 7)).toBe(0)
+  })
+
+  it('RenderCache.remap drops renders of an older content version', () => {
+    const cache = new RenderCache<FakeBitmap>(1e9)
+    const stale = new FakeBitmap(10, 10)
+    cache.set(key(0, 1, { version: 1 }), stale)
+    cache.set(key(1, 1, { version: 3 }), new FakeBitmap(10, 10))
+    // Page 0's content is at version 2 by now; its version-1 render is out of date.
+    cache.remap('d', [1, 0], 4, (p) => (p === 0 ? 2 : 3))
+    expect(stale.closed).toBe(true)
+    expect(cache.has(key(0, 1, { version: 4 }))).toBe(true)
+  })
+
+  it('RenderScheduler.pagesMoved drops the in-flight result and renders what is wanted now', async () => {
+    const h = harness()
+    h.scheduler.setWanted('d', [job(0, 0)])
+    h.scheduler.pagesMoved('d')
+    expect(h.pending).toHaveLength(2)
+    const late = h.ok()
+    h.pending[0]?.resolve(late)
+    await h.flush()
+    expect(late.value.closed).toBe(true)
+    expect(h.cache.has(key(0))).toBe(false)
+  })
+})

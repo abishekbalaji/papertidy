@@ -93,6 +93,21 @@ export class RenderScheduler<B extends Bitmap> {
     this.pump(docId)
   }
 
+  /**
+   * Pages were added, removed or moved (M5): a render in flight is for an
+   * old page number, so its result is dropped; marks kept by page number
+   * (failed, slow) start over.
+   */
+  pagesMoved(docId: string): void {
+    const f = this.inFlight.get(docId)
+    if (f) this.timers.clearTimeout(f.timer)
+    this.inFlight.delete(docId)
+    for (const set of [this.failed, this.slow, this.allowedSlow]) {
+      for (const k of [...set]) if (k.startsWith(`${docId}|`)) set.delete(k)
+    }
+    this.pump(docId)
+  }
+
   /** Forget a document entirely (closed or reloaded). */
   forgetDoc(docId: string): void {
     const f = this.inFlight.get(docId)

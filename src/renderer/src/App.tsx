@@ -174,7 +174,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
               tab.id,
               tab.handle.name,
               tab.status.info.title,
-              tab.status.info.pageCount,
+              views.get(tab.id)?.sizes.length ?? tab.status.info.pageCount,
               cmd === 'exportMd' ? 'md' : 'txt'
             )
           }
