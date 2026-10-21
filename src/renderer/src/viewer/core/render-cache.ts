@@ -61,6 +61,11 @@ export class RenderCache<B extends Bitmap = Bitmap> {
     const k = keyString(key)
     const old = this.entries.get(k)
     if (old) this.remove(k, old)
+    // A newer version of the page is in: its older renders are no use any more.
+    for (const [ok, e] of [...this.entries]) {
+      if (e.key.docId === key.docId && e.key.page === key.page && e.key.version < key.version)
+        this.remove(ok, e)
+    }
     const bytes = bitmap.width * bitmap.height * 4
     this.entries.set(k, { key, bitmap, bytes })
     this.totalBytes += bytes
@@ -88,6 +93,31 @@ export class RenderCache<B extends Bitmap = Bitmap> {
       }
     }
     const best = below ?? above
+    return best ? { bitmap: best.bitmap, scale: best.key.scale } : undefined
+  }
+
+  /**
+   * The newest whole-page bitmap of an older version of the page, if its
+   * shape still matches (`aspect` = width / height, within 2 %). Shown right
+   * after an edit until the new version renders, so the page doesn't flash.
+   */
+  staleFor(
+    page: Pick<RenderKey, 'docId' | 'version' | 'page' | 'rotation'>,
+    aspect: number
+  ): { bitmap: B; scale: number } | undefined {
+    let best: Entry<B> | undefined
+    for (const e of this.entries.values()) {
+      const k = e.key
+      if (k.tile || k.docId !== page.docId || k.page !== page.page || k.rotation !== page.rotation) continue
+      if (k.version >= page.version) continue
+      if (Math.abs(e.bitmap.width / e.bitmap.height - aspect) > aspect * 0.02) continue
+      if (
+        !best ||
+        k.version > best.key.version ||
+        (k.version === best.key.version && k.scale > best.key.scale)
+      )
+        best = e
+    }
     return best ? { bitmap: best.bitmap, scale: best.key.scale } : undefined
   }
 

@@ -60,7 +60,8 @@ export function visibleTiles(box: PageBox, scroll: Scroll, viewport: Viewport, d
 
 export interface JobInputs {
   readonly docId: string
-  readonly version: number
+  /** Content version of each page (M4: pages change independently). */
+  readonly versionOf: (page: number) => number
   readonly layout: DocLayout
   readonly scroll: Scroll
   readonly viewport: Viewport
@@ -73,13 +74,13 @@ export interface JobInputs {
 
 /** What to render now, in priority order. */
 export function planJobs(input: JobInputs): RenderJob[] {
-  const { docId, version, layout, dpr, scroll, viewport } = input
+  const { docId, versionOf, layout, dpr, scroll, viewport } = input
   const rotation: ViewRotation = layout.options.rotation
   const scale = renderScale(layout.options.zoom, dpr)
   const jobs: RenderJob[] = []
   const base = (page: number, s: number, priority: number, tile?: PixelRect): RenderJob => ({
     docId,
-    version,
+    version: versionOf(page),
     page,
     scale: s,
     rotation,

@@ -52,8 +52,10 @@ export function pageLinks(render: RenderService, docId: string, page: number): P
   return p
 }
 
-export function forgetLinks(docId: string): void {
-  for (const k of [...cache.keys()]) if (k.startsWith(`${docId}|`)) cache.delete(k)
+/** Forgets cached links of a document (or only of `pages`). */
+export function forgetLinks(docId: string, pages?: readonly number[]): void {
+  const only = pages ? new Set(pages.map((p) => `${docId}|${p}`)) : null
+  for (const k of [...cache.keys()]) if (only ? only.has(k) : k.startsWith(`${docId}|`)) cache.delete(k)
 }
 
 /** Tooltip for a link. */

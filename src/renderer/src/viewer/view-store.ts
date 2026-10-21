@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PageSize } from '@shared/engine-types'
+import type { PageChange, PageSize } from '@shared/engine-types'
 import { DEFAULT_LAYOUT, clampZoom, type LayoutOptions } from './core/layout'
 
 export type ZoomMode = 'custom' | 'fit-width' | 'fit-page'
@@ -7,8 +7,12 @@ export type ZoomMode = 'custom' | 'fit-width' | 'fit-page'
 /** Per-tab viewer state. Tab id = engine docId. */
 export interface TabView {
   readonly sizes: readonly PageSize[]
-  /** Document version (bumped by every edit, undo and redo); part of every render key. */
+  /** Document version (bumped by every edit, undo and redo). */
   readonly version: number
+  /** Version of pages changed only by page-level edits since the last document-wide change. */
+  readonly baseVersion: number
+  /** Pages changed individually since then (annotations, rotation): their content version. */
+  readonly pageVersions: Readonly<Record<number, number>>
   readonly layout: LayoutOptions
   readonly zoomMode: ZoomMode
   /** Current page (0-based), as last reported by the viewer or set by navigation. */
@@ -57,6 +61,8 @@ export const views = {
     const view: TabView = {
       sizes,
       version: initial.version ?? 1,
+      baseVersion: initial.version ?? 1,
+      pageVersions: {},
       layout: initial.layout ?? DEFAULT_LAYOUT,
       zoomMode: initial.zoomMode ?? 'fit-width',
       page,
@@ -75,12 +81,22 @@ export const views = {
     const v = useViews.getState().views[id]
     if (v) views.patch(id, { layout: { ...v.layout, ...patch } })
   },
-  /** A new document version, with its page sizes (they change when pages rotate). */
-  setVersion(id: string, version: number, sizes: readonly PageSize[]): void {
+  /**
+   * A new document version: the changed pages (or all) get it as their
+   * content version, which is what render keys use; sizes come along
+   * (rotation changes them).
+   */
+  setVersion(id: string, version: number, sizes: readonly PageSize[], change: PageChange): void {
     const v = useViews.getState().views[id]
     if (!v) return
     const page = Math.min(v.page, Math.max(0, sizes.length - 1))
-    views.patch(id, { version, sizes, page })
+    if (change.pages === 'all') {
+      views.patch(id, { version, sizes, page, baseVersion: version, pageVersions: {} })
+      return
+    }
+    const pageVersions = { ...v.pageVersions }
+    for (const p of change.pages) pageVersions[p] = version
+    views.patch(id, { version, sizes, page, pageVersions })
   },
   /** Ask the viewer to scroll to a page (and optionally a page-space point). */
   jumpTo(
@@ -111,4 +127,9 @@ export const views = {
       views: Object.fromEntries(Object.entries(s.views).filter(([k]) => k !== id))
     }))
   }
+}
+
+/** Content version of one page: what its render keys use. */
+export function pageVersion(v: Pick<TabView, 'baseVersion' | 'pageVersions'>, page: number): number {
+  return v.pageVersions[page] ?? v.baseVersion
 }

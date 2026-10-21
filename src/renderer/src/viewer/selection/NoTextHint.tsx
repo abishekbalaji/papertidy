@@ -20,10 +20,13 @@ function markNoText(docId: string, page: number): void {
   })
 }
 
-export function forgetNoText(docId: string): void {
+/** Forgets which pages have no text (all of the document, or only `only`). */
+export function forgetNoText(docId: string, only?: readonly number[]): void {
   useNoTextPages.setState((s) => {
     const pages = new Map(s.pages)
-    pages.delete(docId)
+    const set = pages.get(docId)
+    if (!only || !set) pages.delete(docId)
+    else pages.set(docId, new Set([...set].filter((p) => !only.includes(p))))
     return { pages }
   })
 }

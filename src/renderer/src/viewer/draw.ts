@@ -5,7 +5,7 @@ import type { ViewRotation } from '@shared/engine-types'
 
 export interface FrameInput {
   readonly docId: string
-  readonly version: number
+  readonly versionOf: (page: number) => number
   readonly pages: readonly PageBox[]
   readonly visible: readonly number[]
   readonly scroll: Scroll
@@ -58,13 +58,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, f: FrameInput): void {
     ctx.rect(x, y, w, h)
     ctx.clip()
     if (f.invert) ctx.filter = 'invert(1) hue-rotate(180deg)'
-    const pageKey = { docId: f.docId, version: f.version, page: index, rotation: f.rotation }
+    const pageKey = { docId: f.docId, version: f.versionOf(index), page: index, rotation: f.rotation }
     const sharp = cache.get({ ...pageKey, scale })
     if (sharp) {
       ctx.drawImage(sharp, x, y, w, h)
     } else {
-      // Anything cached for this page, stretched, until the sharp render lands.
-      const best = cache.bestFor(pageKey, scale)
+      // Anything cached for this page, stretched, until the sharp render lands;
+      // right after an edit, the previous version of the page (same shape).
+      const best = cache.bestFor(pageKey, scale) ?? cache.staleFor(pageKey, w / h)
       if (best) {
         ctx.imageSmoothingQuality = 'high'
         ctx.drawImage(best.bitmap, x, y, w, h)

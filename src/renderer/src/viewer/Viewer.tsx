@@ -22,7 +22,7 @@ import { SearchHighlights } from './search/SearchHighlights'
 import { useTextSelection } from './selection/useTextSelection'
 import type { RenderService } from './render-service'
 import { useUi } from './ui-store'
-import { takeZoomAnchor, useViews, views } from './view-store'
+import { pageVersion, takeZoomAnchor, useViews, views } from './view-store'
 import { navigation } from './view-actions'
 import {
   registerCharLocator,
@@ -126,7 +126,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
           docId,
           planJobs({
             docId,
-            version: v.version,
+            versionOf: (page) => pageVersion(v, page),
             layout: l,
             scroll,
             viewport: vp,
@@ -135,7 +135,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
             prefetch,
             hasAnyBitmap: (page) =>
               render.cache.bestFor(
-                { docId, version: v.version, page, rotation: l.options.rotation },
+                { docId, version: pageVersion(v, page), page, rotation: l.options.rotation },
                 Infinity
               ) !== undefined
           })
@@ -145,7 +145,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
       if (ctx) {
         drawFrame(ctx, {
           docId,
-          version: v.version,
+          versionOf: (page) => pageVersion(v, page),
           pages: l.pages,
           visible: vis,
           scroll,
@@ -519,7 +519,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
             const bm = l
               ? render.cache.get({
                   docId,
-                  version: v?.version ?? 1,
+                  version: v ? pageVersion(v, page) : 1,
                   page,
                   rotation: l.options.rotation,
                   scale: renderScale(l.options.zoom, d)
@@ -561,7 +561,7 @@ export function Viewer({ docId, render, invert }: Props): React.JSX.Element | nu
           {visible.map((i) => (
             // Keyed by version: after an edit, overlays reload text and links.
             <PageSlot
-              key={`${i}|${view.version}`}
+              key={`${i}|${pageVersion(view, i)}`}
               index={i}
               layout={layout}
               docId={docId}

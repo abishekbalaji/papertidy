@@ -102,6 +102,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`abandonOperation()` rolls back the PDF objects but leaves MuPDF's cached page stale** (its annotation list still shows the abandoned annotation). Cancel with `endOperation()` + `undo()`, which re-syncs.
 - **Markup annotations (Highlight etc.) have no Rect:** `getRect()` throws. Use `getBounds()`.
 - **`OutlineIterator.insert()` adds the item *before* the iterator's position** and leaves the iterator where it was.
+- **`PDFAnnotation.setRect()` discards a hand-made appearance** (it marks the annotation for a new MuPDF appearance). To move an annotation and keep its look, edit `/Rect` and the point arrays in PDF user space instead (S12).
+- **Free text has no interior colour:** `setInteriorColor` throws; `/C` is its background, and MuPDF strokes the border in the text colour (S11).
+- **`Pixmap.clear(value)` sets alpha to opaque** as well as the colour.
 - **After an `'incremental'` `saveToBuffer`, a second incremental save is corrupt:** it appends to the original bytes, but its trailer `/Prev` points at the earlier output's xref, so readers have to repair it. The engine saves incrementally only until the first incremental save after opening, then uses full saves (`EditTrack.savedIncrementally`, M3 spike). Full saves (`garbage=1`) leave later incremental saves correct.
 - **`garbage=compact` (and `deduplicate`) renumber objects in the open document,** so journal undo past that save silently does nothing. Full saves use `garbage=1,compress`. Compaction is a destructive job (M12).
 - **A rotation matrix by 90° from MuPDF carries float noise**, so a computed bbox is 792.0000001 wide. `shared/geometry.ts` uses exact matrices plus an epsilon in `renderBox`.
@@ -169,6 +172,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S8 Memory / crash containment | **Pass** | 8000×8000 image page renders in ~450 ms. Exhausting one worker's heap returns `OUT_OF_MEMORY`; that worker is recycled and only its tab errors; it reopens on a fresh worker. |
 | S9 Journal undo/redo | **Pass, with a quirk** | Undo/redo of add-annotation, page `/Rotate` and `rearrangePages`. Saving mid-history is valid. Use end + undo instead of `abandonOperation` (stale page cache). Supports D-005. |
 | S10 Responsive search | **Pass** | 1500-page search ≈ 1.9 ms/page. With 25-page chunks (~60 ms each), render latency during a search: p95 ~40 ms; cancel takes effect in ~10–30 ms. |
+| S11 Free-text appearance (M4) | **Pass, with a limit** | MuPDF draws font (Helv/TiRo/Cour), size, text colour, `/C` as the background and the border at `/BS` width, but the border is always in the text colour. On a `/Rotate 90` page the text stays upright. Free text has no `/IC` (MuPDF throws). |
+| S12 Moving foreign annotations (M4) | **Pass** | Editing `/Rect` (and the point arrays) directly, in PDF user space and without `update()`, keeps a foreign appearance through rendering, save and undo. `setRect` marks the appearance stale and MuPDF redraws its own. |
+| S13 Flatten selected (M4) | **Pass** | Detach the other annotations from `/Annots`, `bake(true, false)`, reattach: only the chosen one ends up in the page contents. |
+| S14 Notes, pop-ups, replies (M4) | **Pass** | `setPopup` adds a `/Popup` annotation (`getAnnotations` skips pop-ups). A reply with `/IRT` (and `/RT /R`, the same rect) survives save and reopen. |
+| S15 Stamps (M4) | **Pass** | All 14 standard stamp names render. A PNG image stamp keeps its transparency (note: `Pixmap.clear()` makes pixels opaque, so build test images pixel by pixel). |
+| S16 Annotation listing and ids (M4) | **Pass** | 1500 pages with 300 annotations: 6 ms via `/Annots` objects, 88 ms loading every page. Object numbers are stable through undo, redo, incremental and full (`garbage=1`) saves. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
 
@@ -327,6 +336,18 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Unsaved changes:** a native dialog, Reload (lose them) or Keep Folio's Version. Keeping means the next Save replaces the other program's changes (with `.bak` per the setting).
   - **Deleted or moved:** a notice; Save writes the file back.
   - Reloading replaces the document, clears undo history and snapshots, and leaves it clean.
+
+### D-026: Per-page content versions (M4)
+
+- **Status:** Accepted · 2026-10-21 · M4
+- **Context:** With one version per document, every pen stroke would re-render every visible page and thumbnail, and the pages would flash blank in between.
+- **Decision:**
+  - The engine records what each journal step changed (`PageChange`: pages, and whether text moved) and reports it for edits, undo and redo.
+  - The renderer keeps a content version per page (`pageVersions` over a `baseVersion`); render keys use the page's version.
+  - Only the changed pages re-render. Their previous bitmap is drawn meanwhile if it still has the same shape (`RenderCache.staleFor`), and a newer render of a page evicts its older ones.
+  - Text, links and search reload only when the change moves text (rotation, not annotations).
+  - Document-wide changes (reload, snapshot restore, recovery) still refresh everything.
+- **Consequences:** Commands must declare what they touch (`touches` in `edit.ts`). A step the engine has no record of counts as "everything".
 
 ### Amendments to D-014 (viewer) from M2
 

@@ -6,6 +6,7 @@ import type { RenderService } from './render-service'
 import { navigation } from './view-actions'
 import { useUi } from './ui-store'
 import type { TabView } from './view-store'
+import { pageVersion } from './view-store'
 
 const LABEL_H = 18
 const GAP = 12
@@ -95,7 +96,7 @@ export function Thumbnails({
   useEffect(() => {
     const jobs: RenderJob[] = visible.map((it) => ({
       docId,
-      version: view.version,
+      version: pageVersion(view, it.page),
       page: it.page,
       scale: scaleFor(it.page),
       rotation,
@@ -104,7 +105,7 @@ export function Thumbnails({
     render.scheduler.setWanted(docId, jobs, 'thumbs')
     // scaleFor depends only on values already in the deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  }, [docId, render, visible, rotation, tw, dpr, view.version])
+  }, [docId, render, visible, rotation, tw, dpr, view.baseVersion, view.pageVersions])
   useEffect(
     () => () => {
       render.scheduler.setWanted(docId, [], 'thumbs')
@@ -167,7 +168,7 @@ export function Thumbnails({
             }}
           >
             <ThumbCanvas
-              version={view.version}
+              version={pageVersion(view, it.page)}
               render={render}
               docId={docId}
               page={it.page}

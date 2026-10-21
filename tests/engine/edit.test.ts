@@ -22,7 +22,7 @@ function opened(name: string, password?: string): Engine {
 }
 
 const rotate = (e: Engine, page: number, delta: 90 | -90 = 90) =>
-  expectOk(e.apply('d', { kind: 'rotatePage', page, delta }))
+  expectOk(e.apply('d', { kind: 'rotatePage', page, delta })).state
 
 /** /Rotate of each page after reopening saved bytes. */
 function rotations(bytes: Uint8Array, password?: string): number[] {
@@ -50,7 +50,7 @@ describe('commands, undo and redo (journal, D-005)', () => {
       redoLabel: null,
       dirty: true
     })
-    const s2 = expectOk(e.undo('d'))
+    const s2 = expectOk(e.undo('d')).state
     expect(expectOk(e.pageSize('d', 0))).toEqual({ width: 612, height: 792 })
     expect(s2).toMatchObject({ canUndo: false, canRedo: true, redoLabel: 'Rotate Page', dirty: false })
     expectOk(e.redo('d'))
@@ -61,7 +61,7 @@ describe('commands, undo and redo (journal, D-005)', () => {
     const e = opened('simple')
     const v0 = expectOk(e.editState('d')).version
     const v1 = rotate(e, 0).version
-    const v2 = expectOk(e.undo('d')).version
+    const v2 = expectOk(e.undo('d')).state.version
     expect(v1).toBeGreaterThan(v0)
     expect(v2).toBeGreaterThan(v1)
   })
@@ -101,8 +101,8 @@ describe('dirty tracking', () => {
     expect(expectOk(e.markSaved('d', saved.position)).dirty).toBe(false)
     rotate(e, 1)
     expect(expectOk(e.editState('d')).dirty).toBe(true)
-    expect(expectOk(e.undo('d')).dirty).toBe(false)
-    expect(expectOk(e.undo('d')).dirty).toBe(true) // before the save
+    expect(expectOk(e.undo('d')).state.dirty).toBe(false)
+    expect(expectOk(e.undo('d')).state.dirty).toBe(true) // before the save
     expect(expectOk(e.markDirty('d')).dirty).toBe(true)
   })
 })

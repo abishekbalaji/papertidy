@@ -61,7 +61,14 @@ describe('planJobs', () => {
     Array.from({ length: 10 }, () => LETTER),
     { ...DEFAULT_LAYOUT, zoom: 1 }
   )
-  const common = { docId: 'd', version: 1, layout, scroll: { left: 0, top: 0 }, viewport: vp, dpr: 2 }
+  const common = {
+    docId: 'd',
+    versionOf: (p: number) => (p === 1 ? 7 : 1),
+    layout,
+    scroll: { left: 0, top: 0 },
+    viewport: vp,
+    dpr: 2
+  }
 
   it('visible pages with nothing cached get a low-res pass first, then sharp; prefetch last', () => {
     const jobs = planJobs({ ...common, visible: [0, 1], prefetch: [2], hasAnyBitmap: () => false })
@@ -71,6 +78,17 @@ describe('planJobs', () => {
       [1, PRIORITY.visibleLowRes, '0.667'],
       [1, PRIORITY.visibleSharp, '2.667'],
       [2, PRIORITY.prefetch, '2.667']
+    ])
+  })
+
+  it('each job carries its page content version (pages change independently, M4)', () => {
+    const jobs = planJobs({ ...common, visible: [0, 1], prefetch: [2], hasAnyBitmap: () => false })
+    expect(jobs.map((j) => [j.page, j.version])).toEqual([
+      [0, 1],
+      [0, 1],
+      [1, 7],
+      [1, 7],
+      [2, 1]
     ])
   })
 

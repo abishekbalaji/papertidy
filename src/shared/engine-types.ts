@@ -141,6 +141,73 @@ export interface EditState {
   readonly dirty: boolean
 }
 
+/**
+ * What an edit, undo or redo changed: the pages to re-render, and whether
+ * their text (selection, search, links) may have changed too.
+ */
+export interface PageChange {
+  /** 'all' after something document-wide (reload, page count change). */
+  readonly pages: readonly number[] | 'all'
+  readonly text: boolean
+}
+
+export interface EditResult {
+  readonly state: EditState
+  readonly change: PageChange
+}
+
+/** A colour as PDF stores it: [] none, [g], [r, g, b] or [c, m, y, k], each 0..1. */
+export type AnnotColor = readonly number[]
+
+/**
+ * One annotation as the renderer sees it (M4). Geometry is in page space
+ * (top-left origin, /Rotate applied). `id` is the PDF object number: stable
+ * through undo, redo and saves (spike S16).
+ */
+export interface AnnotInfo {
+  readonly id: number
+  readonly page: number
+  /** PDF /Subtype, e.g. "Highlight". Unknown types come through as they are. */
+  readonly type: string
+  /** Visual bounds in page space. */
+  readonly rect: readonly [number, number, number, number]
+  readonly quads?: readonly (readonly number[])[]
+  readonly ink?: readonly (readonly (readonly [number, number])[])[]
+  readonly vertices?: readonly (readonly [number, number])[]
+  readonly line?: readonly [readonly [number, number], readonly [number, number]]
+  readonly lineEndings?: { readonly start: string; readonly end: string }
+  readonly color: AnnotColor
+  readonly interiorColor: AnnotColor
+  readonly opacity: number
+  readonly borderWidth: number
+  readonly borderStyle: string
+  readonly author: string
+  readonly contents: string
+  /** Epoch ms, or null when the file has no (valid) date. */
+  readonly created: number | null
+  readonly modified: number | null
+  readonly icon: string
+  /** FreeText: font name, size and text colour from /DA. */
+  readonly font?: { readonly name: string; readonly size: number; readonly color: AnnotColor }
+  /** The annotation this one replies to (/IRT), as an id. */
+  readonly inReplyTo: number | null
+  /** /RT: "R" for a reply, "Group" for grouped annotations. */
+  readonly replyType: string | null
+  /** Review state of a reply (/State), e.g. "Accepted"; null if none. */
+  readonly state: string | null
+  /** /NM, the annotation's unique name (used to match XFDF imports). */
+  readonly name: string
+  readonly flags: number
+  readonly hidden: boolean
+  /** Locked or read-only (flags): no changes at all. */
+  readonly locked: boolean
+  /** Folio can edit it: a supported type, and not locked. */
+  readonly editable: boolean
+  /** Folio may delete it (any type, unless locked). */
+  readonly deletable: boolean
+  readonly hasPopup: boolean
+}
+
 export interface SavedBytes {
   readonly bytes: Uint8Array
   /** What was actually written: incremental falls back to full for repaired files. */

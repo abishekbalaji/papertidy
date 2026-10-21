@@ -1,5 +1,14 @@
 import { toast } from 'sonner'
-import type { EditCommand, EditState, EngineError, EngineResult } from '@shared/engine-types'
+import type {
+  EditCommand,
+  EditResult,
+  EditState,
+  EngineError,
+  EngineResult,
+  PageChange
+} from '@shared/engine-types'
+
+const ALL_PAGES: PageChange = { pages: 'all', text: true }
 import type { EngineHost } from '../engine-host/engine-host'
 import { forgetLinks } from '../viewer/links'
 import type { RenderService } from '../viewer/render-service'
@@ -60,14 +69,14 @@ export class CommandBus {
       const r = await this.host.apply(docId, cmd)
       // A new change after undoing the operation: it can't be redone any more.
       if (r.ok && this.boundaries.get(docId)?.state === 'undone') this.dropBoundary(docId)
-      return this.finish(docId, r)
+      return this.finishEdit(docId, r)
     })
   }
 
   undo(docId: string): Promise<EngineResult<EditState>> {
     return this.after(docId, async () => {
       const raw = await this.host.editState(docId)
-      if (!raw.ok || raw.value.canUndo) return this.finish(docId, await this.host.undo(docId))
+      if (!raw.ok || raw.value.canUndo) return this.finishEdit(docId, await this.host.undo(docId))
       const b = this.boundaries.get(docId)
       if (b?.state === 'applied') return this.restore(docId, b, 'before')
       return raw
@@ -77,7 +86,7 @@ export class CommandBus {
   redo(docId: string): Promise<EngineResult<EditState>> {
     return this.after(docId, async () => {
       const raw = await this.host.editState(docId)
-      if (!raw.ok || raw.value.canRedo) return this.finish(docId, await this.host.redo(docId))
+      if (!raw.ok || raw.value.canRedo) return this.finishEdit(docId, await this.host.redo(docId))
       const b = this.boundaries.get(docId)
       if (b?.state === 'undone') return this.restore(docId, b, 'after')
       return raw
@@ -167,12 +176,15 @@ export class CommandBus {
     return next
   }
 
-  /** Takes a state the engine reported (command, open, save, reload) and shows it. */
-  async adopt(docId: string, raw: EditState): Promise<void> {
+  /**
+   * Takes a state the engine reported (command, open, save, reload) and
+   * shows it. `change` says which pages to refresh; by default all of them.
+   */
+  async adopt(docId: string, raw: EditState, change: PageChange = ALL_PAGES): Promise<void> {
     const state = this.effective(docId, raw)
     const before = edits.get(docId)
     if (state.version !== (views.get(docId)?.version ?? before.version))
-      await this.refresh(docId, state.version)
+      await this.refresh(docId, state.version, change)
     edits.set(docId, state)
   }
 
@@ -232,10 +244,21 @@ export class CommandBus {
   }
 
   /** Shows the engine's new state; returns it as the user sees it (with the boundary). */
-  private async finish(docId: string, r: EngineResult<EditState>): Promise<EngineResult<EditState>> {
+  private async finish(
+    docId: string,
+    r: EngineResult<EditState>,
+    change: PageChange = ALL_PAGES
+  ): Promise<EngineResult<EditState>> {
     if (!r.ok) return this.report(r)
-    await this.adopt(docId, r.value)
+    await this.adopt(docId, r.value, change)
     return { ok: true, value: this.effective(docId, r.value) }
+  }
+
+  /** An edit, undo or redo: only the pages it changed are refreshed. */
+  private finishEdit(docId: string, r: EngineResult<EditResult>): Promise<EngineResult<EditState>> {
+    return r.ok
+      ? this.finish(docId, { ok: true, value: r.value.state }, r.value.change)
+      : this.finish(docId, r)
   }
 
   private report(r: { readonly ok: false; readonly error: EngineError }): EngineResult<never> {
@@ -243,20 +266,41 @@ export class CommandBus {
     return r
   }
 
-  /** Moves the viewer to a new document version: new sizes, renders, text, links and search. */
-  private async refresh(docId: string, version: number): Promise<void> {
-    const sizes = await this.host.pageSizes(docId)
-    if (!sizes.ok || !views.get(docId)) return
-    const where = viewerLocation(docId)
-    forgetLinks(docId)
-    forgetPageText(docId)
-    forgetNoText(docId)
-    if (useSelection.getState().docId === docId) selection.clear()
-    // Sizes and version change together, so no render is planned with a mix.
-    views.setVersion(docId, version, sizes.value)
-    this.render.dropOtherVersions(docId, version)
+  /**
+   * Moves the viewer to a new document version. Only the changed pages
+   * re-render (their previous bitmap stays up meanwhile); text, links and
+   * search reload only when the change could move text.
+   */
+  private async refresh(docId: string, version: number, change: PageChange): Promise<void> {
+    const view = views.get(docId)
+    if (!view) return
+    let sizes = view.sizes
+    if (change.pages === 'all') {
+      const all = await this.host.pageSizes(docId)
+      if (!all.ok) return
+      sizes = all.value
+    } else if (change.pages.length > 0) {
+      const next = [...sizes]
+      for (const p of change.pages) {
+        const s = await this.host.pageSize(docId, p)
+        if (s.ok) next[p] = s.value
+      }
+      sizes = next
+    }
+    if (!views.get(docId)) return
+    const resized = sizes.length !== view.sizes.length || sizes.some((s, i) => s !== view.sizes[i])
+    const where = resized ? viewerLocation(docId) : null
+    if (change.text) {
+      const pages = change.pages === 'all' ? undefined : change.pages
+      forgetLinks(docId, pages)
+      forgetPageText(docId, pages)
+      forgetNoText(docId, pages)
+      if (useSelection.getState().docId === docId) selection.clear()
+    }
+    // Sizes and versions change together, so no render is planned with a mix.
+    views.setVersion(docId, version, sizes, change)
     // Keep the reader where they were (pages above may have changed size).
     if (where) views.jumpTo(docId, where.page, null, null, where.fraction)
-    void search.refresh(this.render, docId)
+    if (change.text) void search.refresh(this.render, docId)
   }
 }

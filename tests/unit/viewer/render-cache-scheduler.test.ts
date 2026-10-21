@@ -143,6 +143,35 @@ function harness(deadline = 1000, canRestart?: () => boolean) {
 
 const job = (page: number, priority: number, scale = 1): RenderJob => ({ ...key(page, scale), priority })
 
+describe('RenderCache versions (M4: per-page content versions)', () => {
+  it('a newer version of a page replaces its older renders (all scales and tiles) but no other page', () => {
+    const c = new RenderCache<FakeBitmap>(1e9)
+    const old1 = new FakeBitmap(100, 130)
+    const old2 = new FakeBitmap(50, 65)
+    const tile = new FakeBitmap(10, 10)
+    const other = new FakeBitmap(100, 130)
+    c.set(key(0, 1), old1)
+    c.set(key(0, 0.5), old2)
+    c.set(key(0, 2, { tile: [0, 0, 10, 10] }), tile)
+    c.set(key(1, 1), other)
+    c.set(key(0, 0.5, { version: 2 }), new FakeBitmap(50, 65))
+    expect([old1.closed, old2.closed, tile.closed, other.closed]).toEqual([true, true, true, false])
+    expect(c.has(key(1, 1))).toBe(true)
+  })
+
+  it('staleFor offers the newest older render of the same shape, until the new one lands', () => {
+    const c = new RenderCache<FakeBitmap>(1e9)
+    c.set(key(0, 1), new FakeBitmap(100, 130))
+    const page = { docId: 'd', version: 2, page: 0, rotation: 0 as const }
+    expect(c.bestFor(page, 1)).toBeUndefined()
+    expect(c.staleFor(page, 100 / 130)?.scale).toBe(1)
+    // A rotated page has another shape: the stale render would look wrong.
+    expect(c.staleFor(page, 130 / 100)).toBeUndefined()
+    // Nothing newer than the page's own version counts as stale.
+    expect(c.staleFor({ ...page, version: 1 }, 100 / 130)).toBeUndefined()
+  })
+})
+
 describe('RenderScheduler', () => {
   it('renders one job at a time per document, in priority order', async () => {
     const h = harness()

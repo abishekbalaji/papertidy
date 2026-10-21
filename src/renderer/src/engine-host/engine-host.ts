@@ -1,6 +1,8 @@
 import * as Comlink from 'comlink'
 import type {
+  AnnotInfo,
   DocInfo,
+  EditResult,
   EditCommand,
   EditState,
   EngineError,
@@ -144,16 +146,20 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.editState(docId))
   }
 
-  apply(docId: string, cmd: EditCommand): Promise<EngineResult<EditState>> {
+  apply(docId: string, cmd: EditCommand): Promise<EngineResult<EditResult>> {
     return this.withSlot(docId, (slot) => slot.api.apply(docId, cmd))
   }
 
-  undo(docId: string): Promise<EngineResult<EditState>> {
+  undo(docId: string): Promise<EngineResult<EditResult>> {
     return this.withSlot(docId, (slot) => slot.api.undo(docId))
   }
 
-  redo(docId: string): Promise<EngineResult<EditState>> {
+  redo(docId: string): Promise<EngineResult<EditResult>> {
     return this.withSlot(docId, (slot) => slot.api.redo(docId))
+  }
+
+  pageAnnotations(docId: string, pageIndex: number): Promise<EngineResult<AnnotInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.pageAnnotations(docId, pageIndex))
   }
 
   save(docId: string, mode: SavedBytes['mode']): Promise<EngineResult<SavedBytes>> {

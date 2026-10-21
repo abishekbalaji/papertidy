@@ -1,0 +1,119 @@
+import type * as Mupdf from 'mupdf'
+import type { AnnotColor, AnnotInfo } from '@shared/engine-types'
+
+/** Types Folio can create and edit (M4). Others display and can be deleted, but not edited. */
+export const EDITABLE_TYPES: ReadonlySet<string> = new Set([
+  'Text',
+  'FreeText',
+  'Line',
+  'Square',
+  'Circle',
+  'Polygon',
+  'PolyLine',
+  'Highlight',
+  'Underline',
+  'Squiggly',
+  'StrikeOut',
+  'Stamp',
+  'Ink'
+])
+
+/** Not annotations in the M4 sense: links (M1), form fields (M6), and pop-ups (shown with their parent). */
+const SKIPPED: ReadonlySet<string> = new Set(['Link', 'Widget', 'Popup'])
+
+// PDF annotation flags (ISO 32000-1, table 165).
+const HIDDEN = 1 << 1
+const READ_ONLY = 1 << 6
+const LOCKED = 1 << 7
+
+/** Reads a property MuPDF may refuse (wrong type, damaged value) without failing the whole list. */
+function safe<T>(read: () => T, fallback: T): T {
+  try {
+    return read()
+  } catch {
+    return fallback
+  }
+}
+
+function time(read: () => Date): number | null {
+  const t = safe(() => read().getTime(), Number.NaN)
+  return Number.isFinite(t) && t > 0 ? t : null
+}
+
+function textOf(obj: Mupdf.PDFObject): string | null {
+  return obj.isString() ? obj.asString() : obj.isName() ? obj.asName() : null
+}
+
+const pt = (p: Mupdf.Point): [number, number] => [p[0], p[1]]
+
+/** The annotations of a page that the renderer shows and edits, in /Annots order. */
+export function readAnnotations(page: Mupdf.PDFPage, pageIndex: number): AnnotInfo[] {
+  const out: AnnotInfo[] = []
+  for (const a of page.getAnnotations()) {
+    const type = safe(() => a.getType(), 'Unknown' as Mupdf.PDFAnnotationType) as string
+    if (SKIPPED.has(type)) continue
+    out.push(describe(a, type, pageIndex))
+  }
+  return out
+}
+
+function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): AnnotInfo {
+  const obj = a.getObject()
+  const id = obj.isIndirect() ? obj.asIndirect() : -1
+  const flags = safe(() => a.getFlags(), 0)
+  const locked = (flags & (READ_ONLY | LOCKED)) !== 0
+  const b = safe(() => a.getBounds(), [0, 0, 0, 0] as Mupdf.Rect)
+  const irt = obj.get('IRT')
+  const color = (read: () => Mupdf.AnnotColor): AnnotColor => safe(() => [...read()], [])
+  const info: AnnotInfo = {
+    id,
+    page: pageIndex,
+    type,
+    rect: [b[0], b[1], b[2], b[3]],
+    color: color(() => a.getColor()),
+    interiorColor: safe(() => a.hasInteriorColor(), false) ? color(() => a.getInteriorColor()) : [],
+    opacity: safe(() => a.getOpacity(), 1),
+    borderWidth: safe(() => (a.hasBorder() ? a.getBorderWidth() : 0), 0),
+    borderStyle: safe(() => (a.hasBorder() ? a.getBorderStyle() : 'Solid'), 'Solid'),
+    author: safe(() => a.getAuthor(), ''),
+    contents: safe(() => a.getContents(), ''),
+    created: time(() => a.getCreationDate()),
+    modified: time(() => a.getModificationDate()),
+    icon: safe(() => (a.hasIcon() ? a.getIcon() : ''), ''),
+    inReplyTo: irt.isIndirect() ? irt.asIndirect() : null,
+    replyType: textOf(obj.get('RT')),
+    state: textOf(obj.get('State')),
+    name: textOf(obj.get('NM')) ?? '',
+    flags,
+    hidden: (flags & HIDDEN) !== 0,
+    locked,
+    editable: EDITABLE_TYPES.has(type) && !locked && id > 0,
+    deletable: !locked && id > 0,
+    hasPopup: !obj.get('Popup').isNull(),
+    ...(safe(() => a.hasQuadPoints(), false)
+      ? { quads: safe(() => a.getQuadPoints().map((q) => [...q]), []) }
+      : {}),
+    ...(safe(() => a.hasInkList(), false)
+      ? { ink: safe(() => a.getInkList().map((s) => s.map(pt)), []) }
+      : {}),
+    ...(safe(() => a.hasVertices(), false) ? { vertices: safe(() => a.getVertices().map(pt), []) } : {}),
+    ...(safe(() => a.hasLine(), false)
+      ? (() => {
+          const l = safe(() => a.getLine(), [])
+          const p0 = l[0]
+          const p1 = l[1]
+          return p0 && p1 ? { line: [pt(p0), pt(p1)] as const } : {}
+        })()
+      : {}),
+    ...(safe(() => a.hasLineEndingStyles(), false)
+      ? { lineEndings: safe(() => a.getLineEndingStyles(), { start: 'None', end: 'None' }) }
+      : {}),
+    ...(type === 'FreeText'
+      ? (() => {
+          const da = safe(() => a.getDefaultAppearance(), null)
+          return da ? { font: { name: da.font, size: da.size, color: [...da.color] } } : {}
+        })()
+      : {})
+  }
+  return info
+}

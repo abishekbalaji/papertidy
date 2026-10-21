@@ -1,4 +1,5 @@
 import type {
+  AnnotInfo,
   DocInfo,
   EditState,
   EngineResult,
@@ -20,6 +21,7 @@ export interface FolioTestHooks {
   search(docId: string, needle: string, from: number, to: number): Promise<EngineResult<SearchHit[]>>
   close(docId: string): void
   pageSizes(docId: string): Promise<EngineResult<PageSize[]>>
+  pageAnnotations(docId: string, page: number): Promise<EngineResult<AnnotInfo[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }
   crashes(): string[]

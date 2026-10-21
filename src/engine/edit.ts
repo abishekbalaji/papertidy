@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import type { EditCommand, EditState } from '@shared/engine-types'
+import type { EditCommand, EditState, PageChange } from '@shared/engine-types'
 
 /**
  * Editing state of one open document (D-005: undo is MuPDF's journal).
@@ -21,10 +21,18 @@ export interface EditTrack {
    * are full. (Full saves don't have this problem.)
    */
   savedIncrementally: boolean
+  /**
+   * What each journal step changed, keyed by the journal position after it,
+   * so undo and redo can say which pages to re-render.
+   */
+  readonly steps: Map<number, PageChange>
 }
 
+/** When nothing better is known (a step from before tracking): everything. */
+export const ALL_CHANGED: PageChange = { pages: 'all', text: true }
+
 export function newTrack(version = 1): EditTrack {
-  return { version, savedPosition: 0, forceDirty: false, savedIncrementally: false }
+  return { version, savedPosition: 0, forceDirty: false, savedIncrementally: false, steps: new Map() }
 }
 
 type Kind = EditCommand['kind']
@@ -37,6 +45,8 @@ interface CommandSpec<K extends Kind> {
   readonly permission: 'assemble' | 'edit' | 'annotate'
   /** The mutation; runs inside a journal operation. */
   readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => void
+  /** Which pages it changes, and whether their text changes too. */
+  readonly touches: (cmd: CommandOf<K>) => PageChange
 }
 
 const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
@@ -48,7 +58,9 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       const inherited = obj.getInheritable('Rotate')
       const current = inherited.isNumber() ? inherited.asNumber() : 0
       obj.put('Rotate', (((current + cmd.delta) % 360) + 360) % 360)
-    }
+    },
+    // Rotating moves every glyph: text, links and search hits change too.
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
   }
 }
 
@@ -66,6 +78,16 @@ export function commandPermission(cmd: EditCommand): CommandSpec<Kind>['permissi
 
 export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): void {
   spec(cmd).run(doc, cmd)
+}
+
+export function commandTouches(cmd: EditCommand): PageChange {
+  return spec(cmd).touches(cmd)
+}
+
+/** After a new step at `position`: record it; redo steps beyond it are gone. */
+export function recordStep(t: EditTrack, position: number, change: PageChange): void {
+  for (const k of [...t.steps.keys()]) if (k >= position) t.steps.delete(k)
+  t.steps.set(position, change)
 }
 
 export function editState(doc: Mupdf.PDFDocument, t: EditTrack): EditState {

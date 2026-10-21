@@ -1,5 +1,8 @@
 import type * as Mupdf from 'mupdf'
 import type {
+  AnnotInfo,
+  EditResult,
+  PageChange,
   DocInfo,
   DocumentPermission,
   EditCommand,
@@ -23,7 +26,18 @@ import { renderBox, viewMatrix } from '@shared/geometry'
 import { classifyError, fail, ok } from './errors'
 import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
-import { commandLabel, commandPermission, editState, mutate, newTrack, type EditTrack } from './edit'
+import { readAnnotations } from './annotations'
+import {
+  ALL_CHANGED,
+  commandLabel,
+  commandPermission,
+  commandTouches,
+  editState,
+  mutate,
+  newTrack,
+  recordStep,
+  type EditTrack
+} from './edit'
 
 export type MupdfModule = typeof Mupdf
 
@@ -317,7 +331,7 @@ export class Engine {
   }
 
   /** Runs one command as one journal operation. On failure nothing is left half-done. */
-  apply(docId: string, cmd: EditCommand): EngineResult<EditState> {
+  apply(docId: string, cmd: EditCommand): EngineResult<EditResult> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
     if (!d.doc.hasPermission(commandPermission(cmd))) return fail('PERMISSION_DENIED')
@@ -332,21 +346,45 @@ export class Engine {
       return { ok: false, error: classifyError(err, 'other') }
     }
     d.doc.endOperation()
-    return ok(this.changed(docId, d))
+    const change = commandTouches(cmd)
+    recordStep(d.track, d.doc.getJournal().position, change)
+    return ok(this.changed(docId, d, change))
   }
 
-  undo(docId: string): EngineResult<EditState> {
+  undo(docId: string): EngineResult<EditResult> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
-    if (d.doc.canUndo()) d.doc.undo()
-    return ok(this.changed(docId, d))
+    if (!d.doc.canUndo()) return ok({ state: editState(d.doc, d.track), change: { pages: [], text: false } })
+    // The step being undone is the one that ended at the current position.
+    const change = d.track.steps.get(d.doc.getJournal().position) ?? ALL_CHANGED
+    d.doc.undo()
+    return ok(this.changed(docId, d, change))
   }
 
-  redo(docId: string): EngineResult<EditState> {
+  redo(docId: string): EngineResult<EditResult> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
-    if (d.doc.canRedo()) d.doc.redo()
-    return ok(this.changed(docId, d))
+    if (!d.doc.canRedo()) return ok({ state: editState(d.doc, d.track), change: { pages: [], text: false } })
+    d.doc.redo()
+    const change = d.track.steps.get(d.doc.getJournal().position) ?? ALL_CHANGED
+    return ok(this.changed(docId, d, change))
+  }
+
+  /** The annotations of one page (M4), Folio's model of them. */
+  pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (pageIndex < 0 || pageIndex >= d.info.pageCount) return fail('NO_SUCH_PAGE')
+    try {
+      const page = d.doc.loadPage(pageIndex)
+      try {
+        return ok(readAnnotations(page, pageIndex))
+      } finally {
+        page.destroy()
+      }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
   }
 
   /**
@@ -395,10 +433,10 @@ export class Engine {
     return ok(editState(d.doc, d.track))
   }
 
-  private changed(docId: string, d: OpenDoc): EditState {
+  private changed(docId: string, d: OpenDoc, change: PageChange): EditResult {
     d.track.version++
-    this.text.forget(docId)
-    return editState(d.doc, d.track)
+    if (change.text) this.text.forget(docId)
+    return { state: editState(d.doc, d.track), change }
   }
 
   /** Plain text of pages [from, to), joined like copy (for Export Text). Empty string = no text. */

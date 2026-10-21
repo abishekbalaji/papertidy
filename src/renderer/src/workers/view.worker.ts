@@ -52,6 +52,7 @@ const api: ViewWorkerApi = {
   apply: (docId, cmd) => getEngine().apply(docId, cmd),
   undo: (docId) => getEngine().undo(docId),
   redo: (docId) => getEngine().redo(docId),
+  pageAnnotations: (docId, pageIndex) => getEngine().pageAnnotations(docId, pageIndex),
   save(docId, mode) {
     const r = getEngine().save(docId, mode)
     return r.ok ? Comlink.transfer(r, [r.value.bytes.buffer]) : r

@@ -41,9 +41,12 @@ export function loadPageText(render: RenderService, docId: string, page: number)
   return p
 }
 
-export function forgetPageText(docId: string): void {
-  for (const k of [...texts.keys()]) if (k.startsWith(`${docId}|`)) texts.delete(k)
-  for (const k of [...pending.keys()]) if (k.startsWith(`${docId}|`)) pending.delete(k)
+/** Forgets loaded page text of a document (or only of `pages`). */
+export function forgetPageText(docId: string, pages?: readonly number[]): void {
+  const only = pages ? new Set(pages.map((p) => key(docId, p))) : null
+  const hit = (k: string): boolean => (only ? only.has(k) : k.startsWith(`${docId}|`))
+  for (const k of [...texts.keys()]) if (hit(k)) texts.delete(k)
+  for (const k of [...pending.keys()]) if (hit(k)) pending.delete(k)
 }
 
 // --- the selection ------------------------------------------------------------

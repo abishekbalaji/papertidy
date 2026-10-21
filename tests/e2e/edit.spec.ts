@@ -175,3 +175,19 @@ test('a focused text field keeps its own undo', async () => {
   expect(await edit(docId)).toMatchObject({ version: 2, canUndo: true })
   expect(await isLandscape()).toBe(true)
 })
+
+test('an edit re-renders only its own page; the other pages keep their bitmaps', async () => {
+  const docId = await open('pages500')
+  await win.getByTestId('zoom-select').selectOption('0.5')
+  const sharpOf = async (page: number) =>
+    (await win.evaluate((id) => window.__folioTest?.viewer(id), docId))?.sharp.find((p) => p.page === page)
+  await expect
+    .poll(async () => (await sharpOf(1))?.bitmap != null && (await sharpOf(0))?.bitmap != null)
+    .toBe(true)
+  await menu('doc-rotate-right')
+  await expect.poll(async () => (await edit(docId))?.version).toBe(2)
+  // Page 2 was not touched: its render is still current, with no wait.
+  expect((await sharpOf(1))?.bitmap).not.toBeNull()
+  // Page 1 re-renders at its new (landscape) shape.
+  await expectSharpPage0(docId, true)
+})

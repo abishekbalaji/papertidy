@@ -1,5 +1,7 @@
 import type {
+  AnnotInfo,
   DocInfo,
+  EditResult,
   EditCommand,
   EditState,
   EngineResult,
@@ -58,9 +60,10 @@ export interface ViewWorkerApi {
     options?: SearchOptions
   ): EngineResult<SearchHit[]>
   editState(docId: string): EngineResult<EditState>
-  apply(docId: string, cmd: EditCommand): EngineResult<EditState>
-  undo(docId: string): EngineResult<EditState>
-  redo(docId: string): EngineResult<EditState>
+  apply(docId: string, cmd: EditCommand): EngineResult<EditResult>
+  undo(docId: string): EngineResult<EditResult>
+  redo(docId: string): EngineResult<EditResult>
+  pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
   markSaved(docId: string, position: number): EngineResult<EditState>
