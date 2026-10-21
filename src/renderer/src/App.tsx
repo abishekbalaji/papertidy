@@ -179,6 +179,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
+        case 'insertFromFile':
+          if (active && views.get(active)) void pageActions.insertFromFile(render.host, active)
+          break
         case 'deletePages':
           if (active && views.get(active)) void pageActions.deletePages(commands, active)
           break
@@ -337,7 +340,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           }}
         />
       )}
-      <PageDialogs commands={commands} />
+      <PageDialogs commands={commands} host={render.host} />
       <PresentationMode render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

@@ -163,6 +163,14 @@ export type EditCommand =
       readonly height: number
     }
   | {
+      /** Copies pages of another PDF (0-based, in this order) before page `at`. */
+      readonly kind: 'insertPagesFrom'
+      readonly at: number
+      readonly source: Uint8Array
+      readonly password?: string
+      readonly pages: readonly number[]
+    }
+  | {
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]

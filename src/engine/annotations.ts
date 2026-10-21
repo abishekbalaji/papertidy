@@ -556,6 +556,12 @@ export function provideMupdf(mupdf: MupdfModule): void {
   mupdfRef = mupdf
 }
 
+/** The MuPDF module, for code that needs its classes (images, other documents). */
+export function mupdfModule(): MupdfModule {
+  if (!mupdfRef) throw new Error('MuPDF not initialised')
+  return mupdfRef
+}
+
 /** What the Edit menu says for a property change. */
 export function propsLabel(p: AnnotProps): string {
   const keys = Object.keys(p).filter((k) => p[k as keyof AnnotProps] !== undefined)

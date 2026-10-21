@@ -18,11 +18,25 @@ interface OrganizerState {
   readonly focus: number
   /** Thumbnail width in CSS px. */
   readonly size: number
-  /** A page dialog that is open (Move Pages, Insert Blank Pages). */
-  readonly dialog: { readonly kind: PageDialog; readonly docId: string } | null
+  /** A page dialog that is open (Move Pages, Insert Blank Pages, Insert from File). */
+  readonly dialog: OpenDialog | null
 }
 
 export type PageDialog = 'move' | 'insertBlank'
+
+/** A PDF to take pages from (insert from file), read but not yet inserted. */
+export interface PendingSource {
+  readonly name: string
+  readonly bytes: Uint8Array
+  /** Null while it still needs its password. */
+  readonly pageCount: number | null
+  /** Where to insert, when already chosen (a drop on the grid). */
+  readonly at: number | null
+}
+
+export type OpenDialog =
+  | { readonly kind: PageDialog; readonly docId: string }
+  | { readonly kind: 'insertFile'; readonly docId: string; readonly source: PendingSource }
 
 export const ORGANIZER_SIZES = { min: 80, max: 320, initial: 150 } as const
 
@@ -121,6 +135,9 @@ export const organizer = {
   },
   openDialog(kind: PageDialog, docId: string): void {
     useOrganizer.setState({ dialog: { kind, docId } })
+  },
+  openSourceDialog(docId: string, source: PendingSource): void {
+    useOrganizer.setState({ dialog: { kind: 'insertFile', docId, source } })
   },
   closeDialog(): void {
     useOrganizer.setState({ dialog: null })

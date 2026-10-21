@@ -9,7 +9,7 @@ import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'
 import { navigation } from '../view-actions'
 import { pageVersion, type TabView } from '../view-store'
-import { deletePages, duplicatePages, movePages, rotatePages } from './actions'
+import { deletePages, duplicatePages, insertDropped, movePages, rotatePages } from './actions'
 import { ORGANIZER_SIZES, organizer, useOrganizer } from '../core/organizer-store'
 
 const PAD = 24
@@ -81,6 +81,8 @@ export function Organizer({
   const [box, setBox] = useState({ width: 800, height: 600 })
   const [tick, setTick] = useState(0)
   const [drag, setDrag] = useState<{ to: number; count: number; x: number; y: number } | null>(null)
+  /** Files dragged over the grid from outside: where they'd go. */
+  const [fileDrop, setFileDrop] = useState<number | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const size = useOrganizer((s) => s.size)
   const selection = useOrganizer((s) => (s.docId === docId ? s.pages : []))
@@ -300,7 +302,7 @@ export function Organizer({
     }
   }
 
-  const marker = drag ? markerAt(drag.to) : null
+  const marker = drag ? markerAt(drag.to) : fileDrop !== null ? markerAt(fileDrop) : null
   function markerAt(to: number): { x: number; y: number; h: number } {
     // Before page `to`; after the last page of a row it sits at that row's right edge.
     const atRowEnd = to > 0 && to % g.cols === 0
@@ -418,6 +420,32 @@ export function Organizer({
           if (page !== null) open(page)
         }}
         onKeyDown={onKeyDown}
+        onDragOver={(e) => {
+          // PDFs from outside go in where they're dropped (not opened as tabs).
+          if (!e.dataTransfer.types.includes('Files')) return
+          e.preventDefault()
+          e.stopPropagation()
+          e.dataTransfer.dropEffect = 'copy'
+          const pt = contentPoint(e.clientX, e.clientY)
+          setFileDrop(dropIndex(g, pt.x, pt.y, count))
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setFileDrop(null)
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.types.includes('Files')) return
+          e.preventDefault()
+          e.stopPropagation()
+          const pt = contentPoint(e.clientX, e.clientY)
+          setFileDrop(null)
+          void insertDropped(
+            render.host,
+            commands,
+            docId,
+            Array.from(e.dataTransfer.files),
+            dropIndex(g, pt.x, pt.y, count)
+          )
+        }}
       >
         <div style={{ height: totalHeight, position: 'relative' }}>
           {visible.map((page) => {

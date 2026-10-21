@@ -96,11 +96,23 @@ export function registerIpcHandlers(deps: IpcDeps): void {
 
   handle('files:takePending', () => deps.intake.takePending())
 
-  handle('files:grantDropped', async (_e, path) => {
+  handle('files:grantDropped', async (_e, path, asSource) => {
     const p = expectString(path)
     if (!isAbsolute(p) || extname(p).toLowerCase() !== '.pdf') return null
     if (!(await isFile(p))) return null
-    return grantAndRemember(p)
+    return asSource === true ? grants.grant(p) : grantAndRemember(p)
+  })
+
+  handle('files:choosePdfs', async (event, title, multiple) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: expectString(title).slice(0, 100),
+      properties: multiple === true ? ['openFile', 'multiSelections'] : ['openFile'],
+      filters: PDF_FILTERS
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled) return []
+    return res.filePaths.map((p) => grants.grant(p))
   })
 
   handle('files:openRecent', async (_e, path) => {

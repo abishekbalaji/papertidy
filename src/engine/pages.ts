@@ -258,3 +258,152 @@ export function rotatePages(doc: Mupdf.PDFDocument, pages: readonly number[], de
     obj.put('Rotate', (((current + delta) % 360) + 360) % 360)
   }
 }
+
+/**
+ * Copies pages of another document before page `at` (M5: insert, merge).
+ * `graftPage` copies only a page's content keys (D-003), so annotations come
+ * separately: links into copied pages point at the copies, other internal
+ * links are dropped, and form widgets bring their fields into /AcroForm.
+ * The source must be a private copy: its annotations lose their /P on the way.
+ * Returns the copies' page objects, in `pages` order.
+ */
+export function insertFrom(
+  doc: Mupdf.PDFDocument,
+  src: Mupdf.PDFDocument,
+  pages: readonly number[],
+  at: number
+): Mupdf.PDFObject[] {
+  // Without /P, grafting an annotation doesn't pull its page (and the page tree) along.
+  for (const p of new Set(pages)) {
+    const annots = src.findPage(p).get('Annots')
+    if (annots.isArray())
+      annots.forEach((a) => {
+        if (a.isDictionary()) a.delete('P')
+      })
+  }
+  const map = doc.newGraftMap()
+  const copies: Mupdf.PDFObject[] = []
+  // Source page object number -> its first copy, for re-pointing links.
+  const copyOf = new Map<number, Mupdf.PDFObject>()
+  pages.forEach((p, i) => {
+    map.graftPage(at + i, src, p)
+    const copy = doc.findPage(at + i)
+    copies.push(copy)
+    const num = src.findPage(p).asIndirect()
+    if (!copyOf.has(num)) copyOf.set(num, copy)
+  })
+
+  const fields: Mupdf.PDFObject[] = []
+  const seen = new Set<number>()
+  pages.forEach((p, i) => {
+    const annots = src.findPage(p).get('Annots')
+    const copy = copies[i]
+    if (!annots.isArray() || !copy) return
+    // A page inserted twice gets its own annotation objects the second time.
+    const first = seen.has(p) ? doc.newGraftMap() : map
+    seen.add(p)
+    const out = doc.newArray()
+    annots.forEach((a) => {
+      if (!a.isDictionary()) return
+      const sub = a.get('Subtype').asName()
+      let dest: Mupdf.PDFObject | null = null
+      if (sub === 'Link') {
+        const target = linkTarget(src, a)
+        if (target === 'external') dest = null
+        else if (target === null) return
+        else {
+          const mapped = target.page.isIndirect() ? copyOf.get(target.page.asIndirect()) : undefined
+          if (!mapped) return // points at a page that isn't copied
+          const arr = doc.newArray()
+          arr.push(mapped)
+          for (const v of target.rest) arr.push(first.graftObject(v))
+          dest = arr
+        }
+      }
+      const c = first.graftObject(a)
+      if (dest) {
+        c.delete('A')
+        c.put('Dest', dest)
+      }
+      c.put('P', copy)
+      c.delete('StructParent')
+      out.push(c)
+      if (sub === 'Widget') {
+        let top = c
+        for (let depth = 0; depth < 32 && !top.get('Parent').isNull(); depth++) top = top.get('Parent')
+        if (top.isIndirect() && !fields.some((f) => f.asIndirect() === top.asIndirect())) fields.push(top)
+      }
+    })
+    copy.put('Annots', out)
+  })
+  if (fields.length > 0) addFields(doc, src, map, fields)
+  return copies
+}
+
+/** Where a link annotation goes: a page in its own document, somewhere else, or nowhere usable. */
+function linkTarget(
+  src: Mupdf.PDFDocument,
+  link: Mupdf.PDFObject
+): { page: Mupdf.PDFObject; rest: Mupdf.PDFObject[] } | 'external' | null {
+  let dest = link.get('Dest')
+  const action = link.get('A')
+  if (dest.isNull() && action.isDictionary()) {
+    // URIs, launches and the like are kept as they are; only GoTo is internal.
+    if (action.get('S').asName() !== 'GoTo') return 'external'
+    dest = action.get('D')
+  }
+  if (dest.isNull()) return 'external'
+  if (dest.isString() || dest.isName()) {
+    const name = dest.isString() ? dest.asString() : dest.asName()
+    let found: Mupdf.PDFObject | undefined
+    if (!src.getTrailer().get('Root', 'Names', 'Dests').isNull()) found = src.loadNameTree('Dests')[name]
+    const old = src.getTrailer().get('Root', 'Dests')
+    if (!found && old.isDictionary() && !old.get(name).isNull()) found = old.get(name)
+    if (!found) return null
+    dest = found.isDictionary() ? found.get('D') : found
+  }
+  if (!dest.isArray() || dest.length < 1) return null
+  const rest: Mupdf.PDFObject[] = []
+  for (let k = 1; k < dest.length; k++) rest.push(dest.get(k))
+  return { page: dest.get(0), rest }
+}
+
+/** Adds copied top-level fields to /AcroForm, creating it (with the source's defaults) if needed. */
+function addFields(
+  doc: Mupdf.PDFDocument,
+  src: Mupdf.PDFDocument,
+  map: Mupdf.PDFGraftMap,
+  fields: readonly Mupdf.PDFObject[]
+): void {
+  const root = doc.getTrailer().get('Root')
+  let form = root.get('AcroForm')
+  if (!form.isDictionary()) {
+    form = doc.addObject(doc.newDictionary())
+    root.put('AcroForm', form)
+  }
+  let list = form.get('Fields')
+  if (!list.isArray()) {
+    list = doc.newArray()
+    form.put('Fields', list)
+  }
+  // Two fields with one name would become one field: give an incoming one a free name.
+  const names = new Set<string>()
+  list.forEach((f) => {
+    if (f.get('T').isString()) names.add(f.get('T').asString())
+  })
+  for (const f of fields) {
+    const t = f.get('T')
+    if (t.isString() && names.has(t.asString())) {
+      let k = 2
+      while (names.has(`${t.asString()}_${k}`)) k++
+      f.put('T', doc.newString(`${t.asString()}_${k}`))
+    }
+    if (f.get('T').isString()) names.add(f.get('T').asString())
+    list.push(f)
+  }
+  const srcForm = src.getTrailer().get('Root', 'AcroForm')
+  if (!srcForm.isDictionary()) return
+  for (const k of ['DR', 'DA', 'NeedAppearances']) {
+    if (form.get(k).isNull() && !srcForm.get(k).isNull()) form.put(k, map.graftObject(srcForm.get(k)))
+  }
+}

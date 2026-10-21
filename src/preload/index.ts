@@ -19,11 +19,12 @@ const api: FolioApi = {
   files: {
     openDialog: () => invoke('files:openDialog'),
     takePending: () => invoke('files:takePending'),
-    grantDropped: (file) => {
+    grantDropped: (file, asSource = false) => {
       // Empty for File objects that don't come from disk (e.g. created in JS).
       const path = webUtils.getPathForFile(file)
-      return path ? invoke('files:grantDropped', path) : Promise.resolve(null)
+      return path ? invoke('files:grantDropped', path, asSource) : Promise.resolve(null)
     },
+    choosePdfs: (title, multiple) => invoke('files:choosePdfs', title, multiple),
     openRecent: (path) => invoke('files:openRecent', path),
     read: (id) => invoke('files:read', id),
     save: (id, bytes) => invoke('files:save', id, bytes),

@@ -166,6 +166,11 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
   }
 
+  /** Another PDF's page count (insert from file), on the worker of the document it goes into. */
+  probe(docId: string, bytes: Uint8Array, password?: string): Promise<EngineResult<{ pageCount: number }>> {
+    return this.withSlot(docId, (slot) => slot.api.probe(bytes, password))
+  }
+
   exportXfdf(docId: string, href: string): Promise<EngineResult<{ xml: string; count: number }>> {
     return this.withSlot(docId, (slot) => slot.api.exportXfdf(docId, href))
   }

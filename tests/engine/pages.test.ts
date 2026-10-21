@@ -331,4 +331,111 @@ describe('page operations (M5)', () => {
     const ms = (performance.now() - t) / 2
     expect(ms).toBeLessThan(150)
   })
+
+  describe('inserting pages from another PDF', () => {
+    const source = (name: string) => new Uint8Array(fixture(name).bytes())
+
+    it('copies the pages with their links, re-pointed or dropped, as one undo step', () => {
+      const e = opened('simple')
+      // Organizer pages 1 and 4: page 1 links to 3, 5 and (by name) 4; only 4 comes along.
+      const r = apply(e, { kind: 'insertPagesFrom', at: 1, source: source('organizer'), pages: [0, 3] })
+      expect(r.change.order).toEqual([0, -1, -1, 1])
+      expect(r.state.undoLabel).toBe('Insert Pages')
+      const s = inspect(e)
+      expect(s.names).toEqual(['blank', '1', '4', 'blank'])
+      expect(s.links).toEqual(['1->4'])
+      // The highlight on page 4 came along; nothing else of the source did.
+      expect(s.annots[2]).toEqual(['Highlight'])
+      expect(s.doc.countPages()).toBe(4)
+      expectOk(e.undo('d'))
+      expect(expectOk(e.pageSizes('d'))).toHaveLength(2)
+      expect(e.editState('d')).toMatchObject({ ok: true, value: { canUndo: false, dirty: false } })
+    })
+
+    it('brings every kind of annotation, with pop-ups and replies', () => {
+      const e = opened('simple')
+      apply(e, { kind: 'insertPagesFrom', at: 2, source: source('annotated'), pages: [0] })
+      const theirs = new mupdf.PDFDocument(source('annotated'))
+        .loadPage(0)
+        .getAnnotations()
+        .map((a) => a.getType())
+      const s = inspect(e)
+      expect(s.annots[2]).toEqual(theirs)
+      // Each copied annotation belongs to its new page.
+      const page = s.doc.findPage(2)
+      page.get('Annots').forEach((a) => {
+        expect(a.get('P').asIndirect()).toBe(page.asIndirect())
+      })
+    })
+
+    it('a page inserted twice gets its own annotations each time', () => {
+      const e = opened('simple')
+      apply(e, { kind: 'insertPagesFrom', at: 0, source: source('annotated'), pages: [0, 0] })
+      const s = inspect(e)
+      const ids = (i: number): number[] => {
+        const out: number[] = []
+        s.doc
+          .findPage(i)
+          .get('Annots')
+          .forEach((a) => out.push(a.asIndirect()))
+        return out
+      }
+      expect(ids(0).length).toBeGreaterThan(0)
+      expect(ids(0).some((id) => ids(1).includes(id))).toBe(false)
+    })
+
+    it('form fields come along; one whose name is taken gets a new name', () => {
+      const e = opened('forms')
+      apply(e, { kind: 'insertPagesFrom', at: 1, source: source('forms'), pages: [0] })
+      const s = inspect(e)
+      expect(s.fieldNames.slice(0, 10)).toEqual([
+        'name',
+        'notes',
+        'zip',
+        'short',
+        'agree',
+        'color',
+        'fruits',
+        'signature',
+        'reset',
+        'size'
+      ])
+      expect(s.fieldNames.slice(10)).toEqual([
+        'name_2',
+        'notes_2',
+        'zip_2',
+        'short_2',
+        'agree_2',
+        'color_2',
+        'fruits_2',
+        'signature_2',
+        'reset_2',
+        'size_2'
+      ])
+      expect(s.widgets[1]).toContain('name_2')
+    })
+
+    it('an encrypted source needs its password; bad input changes nothing', () => {
+      const e = opened('simple')
+      const locked = source('userPassword')
+      const password = fixture('userPassword').userPassword ?? ''
+      expect(e.probe(locked)).toMatchObject({ ok: false, error: { code: 'PASSWORD_REQUIRED' } })
+      expect(e.probe(locked, 'nope')).toMatchObject({ ok: false, error: { code: 'WRONG_PASSWORD' } })
+      expect(expectOk(e.probe(locked, password)).pageCount).toBeGreaterThan(0)
+      const cmd = { kind: 'insertPagesFrom', at: 0, source: locked, pages: [0] } as const
+      expect(e.apply('d', cmd)).toMatchObject({ ok: false, error: { code: 'PASSWORD_REQUIRED' } })
+      expect(e.apply('d', { ...cmd, source: source('notPdf') })).toMatchObject({
+        ok: false,
+        error: { code: 'NOT_A_PDF' }
+      })
+      expect(e.apply('d', { ...cmd, source: source('truncated') }).ok).toBeTypeOf('boolean')
+      expect(e.apply('d', { ...cmd, pages: [99], source: source('organizer') })).toMatchObject({
+        ok: false,
+        error: { code: 'NO_SUCH_PAGE' }
+      })
+      expect(e.editState('d')).toMatchObject({ ok: true, value: { canUndo: false } })
+      expectOk(e.apply('d', { ...cmd, password }))
+      expect(expectOk(e.pageSizes('d'))).toHaveLength(3)
+    })
+  })
 })

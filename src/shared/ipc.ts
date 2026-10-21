@@ -117,7 +117,10 @@ export interface IpcContract {
   'files:openDialog': { args: []; result: FileHandle[] }
   /** Called once the renderer can receive files; returns those that arrived before (argv, open-file). */
   'files:takePending': { args: []; result: FileHandle[] }
-  'files:grantDropped': { args: [path: string]; result: FileHandle | null }
+  /** `asSource`: pages are taken from it (M5 insert, merge); it isn't opened, so it isn't a recent file. */
+  'files:grantDropped': { args: [path: string, asSource?: boolean]; result: FileHandle | null }
+  /** M5: pick PDFs to take pages from (insert, merge). Not added to recent files. */
+  'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
   'files:read': { args: [id: string]; result: ArrayBuffer }
   'files:save': { args: [id: string, bytes: ArrayBuffer]; result: SaveResult }
@@ -248,6 +251,7 @@ export type MenuCommand =
   | 'rotatePageLeft'
   | 'organizePages'
   | 'insertBlankPages'
+  | 'insertFromFile'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

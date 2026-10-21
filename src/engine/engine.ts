@@ -28,6 +28,9 @@ import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
+import { looksLikePdf, openSource } from './source'
+
+export { looksLikePdf }
 import { invertOrder, removesPages } from '@shared/page-order'
 import {
   ALL_CHANGED,
@@ -383,6 +386,15 @@ export class Engine {
     return ok(this.changed(docId, d, change))
   }
 
+  /** Another PDF's page count, checking its password (M5: insert pages from a file). */
+  probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }> {
+    const src = openSource(bytes, password)
+    if (!src.ok) return fail(src.code)
+    const pageCount = src.doc.countPages()
+    src.doc.destroy()
+    return ok({ pageCount })
+  }
+
   /** All annotations as XFDF (File > Export Annotations, M4). */
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }> {
     const d = this.docs.get(docId)
@@ -580,18 +592,3 @@ export class Engine {
 }
 
 /** PDF allows junk before the header, but "%PDF-" must be in the first 1 KiB. */
-export function looksLikePdf(data: Uint8Array): boolean {
-  const head = data.subarray(0, 1024)
-  for (let i = 0; i + 5 <= head.length; i++) {
-    if (
-      head[i] === 0x25 &&
-      head[i + 1] === 0x50 &&
-      head[i + 2] === 0x44 &&
-      head[i + 3] === 0x46 &&
-      head[i + 4] === 0x2d
-    ) {
-      return true
-    }
-  }
-  return false
-}

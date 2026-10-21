@@ -3,7 +3,8 @@ import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@share
 import { typeName } from '@shared/annot-names'
 import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/page-order'
 import { importXfdf, readXfdf, xfdfPages } from './xfdf'
-import { duplicatePage, insertBlankPages, rearrange, rotatePages } from './pages'
+import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } from './pages'
+import { openSource } from './source'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -83,6 +84,9 @@ interface CommandSpec<K extends Kind> {
   /** Which pages it changes (given the page count before), and whether their text changes too. */
   readonly touches: (cmd: CommandOf<K>, pageCount: number) => PageChange
 }
+
+/** Source documents opened by check() for run() (insertPagesFrom), so they're opened once. */
+const sources = new WeakMap<object, Mupdf.PDFDocument>()
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
 
@@ -165,6 +169,34 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       insertBlankPages(doc, cmd.at, cmd.count, cmd.width, cmd.height)
     },
     touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.count) })
+  },
+  insertPagesFrom: {
+    label: (cmd) => plural(cmd.pages.length, 'Insert Page', 'Insert Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      if (!Number.isInteger(cmd.at) || cmd.at < 0 || cmd.at > doc.countPages()) return 'NO_SUCH_PAGE'
+      if (cmd.pages.length === 0 || cmd.pages.length > 100_000) return 'NO_SUCH_PAGE'
+      const src = openSource(cmd.source, cmd.password)
+      if (!src.ok) return src.code
+      const n = src.doc.countPages()
+      if (!cmd.pages.every((p) => Number.isInteger(p) && p >= 0 && p < n)) {
+        src.doc.destroy()
+        return 'NO_SUCH_PAGE'
+      }
+      sources.set(cmd, src.doc)
+      return null
+    },
+    run(doc, cmd) {
+      const src = sources.get(cmd)
+      sources.delete(cmd)
+      if (!src) throw new Error('insertPagesFrom: the source was not checked')
+      try {
+        insertFrom(doc, src, cmd.pages, cmd.at)
+      } finally {
+        src.destroy()
+      }
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.pages.length) })
   },
   addAnnotations: {
     label: (cmd) => {

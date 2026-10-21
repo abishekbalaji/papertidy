@@ -2,7 +2,9 @@ import { toast } from 'sonner'
 import { moveOrder } from '@shared/page-order'
 import type { CommandBus } from '../../state/commands'
 import { views } from '../view-store'
-import { organizer } from '../core/organizer-store'
+import type { FileHandle } from '@shared/ipc'
+import type { EngineHost } from '../../engine-host/engine-host'
+import { organizer, type PendingSource } from '../core/organizer-store'
 
 /**
  * Page operations on the organizer's selection (M5). Each is one command,
@@ -76,4 +78,92 @@ export async function insertBlankPages(
   const added = Array.from({ length: count }, (_, i) => at + i)
   if (organizer.isOpen(docId)) organizer.select(docId, added)
   else views.jumpTo(docId, at)
+}
+
+/**
+ * Reads a PDF to take pages from and checks it: its page count, or that it
+ * needs a password (the dialog asks). Null after telling the user why not.
+ */
+async function readSource(
+  host: EngineHost,
+  docId: string,
+  handle: FileHandle,
+  at: number | null
+): Promise<PendingSource | null> {
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await window.folio.files.read(handle.id))
+  } catch (err) {
+    toast.error(`Couldn’t read “${handle.name}”`, {
+      description: err instanceof Error ? err.message : String(err)
+    })
+    return null
+  }
+  const r = await host.probe(docId, bytes)
+  if (r.ok) return { name: handle.name, bytes, pageCount: r.value.pageCount, at }
+  if (r.error.code === 'PASSWORD_REQUIRED') return { name: handle.name, bytes, pageCount: null, at }
+  toast.error(`Can’t insert pages from “${handle.name}”`, { description: r.error.message })
+  return null
+}
+
+/** Document > Insert Pages from File…: pick a PDF, then the dialog asks which pages and where. */
+export async function insertFromFile(host: EngineHost, docId: string): Promise<void> {
+  const [handle] = await window.folio.files.choosePdfs('Insert Pages from', false)
+  if (!handle) return
+  const source = await readSource(host, docId, handle, null)
+  if (source) organizer.openSourceDialog(docId, source)
+}
+
+/**
+ * PDFs dropped on the organizer: all their pages go in at the drop
+ * position, one file after another. A locked file opens the dialog for its
+ * password (and the files after it wait for another drop).
+ */
+export async function insertDropped(
+  host: EngineHost,
+  commands: CommandBus,
+  docId: string,
+  files: readonly File[],
+  at: number
+): Promise<void> {
+  let where = at
+  for (const file of files) {
+    const handle = await window.folio.files.grantDropped(file, true)
+    if (!handle) {
+      toast.error(`Can’t insert “${file.name}”`, { description: 'Only PDF files can be inserted.' })
+      continue
+    }
+    const source = await readSource(host, docId, handle, where)
+    if (!source) continue
+    if (source.pageCount === null) {
+      organizer.openSourceDialog(docId, source)
+      return
+    }
+    const pages = Array.from({ length: source.pageCount }, (_, i) => i)
+    if (await insertSourcePages(commands, docId, source, pages, where)) where += pages.length
+  }
+}
+
+/** Runs the insert; selects the new pages in the organizer, or shows the first in the viewer. */
+export async function insertSourcePages(
+  commands: CommandBus,
+  docId: string,
+  source: PendingSource,
+  pages: readonly number[],
+  at: number,
+  password?: string
+): Promise<boolean> {
+  const r = await commands.run(docId, {
+    kind: 'insertPagesFrom',
+    at,
+    source: source.bytes,
+    pages,
+    ...(password ? { password } : {})
+  })
+  if (!r.ok) return false
+  const added = Array.from({ length: pages.length }, (_, i) => at + i)
+  if (organizer.isOpen(docId)) organizer.select(docId, added)
+  else views.jumpTo(docId, at)
+  toast.success(`Inserted ${pages.length === 1 ? '1 page' : `${pages.length} pages`} from ${source.name}`)
+  return true
 }

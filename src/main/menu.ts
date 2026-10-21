@@ -310,6 +310,13 @@ export function installMenu(
           }
         },
         {
+          id: 'doc-insert-file',
+          label: 'Insert Pages from File…',
+          click: () => {
+            actions.command('insertFromFile')
+          }
+        },
+        {
           id: 'doc-duplicate-pages',
           label: 'Duplicate Pages',
           click: () => {

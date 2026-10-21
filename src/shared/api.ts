@@ -25,7 +25,9 @@ export interface FolioApi {
   readonly files: {
     openDialog(): Promise<FileHandle[]>
     /** For drag-drop: grants access to a dropped `File` (PDFs only). */
-    grantDropped(file: File): Promise<FileHandle | null>
+    grantDropped(file: File, asSource?: boolean): Promise<FileHandle | null>
+    /** Pick PDFs to take pages from (insert, merge); they don't become recent files. */
+    choosePdfs(title: string, multiple: boolean): Promise<FileHandle[]>
     openRecent(path: string): Promise<FileHandle | null>
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
