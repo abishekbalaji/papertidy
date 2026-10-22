@@ -249,6 +249,13 @@ export function installMenu(
           }
         },
         {
+          id: 'view-field-highlight',
+          label: 'Highlight Form Fields',
+          click: () => {
+            actions.command('toggleFieldHighlight')
+          }
+        },
+        {
           id: 'view-presentation',
           label: 'Presentation Mode',
           accelerator: 'CmdOrCtrl+L',

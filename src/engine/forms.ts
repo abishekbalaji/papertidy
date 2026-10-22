@@ -147,7 +147,15 @@ export function formIndex(doc: Mupdf.PDFDocument): FieldRef[] {
   const out: FieldRef[] = []
   for (let p = 0; p < doc.countPages(); p++) {
     for (const f of pageFields(doc, p)) {
-      out.push({ id: f.id, page: p, name: f.name, kind: f.kind, readOnly: f.readOnly, required: f.required })
+      out.push({
+        id: f.id,
+        page: p,
+        rect: f.rect,
+        name: f.name,
+        kind: f.kind,
+        readOnly: f.readOnly,
+        required: f.required
+      })
     }
   }
   return out

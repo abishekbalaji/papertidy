@@ -107,3 +107,65 @@ test('read-only fields can’t be changed; required ones are outlined', async ()
   await expect(field('name')).toHaveClass(/outline-red-500/)
   await expect(field('total')).not.toHaveClass(/outline-red-500/)
 })
+
+test('Tab and Shift+Tab move through fields in tab order, across pages', async () => {
+  await open('formsExtra')
+  await field('name').click()
+  await win.keyboard.type('Ada')
+  // name → (id is read-only) → subscribe
+  await win.keyboard.press('Tab')
+  await expect(field('subscribe')).toBeFocused()
+  await expect.poll(() => value('name')).toBe('Ada')
+  await win.keyboard.press('Space')
+  await expect.poll(() => value('subscribe', 'checked')).toBe(true)
+  // The page re-renders with the new value; the check box keeps the focus.
+  await expect(field('subscribe')).toBeFocused()
+  await win.keyboard.press('Shift+Tab')
+  await expect(editor()).toHaveValue('Ada')
+  await win.keyboard.press('Escape')
+  // From "total" (last on page 1), Tab goes to "notes" on page 2.
+  await field('total').click()
+  await win.keyboard.press('Tab')
+  await expect(editor()).toBeFocused()
+  await expect(editor()).toHaveAttribute('aria-label', 'notes')
+  await expect(win.getByTestId('page-indicator')).toHaveText('2 / 2')
+})
+
+test('the form bar: scripts never run, highlight toggle, XFA notices', async () => {
+  await open('formsExtra')
+  await expect(win.getByTestId('form-bar')).toContainText('This document has form fields.')
+  await expect(win.getByTestId('form-bar-scripts')).toBeVisible()
+  await expect(field('name')).toHaveClass(/bg-sky-400/)
+  await win.getByRole('button', { name: 'Highlight fields' }).click()
+  await expect(field('name')).not.toHaveClass(/bg-sky-400/)
+  await win.getByRole('button', { name: 'Close the form bar' }).click()
+  await expect(win.getByTestId('form-bar')).toBeHidden()
+  await app.close()
+
+  await open('xfaHybrid')
+  await expect(win.getByTestId('form-bar-xfa')).toContainText('also has an XFA version')
+  await field('hybridName').click()
+  await win.keyboard.type('Typed')
+  await win.keyboard.press('Enter')
+  // The XFA part is gone: the notice goes with it.
+  await expect(win.getByTestId('form-bar-xfa')).toBeHidden()
+  await app.close()
+
+  app = await launchApp({ args: [fixture('xfaPure').path] })
+  win = await app.firstWindow()
+  await expect(win.getByTestId('form-bar-xfa')).toContainText('uses XFA, which Folio can’t show or fill')
+})
+
+test('typing straight on in the next field survives the page re-rendering with the last value', async () => {
+  await open('forms')
+  // Tab order here is /Annots order: name, then notes (same page).
+  await field('name').click()
+  await win.keyboard.type('Grace')
+  await win.keyboard.press('Tab')
+  await win.keyboard.press('Control+A')
+  await win.keyboard.type('Typed while the page re-renders')
+  await expect.poll(() => value('name')).toBe('Grace')
+  await expect(editor()).toHaveValue('Typed while the page re-renders')
+  await win.keyboard.press('Control+Enter')
+  await expect.poll(() => value('notes')).toBe('Typed while the page re-renders')
+})

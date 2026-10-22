@@ -1023,7 +1023,7 @@ function usePageScope(docId: string): {
           {chosen.length === 1 ? `Page ${(chosen[0] ?? 0) + 1}` : `The ${chosen.length} selected pages`}
         </option>
         <option value="all">All pages</option>
-        <option value="range">Pages\u2026</option>
+        <option value="range">Pages…</option>
       </select>
       {scope === 'range' && (
         <Input
@@ -1170,7 +1170,7 @@ function NUpDialog({
           <DialogTitle>Pages per Sheet</DialogTitle>
           <DialogDescription>
             Makes a new document for printing several pages on each sheet. Comments are printed on the pages;
-            links and form fields don\u2019t carry over.
+            links and form fields don’t carry over.
           </DialogDescription>
         </DialogHeader>
         <form

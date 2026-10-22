@@ -7,6 +7,7 @@ import { useTools } from '../annotations/tool-store'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { formUi, loadFields, useFormUi } from './form-store'
+import { opensEditor, prefetchTabIndex, tabFrom } from './navigation'
 
 /**
  * Form fields over one page (M6). The page bitmap shows each field's
@@ -45,11 +46,25 @@ export function FormLayer({
     let live = true
     void loadFields(render, docId, page, version).then((list) => {
       if (live) setFields(list)
+      if (list.length > 0) prefetchTabIndex(render.host, docId)
     })
     return () => {
       live = false
     }
   }, [render, docId, page, version])
+  // The focused field (Tab, or a click) gets the focus back after this page re-renders.
+  const focus = useFormUi((s) => (s.focus?.docId === docId && s.focus.page === page ? s.focus : null))
+  useEffect(() => {
+    if (!focus || !fields.some((f) => f.id === focus.id)) return
+    requestAnimationFrame(() => {
+      // Something else may have taken over meanwhile (Tab opened another field's editor).
+      const now = useFormUi.getState().focus
+      if (now?.docId !== focus.docId || now.id !== focus.id) return
+      const el = document.querySelector<HTMLElement>(`[data-field-id="${focus.id}"]`)
+      if (opensEditor(focus.kind, el ?? undefined)) formUi.edit(focus)
+      else if (el && document.activeElement !== el) el.focus()
+    })
+  }, [focus, fields])
 
   if (fields.length === 0) return null
   const scale = zoom * CSS_PX_PER_PT
@@ -61,7 +76,23 @@ export function FormLayer({
   }
 
   return (
-    <div className={cn('absolute inset-0', drawing && 'pointer-events-none')} data-testid="form-layer">
+    <div
+      className="pointer-events-none absolute inset-0"
+      data-testid="form-layer"
+      onKeyDown={(e) => {
+        const target = e.target as HTMLElement
+        const id = Number(target.dataset['fieldId'])
+        if (!Number.isInteger(id)) return
+        if (e.key === 'Tab') {
+          // From a check box, radio button or dropdown: the next field in tab order.
+          e.preventDefault()
+          void tabFrom(render.host, { docId, page, id }, e.shiftKey ? -1 : 1)
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          // The button's own click toggles it; the viewer mustn't take the key (Space scrolls).
+          e.stopPropagation()
+        }
+      }}
+    >
       {fields.map((f) => {
         const [x0, y0, x1, y1] = pageRectToPixels(f.rect, view)
         const style = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 }
@@ -72,8 +103,24 @@ export function FormLayer({
           'data-testid': 'form-field',
           title: f.tooltip || f.name
         }
+        // Check boxes, radio buttons and dropdowns: remember the focus across page re-renders.
+        const at = { docId, page, id: f.id }
+        const tracked = {
+          onFocus: () => {
+            formUi.focus(at, f.kind)
+          },
+          onBlur: (e: React.FocusEvent<HTMLElement>) => {
+            const el = e.currentTarget
+            // Removed by a page re-render: keep it, the new layer takes the focus back.
+            setTimeout(() => {
+              if (el.isConnected) formUi.blurred(at)
+            }, 0)
+          }
+        }
         const look = cn(
           'absolute rounded-[1px]',
+          // Only the fields take clicks (the page under them gets the rest); none while drawing.
+          drawing ? 'pointer-events-none' : 'pointer-events-auto',
           tint && 'bg-sky-400/15 hover:bg-sky-400/25',
           highlight && f.required && 'outline outline-1 outline-red-500'
         )
@@ -96,6 +143,7 @@ export function FormLayer({
               aria-checked={f.checked}
               aria-label={f.name}
               {...common}
+              {...tracked}
               className={cn(look, 'cursor-pointer')}
               style={style}
               onClick={() => {
@@ -110,6 +158,7 @@ export function FormLayer({
               <select
                 aria-label={f.name}
                 {...common}
+                {...tracked}
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 value={f.value}
                 onChange={(e) => {
@@ -139,6 +188,9 @@ export function FormLayer({
               onCancel={() => {
                 formUi.stopEditing()
               }}
+              onTab={(dir) => {
+                void tabFrom(render.host, { docId, page, id: f.id }, dir)
+              }}
             />
           )
         return (
@@ -165,16 +217,25 @@ function FieldEditor({
   style,
   scale,
   onCommit,
-  onCancel
+  onCancel,
+  onTab
 }: {
   field: FieldInfo
   style: React.CSSProperties
   scale: number
   onCommit: (value: string | readonly string[]) => void
   onCancel: () => void
+  onTab: (dir: 1 | -1) => void
 }): React.JSX.Element {
-  const [text, setText] = useState(f.value)
-  const [chosen, setChosen] = useState<readonly string[]>(f.values)
+  // What's typed so far survives the page re-rendering under the editor (form-store).
+  // Null until something is typed: the editor shows the field's value as it is now (it may
+  // have opened while the page's fields were reloading). A draft survives re-renders (form-store).
+  const [typed, setTyped] = useState<string | null>(() => useFormUi.getState().editing?.draft ?? null)
+  const [picked, setPicked] = useState<readonly string[] | null>(
+    () => useFormUi.getState().editing?.chosen ?? null
+  )
+  const text = typed ?? f.value
+  const chosen = picked ?? f.values
   const done = useRef(false)
   const height = typeof style.height === 'number' ? style.height : 20
   // "Auto" font size: fit a line in the box (MuPDF does the same for the appearance).
@@ -191,7 +252,11 @@ function FieldEditor({
   }
   const keys = (e: React.KeyboardEvent): void => {
     e.stopPropagation()
-    if (e.key === 'Escape') {
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      commit(f.kind === 'list' ? chosen : text)
+      onTab(e.shiftKey ? -1 : 1)
+    } else if (e.key === 'Escape') {
       e.preventDefault()
       cancel()
     } else if (e.key === 'Enter' && !(f.multiline && !e.ctrlKey)) {
@@ -199,7 +264,8 @@ function FieldEditor({
       commit(f.kind === 'list' ? chosen : text)
     }
   }
-  const boxClass = 'absolute z-10 rounded-[1px] border border-sky-500 bg-white text-black outline-none'
+  const boxClass =
+    'pointer-events-auto absolute z-10 rounded-[1px] border border-sky-500 bg-white text-black outline-none'
 
   if (f.kind === 'list')
     return (
@@ -214,8 +280,10 @@ function FieldEditor({
         value={f.multiSelect ? [...chosen] : (chosen[0] ?? '')}
         onChange={(e) => {
           const values = Array.from(e.target.selectedOptions, (o) => o.value)
-          if (f.multiSelect) setChosen(values)
-          else commit(values)
+          if (f.multiSelect) {
+            setPicked(values)
+            formUi.setChosen(values)
+          } else commit(values)
         }}
         onBlur={() => {
           commit(chosen)
@@ -250,14 +318,22 @@ function FieldEditor({
     value: text,
     maxLength: f.maxLen > 0 ? f.maxLen : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setText(e.target.value)
+      setTyped(e.target.value)
+      formUi.setDraft(e.target.value)
     },
     onBlur: () => {
       commit(text)
     },
     onKeyDown: keys,
     onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      e.target.select()
+      // Just opened: select it all; back after a re-render: carry on typing at the end.
+      if (useFormUi.getState().editing?.fresh) {
+        e.target.select()
+        formUi.opened()
+      } else {
+        const end = e.target.value.length
+        e.target.setSelectionRange(end, end)
+      }
     }
   }
   const textStyle: React.CSSProperties = {

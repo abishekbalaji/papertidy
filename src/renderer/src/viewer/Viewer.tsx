@@ -583,8 +583,61 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
               size={view.sizes[i]}
             />
           ))}
+          {/* Form fields sit in their own slots, keyed by page only: re-creating them with the
+              page (above) would drop the focus and keys typed meanwhile (M6). */}
+          {visible.map((i) => (
+            <FormSlot
+              key={`form-${i}`}
+              index={i}
+              version={pageVersion(view, i)}
+              commands={commands}
+              layout={layout}
+              docId={docId}
+              render={render}
+              size={view.sizes[i]}
+            />
+          ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A page's form layer, over its page slot; clicks outside the fields go through to the page. */
+function FormSlot({
+  index,
+  layout,
+  docId,
+  render,
+  size,
+  version,
+  commands
+}: {
+  index: number
+  layout: DocLayout
+  docId: string
+  render: RenderService
+  size: PageSize | undefined
+  version: number
+  commands: CommandBus
+}): React.JSX.Element | null {
+  const box = layout.pages[index]
+  if (!box || !size || render.scheduler.isSlow(docId, index)) return null
+  return (
+    <div
+      className="pointer-events-none"
+      style={{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }}
+    >
+      <FormLayer
+        render={render}
+        commands={commands}
+        docId={docId}
+        page={index}
+        version={version}
+        size={size}
+        zoom={layout.options.zoom}
+        rotation={layout.options.rotation}
+      />
     </div>
   )
 }
@@ -662,18 +715,6 @@ function PageSlot({
           render={render}
           docId={docId}
           page={index}
-          size={size}
-          zoom={layout.options.zoom}
-          rotation={layout.options.rotation}
-        />
-      )}
-      {!slow && (
-        <FormLayer
-          render={render}
-          commands={commands}
-          docId={docId}
-          page={index}
-          version={version}
           size={size}
           zoom={layout.options.zoom}
           rotation={layout.options.rotation}

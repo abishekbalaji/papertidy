@@ -12,6 +12,8 @@ import * as pageActions from './viewer/organizer/actions'
 import { organizer } from './viewer/core/organizer-store'
 import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { MergeDialog, mergeDialog } from './viewer/organizer/MergeDialog'
+import { formUi, useFormUi } from './viewer/forms/form-store'
+import { tabFrom } from './viewer/forms/navigation'
 import { useSettings } from './state/settings'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
@@ -180,6 +182,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
+        case 'toggleFieldHighlight':
+          formUi.toggleHighlight()
+          break
         case 'pageLabels':
           if (active && views.get(active)) organizer.openDialog('labels', active)
           break
@@ -237,6 +242,19 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     // displays them), so text fields keep their native undo. macOS uses the menu.
     const onKeyDown = (e: KeyboardEvent): void => {
       const target = e.target instanceof Element ? e.target : null
+      // Tab while a field's page re-renders (the focus is briefly nowhere): go on from that field (M6).
+      const field = useFormUi.getState().focus
+      if (
+        e.key === 'Tab' &&
+        field &&
+        (target === null || target === document.body) &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        e.preventDefault()
+        void tabFrom(render.host, field, e.shiftKey ? -1 : 1)
+        return
+      }
       // Selected annotations (M4): Delete / Backspace removes them, Escape deselects.
       if (!e.ctrlKey && !e.altKey && !e.metaKey && !isEditable(target)) {
         const id = useDocuments.getState().activeId

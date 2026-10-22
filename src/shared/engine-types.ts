@@ -554,6 +554,8 @@ export interface FieldInfo {
 export interface FieldRef {
   readonly id: number
   readonly page: number
+  /** Page space (to scroll to it). */
+  readonly rect: readonly [number, number, number, number]
   readonly name: string
   readonly kind: FieldKind
   readonly readOnly: boolean

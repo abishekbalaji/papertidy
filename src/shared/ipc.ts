@@ -279,6 +279,7 @@ export type MenuCommand =
   | 'resizePagesDialog'
   | 'nUp'
   | 'pageLabels'
+  | 'toggleFieldHighlight'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'
