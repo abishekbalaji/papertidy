@@ -23,6 +23,7 @@ export type EngineErrorCode =
   | 'FIELD_NOT_FOUND'
   | 'FIELD_READ_ONLY'
   | 'BAD_VALUE'
+  | 'BUTTON_ACTION'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -194,6 +195,16 @@ export type EditCommand =
       /** A widget of the field. */
       readonly id: number
       readonly value: string | readonly string[]
+    }
+  | {
+      /** Resets every field to its default (M6). */
+      readonly kind: 'resetForm'
+    }
+  | {
+      /** Presses a push button: its ResetForm action runs; other actions never do (M6). */
+      readonly kind: 'pressButton'
+      readonly page: number
+      readonly id: number
     }
   | {
       /** Toggles a check box; turns a radio button on (M6). */
@@ -543,6 +554,8 @@ export interface FieldInfo {
   readonly multiSelect: boolean
   /** A combo box that takes typed text. */
   readonly editable: boolean
+  /** A push button's action: only reset runs (scripts and sending forms never do). */
+  readonly action: 'reset' | 'submit' | 'script' | 'other' | null
   /** From /DA; 0 means the size fits the field. */
   readonly fontSize: number
   /** 0 left, 1 centred, 2 right. */

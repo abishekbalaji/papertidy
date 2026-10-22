@@ -280,6 +280,8 @@ export type MenuCommand =
   | 'nUp'
   | 'pageLabels'
   | 'toggleFieldHighlight'
+  | 'resetForm'
+  | 'flattenForm'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
 import type { EngineErrorCode } from '@shared/engine-types'
-import { FF } from './forms'
+import { FF, pageHasWidgets } from './forms'
 
 /**
  * Filling form fields (M6), inside the caller's journal operation. MuPDF
@@ -194,4 +194,65 @@ function firstChars(text: string, n: number): string {
     (s) => s.segment
   )
   return parts.slice(0, n).join('')
+}
+
+/** Pages whose /Annots hold widgets. */
+export function pagesWithFields(doc: Mupdf.PDFDocument): number[] {
+  const out: number[] = []
+  for (let p = 0; p < doc.countPages(); p++) if (pageHasWidgets(doc, p)) out.push(p)
+  return out
+}
+
+/** What a push button does, as far as Folio is concerned. */
+export type ButtonAction =
+  | { readonly kind: 'reset'; readonly fields: Mupdf.PDFObject | null; readonly exclude: boolean }
+  | { readonly kind: 'submit' | 'script' | 'other' }
+
+export function buttonAction(obj: Mupdf.PDFObject): ButtonAction | null {
+  const a = obj.get('A')
+  if (!a.isDictionary()) return obj.get('AA').isNull() ? null : { kind: 'script' }
+  const s = a.get('S')
+  const kind = s.isName() ? s.asName() : ''
+  if (kind === 'ResetForm') {
+    const fields = a.get('Fields')
+    const flags = a.get('Flags')
+    return {
+      kind: 'reset',
+      fields: fields.isArray() ? fields : null,
+      exclude: flags.isNumber() && (Math.round(flags.asNumber()) & 1) === 1
+    }
+  }
+  if (kind === 'SubmitForm') return { kind: 'submit' }
+  if (kind === 'JavaScript') return { kind: 'script' }
+  return { kind: 'other' }
+}
+
+/**
+ * Resets fields to their defaults (/DV; cleared without one) and rebuilds
+ * their appearances. `fields` (field objects or full names) with `exclude`
+ * works as in a ResetForm action; null resets every field.
+ */
+export function resetFields(doc: Mupdf.PDFDocument, fields: Mupdf.PDFObject | null, exclude: boolean): void {
+  dropXfa(doc)
+  if (fields === null) {
+    // An empty list with exclude=true resets nothing (S26b): pass null.
+    doc.resetForm(doc.newNull(), true)
+  } else {
+    // Names in the list mean the fields with those full names.
+    const byName = new Map<string, Mupdf.PDFObject>()
+    for (const p of pagesWithFields(doc))
+      for (const w of doc.loadPage(p).getWidgets()) byName.set(w.getName(), fieldOf(w.getObject()))
+    const list = doc.newArray()
+    fields.forEach((f) => {
+      const target = f.isString() ? byName.get(f.asString()) : f
+      if (target) list.push(target)
+    })
+    doc.resetForm(list, exclude)
+  }
+  for (const p of pagesWithFields(doc)) {
+    for (const w of doc.loadPage(p).getWidgets()) {
+      w.update()
+      if (w.getFieldType() === 'listbox') drawListSelection(w)
+    }
+  }
 }

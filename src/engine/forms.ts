@@ -1,5 +1,6 @@
 import type * as Mupdf from 'mupdf'
 import type { FieldInfo, FieldKind, FieldRef, FormInfo } from '@shared/engine-types'
+import { buttonAction } from './fill'
 
 /**
  * Form fields (M6). A field is what the user fills; each of its widgets is
@@ -106,6 +107,7 @@ export function readField(w: Mupdf.PDFWidget, page: number): FieldInfo | null {
     required: (flags & FF.required) !== 0,
     multiSelect: kind === 'list' && (flags & FF.multiSelect) !== 0,
     editable: kind === 'combo' && (flags & FF.edit) !== 0,
+    action: kind === 'button' ? (buttonAction(obj)?.kind ?? null) : null,
     fontSize: da.isString() ? fontSize(da.asString()) : 0,
     align: q.isNumber() ? (Math.min(2, Math.max(0, Math.round(q.asNumber()))) as 0 | 1 | 2) : 0,
     tooltip: tu.isString() ? tu.asString() : ''

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FieldInfo, PageSize, ViewRotation } from '@shared/engine-types'
 import { pageRectToPixels } from '@shared/geometry'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
 import { useTools } from '../annotations/tool-store'
@@ -124,6 +125,25 @@ export function FormLayer({
           tint && 'bg-sky-400/15 hover:bg-sky-400/25',
           highlight && f.required && 'outline outline-1 outline-red-500'
         )
+        if (f.kind === 'button' && !f.readOnly)
+          return (
+            <button
+              key={f.id}
+              type="button"
+              aria-label={f.name}
+              {...common}
+              title={f.action === 'reset' ? 'Reset the form' : 'Folio doesn’t run this button’s action'}
+              className={cn(look, f.action === 'reset' ? 'cursor-pointer' : 'cursor-not-allowed')}
+              style={style}
+              onClick={() => {
+                if (f.action === 'reset') void commands.run(docId, { kind: 'pressButton', page, id: f.id })
+                else
+                  toast.message('Folio doesn’t run this button’s action.', {
+                    description: 'Scripts and sending forms never run in Folio.'
+                  })
+              }}
+            />
+          )
         if (f.readOnly || f.kind === 'signature' || f.kind === 'button')
           return (
             <div

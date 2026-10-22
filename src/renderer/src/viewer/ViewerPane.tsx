@@ -8,6 +8,7 @@ import {
   Presentation,
   RotateCcw,
   RotateCw,
+  RotateCcwSquare,
   Rows3
 } from 'lucide-react'
 import type { ViewRotation } from '@shared/engine-types'
@@ -32,6 +33,7 @@ import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
 import { usePageLabels } from './labels-store'
 import { FormBar } from './forms/FormBar'
+import { resetForm } from './forms/actions'
 
 interface Props {
   readonly docId: string
@@ -182,7 +184,22 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
       <FindBar docId={docId} render={render} />
-      <FormBar host={render.host} docId={docId} version={view.version} />
+      <FormBar
+        host={render.host}
+        docId={docId}
+        version={view.version}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void resetForm(commands, docId)
+            }}
+          >
+            <RotateCcwSquare /> Reset form
+          </Button>
+        }
+      />
       <div className="flex min-h-0 flex-1">
         <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
         <div className="flex min-w-0 flex-1 flex-col">

@@ -194,6 +194,23 @@ const api: JobWorkerApi = {
     }
   },
 
+  flattenForm(bytes, password) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      let count = 0
+      for (let p = 0; p < src.value.countPages(); p++) count += src.value.loadPage(p).getWidgets().length
+      // Widgets only: annotations stay annotations (S26).
+      src.value.bake(false, true)
+      const out = src.value.saveToBuffer('garbage=1,compress').asUint8Array().slice()
+      return Comlink.transfer({ ok: true as const, value: { bytes: out.buffer, count } }, [out.buffer])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
   async testClearPage(bytes, password, page, delayMs) {
     if (!mupdf) throw new Error('job worker not initialised')
     if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))

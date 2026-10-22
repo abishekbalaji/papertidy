@@ -271,7 +271,13 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
       add([72, 450, 300, 500], { FT: new PdfName('Sig'), T: 'signature' }, 'signature', 'signature')
       add(
         [320, 120, 420, 145],
-        { FT: new PdfName('Btn'), T: 'reset', Ff: 1 << 16, MK: { CA: 'Reset' } },
+        {
+          FT: new PdfName('Btn'),
+          T: 'reset',
+          Ff: 1 << 16,
+          MK: { CA: 'Reset' },
+          A: { S: new PdfName('ResetForm') }
+        },
         'reset',
         'pushbutton'
       )

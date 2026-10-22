@@ -158,6 +158,11 @@ export interface JobWorkerApi {
     password: string | undefined,
     options: NUpOptions
   ): EngineResult<ArrayBuffer>
+  /** M6: form fields baked into the page content (their values stay as they look). */
+  flattenForm(
+    bytes: ArrayBuffer,
+    password: string | undefined
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly count: number }>
   testClearPage(
     bytes: ArrayBuffer,
     password: string | undefined,

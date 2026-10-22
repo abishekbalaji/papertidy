@@ -141,3 +141,53 @@ describe('filling fields (M6)', () => {
     expect(expectOk(h.formInfo('d')).xfa).toBe('hybrid')
   })
 })
+
+describe('reset and flatten (M6)', () => {
+  it('Reset Form clears every field (or sets its default) as one undo step', () => {
+    const e = opened('forms')
+    expectOk(fill(e, 'name', 'Changed'))
+    expectOk(e.apply('d', { kind: 'toggleField', page: 0, id: field(e, 'agree').id }))
+    const r = expectOk(e.apply('d', { kind: 'resetForm' }))
+    expect(r.state.undoLabel).toBe('Reset Form')
+    expect(r.change.pages).toEqual([0])
+    // The fixture has no /DV: fields are cleared.
+    expect(field(e, 'name').value).toBe('')
+    expect(field(e, 'agree').checked).toBe(false)
+    expect(field(e, 'color').value).toBe('')
+    expectOk(e.undo('d'))
+    expect(field(e, 'name').value).toBe('Changed')
+    expect(field(e, 'agree').checked).toBe(true)
+  })
+
+  it('a push button with a ResetForm action resets; other actions never run', () => {
+    const e = opened('forms')
+    expect(field(e, 'reset').action).toBe('reset')
+    expectOk(fill(e, 'name', 'Changed'))
+    expectOk(e.apply('d', { kind: 'pressButton', page: 0, id: field(e, 'reset').id }))
+    expect(field(e, 'name').value).toBe('')
+    // Not a button with a reset action.
+    expect(e.apply('d', { kind: 'pressButton', page: 0, id: field(e, 'name').id })).toMatchObject({
+      ok: false,
+      error: { code: 'BUTTON_ACTION' }
+    })
+  })
+
+  it('flattening bakes the fields in: no fields left, and the page looks the same', () => {
+    const e = opened('forms')
+    expectOk(fill(e, 'name', 'Flattened value'))
+    expectOk(e.apply('d', { kind: 'toggleField', page: 0, id: field(e, 'agree').id }))
+    const filled = expectOk(e.save('d', 'full')).bytes
+    // What the job does (job.worker flattenForm).
+    const doc = new mupdf.PDFDocument(filled)
+    doc.bake(false, true)
+    const flat = new mupdf.PDFDocument(doc.saveToBuffer('garbage=1,compress').asUint8Array().slice())
+    expect(flat.loadPage(0).getWidgets()).toHaveLength(0)
+    expect(flat.getTrailer().get('Root', 'AcroForm').isNull()).toBe(true)
+    expect(flat.loadPage(0).toStructuredText('').asText()).toContain('Flattened value')
+    const a = renderRgb(mupdf, new mupdf.PDFDocument(filled).loadPage(0))
+    const b = renderRgb(mupdf, flat.loadPage(0))
+    let differ = 0
+    for (let i = 0; i < a.px.length; i++) if (Math.abs((a.px[i] ?? 0) - (b.px[i] ?? 0)) > 30) differ++
+    expect(differ).toBe(0)
+  })
+})

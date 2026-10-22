@@ -8,7 +8,16 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
-import { checkValue, fieldPages, findWidget, setFieldValue, toggleField } from './fill'
+import {
+  buttonAction,
+  checkValue,
+  fieldPages,
+  findWidget,
+  pagesWithFields,
+  resetFields,
+  setFieldValue,
+  toggleField
+} from './fill'
 import { FF } from './forms'
 import {
   EDITABLE_TYPES,
@@ -231,6 +240,30 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Every page showing the field: its other widgets show the value too.
     touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  resetForm: {
+    label: 'Reset Form',
+    permission: 'form',
+    check: (doc) => (pagesWithFields(doc).length > 0 ? null : 'FIELD_NOT_FOUND'),
+    run(doc) {
+      resetFields(doc, null, false)
+    },
+    touches: (_cmd, _n, doc) => ({ pages: pagesWithFields(doc), text: false })
+  },
+  pressButton: {
+    label: 'Reset Form',
+    permission: 'form',
+    check(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      if (!w) return 'FIELD_NOT_FOUND'
+      return buttonAction(w.getObject())?.kind === 'reset' ? null : 'BUTTON_ACTION'
+    },
+    run(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      const action = w ? buttonAction(w.getObject()) : null
+      if (action?.kind === 'reset') resetFields(doc, action.fields, action.exclude)
+    },
+    touches: (_cmd, _n, doc) => ({ pages: pagesWithFields(doc), text: false })
   },
   toggleField: {
     label: 'Fill Field',

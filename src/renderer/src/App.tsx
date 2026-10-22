@@ -14,6 +14,7 @@ import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { MergeDialog, mergeDialog } from './viewer/organizer/MergeDialog'
 import { formUi, useFormUi } from './viewer/forms/form-store'
 import { tabFrom } from './viewer/forms/navigation'
+import { flattenForm, resetForm as resetFormAction } from './viewer/forms/actions'
 import { useSettings } from './state/settings'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
@@ -181,6 +182,12 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'movePages':
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
+          break
+        case 'resetForm':
+          if (active && views.get(active)) void resetFormAction(commands, active)
+          break
+        case 'flattenForm':
+          if (active && views.get(active)) void flattenForm(render.host, docs, commands, active)
           break
         case 'toggleFieldHighlight':
           formUi.toggleHighlight()

@@ -19,6 +19,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   ALL_PAGES: 'A document needs at least one page.',
   FIELD_NOT_FOUND: 'That form field is no longer there.',
   FIELD_READ_ONLY: 'This field is read-only.',
+  BUTTON_ACTION: 'Folio doesn’t run this button’s action: scripts and sending forms never run.',
   BAD_VALUE: 'That value isn’t one of the field’s choices.',
   BAD_CROP: 'That crop leaves too little of the page, or goes outside it.',
   UNKNOWN: 'Something went wrong while processing this document.'

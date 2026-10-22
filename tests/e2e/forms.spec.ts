@@ -169,3 +169,30 @@ test('typing straight on in the next field survives the page re-rendering with t
   await win.keyboard.press('Control+Enter')
   await expect.poll(() => value('notes')).toBe('Typed while the page re-renders')
 })
+
+test('Reset form from the form bar and from the form’s own Reset button; undo brings values back', async () => {
+  await open('forms')
+  await win.getByRole('button', { name: 'Reset form' }).click()
+  await expect.poll(() => value('name')).toBe('')
+  expect(await undoLabel()).toBe('Reset Form')
+  await win.getByTestId('viewer-scroll').focus()
+  await win.keyboard.press('Control+Z')
+  await expect.poll(() => value('name')).toBe('Ada Lovelace')
+  // The fixture's push button has a ResetForm action.
+  await field('reset').click()
+  await expect.poll(() => value('name')).toBe('')
+})
+
+test('Flatten Form Fields: the fields become part of the page; Ctrl+Z restores them', async () => {
+  await open('forms')
+  await app.evaluate(({ Menu }) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById('doc-flatten-form')?.click as () => void)()
+  })
+  await expect(win.getByText('Flattened 11 fields into the page.')).toBeVisible()
+  await expect(win.getByTestId('form-field')).toHaveCount(0)
+  await expect(win.getByTestId('form-bar')).toBeHidden()
+  await win.getByTestId('viewer-scroll').focus()
+  await win.keyboard.press('Control+Z')
+  await expect(win.getByTestId('form-field').first()).toBeVisible()
+  await expect.poll(() => value('name')).toBe('Ada Lovelace')
+})

@@ -414,6 +414,21 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'doc-reset-form',
+          label: 'Reset Form',
+          click: () => {
+            actions.command('resetForm')
+          }
+        },
+        {
+          id: 'doc-flatten-form',
+          label: 'Flatten Form Fields',
+          click: () => {
+            actions.command('flattenForm')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-flatten-all',
           label: 'Flatten All Annotations',
           click: () => {
