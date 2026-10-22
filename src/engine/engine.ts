@@ -367,7 +367,7 @@ export class Engine {
       return { ok: false, error: classifyError(err, 'other') }
     }
     d.doc.endOperation()
-    const change = commandTouches(cmd, pagesBefore)
+    const change = commandTouches(cmd, pagesBefore, d.doc)
     recordStep(d.track, d.doc.getJournal().position, change)
     const result = this.changed(docId, d, change)
     return ok(created.length > 0 ? { ...result, created } : result)

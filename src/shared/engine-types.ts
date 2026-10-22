@@ -20,6 +20,9 @@ export type EngineErrorCode =
   | 'BAD_XFDF'
   | 'ALL_PAGES'
   | 'BAD_CROP'
+  | 'FIELD_NOT_FOUND'
+  | 'FIELD_READ_ONLY'
+  | 'BAD_VALUE'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -183,6 +186,20 @@ export type EditCommand =
        */
       readonly kind: 'resizePages'
       readonly items: readonly { readonly page: number; readonly width: number; readonly height: number }[]
+    }
+  | {
+      /** Fills a text or choice field (M6): text, one option, or several (multi-select list). */
+      readonly kind: 'setFieldValue'
+      readonly page: number
+      /** A widget of the field. */
+      readonly id: number
+      readonly value: string | readonly string[]
+    }
+  | {
+      /** Toggles a check box; turns a radio button on (M6). */
+      readonly kind: 'toggleField'
+      readonly page: number
+      readonly id: number
     }
   | {
       /** Replaces the page labels (M5); no ranges: plain page numbers. */

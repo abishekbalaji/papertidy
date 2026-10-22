@@ -8,6 +8,8 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
+import { checkValue, fieldPages, findWidget, setFieldValue, toggleField } from './fill'
+import { FF } from './forms'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -81,11 +83,14 @@ interface CommandSpec<K extends Kind> {
   /** Refuses the command before anything changes (e.g. a locked annotation). */
   readonly check?: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => EngineErrorCode | null
   /** Permission the document must grant (ISO 32000 flags, as MuPDF names them). */
-  readonly permission: 'assemble' | 'edit' | 'annotate'
+  readonly permission: 'assemble' | 'edit' | 'annotate' | 'form'
   /** The mutation; runs inside a journal operation. Returns the ids of annotations it created, if any. */
   readonly run: (doc: Mupdf.PDFDocument, cmd: CommandOf<K>) => readonly number[] | undefined
-  /** Which pages it changes (given the page count before), and whether their text changes too. */
-  readonly touches: (cmd: CommandOf<K>, pageCount: number) => PageChange
+  /**
+   * Which pages it changes (given the page count before, and the document
+   * after), and whether their text changes too.
+   */
+  readonly touches: (cmd: CommandOf<K>, pageCount: number, doc: Mupdf.PDFDocument) => PageChange
 }
 
 /** Source documents opened by check() for run() (insertPagesFrom), so they're opened once. */
@@ -212,6 +217,35 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       for (const i of cmd.items) resizePage(doc, i.page, i.width, i.height)
     },
     touches: (cmd) => ({ pages: cmd.items.map((i) => i.page), text: true })
+  },
+  setFieldValue: {
+    label: 'Fill Field',
+    permission: 'form',
+    check(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      return w ? checkValue(w, cmd.value) : 'FIELD_NOT_FOUND'
+    },
+    run(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      if (w) setFieldValue(doc, cmd.page, w, cmd.value)
+    },
+    // Every page showing the field: its other widgets show the value too.
+    touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  toggleField: {
+    label: 'Fill Field',
+    permission: 'form',
+    check(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      if (!w) return 'FIELD_NOT_FOUND'
+      if ((w.getFieldFlags() & FF.readOnly) !== 0) return 'FIELD_READ_ONLY'
+      return w.isCheckbox() || w.isRadioButton() ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      const w = findWidget(doc, cmd.page, cmd.id)
+      if (w) toggleField(doc, cmd.page, w)
+    },
+    touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
   },
   setPageLabels: {
     label: 'Edit Page Labels',
@@ -434,8 +468,8 @@ export function mutate(doc: Mupdf.PDFDocument, cmd: EditCommand): readonly numbe
   return spec(cmd).run(doc, cmd) ?? []
 }
 
-export function commandTouches(cmd: EditCommand, pageCount: number): PageChange {
-  return spec(cmd).touches(cmd, pageCount)
+export function commandTouches(cmd: EditCommand, pageCount: number, doc: Mupdf.PDFDocument): PageChange {
+  return spec(cmd).touches(cmd, pageCount, doc)
 }
 
 /** After a new step at `position`: record it; redo steps beyond it are gone. */

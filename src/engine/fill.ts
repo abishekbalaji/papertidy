@@ -1,0 +1,197 @@
+import type * as Mupdf from 'mupdf'
+import type { EngineErrorCode } from '@shared/engine-types'
+import { FF } from './forms'
+
+/**
+ * Filling form fields (M6), inside the caller's journal operation. MuPDF
+ * sets values and rebuilds appearances (S24); Folio enforces read-only,
+ * /MaxLen and the choices, and draws list box selections (S25).
+ */
+
+export function findWidget(doc: Mupdf.PDFDocument, page: number, id: number): Mupdf.PDFWidget | null {
+  if (!Number.isInteger(page) || page < 0 || page >= doc.countPages()) return null
+  return (
+    doc
+      .loadPage(page)
+      .getWidgets()
+      .find((w) => w.getObject().asIndirect() === id) ?? null
+  )
+}
+
+/** The field a widget belongs to: itself when it holds /T, else its parent. */
+function fieldOf(widget: Mupdf.PDFObject): Mupdf.PDFObject {
+  return widget.get('T').isNull() && !widget.get('Parent').isNull() ? widget.get('Parent') : widget
+}
+
+/** Every widget object of the widget's field (radio buttons, or one field shown in several places). */
+function fieldWidgetObjects(widget: Mupdf.PDFObject): Mupdf.PDFObject[] {
+  const field = fieldOf(widget)
+  const kids = field.get('Kids')
+  if (!kids.isArray()) return [widget]
+  const out: Mupdf.PDFObject[] = []
+  kids.forEach((k) => {
+    if (k.get('Subtype').asName() === 'Widget') out.push(k)
+  })
+  return out.length > 0 ? out : [widget]
+}
+
+/** Page index of each page object number (built once per operation). */
+function pageIndexOf(doc: Mupdf.PDFDocument): Map<number, number> {
+  const map = new Map<number, number>()
+  for (let i = 0; i < doc.countPages(); i++) map.set(doc.findPage(i).asIndirect(), i)
+  return map
+}
+
+/** The pages showing the field (each widget's /P, else the page given). */
+export function fieldPages(doc: Mupdf.PDFDocument, page: number, id: number): number[] {
+  const w = findWidget(doc, page, id)
+  if (!w) return [page]
+  const pages = pageIndexOf(doc)
+  const out = new Set<number>([page])
+  for (const o of fieldWidgetObjects(w.getObject())) {
+    const p = o.get('P')
+    const i = p.isIndirect() ? pages.get(p.asIndirect()) : undefined
+    if (i !== undefined) out.add(i)
+  }
+  return [...out].sort((a, b) => a - b)
+}
+
+/** Rebuilds the appearance of every widget of the field, on every page it's on. */
+function updateField(doc: Mupdf.PDFDocument, page: number, w: Mupdf.PDFWidget): void {
+  const ids = new Set(fieldWidgetObjects(w.getObject()).map((o) => (o.isIndirect() ? o.asIndirect() : -1)))
+  for (const p of fieldPages(doc, page, w.getObject().asIndirect())) {
+    for (const x of doc.loadPage(p).getWidgets()) {
+      if (!ids.has(x.getObject().asIndirect())) continue
+      x.update()
+      if (x.getFieldType() === 'listbox') drawListSelection(x)
+    }
+  }
+}
+
+/**
+ * A hybrid form's XFA part would make Acrobat show its own (old) data
+ * instead of what's typed here, so the first change removes it (owner's
+ * choice at M6 planning; S28).
+ */
+function dropXfa(doc: Mupdf.PDFDocument): void {
+  const form = doc.getTrailer().get('Root', 'AcroForm')
+  if (form.isDictionary() && !form.get('XFA').isNull()) form.delete('XFA')
+}
+
+/** Why a value can't go into the field, or null. */
+export function checkValue(w: Mupdf.PDFWidget, value: string | readonly string[]): EngineErrorCode | null {
+  if ((w.getFieldFlags() & FF.readOnly) !== 0) return 'FIELD_READ_ONLY'
+  const type = w.getFieldType()
+  if (type === 'text') return typeof value === 'string' ? null : 'BAD_VALUE'
+  if (type === 'combobox' || type === 'listbox') {
+    const values = typeof value === 'string' ? (value === '' ? [] : [value]) : [...value]
+    const multi = type === 'listbox' && (w.getFieldFlags() & FF.multiSelect) !== 0
+    if (values.length > 1 && !multi) return 'BAD_VALUE'
+    const editable = type === 'combobox' && (w.getFieldFlags() & FF.edit) !== 0
+    const allowed = new Set([...w.getOptions(true), ...w.getOptions(false)])
+    return editable || values.every((v) => allowed.has(v)) ? null : 'BAD_VALUE'
+  }
+  return 'UNSUPPORTED'
+}
+
+/** Sets a text or choice field's value: text, one option, or several for a multi-select list. */
+export function setFieldValue(
+  doc: Mupdf.PDFDocument,
+  page: number,
+  w: Mupdf.PDFWidget,
+  value: string | readonly string[]
+): void {
+  dropXfa(doc)
+  const type = w.getFieldType()
+  if (type === 'text') {
+    const max = w.getMaxLen()
+    const text = typeof value === 'string' ? value : ''
+    // MuPDF doesn't enforce /MaxLen (D-003).
+    w.setTextValue(max > 0 ? firstChars(text, max) : text)
+  } else {
+    const values = typeof value === 'string' ? (value === '' ? [] : [value]) : [...value]
+    const exports = w.getOptions(true)
+    const labels = w.getOptions(false)
+    // Store export values (a label maps to its option's export value).
+    const stored = values.map((v) => (exports.includes(v) ? v : (exports[labels.indexOf(v)] ?? v)))
+    w.setChoiceValue(stored[0] ?? '')
+    const field = fieldOf(w.getObject())
+    if (stored.length > 1) {
+      const arr = doc.newArray()
+      for (const v of stored) arr.push(doc.newString(v))
+      field.put('V', arr)
+    }
+    if (type === 'listbox') {
+      const idx = doc.newArray()
+      for (const v of stored) {
+        const i = exports.indexOf(v)
+        if (i >= 0) idx.push(i)
+      }
+      if (idx.length > 0) field.put('I', idx)
+      else field.delete('I')
+    }
+  }
+  updateField(doc, page, w)
+}
+
+/** Check boxes toggle; a radio button turns on (clicking it again leaves it on). */
+export function toggleField(doc: Mupdf.PDFDocument, page: number, w: Mupdf.PDFWidget): void {
+  dropXfa(doc)
+  const isRadio = w.getFieldType() === 'radiobutton'
+  const as = w.getObject().get('AS')
+  const on = as.isName() && as.asName() !== 'Off'
+  if (!(isRadio && on)) w.toggle()
+  updateField(doc, page, w)
+}
+
+/**
+ * MuPDF's list box appearance lists the options but never shows which are
+ * chosen (S25). This adds the selection highlight Acrobat draws: a band
+ * behind each chosen option, in the appearance MuPDF just built.
+ */
+export function drawListSelection(w: Mupdf.PDFWidget): void {
+  const ap = w.getObject().get('AP', 'N')
+  if (!ap.isStream()) return
+  const content = ap.readStream().asString()
+  const top = /BT[\s\S]*?(-?[\d.]+)\s+(-?[\d.]+)\s+Td/.exec(content)
+  const step = /0\s+(-[\d.]+)\s+Td/.exec(content)
+  const size = /\/\S+\s+([\d.]+)\s+Tf/.exec(content)
+  const clip = /(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\s+W\s+n/.exec(content)
+  if (!top || !step || !size || !clip) return
+  const y0 = Number(top[2])
+  const lh = -Number(step[1])
+  const fs = Number(size[1])
+  const x = Number(clip[1])
+  const width = Number(clip[3])
+  const exports = w.getOptions(true)
+  const field = fieldOf(w.getObject())
+  const chosen = new Set<number>()
+  const v = field.get('V')
+  const values: string[] = []
+  if (v.isArray()) v.forEach((s) => values.push(s.isString() ? s.asString() : s.isName() ? s.asName() : ''))
+  else if (v.isString()) values.push(v.asString())
+  else if (v.isName()) values.push(v.asName())
+  for (const s of values) {
+    const i = exports.indexOf(s)
+    if (i >= 0) chosen.add(i)
+  }
+  if (chosen.size === 0) return
+  let bands = ''
+  for (const i of chosen) {
+    // Option i's baseline is y0 - (i + 1) * lh; its band covers the line, descenders included.
+    const bottom = y0 - (i + 1) * lh - fs * 0.25
+    bands += `${x} ${bottom.toFixed(3)} ${width} ${lh.toFixed(3)} re f\n`
+  }
+  // Acrobat's selection colour, under the text.
+  const marked = content.replace(/(re\s+W\s+n\s*)/, `$1\nq 0.6 0.75 0.85 rg\n${bands}Q\n`)
+  ap.writeStream(marked)
+}
+
+/** The first `n` characters as people see them (combining marks and emoji stay whole). */
+function firstChars(text: string, n: number): string {
+  const parts = Array.from(
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+    (s) => s.segment
+  )
+  return parts.slice(0, n).join('')
+}
