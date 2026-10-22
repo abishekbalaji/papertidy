@@ -278,6 +278,7 @@ export type MenuCommand =
   | 'cropPages'
   | 'resizePagesDialog'
   | 'nUp'
+  | 'pageLabels'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

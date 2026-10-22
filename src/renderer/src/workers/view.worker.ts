@@ -56,6 +56,7 @@ const api: ViewWorkerApi = {
   annotationIndex: (docId, from, to) => getEngine().annotationIndex(docId, from, to),
   exportXfdf: (docId, href) => getEngine().exportXfdf(docId, href),
   probe: (bytes, password) => getEngine().probe(bytes, password),
+  pageLabels: (docId) => getEngine().pageLabels(docId),
   currentBytes(docId) {
     const r = getEngine().currentBytes(docId)
     return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r

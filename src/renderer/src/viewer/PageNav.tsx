@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { pageForInput } from '@shared/page-labels'
+import { useLabels } from './labels-store'
 import { navigation } from './view-actions'
 import { views, type TabView } from './view-store'
 
@@ -9,6 +12,12 @@ export function PageNav({ docId, view }: { docId: string; view: TabView }): Reac
   const pageCount = view.sizes.length
   const last = pageCount - 1
   const [draft, setDraft] = useState<string | null>(null)
+  // Page labels (M5): the box shows and takes them; the number stays beside it.
+  const labels = useLabels((s) => {
+    const l = s.byDoc[docId]
+    return l?.custom ? l.labels : null
+  })
+  const shown = labels?.[view.page] ?? String(view.page + 1)
   // Escape blurs the box; the blur must not commit the abandoned draft.
   const cancelled = useRef(false)
 
@@ -19,9 +28,9 @@ export function PageNav({ docId, view }: { docId: string; view: TabView }): Reac
       return
     }
     if (draft === null) return
-    const n = Number.parseInt(draft, 10)
+    const target = pageForInput(draft, labels ?? [], pageCount)
     setDraft(null)
-    if (Number.isFinite(n) && n >= 1 && n <= pageCount && n - 1 !== view.page) navigation.goTo(docId, n - 1)
+    if (target >= 0 && target !== view.page) navigation.goTo(docId, target)
   }
 
   return (
@@ -75,16 +84,19 @@ export function PageNav({ docId, view }: { docId: string; view: TabView }): Reac
       </Button>
       <input
         data-testid="page-input"
-        aria-label="Page number"
-        inputMode="numeric"
-        className="h-7 w-12 rounded-md border bg-background px-1 text-center text-sm tabular-nums"
-        value={draft ?? String(view.page + 1)}
+        aria-label={labels ? 'Page label or number' : 'Page number'}
+        inputMode={labels ? 'text' : 'numeric'}
+        className={cn(
+          'h-7 rounded-md border bg-background px-1 text-center text-sm tabular-nums',
+          labels ? 'w-16' : 'w-12'
+        )}
+        value={draft ?? shown}
         onFocus={(e) => {
-          setDraft(String(view.page + 1))
+          setDraft(shown)
           e.target.select()
         }}
         onChange={(e) => {
-          setDraft(e.target.value.replace(/[^\d]/g, ''))
+          setDraft(labels ? e.target.value : e.target.value.replace(/[^\d]/g, ''))
         }}
         onBlur={commit}
         onKeyDown={(e) => {
@@ -101,7 +113,7 @@ export function PageNav({ docId, view }: { docId: string; view: TabView }): Reac
         data-testid="page-indicator"
         className="px-1 text-sm whitespace-nowrap text-muted-foreground tabular-nums"
       >
-        <span className="sr-only">{view.page + 1} </span>/ {pageCount}
+        <span className={labels ? undefined : 'sr-only'}>{view.page + 1} </span>/ {pageCount}
       </span>
       <Button
         variant="ghost"

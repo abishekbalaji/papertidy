@@ -38,7 +38,10 @@ export function wrapPage(
   const add = (s: Mupdf.PDFObject): void => {
     if (s.isStream()) parts.push(s.readStream().asUint8Array().slice(), new Uint8Array([10]))
   }
-  if (contents.isArray()) contents.forEach((s) => { add(s); })
+  if (contents.isArray())
+    contents.forEach((s) => {
+      add(s)
+    })
   else if (!contents.isNull()) add(contents)
   const size = parts.reduce((n, p) => n + p.length, 0)
   const buf = new Uint8Array(size)

@@ -30,6 +30,7 @@ import { PropertiesPanel } from './annotations/PropertiesPanel'
 import { tools, useTools } from './annotations/tool-store'
 import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
+import { usePageLabels } from './labels-store'
 
 interface Props {
   readonly docId: string
@@ -43,6 +44,7 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   const organizing = useOrganizer((s) => s.open[docId] === true)
+  usePageLabels(docId, render.host, view?.structure ?? 0)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
   if (organizing) return <Organizer docId={docId} view={view} render={render} commands={commands} />
   const { mode, coverPage, rotation } = view.layout

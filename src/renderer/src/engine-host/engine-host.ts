@@ -1,4 +1,5 @@
 import * as Comlink from 'comlink'
+import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
   DocInfo,
@@ -164,6 +165,10 @@ export class EngineHost {
 
   annotationIndex(docId: string, from: number, to: number): Promise<EngineResult<AnnotInfo[]>> {
     return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
+  }
+
+  pageLabels(docId: string): Promise<EngineResult<{ ranges: LabelRange[]; labels: string[] }>> {
+    return this.withSlot(docId, (slot) => slot.api.pageLabels(docId))
   }
 
   /** The document as it is now (unsaved changes included), for jobs that read it. Changes nothing. */

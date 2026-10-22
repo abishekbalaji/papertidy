@@ -180,6 +180,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
+        case 'pageLabels':
+          if (active && views.get(active)) organizer.openDialog('labels', active)
+          break
         case 'resizePagesDialog':
         case 'nUp':
           if (active && views.get(active)) organizer.openDialog(cmd === 'nUp' ? 'nup' : 'resize', active)

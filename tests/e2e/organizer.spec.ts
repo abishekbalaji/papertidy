@@ -166,7 +166,7 @@ test('Insert Blank Pages and Move Pages dialogs', async () => {
 
 test('Document menu items work on the current page in the viewer too', async () => {
   await open('organizer')
-  await win.getByTestId('page-input').fill('3')
+  await win.getByTestId('page-input').fill('1') // page 3 is labelled "1" (the fixture's labels: i, ii, 1, 2…)
   await win.getByTestId('page-input').press('Enter')
   await expect(win.getByTestId('page-indicator')).toHaveText('3 / 6')
   await menu('doc-delete-pages')

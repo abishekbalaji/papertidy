@@ -1,3 +1,5 @@
+import type { LabelRange } from './page-labels'
+
 /** Types shared by the engine (workers), the renderer and tests. Plain data only. */
 
 export type EngineErrorCode =
@@ -183,6 +185,11 @@ export type EditCommand =
       readonly items: readonly { readonly page: number; readonly width: number; readonly height: number }[]
     }
   | {
+      /** Replaces the page labels (M5); no ranges: plain page numbers. */
+      readonly kind: 'setPageLabels'
+      readonly ranges: readonly LabelRange[]
+    }
+  | {
       /** Copies pages of another PDF (0-based, in this order) before page `at`. */
       readonly kind: 'insertPagesFrom'
       readonly at: number
@@ -283,6 +290,8 @@ export interface PageChange {
    * before, or -1 for a new page (`shared/page-order`). Text changes too.
    */
   readonly order?: readonly number[]
+  /** Page labels changed (M5): the viewer reloads them. */
+  readonly labels?: boolean
 }
 
 export interface EditResult {

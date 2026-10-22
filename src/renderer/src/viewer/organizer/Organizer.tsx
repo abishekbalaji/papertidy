@@ -11,6 +11,7 @@ import {
   RotateCw,
   Scaling,
   Scissors,
+  Tag,
   Trash2,
   X,
   ZoomIn,
@@ -23,12 +24,15 @@ import { displaySize } from '../core/layout'
 import type { RenderJob } from '../core/scheduler'
 import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'
+import { useLabels } from '../labels-store'
 import { navigation } from '../view-actions'
 import { pageVersion, type TabView } from '../view-store'
 import { deletePages, duplicatePages, insertDropped, insertFromFile, movePages, rotatePages } from './actions'
 import { ORGANIZER_SIZES, organizer, useOrganizer } from '../core/organizer-store'
 
 const PAD = 24
+/** A stable empty selection (a new [] each time would re-render forever). */
+const NONE: readonly number[] = []
 /** Space around each thumbnail in its cell. */
 const CELL_PAD = 10
 const LABEL_H = 22
@@ -101,10 +105,14 @@ export function Organizer({
   const [fileDrop, setFileDrop] = useState<number | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const size = useOrganizer((s) => s.size)
-  const selection = useOrganizer((s) => (s.docId === docId ? s.pages : []))
+  const selection = useOrganizer((s) => (s.docId === docId ? s.pages : NONE))
   const focus = useOrganizer((s) => (s.docId === docId ? s.focus : -1))
   const selected = useMemo(() => new Set(selection), [selection])
   const count = view.sizes.length
+  const labels = useLabels((s) => {
+    const l = s.byDoc[docId]
+    return l?.custom ? l.labels : null
+  })
   const rotation = view.layout.rotation
   const dpr = window.devicePixelRatio
   const g = gridFor(box.width, size, count)
@@ -446,6 +454,15 @@ export function Organizer({
         >
           <LayoutGrid />
         </ToolButton>
+        <ToolButton
+          label="Page labels…"
+          disabled={false}
+          onClick={() => {
+            organizer.openDialog('labels', docId)
+          }}
+        >
+          <Tag />
+        </ToolButton>
         <span className="ml-2 text-xs text-muted-foreground" data-testid="organizer-status">
           {none ? `${count} pages` : `${selection.length} of ${count} selected`}
         </span>
@@ -554,7 +571,11 @@ export function Organizer({
                     current={isSel}
                   />
                 </div>
-                <span className="mt-1 text-xs tabular-nums text-muted-foreground">{page + 1}</span>
+                <span className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {labels && labels[page] !== String(page + 1)
+                    ? `${labels[page] ?? ''} (${page + 1})`
+                    : page + 1}
+                </span>
               </div>
             )
           })}

@@ -7,6 +7,7 @@ import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } f
 import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
+import { writeLabelRanges } from './labels'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -211,6 +212,26 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       for (const i of cmd.items) resizePage(doc, i.page, i.width, i.height)
     },
     touches: (cmd) => ({ pages: cmd.items.map((i) => i.page), text: true })
+  },
+  setPageLabels: {
+    label: 'Edit Page Labels',
+    permission: 'assemble',
+    check(doc, cmd) {
+      const n = doc.countPages()
+      const starts = new Set<number>()
+      for (const r of cmd.ranges) {
+        if (!Number.isInteger(r.start) || r.start < 0 || r.start >= n || starts.has(r.start))
+          return 'NO_SUCH_PAGE'
+        if (!Number.isInteger(r.first) || r.first < 1 || r.first > 1_000_000) return 'UNSUPPORTED'
+        if (r.prefix.length > 100) return 'UNSUPPORTED'
+        starts.add(r.start)
+      }
+      return null
+    },
+    run(doc, cmd) {
+      writeLabelRanges(doc, cmd.ranges)
+    },
+    touches: () => ({ pages: [], text: false, labels: true })
   },
   insertPagesFrom: {
     label: (cmd) => plural(cmd.pages.length, 'Insert Page', 'Insert Pages'),

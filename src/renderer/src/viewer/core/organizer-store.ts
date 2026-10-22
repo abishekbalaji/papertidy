@@ -22,7 +22,7 @@ interface OrganizerState {
   readonly dialog: OpenDialog | null
 }
 
-export type PageDialog = 'move' | 'insertBlank' | 'extract' | 'split' | 'resize' | 'nup'
+export type PageDialog = 'move' | 'insertBlank' | 'extract' | 'split' | 'resize' | 'nup' | 'labels'
 
 /** A PDF to take pages from (insert from file), read but not yet inserted. */
 export interface PendingSource {

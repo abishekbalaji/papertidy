@@ -7,6 +7,7 @@ import { navigation } from './view-actions'
 import { useUi } from './ui-store'
 import type { TabView } from './view-store'
 import { pageVersion } from './view-store'
+import { useLabels } from './labels-store'
 
 const LABEL_H = 18
 const GAP = 12
@@ -62,6 +63,10 @@ export function Thumbnails({
   const dpr = window.devicePixelRatio
   const rotation = view.layout.rotation
   const tw = thumbWidth(sidebarWidth)
+  const labels = useLabels((s) => {
+    const l = s.byDoc[docId]
+    return l?.custom ? l.labels : null
+  })
 
   const items = useMemo<Item[]>(() => layoutThumbs(view.sizes, rotation, tw), [view.sizes, rotation, tw])
   const totalHeight = (items.at(-1)?.top ?? 0) + (items.at(-1)?.height ?? 0) + LABEL_H + PAD
@@ -179,7 +184,9 @@ export function Thumbnails({
               tick={tick}
               current={it.page === view.page}
             />
-            <span className="text-xs tabular-nums text-muted-foreground">{it.page + 1}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {labels?.[it.page] ?? it.page + 1}
+            </span>
           </button>
         ))}
       </div>

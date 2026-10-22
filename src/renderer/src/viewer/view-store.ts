@@ -98,6 +98,10 @@ export const views = {
     const page = Math.min(v.page, Math.max(0, sizes.length - 1))
     // After a page operation every page carries the new version: the render
     // cache moved the current bitmaps there (RenderService.pagesMoved).
+    if (change.labels) {
+      views.patch(id, { version, sizes, page, structure: v.structure + 1 })
+      return
+    }
     if (change.pages === 'all' || change.order) {
       const structure = v.structure + 1
       views.patch(id, { version, sizes, page, baseVersion: version, pageVersions: {}, structure })

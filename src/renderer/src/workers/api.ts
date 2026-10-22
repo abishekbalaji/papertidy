@@ -1,3 +1,4 @@
+import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
   DocInfo,
@@ -72,6 +73,7 @@ export interface ViewWorkerApi {
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }>
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
   currentBytes(docId: string): EngineResult<Uint8Array>
+  pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
   markSaved(docId: string, position: number): EngineResult<EditState>

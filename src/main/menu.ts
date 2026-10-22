@@ -381,6 +381,13 @@ export function installMenu(
             actions.command('nUp')
           }
         },
+        {
+          id: 'doc-page-labels',
+          label: 'Page Labels\u2026',
+          click: () => {
+            actions.command('pageLabels')
+          }
+        },
         { type: 'separator' },
         {
           id: 'doc-rotate-right',

@@ -29,6 +29,8 @@ import { PageTextCache, extractLines } from './text'
 import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
+import { readLabelRanges } from './labels'
+import { labelsFor, type LabelRange } from '@shared/page-labels'
 
 export { looksLikePdf }
 import { invertOrder, removesPages } from '@shared/page-order'
@@ -399,6 +401,18 @@ export class Engine {
       const bytes = buf.asUint8Array().slice()
       buf.destroy()
       return ok(bytes)
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Page labels (M5): the ranges and every page's label. */
+  pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const ranges = readLabelRanges(d.doc)
+      return ok({ ranges, labels: labelsFor(ranges, d.doc.countPages()) })
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
