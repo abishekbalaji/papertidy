@@ -58,6 +58,7 @@ const api: ViewWorkerApi = {
   probe: (bytes, password) => getEngine().probe(bytes, password),
   pageLabels: (docId) => getEngine().pageLabels(docId),
   pageFields: (docId, page) => getEngine().pageFields(docId, page),
+  signatureCount: (docId) => getEngine().signatureCount(docId),
   formIndex: (docId) => getEngine().formIndex(docId),
   formInfo: (docId) => getEngine().formInfo(docId),
   formValues: (docId) => getEngine().formValues(docId),

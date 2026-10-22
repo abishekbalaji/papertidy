@@ -34,6 +34,7 @@ import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
 import { formIndex, formInfo, pageFields } from './forms'
+import { countSignatures } from './flatten'
 import { formValues } from './fill'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
@@ -421,6 +422,17 @@ export class Engine {
     if (!Number.isInteger(page) || page < 0 || page >= d.info.pageCount) return fail('NO_SUCH_PAGE')
     try {
       return ok(pageFields(d.doc, page))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** How many of Folio's signatures the document holds (M7: flatten on save). */
+  signatureCount(docId: string): EngineResult<number> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(countSignatures(d.doc))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

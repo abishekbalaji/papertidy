@@ -5,6 +5,8 @@ import type { EngineHost } from '../engine-host/engine-host'
 import type { CommandBus } from './commands'
 import type { DocumentController } from './documents'
 import { edits } from './edits'
+import { flattenSignaturesOnSave } from './settings'
+import { flattenCopy, flattenSignatures } from '../viewer/sign/flatten'
 
 /** Show "Saving…" only for saves that take longer than this (rule 5). */
 const PROGRESS_AFTER_MS = 200
@@ -29,7 +31,19 @@ export class SaveController {
     // A document without a file: Save means choosing where (M5).
     if (tab.untitled) return this.saveAs(tabId, 'saveAs')
     if (!edits.isDirty(tabId)) return true
+    if (!(await this.flattenFirst(tabId))) return false
     return this.write(tabId, tab.handle, 'incremental', true)
+  }
+
+  /**
+   * "Flatten signatures when saving" (M7, on by default): placed signatures
+   * become part of the page before the document is written, as an undoable
+   * step, so the open document matches the file. False if that failed or was
+   * cancelled (then nothing is saved).
+   */
+  private async flattenFirst(tabId: string): Promise<boolean> {
+    if (!flattenSignaturesOnSave()) return true
+    return (await flattenSignatures(this.host, this.docs, this.commands, tabId, true)) !== null
   }
 
   /** Save As switches the tab to the new file; Save a Copy leaves the tab as it is. */
@@ -42,7 +56,9 @@ export class SaveController {
     if (!target) return false
     if (!tab.untitled && target.id === tab.handle.id) {
       // Chose the file itself: that's a plain Save.
-      return edits.isDirty(tabId) ? this.write(tabId, tab.handle, 'incremental', true) : true
+      if (!edits.isDirty(tabId)) return true
+      if (!(await this.flattenFirst(tabId))) return false
+      return this.write(tabId, tab.handle, 'incremental', true)
     }
     const other = this.docs.tabByHandle(target.id)
     if (other && other.id !== tabId) {
@@ -51,6 +67,7 @@ export class SaveController {
       })
       return false
     }
+    if (purpose === 'saveAs' && !(await this.flattenFirst(tabId))) return false
     return this.write(tabId, target, 'full', purpose === 'saveAs')
   }
 
@@ -78,7 +95,13 @@ export class SaveController {
       const out = await this.host.save(tabId, mode)
       if (!out.ok) return fail(out.error.message)
       // The worker transferred an exact-size buffer.
-      const bytes = out.value.bytes.buffer as ArrayBuffer
+      let bytes = out.value.bytes.buffer as ArrayBuffer
+      if (!adopt && flattenSignaturesOnSave()) {
+        // A copy gets its signatures flattened; the open document stays as it is.
+        const flat = await flattenCopy(this.host, this.docs, tabId, bytes)
+        if (!flat.ok) return fail(flat.message)
+        bytes = flat.bytes
+      }
       const res = await window.folio.files.save(target.id, bytes)
       if (!res.ok) return fail(res.message)
       if (adopt) {

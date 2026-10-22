@@ -41,6 +41,7 @@ import {
   nudgeSelectedAnnotations
 } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
+import { flattenSignatures } from './viewer/sign/flatten'
 import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
@@ -209,6 +210,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'flattenForm':
           if (active && views.get(active)) void flattenForm(render.host, docs, commands, active)
+          break
+        case 'flattenSignatures':
+          if (active && views.get(active)) void flattenSignatures(render.host, docs, commands, active)
           break
         case 'toggleFieldHighlight':
           formUi.toggleHighlight()
@@ -544,7 +548,14 @@ function DocumentPane({
         />
       )
     case 'ready':
-      return <ViewerPane docId={tab.id} render={render} commands={commands} />
+      return (
+        <ViewerPane
+          docId={tab.id}
+          render={render}
+          commands={commands}
+          onFlattenSignatures={() => void flattenSignatures(render.host, docs, commands, tab.id)}
+        />
+      )
   }
 }
 

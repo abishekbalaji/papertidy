@@ -175,6 +175,10 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.pageFields(docId, page))
   }
 
+  signatureCount(docId: string): Promise<EngineResult<number>> {
+    return this.withSlot(docId, (slot) => slot.api.signatureCount(docId))
+  }
+
   formIndex(docId: string): Promise<EngineResult<FieldRef[]>> {
     return this.withSlot(docId, (slot) => slot.api.formIndex(docId))
   }

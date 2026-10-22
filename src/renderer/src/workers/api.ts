@@ -1,3 +1,4 @@
+import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
 import type { LabelRange } from '@shared/page-labels'
 import type {
@@ -78,6 +79,7 @@ export interface ViewWorkerApi {
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
   currentBytes(docId: string): EngineResult<Uint8Array>
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
+  signatureCount(docId: string): EngineResult<number>
   formIndex(docId: string): EngineResult<FieldRef[]>
   formInfo(docId: string): EngineResult<FormInfo>
   formValues(docId: string): EngineResult<FormEntry[]>
@@ -103,7 +105,7 @@ export interface JobWorkerApi {
   flattenAnnotations(
     bytes: ArrayBuffer,
     password: string | undefined,
-    selection: { readonly page: number; readonly ids: readonly number[] } | null
+    selection: FlattenSelection
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly count: number }>
   /**
    * Test-only destructive job (reached only through the E2E test hooks):

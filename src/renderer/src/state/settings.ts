@@ -8,6 +8,11 @@ export function setSettings(settings: Settings): void {
   useSettings.setState({ settings })
 }
 
+/** M7: flatten placed signatures when saving (on until the settings say otherwise). */
+export function flattenSignaturesOnSave(): boolean {
+  return useSettings.getState().settings?.flattenSignaturesOnSave ?? true
+}
+
 /** Author for new annotations: the setting, else "Folio user". */
 export function annotationAuthor(): string {
   return useSettings.getState().settings?.annotationAuthor || 'Folio user'

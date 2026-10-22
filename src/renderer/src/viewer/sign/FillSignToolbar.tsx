@@ -1,4 +1,5 @@
 import {
+  Layers,
   AArrowDown,
   AArrowUp,
   CalendarDays,
@@ -90,10 +91,13 @@ function styleSelection(
  */
 export function FillSignToolbar({
   docId,
-  commands
+  commands,
+  onFlatten
 }: {
   docId: string
   commands: CommandBus
+  /** Flatten the placed signatures into the page now. */
+  onFlatten: () => void
 }): React.JSX.Element | null {
   const open = useTools((s) => s.fillSignOpen)
   const tool = useTools((s) => s.tool)
@@ -207,6 +211,15 @@ export function FillSignToolbar({
         variant="ghost"
         size="sm"
         className="ml-auto"
+        data-testid="flatten-signatures"
+        title="Make the placed signatures part of the page now (they are flattened when saving anyway, unless Preferences say otherwise)"
+        onClick={onFlatten}
+      >
+        <Layers /> Flatten
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => {
           tools.toggleFillSign()
         }}

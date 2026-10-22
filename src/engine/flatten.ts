@@ -16,6 +16,21 @@ function entries(arr: Mupdf.PDFObject): Mupdf.PDFObject[] {
 }
 
 /**
+ * What to flatten: everything (null), chosen annotations on one page, or
+ * Folio's signature stamps (M7, flatten on save).
+ */
+export type FlattenSelection =
+  { readonly page: number; readonly ids: readonly number[] } | { readonly signatures: true } | null
+
+/** How many of Folio's signatures the document has, without loading pages. */
+export function countSignatures(doc: Mupdf.PDFDocument): number {
+  let n = 0
+  for (let p = 0; p < doc.countPages(); p++)
+    for (const a of entries(doc.findPage(p).get('Annots'))) if (a.get('FolioSig').isDictionary()) n++
+  return n
+}
+
+/**
  * Flattens annotations into the page contents (destructive, run as a job
  * with a snapshot, D-023): all of them, or only `selection` on one page,
  * with their replies. `bake()` works on the whole document, so everything
@@ -23,10 +38,7 @@ function entries(arr: Mupdf.PDFObject): Mupdf.PDFObject[] {
  * S13). Pop-ups whose annotation is gone are removed. Returns how many were
  * flattened.
  */
-export function flattenAnnotations(
-  doc: Mupdf.PDFDocument,
-  selection: { readonly page: number; readonly ids: readonly number[] } | null
-): number {
+export function flattenAnnotations(doc: Mupdf.PDFDocument, selection: FlattenSelection): number {
   const pages = doc.countPages()
   const kept = new Map<number, Mupdf.PDFObject[]>()
   let count = 0
@@ -37,6 +49,8 @@ export function flattenAnnotations(
     let flatten: Mupdf.PDFObject[]
     if (selection === null) {
       flatten = all.filter((a) => !KEEP_TYPES.has(subtype(a)))
+    } else if ('signatures' in selection) {
+      flatten = all.filter((a) => a.get('FolioSig').isDictionary())
     } else if (p === selection.page) {
       const chosen = new Set(selection.ids)
       // Replies go with their annotation.

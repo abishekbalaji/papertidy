@@ -11,7 +11,8 @@ export const DEFAULT_SETTINGS: Settings = {
   recoveryIntervalSec: 30,
   annotationAuthor: '',
   annotationTools: { colors: {}, widths: {}, fills: {}, textFont: 'Helv', textSize: 14 },
-  encryptSignatures: true
+  encryptSignatures: true,
+  flattenSignaturesOnSave: true
 }
 
 const TOOL_KEY = /^[a-z]{2,16}$/
@@ -82,6 +83,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     ),
     annotationTools: sanitizeToolDefaults(r['annotationTools'], base.annotationTools),
     encryptSignatures: pick('encryptSignatures', (v): v is boolean => typeof v === 'boolean'),
+    flattenSignaturesOnSave: pick('flattenSignaturesOnSave', (v): v is boolean => typeof v === 'boolean'),
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

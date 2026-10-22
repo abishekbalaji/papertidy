@@ -30,6 +30,7 @@ export function PreferencesDialog({
   const [keepBackup, setKeepBackup] = useState(settings.keepBackupOnSave)
   const [interval, setRecoveryInterval] = useState(settings.recoveryIntervalSec)
   const [encrypt, setEncrypt] = useState(settings.encryptSignatures)
+  const [flatten, setFlatten] = useState(settings.flattenSignaturesOnSave)
   const [library, setLibrary] = useState<SignatureLibrary | null>(null)
   useEffect(() => {
     let live = true
@@ -46,7 +47,8 @@ export function PreferencesDialog({
       annotationAuthor: author,
       keepBackupOnSave: keepBackup,
       recoveryIntervalSec: interval,
-      encryptSignatures: encrypt
+      encryptSignatures: encrypt,
+      flattenSignaturesOnSave: flatten
     })
     onClose()
   }
@@ -112,7 +114,18 @@ export function PreferencesDialog({
             </select>
           </div>
           <fieldset className="flex flex-col gap-1.5" data-testid="pref-signatures">
-            <legend className="mb-1.5 text-sm font-medium">Saved signatures</legend>
+            <legend className="mb-1.5 text-sm font-medium">Signatures</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                data-testid="pref-flatten-signatures"
+                checked={flatten}
+                onChange={(e) => {
+                  setFlatten(e.target.checked)
+                }}
+              />
+              Flatten signatures when saving (they can’t be moved or removed in the saved file)
+            </label>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -123,7 +136,7 @@ export function PreferencesDialog({
                   setEncrypt(e.target.checked)
                 }}
               />
-              Encrypt them with the system keychain
+              Encrypt my saved signatures with the system keychain
             </label>
             {library?.encryptionAvailable === false && (
               <p className="text-xs text-muted-foreground" data-testid="pref-signatures-plain">

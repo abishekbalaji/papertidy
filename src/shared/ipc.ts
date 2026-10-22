@@ -46,6 +46,8 @@ export interface Settings {
   readonly annotationTools: AnnotationToolDefaults
   /** M7: seal the signature library with the OS keychain (when the OS can). */
   readonly encryptSignatures: boolean
+  /** M7: placed signatures become part of the page when the document is saved. */
+  readonly flattenSignaturesOnSave: boolean
 }
 
 export interface AnnotationToolDefaults {
@@ -291,6 +293,7 @@ export type MenuCommand =
   | 'deleteSelection'
   | 'toggleCommentToolbar'
   | 'toggleFillSign'
+  | 'flattenSignatures'
   | 'preferences'
   | 'flattenAll'
   | 'flattenSelected'

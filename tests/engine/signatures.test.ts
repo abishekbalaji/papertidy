@@ -3,6 +3,7 @@ import type { AnnotInfo, EditCommand, EngineResult } from '../../src/shared/engi
 import type { SignaturePayload } from '../../src/shared/signatures'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
+import { countSignatures, flattenAnnotations } from '../../src/engine/flatten'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'
 
@@ -208,5 +209,30 @@ describe('signatures on the page (M7)', () => {
       ok: false,
       error: { code: 'NO_SUCH_PAGE' }
     })
+  })
+})
+
+describe('flattening signatures (M7)', () => {
+  it('only signatures become page content; other annotations stay live; the count is right', () => {
+    const e = new Engine(mupdf)
+    expectOk(e.open('d', fixture('annotated').bytes()))
+    const others = expectOk(e.pageAnnotations('d', 0)).map((a) => a.type)
+    expectOk(e.apply('d', sign(0, zigzag, [300, 650], 200)))
+    expectOk(e.apply('d', sign(0, zigzag, [300, 300], 200)))
+    expect(expectOk(e.signatureCount('d'))).toBe(2)
+    const doc = new mupdf.PDFDocument(saved(e))
+    expect(countSignatures(doc)).toBe(2)
+    expect(flattenAnnotations(doc, { signatures: true })).toBe(2)
+    expect(countSignatures(doc)).toBe(0)
+    const flat = new mupdf.PDFDocument(doc.saveToBuffer('garbage=1,compress').asUint8Array().slice())
+    expect(
+      flat
+        .loadPage(0)
+        .getAnnotations()
+        .map((a) => a.getType())
+    ).toEqual(others)
+    // The ink is in the page content now: it renders without annotations.
+    const img = renderRgb(mupdf, flat.loadPage(0), { annots: false })
+    expect(countInRect(img, [200, 275, 400, 325], blue).hits).toBeGreaterThan(300)
   })
 })

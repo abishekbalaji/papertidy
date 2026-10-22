@@ -470,6 +470,13 @@ export function installMenu(
           click: () => {
             actions.command('flattenSelected')
           }
+        },
+        {
+          id: 'doc-flatten-signatures',
+          label: 'Flatten Signatures',
+          click: () => {
+            actions.command('flattenSignatures')
+          }
         }
       ]
     },

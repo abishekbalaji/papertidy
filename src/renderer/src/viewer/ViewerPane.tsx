@@ -42,9 +42,16 @@ interface Props {
   readonly docId: string
   readonly render: RenderService
   readonly commands: CommandBus
+  /** Fill & Sign's "Flatten" button (M7). */
+  readonly onFlattenSignatures: () => void
 }
 
-export function ViewerPane({ docId, render, commands }: Props): React.JSX.Element | null {
+export function ViewerPane({
+  docId,
+  render,
+  commands,
+  onFlattenSignatures
+}: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   const commentToolbar = useTools((s) => s.toolbarOpen)
   const fillSign = useTools((s) => s.fillSignOpen)
@@ -196,7 +203,7 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
         </ToggleButton>
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
-      <FillSignToolbar docId={docId} commands={commands} />
+      <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
       <FormToolbar />
       <FindBar docId={docId} render={render} />
       <FormBar
