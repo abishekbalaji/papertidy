@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M5 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M5 QA checklist (in the M5 log below), then module 6.
+- **Current module:** M6 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M6 QA checklist (in the M6 log below), then module 7.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decisions D-006, D-008.
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M4 QA.
+  4. M0–M5 QA.
 
 ## Environment
 
@@ -35,7 +35,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M3 Editing core | done (Windows) | Journal undo (D-005), save, close prompts, snapshots, crash recovery, external changes |
 | M4 Annotations | done (Windows) | Journal commands per annotation, per-page render versions (D-026), D-027 |
 | M5 Page organizer | done (Windows) | Journal page commands with render remapping, new documents without a file, D-028 |
-| M6 Forms | todo | |
+| M6 Forms | done (Windows) | Filling, reset, flatten, form data, designer; D-029 |
 | M7 Fill & Sign | todo | |
 | M8 Add/edit content | todo | D-008 first |
 | M9 Digital signatures | todo | D-007 |
@@ -526,4 +526,69 @@ Add a section per module when it finishes (or pauses), using this template:
     - The form fields work, and the note with its reply is on both copies of page 2.
     - In `m5-merged.pdf`, the bookmarks are nested under "organizer" and "outline".
     - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M6: Forms (done on Windows, 2026-10-22)
+
+**Built:**
+- **Spikes S24–S29** (`tests/spikes/forms-m6.spike.test.ts`) and fixtures `formsExtra`, `xfaHybrid`, `xfaPure` (version 9).
+- **Engine form model** (`engine/forms.ts`): fields with values, options, flags and tab order; scripts and XFA detection.
+- **Filling in the viewer:**
+  - text fields: max length, several lines, comb, password
+  - check boxes and radio buttons; Space toggles
+  - dropdowns, including editable ones; list boxes, including multi-select
+  - one undo step per field; read-only fields are inert
+- **Tab and Shift+Tab** in tab order across pages.
+- **Field highlight** (View > Highlight Form Fields, the form bar); required fields are outlined in red.
+- **The form bar:** the document has fields; its scripts never run; XFA notices.
+- **Reset Form** (menu, form bar, and push buttons with a ResetForm action); **Flatten Form Fields** (job; Ctrl+Z restores).
+- **File > Import and Export Form Data:** FDF, XFDF and JSON.
+- **Prepare Form** (designer):
+  - draw text fields, check boxes, radio buttons, dropdowns and signature fields
+  - a properties panel: name, required, font size, default value, several lines, options, value when chosen
+  - Delete removes a field
+- **Interop outputs:** `m6-filled.pdf`, `m6-flattened.pdf`, `m6-designed.pdf`.
+
+**Evidence:**
+- **"The all-fields fixture can be filled, saved, and passes the interop check":**
+  - `tests/engine/m6-interop.test.ts` fills every field type, saves incrementally (as Ctrl+S does), reopens, checks the values and that every widget has its appearance, and writes `m6-filled.pdf` for the owner's check.
+  - `tests/e2e/forms.spec.ts` types, toggles and picks in the app, with undo.
+- **"Flattening produces a non-editable page that looks the same":**
+  - `tests/engine/fill.test.ts` › "flattening bakes the fields in…": no widgets, no `/AcroForm`, the value is page text, and the render is pixel-identical.
+  - `tests/e2e/forms.spec.ts` › "Flatten Form Fields…".
+- **Limits:**
+  - Scripts never run: `fill.test.ts` › "scripts never run…" and the S27 spike.
+  - XFA: `forms.test.ts` › "form info…" and `forms.spec.ts` › "the form bar…" (pure and hybrid).
+- **Totals:** 464 unit and engine tests (59 files); 188 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Dependencies:** none added.
+
+**Found along the way (MuPDF 1.28.1, D-003):**
+- **MuPDF doesn't enforce `/MaxLen` or read-only fields** when setting values.
+- **List boxes:** the appearance never shows the selection; `getValue()` is "" for multi-select.
+- **`resetForm(emptyArray, true)` resets nothing.**
+- **No JavaScript in the WASM build.**
+
+**Known gaps:**
+- **No formatting or calculation:** fields whose scripts format, calculate or check values store exactly what is typed.
+- **Non-Latin text in field fonts:** characters outside Helvetica's encoding may not show in the field's appearance until embedded fonts (M8).
+- **List boxes with more options than fit** show the first ones (no scrolling to `/TI`).
+- **Rich-text fields** are filled as plain text.
+- **Signature fields:** they can be placed, not signed (M7 and M9).
+- **Designer:** fields can't be moved or resized after drawing (delete and draw again); no list boxes or push buttons; no tab-order editing.
+- **The editor over a text field** uses the screen's font, so it may not match the field's appearance exactly while typing; the page shows MuPDF's appearance once committed.
+
+**Manual QA checklist (owner):**
+1. Open a real form (a tax or government form). The form bar appears, and the fields are tinted.
+2. Type into a few fields and press Tab between them, onto the next page too. Shift+Tab goes back. Ctrl+Z undoes one field at a time.
+3. Tick check boxes with the mouse and with Space; pick radio buttons and dropdown values; choose several items in a list (Ctrl+click), then click away.
+4. View > Highlight Form Fields off and on; required fields have a red outline.
+5. Document > Reset Form, then Ctrl+Z.
+6. File > Export Form Data as FDF, then Import Form Data into a fresh copy of the form.
+7. Document > Flatten Form Fields: the page looks the same, and the fields can't be clicked. Ctrl+Z brings them back.
+8. Document > Prepare Form: draw a text field, two radio buttons, a dropdown (options Small, Medium, Large) and a signature field; rename one; Done; fill them in; save.
+9. **Interop check:** open `tests/fixtures/generated/spikes/m6-filled.pdf`, `m6-flattened.pdf` and `m6-designed.pdf` in Acrobat, Preview and Chrome.
+   - The values show; the check box is ticked and "Large" is chosen.
+   - The list shows Apple and Cherry selected, and the comb field spaces 1–8 into cells.
+   - In Acrobat, the fields of `m6-filled.pdf` and `m6-designed.pdf` can still be edited, and the flattened file has none.
+   - Acrobat ☐ Preview ☐ Chrome ☐
 

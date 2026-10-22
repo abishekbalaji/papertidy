@@ -206,25 +206,25 @@ Every module follows the workflow in the project guide:
 
 ### M6: Forms
 **Filling (Part A)**
-- [ ] Detect AcroForm fields and render widgets
-- [ ] Interactive filling:
+- [x] Detect AcroForm fields and render widgets
+- [x] Interactive filling:
   - text (single/multi-line, comb, max length)
   - checkbox
   - radio groups
   - dropdown
   - list box
-- [ ] Tab order navigation; field-highlight toggle; required-field indicator
-- [ ] Appearances regenerated on change, so filled values show in every viewer
-- [ ] Reset form; flatten form (bake values into page content)
-- [ ] Import/export form data as JSON and FDF/XFDF
+- [x] Tab order navigation; field-highlight toggle; required-field indicator
+- [x] Appearances regenerated on change, so filled values show in every viewer
+- [x] Reset form; flatten form (bake values into page content)
+- [x] Import/export form data as JSON and FDF/XFDF
 
 **Limits**
-- [ ] Embedded form JavaScript (calculations, validation) is **never executed**; show a notice when present
-- [ ] XFA: detect it. Pure XFA shows a clear "not supported" message; hybrid forms use the AcroForm part.
+- [x] Embedded form JavaScript (calculations, validation) is **never executed**; show a notice when present
+- [x] XFA: detect it. Pure XFA shows a clear "not supported" message; hybrid forms use the AcroForm part.
 
 **Form designer (Part B, can be deferred)**
-- [ ] Add text field, checkbox, radio group, dropdown and signature field
-- [ ] Set name, default value, required, font size
+- [x] Add text field, checkbox, radio group, dropdown and signature field
+- [x] Set name, default value, required, font size
 
 **Acceptance**
 - The all-fields fixture can be filled, saved, and passes the interop check.

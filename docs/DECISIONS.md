@@ -442,6 +442,41 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Page labels:** read from `/PageLabels` directly (Kids too), checked against `Page.getLabel`; written flat through `setPageLabels`. Labels are positional: page operations keep the ranges where they are.
 - **Dependencies:** none added.
 
+### D-029: Forms (M6)
+
+- **Status:** Accepted · 2026-10-22 · M6
+- **Model** (`engine/forms.ts`): `FieldInfo` per widget.
+  - Ids are widget object numbers; names are full names.
+  - Each widget carries its kind, value(s), default, options (label and export value), on-value, flags, font size, alignment, and the rect in page space.
+  - Tab order: `/Tabs R` by rows, `C` by columns, otherwise `/Annots` order.
+  - `formInfo` reports fields, scripts and XFA.
+- **Filling:** journal commands (D-005), one undo step per committed field: `setFieldValue` and `toggleField`.
+  - The engine enforces read-only fields, `/MaxLen` (counted in visible characters) and the field's choices (MuPDF enforces neither, D-003).
+  - Every widget of the field gets `update()`, on every page it's on.
+  - A radio button that is already on stays on.
+- **Appearances (rule 2):** MuPDF builds them. List boxes get the selection highlight MuPDF doesn't draw, added to its appearance (S25). Filled files need no `NeedAppearances`.
+- **JavaScript (rule 8):** never runs. The WASM build has no JavaScript engine (S27), and `disableJS()` is called anyway where available. The form bar says when a document has scripts; values are stored as typed (no formatting or calculations).
+- **XFA:**
+  - Pure XFA: a notice that Folio can't show or fill it.
+  - Hybrid: the AcroForm part is filled, and the first change removes `/XFA` in the same undo step (owner's choice at planning). Otherwise Acrobat would show the old XFA data (S28).
+- **Push buttons:** only a ResetForm action runs. SubmitForm (rule 7), scripts and other actions never run; the button says so.
+- **Reset:** `resetForm` with all fields (an empty list resets nothing, D-003); fields without `/DV` are cleared.
+- **Flatten:** a destructive job (D-023), `bake(false, true)`. Annotations stay; the page is pixel-identical.
+- **Form data:** JSON (Folio's), FDF and XFDF, by full name, in `shared/form-data.ts`.
+  - **FDF:** Folio's own reader for PDF syntax (escapes, UTF-16, `#xx` names, Kids, references); the writer is ASCII only. Imports read bytes.
+  - **XFDF:** reuses `shared/xml.ts`.
+  - **Import:** one undo step, filling read-only fields too (it is the document's data). Names the form doesn't have are listed. A check box with one on-state takes "Yes" or "On".
+- **Viewer:**
+  - **Form layer:** in its own per-page slot, keyed by page only. The page slots are keyed by content version (D-026), and re-creating fields with them dropped the focus and keys typed meanwhile.
+  - **Focus and drafts:** the focused field and the editor's draft live in the form store.
+  - **Tab:** the tab order is loaded ahead, and the next editor is rendered within the key event (`flushSync`), so typing straight on lands in it.
+  - **Field elements:** native controls (an editor over text fields, a select for dropdowns, button roles for check boxes and radio buttons). Text selection and annotation tools leave them alone; drawing tools draw over them.
+- **Designer (Part B, owner's choice: now):** `addField`, `setFieldProps`, `deleteFields`, one undo step each (permission `edit`).
+  - New fields get a grey border, Helvetica and ZapfDingbats in `/DR`, and MuPDF's appearances (S29).
+  - Radio buttons are kids of a group field, with "Choice n" on-values.
+  - Names are unique; full stops aren't allowed.
+- **Dependencies:** none added.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
