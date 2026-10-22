@@ -22,6 +22,7 @@ import { SearchHighlights } from './search/SearchHighlights'
 import { AnnotationLayer } from './annotations/AnnotationLayer'
 import { useAnnotationPointer } from './annotations/useAnnotationPointer'
 import { useDrawingTools } from './annotations/useDrawingTools'
+import { useCropTool } from './organizer/crop-tool'
 import { DraftLayer } from './annotations/DraftLayer'
 import type { CommandBus } from '../state/commands'
 import { useTextSelection } from './selection/useTextSelection'
@@ -322,6 +323,7 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
   // Annotations (M4): clicks on them select them instead of text.
   useAnnotationPointer(scrollRef, docId, selectionLive, render, commands)
   useDrawingTools(scrollRef, docId, selectionLive, commands)
+  useCropTool(scrollRef, docId, selectionLive)
 
   // Test support: where a character is on screen.
   useEffect(

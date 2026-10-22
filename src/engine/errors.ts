@@ -17,6 +17,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   UNSUPPORTED: 'This annotation can’t be changed that way.',
   BAD_XFDF: 'This isn’t an XFDF file Folio can read.',
   ALL_PAGES: 'A document needs at least one page.',
+  BAD_CROP: 'That crop leaves too little of the page, or goes outside it.',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

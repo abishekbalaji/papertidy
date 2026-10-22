@@ -5,6 +5,7 @@ import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/pag
 import { importXfdf, readXfdf, xfdfPages } from './xfdf'
 import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } from './pages'
 import { openSource } from './source'
+import { cropPage, validCrop } from './crop'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -169,6 +170,29 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       insertBlankPages(doc, cmd.at, cmd.count, cmd.width, cmd.height)
     },
     touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.count) })
+  },
+  cropPages: {
+    label: (cmd) =>
+      cmd.boxes.every((b) => b.rect === null)
+        ? 'Remove Crop'
+        : plural(cmd.boxes.length, 'Crop Page', 'Crop Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      const bad = checkPages(
+        doc,
+        cmd.boxes.map((b) => b.page)
+      )
+      if (bad) return bad
+      for (const b of cmd.boxes) {
+        if (b.rect && !validCrop(doc.loadPage(b.page).getBounds(), b.rect)) return 'BAD_CROP'
+      }
+      return null
+    },
+    run(doc, cmd) {
+      for (const b of cmd.boxes) cropPage(doc, b.page, b.rect)
+    },
+    // The page's size and origin change: so do its text positions.
+    touches: (cmd) => ({ pages: cmd.boxes.map((b) => b.page), text: true })
   },
   insertPagesFrom: {
     label: (cmd) => plural(cmd.pages.length, 'Insert Page', 'Insert Pages'),

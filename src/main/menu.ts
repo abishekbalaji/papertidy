@@ -361,6 +361,14 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'doc-crop',
+          label: 'Crop Pages…',
+          click: () => {
+            actions.command('cropPages')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-rotate-right',
           label: 'Rotate Page Right',
           accelerator: 'CmdOrCtrl+Shift+=',

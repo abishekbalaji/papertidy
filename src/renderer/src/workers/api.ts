@@ -132,6 +132,17 @@ export interface JobWorkerApi {
     backs: MergeSource,
     reverseBacks: boolean
   ): EngineResult<ArrayBuffer>
+  /**
+   * M5 auto-crop: each page's visible content (page space), or null for a
+   * blank page. `progress` hears how many pages are done.
+   */
+  contentBounds(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    pages: readonly number[],
+    // A Comlink proxy: a promise on the worker side.
+    progress: (done: number) => Promise<void> | void
+  ): Promise<EngineResult<(readonly [number, number, number, number] | null)[]>>
   testClearPage(
     bytes: ArrayBuffer,
     password: string | undefined,

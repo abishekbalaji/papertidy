@@ -15,6 +15,7 @@ import {
 } from '@engine/assemble'
 import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
+import { contentBounds } from '@engine/crop'
 import { provideMupdf } from '@engine/annotations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
@@ -154,6 +155,23 @@ const api: JobWorkerApi = {
       return finish(interleaveDocuments(fronts, backs, reverseBacks))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  async contentBounds(bytes, password, pages, progress) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const out: (readonly [number, number, number, number] | null)[] = []
+      for (const [i, p] of pages.entries()) {
+        out.push(p >= 0 && p < src.value.countPages() ? contentBounds(src.value.loadPage(p)) : null)
+        if (i % 10 === 9) await progress(i + 1)
+      }
+      return { ok: true, value: out }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

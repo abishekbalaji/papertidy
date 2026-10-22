@@ -17,6 +17,7 @@ export type EngineErrorCode =
   | 'UNSUPPORTED'
   | 'BAD_XFDF'
   | 'ALL_PAGES'
+  | 'BAD_CROP'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -161,6 +162,17 @@ export type EditCommand =
       readonly count: number
       readonly width: number
       readonly height: number
+    }
+  | {
+      /**
+       * Crops pages (M5): each page's new crop box in page space (as its
+       * size reports it), or null to show the whole page again.
+       */
+      readonly kind: 'cropPages'
+      readonly boxes: readonly {
+        readonly page: number
+        readonly rect: readonly [number, number, number, number] | null
+      }[]
     }
   | {
       /** Copies pages of another PDF (0-based, in this order) before page `at`. */

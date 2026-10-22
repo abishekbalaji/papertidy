@@ -34,9 +34,16 @@ export interface PendingSource {
   readonly at: number | null
 }
 
+/** A crop box drawn on a page (page space), for the Crop dialog to start from. */
+export interface DrawnCrop {
+  readonly page: number
+  readonly rect: readonly [number, number, number, number]
+}
+
 export type OpenDialog =
   | { readonly kind: PageDialog; readonly docId: string }
   | { readonly kind: 'insertFile'; readonly docId: string; readonly source: PendingSource }
+  | { readonly kind: 'crop'; readonly docId: string; readonly drawn: DrawnCrop | null }
 
 export const ORGANIZER_SIZES = { min: 80, max: 320, initial: 150 } as const
 
@@ -138,6 +145,9 @@ export const organizer = {
   },
   openSourceDialog(docId: string, source: PendingSource): void {
     useOrganizer.setState({ dialog: { kind: 'insertFile', docId, source } })
+  },
+  openCropDialog(docId: string, drawn: DrawnCrop | null = null): void {
+    useOrganizer.setState({ dialog: { kind: 'crop', docId, drawn } })
   },
   closeDialog(): void {
     useOrganizer.setState({ dialog: null })

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   Copy,
+  Crop,
   FileInput,
   FileOutput,
   FilePlus,
@@ -415,6 +416,15 @@ export function Organizer({
           }}
         >
           <Scissors />
+        </ToolButton>
+        <ToolButton
+          label="Crop pages…"
+          disabled={none}
+          onClick={() => {
+            organizer.openCropDialog(docId)
+          }}
+        >
+          <Crop />
         </ToolButton>
         <span className="ml-2 text-xs text-muted-foreground" data-testid="organizer-status">
           {none ? `${count} pages` : `${selection.length} of ${count} selected`}

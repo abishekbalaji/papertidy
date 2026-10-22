@@ -32,15 +32,18 @@ export function DraftLayer({
     pageToPixel(p, view)
       .map((v) => v.toFixed(1))
       .join(',')
-  const stroke = css(tools.get().colors[draft.tool])
-  const fill = css(tools.fill(draft.tool))
-  const width = Math.max(1, tools.width(draft.tool) * view.scale)
+  // A crop box (M5) is drawn like a text box's outline.
+  const tool = draft.tool === 'crop' ? 'text' : draft.tool
+  const stroke = css(tools.get().colors[tool])
+  const fill = css(tools.fill(tool))
+  const width = Math.max(1, tools.width(tool) * view.scale)
   const start = draft.points[0]
   const cursor = draft.cursor
   if (!start) return null
 
   let shape: React.JSX.Element | null = null
   switch (draft.tool) {
+    case 'crop':
     case 'text':
     case 'stamp':
     case 'rect':
@@ -54,7 +57,7 @@ export function DraftLayer({
         [x1, y1],
         [x0, y1]
       ]
-      if (draft.tool === 'text' || draft.tool === 'stamp') {
+      if (draft.tool === 'text' || draft.tool === 'stamp' || draft.tool === 'crop') {
         shape = (
           <polygon
             points={corners.map(px).join(' ')}
