@@ -175,27 +175,27 @@ Every module follows the workflow in the project guide:
 
 ### M5: Page organizer
 **Basic page operations**
-- [ ] Organizer view: thumbnail grid, multi-select (Shift/Cmd/Ctrl), drag to reorder
-- [ ] Rotate (persists `/Rotate`), delete, duplicate, move to position
-- [ ] Insert a blank page with size picker
-- [ ] Insert pages from another PDF (range + position); drop a file onto the grid to insert
+- [x] Organizer view: thumbnail grid, multi-select (Shift/Cmd/Ctrl), drag to reorder
+- [x] Rotate (persists `/Rotate`), delete, duplicate, move to position
+- [x] Insert a blank page with size picker
+- [x] Insert pages from another PDF (range + position); drop a file onto the grid to insert
 
 **Extracting and splitting**
-- [ ] Extract selected pages to a new PDF
-- [ ] Split by ranges (e.g. `1-3,5,8-`), every N pages, top-level bookmarks, or max file size
+- [x] Extract selected pages to a new PDF
+- [x] Split by ranges (e.g. `1-3,5,8-`), every N pages, top-level bookmarks, or max file size
 
 **Merging**
-- [ ] Merge dialog: file list, reorder, per-file page ranges
-- [ ] Source outlines kept as nested bookmarks
+- [x] Merge dialog: file list, reorder, per-file page ranges
+- [x] Source outlines kept as nested bookmarks
 
 **Page geometry**
-- [ ] Crop: draw a crop box, apply to selected/all pages; auto-crop margins from the content bounding box
-- [ ] Resize pages to a standard size (A4, Letter) with content scaled and centered
-- [ ] N-up (2 or 4 pages per sheet)
+- [x] Crop: draw a crop box, apply to selected/all pages; auto-crop margins from the content bounding box
+- [x] Resize pages to a standard size (A4, Letter) with content scaled and centered
+- [x] N-up (2 or 4 pages per sheet)
 
 **Other**
-- [ ] Interleave: merge odd/even duplex scans, with an option to reverse the second file
-- [ ] Edit page labels (e.g. roman numerals for front matter)
+- [x] Interleave: merge odd/even duplex scans, with an option to reverse the second file
+- [x] Edit page labels (e.g. roman numerals for front matter)
 
 **Acceptance**
 - Operations on the 500-page fixture feel instant.

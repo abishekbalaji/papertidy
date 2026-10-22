@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M4 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M4 QA checklist (in the M4 log below), then module 5.
+- **Current module:** M5 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M5 QA checklist (in the M5 log below), then module 6.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decisions D-006, D-008.
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M3 QA.
+  4. M0–M4 QA.
 
 ## Environment
 
@@ -34,7 +34,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M2 Text, search, copy | done (Windows) | Own matcher over the copy text model (D-018) |
 | M3 Editing core | done (Windows) | Journal undo (D-005), save, close prompts, snapshots, crash recovery, external changes |
 | M4 Annotations | done (Windows) | Journal commands per annotation, per-page render versions (D-026), D-027 |
-| M5 Page organizer | todo | |
+| M5 Page organizer | done (Windows) | Journal page commands with render remapping, new documents without a file, D-028 |
 | M6 Forms | todo | |
 | M7 Fill & Sign | todo | |
 | M8 Add/edit content | todo | D-008 first |
@@ -436,4 +436,94 @@ Add a section per module when it finishes (or pauses), using this template:
 12. **Interop check:** open `tests/fixtures/generated/spikes/m4-annotations.pdf` in Acrobat, Preview and Chrome. Each viewer should show the same as Folio: yellow highlight, blue underline, red strikethrough and squiggly, red rectangle, green-filled ellipse, a line and a red arrow, purple polyline, cyan polygon, blue ink, a note with one reply, a yellow text box, an Approved stamp and a green image stamp (its right quarter transparent). Acrobat ☐ Preview ☐ Chrome ☐
 13. **XFDF in Acrobat:** import `m4-annotations.xfdf` into a copy of `simple.pdf` (Comment > Import).
 14. **Annotations from other apps:** annotate a PDF in Acrobat and in Preview (highlight, note with reply, drawing, text box, stamp), save, open in Folio. They look the same; moving one keeps its look.
+
+### M5: Page organizer (done on Windows, 2026-10-22)
+
+**Built:**
+- **Spikes S17–S23** (`tests/spikes/organizer-m5.spike.test.ts`). They found that `rearrangePages` rebuilds the catalog, that undo loses `/Names`, an outline repair step, and that `graftPage` drops annotations (D-003, D-028).
+- **Page commands** (one undo step each):
+  - move, delete, duplicate, rotate, insert blank
+  - insert from another PDF
+  - crop, resize, page labels
+- **Reorders show at once:** the render cache moves each page's bitmap to its new number (`PageChange.order`); the reader stays on their page; the outline reloads.
+- **Organizer view** (Document > Organize Pages, Ctrl+Shift+O):
+  - a virtualized thumbnail grid with a size slider
+  - click, Ctrl/Cmd+click, Shift+click, arrows and Ctrl+A to select
+  - drag to reorder, with a drop marker and auto-scroll
+  - Delete, Ctrl+D, Enter opens the page, Esc
+  - toolbar: rotate, delete, duplicate, move, insert blank, insert from file, extract, split, crop, resize, pages per sheet, page labels
+- **Insert pages from a file:** a range and a position; locked files ask for their password; PDFs dropped on the grid go in at the marker. Annotations, links and fields come along (D-028).
+- **New documents without a file:** extract, merge, interleave and N-up open as tabs named in italics. Save asks where; closing asks first; crash recovery keeps them.
+- **Extract and split** (job, progress, Cancel):
+  - split by ranges, every N pages, top-level bookmarks (files named after them) or file size
+  - the files go into a chosen folder; Folio asks before replacing any
+- **File > Merge Files:**
+  - add files by picker, by drop, or the current document with its unsaved changes
+  - reorder with up/down; per-file page ranges; passwords
+  - Merge nests each file's bookmarks under its name
+  - Interleave alternates fronts and backs, with the backs optionally reversed
+- **Crop:** margins in mm, in or pt, for some or all pages; Remove White Margins (content bounds); Remove Crop; Draw on the Page.
+- **Resize Pages** (standard sizes, each page's orientation or forced) and **Pages per Sheet** (2 or 4, across or down, margin, borders).
+- **Page labels:** a dialog with ranges, style, prefix and start; shown in the page box (which takes labels), the thumbnails and the organizer.
+- **New fixture** `organizer` (version 7); interop outputs `m5-organized.pdf`, `m5-merged.pdf`, `m5-resized.pdf`, `m5-nup.pdf`.
+
+**Evidence:**
+- **"Operations on the 500-page fixture feel instant":**
+  - `tests/engine/pages.test.ts` › "a 500-page document reorders in well under the 200 ms budget": move, delete and undo average under 150 ms (S23: 30–40 ms each)
+  - `tests/e2e/organizer.spec.ts` › "500 pages: moving the last page to the front shows at once…": under 200 ms end to end, and the moved page's thumbnail is drawn from the cache at once
+  - `tests/e2e/pages.spec.ts` › "the reader stays on the same page…" (pages500)
+- **"After reordering, internal links and bookmarks point to the right pages; links whose target was deleted are removed cleanly":**
+  - `tests/engine/pages.test.ts` on the `organizer` fixture, covering explicit and named destinations, the two-level outline, and old-style `/Dests`:
+    - "moving pages keeps links, bookmarks and the catalog…"
+    - "deleting pages removes links, bookmarks, destinations and fields that pointed there"
+    - "old-style named destinations…"
+  - `tests/engine/m5-interop.test.ts` (move, delete and duplicate together)
+  - `tests/e2e/pages.spec.ts`: the outline refreshes
+- **"Everything is undoable":**
+  - In-document operations: each has an undo test (engine `pages`, `crop`, `resize`, `labels`; E2E `organizer`, `insert-pages`, `crop`, `resize-nup`, `labels`).
+  - Extract, split, merge, interleave and N-up don't change the document; their tests check the original is still clean.
+- **Totals:** 430 unit and engine tests (53 files); 175 E2E tests on the built app and on the packaged `release- **Totals:** __TOTALS__.0.1win-unpackedFolio.exe`.
+
+**Dependencies:** none added.
+
+**Found along the way (MuPDF 1.28.1, D-003):**
+- **`rearrangePages` rebuilds the catalog;** undoing it loses `/Names`; reading the outline afterwards adds a journal step.
+- **`deletePage` leaves dangling links;** a repeated index in `rearrangePages` shares one page object.
+- **`graftPage` copies no annotations;** a graft map can't take objects added to the source after its first use.
+- **Named destinations:** with `/Root/Dests` present MuPDF never looks in `/Names`, and it finds Name-typed destinations only there.
+- **`insertEmbeddedFile` rewrites `/Names`;** `PDFObject.Null.get()` throws.
+
+**Known gaps:**
+- **Pages moved past XYZ destinations:** after Resize or N-up, a link or bookmark with an exact position (XYZ) goes to the right page but keeps its old coordinates, so it may land a little off.
+- **Structure tree:** deleting pages drops the tagged structure (MuPDF's behaviour). Inserted and merged pages bring no tags, and their optional-content (layer) settings aren't merged.
+- **Big documents:** a reorder on 1,500 pages takes ~300 ms with no progress shown (rule 5 asks for progress over ~200 ms; a journal step can't be cancelled). 500 pages are well under.
+- **N-up:** links and form fields don't carry over (as agreed); annotations are baked in.
+- **Resize:** borders and free-text font sizes aren't scaled; if MuPDF later rebuilds an appearance, the text is drawn at its original size.
+- **Merge order:** reordering in the Merge dialog uses up/down buttons, not drag.
+- **Deferred as planned:**
+  - organizing in the sidebar thumbnails
+  - dragging pages between windows
+  - replace pages, booklets
+  - merging non-PDF files (M15)
+- **Load-sensitive tests:** none new.
+
+**Manual QA checklist (owner):**
+1. Open a 100+ page PDF and press Ctrl+Shift+O. The grid scrolls smoothly. Change the thumbnail size with the slider.
+2. Select pages with click, Shift+click and Ctrl+click, and drag them somewhere else. The drop marker shows where they'll go. Ctrl+Z puts them back.
+3. Delete, duplicate (Ctrl+D) and rotate a few pages, and insert two blank A4 pages. Check that each Ctrl+Z undoes one step.
+4. Insert from file: Document > Insert Pages from File, pick a PDF, type `2-3`, choose At the end. Then drag a PDF from Explorer or Finder onto the grid.
+5. In a PDF with internal links and bookmarks (a manual or a paper), move and delete pages. Click links and bookmarks: they go to the right pages. Links to deleted pages are gone.
+6. Extract pages 2–4: a new tab in italics. Ctrl+S asks where to save. Close it unsaved: Folio asks first.
+7. Split Document every 2 pages into an empty folder, then at bookmarks. Do it again into the same folder: Folio asks before replacing.
+8. File > Merge Files: two PDFs, reordered, one with a range, plus one password-protected. Check the bookmarks in the result. Then Interleave a fronts file and a backs file with Reverse on.
+9. Crop: draw a box on a page; use Remove White Margins on a scan with wide margins; then Remove Crop.
+10. Resize Pages to A4 on a Letter document with comments: the comments stay on their text. Pages per Sheet: 2-up and 4-up with borders, then print preview one.
+11. Page Labels: i–iv for the first four pages, then 1. Type `iii` in the page box.
+12. **Interop check:** open `tests/fixtures/generated/spikes/m5-organized.pdf`, `m5-merged.pdf`, `m5-resized.pdf` and `m5-nup.pdf` in Acrobat, Preview and Chrome.
+    - In `m5-organized.pdf`, the pages read 6, 1, 2, 2, 4, 5, and the fifth page (Organizer page 4) is cropped to its top half.
+    - Page labels show as Cover, i, ii, A-1… (Acrobat and Preview).
+    - Page 2's links go to Organizer page 5 and page 4.
+    - The form fields work, and the note with its reply is on both copies of page 2.
+    - In `m5-merged.pdf`, the bookmarks are nested under "organizer" and "outline".
+    - Acrobat ☐ Preview ☐ Chrome ☐
 

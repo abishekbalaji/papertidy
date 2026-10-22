@@ -383,6 +383,54 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **XFDF:** export and import in the engine on the raw dictionaries (user space). Folio's own XML reader in `shared/xml.ts`, which allows no DTDs, no entity expansion, and limits size and depth. This avoided a dependency (owner's choice at planning). Not exchanged: file attachments, sounds, and the image of an image stamp (it arrives as a plain stamp).
 - **Dependencies:** none added.
 
+### D-028: Page organizer (M5)
+
+- **Status:** Accepted · 2026-10-22 · M5
+- **In-document operations are journal commands** (D-005), one undo step each:
+  - `movePages`, `deletePages`, `duplicatePages`, `rotatePages`, `insertBlankPages`
+  - `insertPagesFrom` (the source PDF's bytes ride in the command)
+  - `cropPages`, `resizePages`, `setPageLabels`
+- **`rearrangePages` is wrapped** (`engine/pages.ts` `rearrange`), because of S17 and S22b:
+  - touch the catalog first, so undo keeps `/Names`
+  - move old-style `/Root/Dests` into the `/Names` tree, with Name destinations turned into strings
+  - rearrange, then put back the catalog entries and name trees it dropped (`/AcroForm`, `/PageLabels`, `/Lang`, `/EmbeddedFiles`…)
+  - when pages go:
+    - prune form fields whose widgets left
+    - drop the structure tree (as MuPDF does) and `/MarkInfo`
+    - trim page-label ranges past the end
+  - read the outline inside the operation, so MuPDF's "Repair outline nodes" step joins it
+- **Deleting:**
+  - Links to deleted pages are removed (MuPDF), and so are bookmarks without children that pointed there.
+  - Parent bookmarks stay, without a target.
+  - The next save after removing pages is a full one (`EditTrack.removedPages`), so the removed pages don't stay in the file's earlier revision.
+- **Duplicate:**
+  - The copy gets its own page dictionary; contents and resources are shared.
+  - Annotations are copied, with `/Popup`, `/IRT` and `/Parent` re-pointed to the copies.
+  - Copied widgets join the same field and show the same value; a merged field and widget is split into a field with two widgets.
+- **Insert, extract, merge** (`insertFrom`): `graftPage`, plus our own copy of `/Annots`, because graftPage copies none (S18).
+  - Each source annotation's `/P` is removed in the private source first.
+  - Links into copied pages are re-pointed; other internal links are dropped.
+  - Top-level fields join `/AcroForm`; a field whose name is taken becomes `name_2`.
+  - A source page used twice gets its own annotation objects.
+- **Viewer** (`PageChange.order`):
+  - For each page after an operation, the order gives its old index (or -1 for a new page).
+  - The render cache re-keys current bitmaps to their new page numbers, so a reorder shows at once without re-rendering. In-flight renders are dropped.
+  - Text, links, search and the annotation lists reload. The organizer selection and the reader's page follow their pages.
+  - Undo and redo use the inverse order. `structure` bumps reload the outline and labels.
+- **New documents without a file** (extract, merge, interleave, N-up):
+  - The tab has a stand-in handle (`new:<uuid>`), is unsaved from the start, and Save means Save As.
+  - Crash recovery keeps it by its key and name, and restores it as a new document.
+- **Jobs** (job worker, progress, Cancel): extract, split, merge, interleave, N-up, content bounds for auto-crop.
+  - They read the document as it is now through `Engine.currentBytes`, a full save without garbage collection that changes nothing about how the document saves next.
+- **Split output:** a folder chosen by the user (granted by id, like files). Main checks the names (plain `.pdf` names, distinct), asks once before replacing files, and writes each file atomically.
+- **Geometry** (S19, S20):
+  - **Crop** sets `/CropBox` in page space; Remove Crop deletes it, or sets it to the MediaBox if one is inherited.
+  - **Auto-crop** uses the non-white pixels of a 0.5× grey render (S21).
+  - **Resize** wraps the page as a Form XObject (clipped to its visible box, with its `/Group`), then scales it to fit and centres it. `/Rotate` stays. Annotation `/Rect` and point arrays get the same matrix, so their own appearances are kept (S12).
+  - **N-up** bakes annotations into a private copy, wraps every page before grafting (a graft map sizes itself to the source's object count on first use), and places pages as shown: rotation applied with an explicit matrix.
+- **Page labels:** read from `/PageLabels` directly (Kids too), checked against `Page.getLabel`; written flat through `setPageLabels`. Labels are positional: page operations keep the ranges where they are.
+- **Dependencies:** none added.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
