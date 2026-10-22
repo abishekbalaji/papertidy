@@ -482,7 +482,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **"Everything is undoable":**
   - In-document operations: each has an undo test (engine `pages`, `crop`, `resize`, `labels`; E2E `organizer`, `insert-pages`, `crop`, `resize-nup`, `labels`).
   - Extract, split, merge, interleave and N-up don't change the document; their tests check the original is still clean.
-- **Totals:** 430 unit and engine tests (53 files); 175 E2E tests on the built app and on the packaged `release- **Totals:** __TOTALS__.0.1win-unpackedFolio.exe`.
+- **Totals:** 430 unit and engine tests (53 files); 175 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
 
 **Dependencies:** none added.
 
