@@ -32,6 +32,7 @@ test('renderer has no Node access', async () => {
       'clipboard',
       'dialog',
       'files',
+      'fonts',
       'menu',
       'onMenuCommand',
       'platform',

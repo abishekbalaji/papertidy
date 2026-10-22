@@ -17,6 +17,7 @@ import type {
   TextSaveResult,
   UnsavedChoice
 } from './ipc'
+import type { SystemFontInfo } from './fonts'
 import type {
   SignatureEntry,
   SignatureKind,
@@ -99,6 +100,10 @@ export interface FolioApi {
     add(): Promise<StampAddResult | null>
     read(id: string): Promise<ArrayBuffer>
     remove(id: string): Promise<undefined>
+  }
+  readonly fonts: {
+    system(): Promise<SystemFontInfo[]>
+    read(path: string): Promise<ArrayBuffer>
   }
   readonly signatures: {
     list(): Promise<SignatureLibrary>

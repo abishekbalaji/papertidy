@@ -4,6 +4,7 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type { SystemFontInfo } from './fonts'
 import type {
   SignatureEntry,
   SignatureKind,
@@ -207,6 +208,10 @@ export interface IpcContract {
   'signatures:remove': { args: [id: string]; result: undefined }
   /** Deletes the whole library (offered when it is locked). */
   'signatures:clear': { args: []; result: undefined }
+  /** System fonts (M8): every installed face, scanned once per run. */
+  'fonts:system': { args: []; result: SystemFontInfo[] }
+  /** A system font's file, only for a face from that list whose licence allows embedding. */
+  'fonts:read': { args: [path: string]; result: ArrayBuffer }
   /** Asks for a PNG or JPEG of a signature and returns its bytes; null if cancelled. */
   'signatures:pickImage': { args: []; result: PickedImage | null }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */

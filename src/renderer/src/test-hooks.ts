@@ -7,6 +7,7 @@ import { useDocuments } from './state/documents'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { edits } from './state/edits'
 import { typedSignature } from './viewer/sign/typed'
+import { fontBytes } from './viewer/content/font-source'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
 export function installTestHooks(
@@ -62,6 +63,10 @@ export function installTestHooks(
       if (!ctx) return null
       const d = ctx.getImageData(x, y, 1, 1).data
       return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, d[3] ?? 0]
+    },
+    async fontBytes(ref) {
+      const b = await fontBytes(ref)
+      return b ? { length: b.length, head: [...b.subarray(0, 4)] } : null
     },
     async typedSignature(text, font) {
       const pic = await typedSignature(text, font, '#1a237e')

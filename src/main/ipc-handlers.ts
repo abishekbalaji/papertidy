@@ -41,6 +41,11 @@ import type { RecoveryStore } from './recovery-store'
 import type { SnapshotStore } from './snapshots'
 import type { StampStore } from './stamp-store'
 import type { SignatureStore } from './signature-store'
+import { scanFonts, systemFontDirs } from './font-catalog'
+import type { SystemFontInfo } from '@shared/fonts'
+
+/** Font collections with CJK can be tens of megabytes; nothing real is bigger. */
+const MAX_FONT_BYTES = 96 * 1024 * 1024
 import { isSignatureKind, isSignatureSource } from '@shared/signatures'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
@@ -272,6 +277,22 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('stamps:remove', async (_e, id) => {
     await deps.stamps.remove(expectString(id))
     return undefined
+  })
+  // System fonts (M8): scanned once; only files from that scan, and only embeddable ones, can be read.
+  let systemFonts: Promise<SystemFontInfo[]> | null = null
+  const listFonts = (): Promise<SystemFontInfo[]> => {
+    systemFonts ??= scanFonts(systemFontDirs(process.platform)).catch(() => [])
+    return systemFonts
+  }
+  handle('fonts:system', () => listFonts())
+  handle('fonts:read', async (_e, path) => {
+    const p = expectString(path)
+    const known = (await listFonts()).some((f) => f.path === p && f.embeddable)
+    if (!known) throw new IpcArgError('Not a font Folio may use')
+    const st = await fsp.stat(p)
+    if (st.size > MAX_FONT_BYTES) throw new IpcArgError('That font file is too large')
+    const buf = await fsp.readFile(p)
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   })
   handle('signatures:list', () => deps.signatures.list())
   handle('signatures:add', (_e, kind, source, payload) => {

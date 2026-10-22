@@ -10,6 +10,7 @@ import type {
   ViewRotation
 } from '../../shared/engine-types'
 import type { ViewerDebug } from './viewer/viewer-debug'
+import type { FontRef } from '../../shared/fonts'
 
 /** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
 export interface FolioTestHooks {
@@ -58,6 +59,8 @@ export interface FolioTestHooks {
   edit(docId: string): EditState
   /** Reads one pixel of the viewer canvas (device pixels), or null. */
   canvasPixel(x: number, y: number): [number, number, number, number] | null
+  /** A font's file as the engine would get it (M8): its size and first four bytes. */
+  fontBytes(ref: FontRef): Promise<{ length: number; head: number[] } | null>
   /** Draws a typed signature (M7) and reports its size and how many pixels have ink. */
   typedSignature(
     text: string,
