@@ -191,3 +191,63 @@ describe('reset and flatten (M6)', () => {
     expect(differ).toBe(0)
   })
 })
+
+describe('form data (M6)', () => {
+  it('values by full name, imported back as one undo step (read-only fields too)', () => {
+    const e = opened('formsExtra')
+    expectOk(fill(e, 'name', 'Ada'))
+    expectOk(e.apply('d', { kind: 'toggleField', page: 0, id: field(e, 'subscribe').id }))
+    expectOk(e.apply('d', { kind: 'toggleField', page: 0, id: field(e, 'plan', 0, 1).id }))
+    expectOk(fill(e, 'colors', ['Green', 'Cyan']))
+    const values = expectOk(e.formValues('d'))
+    expect(values).toEqual(
+      expect.arrayContaining([
+        { name: 'name', value: 'Ada' },
+        { name: 'id', value: 'X-1' },
+        { name: 'subscribe', value: 'Subscribed', state: true },
+        { name: 'plan', value: 'pro', state: true },
+        { name: 'colors', value: ['Green', 'Cyan'] }
+      ])
+    )
+
+    const x = opened('formsExtra')
+    const r = expectOk(
+      x.apply('d', {
+        kind: 'importFormData',
+        entries: [
+          ...values.filter((v) => v.name !== 'id'),
+          { name: 'id', value: 'Y-2' },
+          { name: 'notes', value: 'From a file' },
+          { name: 'nobody', value: 'ignored' }
+        ]
+      })
+    )
+    expect(r.state.undoLabel).toBe('Import Form Data')
+    expect(r.change.pages).toEqual([0, 1])
+    expect(field(x, 'name').value).toBe('Ada')
+    expect(field(x, 'id').value).toBe('Y-2')
+    expect(field(x, 'subscribe').checked).toBe(true)
+    expect([field(x, 'plan', 0, 0).checked, field(x, 'plan', 0, 1).checked]).toEqual([false, true])
+    expect(field(x, 'colors').values).toEqual(['Green', 'Cyan'])
+    expect(field(x, 'notes', 1).value).toBe('From a file')
+    expectOk(x.undo('d'))
+    expect(field(x, 'name').value).toBe('')
+    expect(field(x, 'subscribe').checked).toBe(false)
+  })
+
+  it('check boxes take Acrobat’s "Yes"/"On" for their one on-state; "Off" turns a radio group off', () => {
+    const x = opened('formsExtra')
+    expectOk(x.apply('d', { kind: 'toggleField', page: 0, id: field(x, 'plan', 0, 0).id }))
+    expectOk(
+      x.apply('d', {
+        kind: 'importFormData',
+        entries: [
+          { name: 'subscribe', value: 'Yes', state: true },
+          { name: 'plan', value: 'Off', state: true }
+        ]
+      })
+    )
+    expect(field(x, 'subscribe').checked).toBe(true)
+    expect([field(x, 'plan', 0, 0).checked, field(x, 'plan', 0, 1).checked]).toEqual([false, false])
+  })
+})

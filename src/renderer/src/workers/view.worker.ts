@@ -60,6 +60,7 @@ const api: ViewWorkerApi = {
   pageFields: (docId, page) => getEngine().pageFields(docId, page),
   formIndex: (docId) => getEngine().formIndex(docId),
   formInfo: (docId) => getEngine().formInfo(docId),
+  formValues: (docId) => getEngine().formValues(docId),
   currentBytes(docId) {
     const r = getEngine().currentBytes(docId)
     return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r

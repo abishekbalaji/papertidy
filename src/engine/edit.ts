@@ -13,6 +13,7 @@ import {
   checkValue,
   fieldPages,
   findWidget,
+  importValues,
   pagesWithFields,
   resetFields,
   setFieldValue,
@@ -240,6 +241,20 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Every page showing the field: its other widgets show the value too.
     touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  importFormData: {
+    label: 'Import Form Data',
+    permission: 'form',
+    check: (doc, cmd) =>
+      pagesWithFields(doc).length === 0
+        ? 'FIELD_NOT_FOUND'
+        : cmd.entries.length > 100_000
+          ? 'UNSUPPORTED'
+          : null,
+    run(doc, cmd) {
+      importValues(doc, cmd.entries)
+    },
+    touches: (_cmd, _n, doc) => ({ pages: pagesWithFields(doc), text: false })
   },
   resetForm: {
     label: 'Reset Form',

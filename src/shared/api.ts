@@ -44,10 +44,12 @@ export interface FolioApi {
       purpose: SavePurpose,
       suggestedName?: string
     ): Promise<FileHandle | null>
+    /** `formdata`: JSON, FDF or XFDF (the extension chosen says which). */
     chooseTextPath(
       suggestedName: string,
-      kind: 'txt' | 'md' | 'xfdf'
+      kind: 'txt' | 'md' | 'xfdf' | 'formdata'
     ): Promise<{ id: string; name: string } | null>
+    openFormData(): Promise<IpcContract['files:openFormData']['result']>
     openXfdf(): Promise<{ readonly name: string; readonly text: string } | { readonly error: string } | null>
     writeTextTo(id: string, text: string): Promise<TextSaveResult>
     /** Files that arrived before the renderer was listening (argv, macOS open-file). Call once. */

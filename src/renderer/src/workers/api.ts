@@ -1,3 +1,4 @@
+import type { FormEntry } from '@shared/form-data'
 import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
@@ -79,6 +80,7 @@ export interface ViewWorkerApi {
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
   formIndex(docId: string): EngineResult<FieldRef[]>
   formInfo(docId: string): EngineResult<FormInfo>
+  formValues(docId: string): EngineResult<FormEntry[]>
   pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>

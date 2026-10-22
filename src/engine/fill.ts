@@ -1,6 +1,7 @@
 import type * as Mupdf from 'mupdf'
 import type { EngineErrorCode } from '@shared/engine-types'
-import { FF, pageHasWidgets } from './forms'
+import type { FormEntry } from '@shared/form-data'
+import { FF, pageHasWidgets, rawValues } from './forms'
 
 /**
  * Filling form fields (M6), inside the caller's journal operation. MuPDF
@@ -255,4 +256,71 @@ export function resetFields(doc: Mupdf.PDFDocument, fields: Mupdf.PDFObject | nu
       if (w.getFieldType() === 'listbox') drawListSelection(w)
     }
   }
+}
+
+/** Every field's value by full name (export): text, choices, or a button's state. */
+export function formValues(doc: Mupdf.PDFDocument): FormEntry[] {
+  const out: FormEntry[] = []
+  const seen = new Set<string>()
+  for (const p of pagesWithFields(doc)) {
+    for (const w of doc.loadPage(p).getWidgets()) {
+      const name = w.getName()
+      const type = w.getFieldType()
+      if (seen.has(name) || type === 'signature' || type === 'button') continue
+      seen.add(name)
+      const values = rawValues(w.getObject())
+      if (type === 'checkbox' || type === 'radiobutton')
+        out.push({ name, value: values[0] ?? 'Off', state: true })
+      else if (type === 'listbox' && values.length > 1) out.push({ name, value: values })
+      else out.push({ name, value: values[0] ?? '' })
+    }
+  }
+  return out
+}
+
+/**
+ * Imports values by full name (JSON, FDF, XFDF). Like Acrobat, it fills
+ * read-only fields too: it is the document's data. Names the document
+ * doesn't have are left out (the caller lists them).
+ */
+export function importValues(doc: Mupdf.PDFDocument, entries: readonly FormEntry[]): void {
+  const byName = new Map(entries.map((e) => [e.name, e.value]))
+  const done = new Set<string>()
+  for (const p of pagesWithFields(doc)) {
+    for (const w of doc.loadPage(p).getWidgets()) {
+      const name = w.getName()
+      const value = byName.get(name)
+      if (value === undefined) continue
+      const type = w.getFieldType()
+      const one = typeof value === 'string' ? value : (value[0] ?? '')
+      if (type === 'checkbox' || type === 'radiobutton') {
+        const obj = w.getObject()
+        const as = obj.get('AS')
+        const on = as.isName() && as.asName() !== 'Off'
+        const states: string[] = []
+        const n = obj.get('AP', 'N')
+        if (n.isDictionary())
+          n.forEach((_, k) => {
+            if (String(k) !== 'Off') states.push(String(k))
+          })
+        const mine = states.includes(one)
+        // A check box with one on-state takes any "on" value (Acrobat writes "Yes" or "On").
+        const want = mine || (type === 'checkbox' && one !== 'Off' && one !== '' && states.length === 1)
+        if (want !== on) {
+          if (want) w.toggle()
+          else if (type === 'checkbox') w.toggle()
+          else {
+            obj.put('AS', doc.newName('Off'))
+            fieldOf(obj).put('V', doc.newName('Off'))
+          }
+        }
+        w.update()
+        continue
+      }
+      if (done.has(name)) continue
+      done.add(name)
+      if (type === 'text' || type === 'combobox' || type === 'listbox') setFieldValue(doc, p, w, value)
+    }
+  }
+  dropXfa(doc)
 }

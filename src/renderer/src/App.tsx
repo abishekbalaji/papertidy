@@ -14,7 +14,12 @@ import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { MergeDialog, mergeDialog } from './viewer/organizer/MergeDialog'
 import { formUi, useFormUi } from './viewer/forms/form-store'
 import { tabFrom } from './viewer/forms/navigation'
-import { flattenForm, resetForm as resetFormAction } from './viewer/forms/actions'
+import {
+  exportFormData,
+  flattenForm,
+  importFormData,
+  resetForm as resetFormAction
+} from './viewer/forms/actions'
 import { useSettings } from './state/settings'
 import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
@@ -183,6 +188,14 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
+        case 'importFormData':
+          if (active && views.get(active)) void importFormData(render.host, commands, active)
+          break
+        case 'exportFormData': {
+          const tab = useDocuments.getState().tabs.find((t) => t.id === active)
+          if (tab?.status.kind === 'ready') void exportFormData(render.host, tab.id, tab.handle.name)
+          break
+        }
         case 'resetForm':
           if (active && views.get(active)) void resetFormAction(commands, active)
           break

@@ -34,6 +34,8 @@ import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
 import { formIndex, formInfo, pageFields } from './forms'
+import { formValues } from './fill'
+import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
 export { looksLikePdf }
@@ -430,6 +432,17 @@ export class Engine {
     if (!d) return fail('NO_SUCH_DOCUMENT')
     try {
       return ok(formIndex(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Every field's value by full name, for File > Export Form Data (M6). */
+  formValues(docId: string): EngineResult<FormEntry[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(formValues(d.doc))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

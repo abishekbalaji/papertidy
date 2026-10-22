@@ -112,6 +112,21 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'file-import-form',
+          label: 'Import Form Data\u2026',
+          click: () => {
+            actions.command('importFormData')
+          }
+        },
+        {
+          id: 'file-export-form',
+          label: 'Export Form Data\u2026',
+          click: () => {
+            actions.command('exportFormData')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'file-export-xfdf',
           label: 'Export Annotations…',
           click: () => {

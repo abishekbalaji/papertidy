@@ -1,4 +1,5 @@
 import * as Comlink from 'comlink'
+import type { FormEntry } from '@shared/form-data'
 import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
@@ -176,6 +177,10 @@ export class EngineHost {
 
   formIndex(docId: string): Promise<EngineResult<FieldRef[]>> {
     return this.withSlot(docId, (slot) => slot.api.formIndex(docId))
+  }
+
+  formValues(docId: string): Promise<EngineResult<FormEntry[]>> {
+    return this.withSlot(docId, (slot) => slot.api.formValues(docId))
   }
 
   formInfo(docId: string): Promise<EngineResult<FormInfo>> {

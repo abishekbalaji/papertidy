@@ -45,6 +45,7 @@ const api: FolioApi = {
     chooseTextPath: (name, kind) => invoke('files:chooseTextPath', name, kind),
     writeTextTo: (id, text) => invoke('files:writeTextTo', id, text),
     openXfdf: () => invoke('files:openXfdf'),
+    openFormData: () => invoke('files:openFormData'),
     onOpenRequested: (listener) => {
       const wrapped = (_e: IpcRendererEvent, files: FileHandle[]): void => {
         listener(files)

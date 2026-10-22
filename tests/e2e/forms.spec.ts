@@ -1,6 +1,8 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp } from './launch'
+import { launchApp, makeTempDir, stubDialogs } from './launch'
 
 let app: ElectronApplication
 let win: Page
@@ -195,4 +197,43 @@ test('Flatten Form Fields: the fields become part of the page; Ctrl+Z restores t
   await win.keyboard.press('Control+Z')
   await expect(win.getByTestId('form-field').first()).toBeVisible()
   await expect.poll(() => value('name')).toBe('Ada Lovelace')
+})
+
+test('export form data as FDF, XFDF or JSON; import it into another copy as one undo step', async () => {
+  const dir = makeTempDir('folio-formdata-')
+  await open('forms')
+  await field('name').click()
+  await win.keyboard.type('Grace Hopper')
+  await win.keyboard.press('Enter')
+  await field('agree').click()
+  await expect.poll(() => value('agree', 'checked')).toBe(true)
+  for (const ext of ['fdf', 'xfdf', 'json']) {
+    await stubDialogs(app, { save: join(dir, `data.${ext}`) })
+    await app.evaluate(({ Menu }) => {
+      ;(Menu.getApplicationMenu()?.getMenuItemById('file-export-form')?.click as () => void)()
+    })
+    await expect(win.getByText(`to data.${ext}`)).toBeVisible()
+  }
+  expect(readFileSync(join(dir, 'data.fdf'), 'utf8')).toContain('/T (name) /V (Grace Hopper)')
+  expect(readFileSync(join(dir, 'data.xfdf'), 'utf8')).toContain('<field name="agree">')
+  const json = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8')) as { fields: Record<string, unknown> }
+  expect(json.fields['agree']).toBe('Yes')
+  await app.close()
+
+  // Into a fresh copy, from FDF; a JSON file with a name the form doesn't have says so.
+  await open('forms')
+  await stubDialogs(app, { open: [join(dir, 'data.fdf')] })
+  await app.evaluate(({ Menu }) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById('file-import-form')?.click as () => void)()
+  })
+  await expect.poll(() => value('name')).toBe('Grace Hopper')
+  expect(await value('agree', 'checked')).toBe(true)
+  expect(await undoLabel()).toBe('Import Form Data')
+  writeFileSync(join(dir, 'other.json'), JSON.stringify({ fields: { name: 'From JSON', nobody: 'x' } }))
+  await stubDialogs(app, { open: [join(dir, 'other.json')] })
+  await app.evaluate(({ Menu }) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById('file-import-form')?.click as () => void)()
+  })
+  await expect(win.getByText('Not in this form: nobody.')).toBeVisible()
+  await expect.poll(() => value('name')).toBe('From JSON')
 })

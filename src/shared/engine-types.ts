@@ -1,3 +1,4 @@
+import type { FormEntry } from './form-data'
 import type { LabelRange } from './page-labels'
 
 /** Types shared by the engine (workers), the renderer and tests. Plain data only. */
@@ -195,6 +196,11 @@ export type EditCommand =
       /** A widget of the field. */
       readonly id: number
       readonly value: string | readonly string[]
+    }
+  | {
+      /** Imports form data by full field name (M6): JSON, FDF, XFDF. */
+      readonly kind: 'importFormData'
+      readonly entries: readonly FormEntry[]
     }
   | {
       /** Resets every field to its default (M6). */

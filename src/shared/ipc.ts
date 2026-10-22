@@ -146,8 +146,13 @@ export interface IpcContract {
    * (the renderer never names paths) or null if cancelled.
    */
   'files:chooseTextPath': {
-    args: [suggestedName: string, kind: 'txt' | 'md' | 'xfdf']
+    args: [suggestedName: string, kind: 'txt' | 'md' | 'xfdf' | 'formdata']
     result: { readonly id: string; readonly name: string } | null
+  }
+  /** File > Import Form Data (M6): a JSON, FDF or XFDF file's bytes (at most 20 MB), or null. */
+  'files:openFormData': {
+    args: []
+    result: { readonly name: string; readonly bytes: ArrayBuffer } | { readonly error: string } | null
   }
   /** File > Import Annotations (M4): pick an XFDF file; its text (at most 20 MB), or null. */
   'files:openXfdf': {
@@ -281,6 +286,8 @@ export type MenuCommand =
   | 'pageLabels'
   | 'toggleFieldHighlight'
   | 'resetForm'
+  | 'importFormData'
+  | 'exportFormData'
   | 'flattenForm'
   | 'deletePages'
   | 'duplicatePages'

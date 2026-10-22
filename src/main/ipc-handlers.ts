@@ -349,20 +349,48 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   // Export Text targets: only paths the user picked in a save dialog.
   const textTargets = new Map<string, string>()
   handle('files:chooseTextPath', async (event, suggestedName, kind) => {
-    const k = kind === 'md' ? 'md' : kind === 'xfdf' ? 'xfdf' : 'txt'
+    const k = kind === 'md' ? 'md' : kind === 'xfdf' ? 'xfdf' : kind === 'formdata' ? 'formdata' : 'txt'
     const win = BrowserWindow.fromWebContents(event.sender)
     const filters = {
-      md: { name: 'Markdown', extensions: ['md'] },
-      xfdf: { name: 'XFDF annotations', extensions: ['xfdf'] },
-      txt: { name: 'Text', extensions: ['txt'] }
+      md: [{ name: 'Markdown', extensions: ['md'] }],
+      xfdf: [{ name: 'XFDF', extensions: ['xfdf'] }],
+      formdata: [
+        { name: 'FDF form data', extensions: ['fdf'] },
+        { name: 'XFDF form data', extensions: ['xfdf'] },
+        { name: 'JSON', extensions: ['json'] }
+      ],
+      txt: [{ name: 'Text', extensions: ['txt'] }]
     }
-    const opts: SaveDialogOptions = { defaultPath: expectString(suggestedName), filters: [filters[k]] }
+    const opts: SaveDialogOptions = { defaultPath: expectString(suggestedName), filters: filters[k] }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
     const id = randomUUID()
     textTargets.set(id, res.filePath)
     return { id, name: basename(res.filePath) }
   })
+  handle('files:openFormData', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Import Form Data',
+      properties: ['openFile'],
+      filters: [{ name: 'Form data (FDF, XFDF, JSON)', extensions: ['fdf', 'xfdf', 'json', 'xml'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    try {
+      const st = await fsp.stat(path)
+      if (st.size > 20 * 1024 * 1024) return { error: 'That file is too large for form data (over 20 MB).' }
+      const buf = await fsp.readFile(path)
+      return {
+        name: basename(path),
+        bytes: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+      }
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'The file could not be read.' }
+    }
+  })
+
   handle('files:openXfdf', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: OpenDialogOptions = {
