@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { AnnotColor, MarkupType } from '@shared/engine-types'
 import type { AnnotationToolDefaults } from '@shared/ipc'
+import type { SignatureEntry } from '@shared/signatures'
 
 export type ToolId =
   | 'select'
@@ -22,14 +23,15 @@ export type ToolId =
   | FillTool
 
 /** The Fill & Sign tools (M7): click to place. */
-export type FillTool = 'fs-text' | 'fs-date' | 'fs-check' | 'fs-cross' | 'fs-dot'
+export type FillTool = 'fs-text' | 'fs-date' | 'fs-check' | 'fs-cross' | 'fs-dot' | 'fs-sign'
 
 export const FILL_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>([
   'fs-text',
   'fs-date',
   'fs-check',
   'fs-cross',
-  'fs-dot'
+  'fs-dot',
+  'fs-sign'
 ])
 export const isFillTool = (t: ToolId): t is FillTool => FILL_TOOLS.has(t)
 
@@ -91,7 +93,8 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   'fs-date': [0, 0, 0],
   'fs-check': [0, 0, 0],
   'fs-cross': [0, 0, 0],
-  'fs-dot': [0, 0, 0]
+  'fs-dot': [0, 0, 0],
+  'fs-sign': [0, 0, 0]
 }
 
 const DEFAULT_WIDTH = 2
@@ -110,6 +113,8 @@ interface ToolState {
   readonly fillSignOpen: boolean
   /** Fill & Sign: text size (pt); marks are this size too. */
   readonly fillSize: number
+  /** The signature or initials the Sign tool places (M7). */
+  readonly signing: SignatureEntry | null
   /** The colour each tool uses for new annotations. */
   readonly colors: Readonly<Record<ToolId, AnnotColor>>
   /** Stroke width (pt) of shape tools; missing = 2. */
@@ -127,6 +132,7 @@ export const useTools = create<ToolState>(() => ({
   toolbarOpen: false,
   fillSignOpen: false,
   fillSize: 12,
+  signing: null,
   colors: DEFAULT_COLORS,
   widths: {},
   fills: {},
@@ -177,6 +183,10 @@ export const tools = {
     useTools.setState((s) => ({
       colors: { ...s.colors, ...Object.fromEntries([...FILL_TOOLS].map((t) => [t, color])) }
     }))
+  },
+  /** Picks a signature from the library: the Sign tool then places it with a click. */
+  sign(entry: SignatureEntry): void {
+    useTools.setState({ signing: entry, tool: 'fs-sign', fillSignOpen: true, toolbarOpen: false })
   },
   setFillSize(fillSize: number): void {
     useTools.setState({ fillSize: Math.min(72, Math.max(6, fillSize)) })

@@ -30,7 +30,7 @@ import type { CloseGuard } from './close-guard'
 import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
 import { describeSaveError } from './save-errors'
-import { MAX_STAMP_BYTES } from './stamp-store'
+import { imageType, MAX_STAMP_BYTES } from './stamp-store'
 import { suggestedSavePath } from './save-paths'
 import type { FileGrants } from './file-grants'
 import type { FileIntake } from './file-intake'
@@ -288,6 +288,30 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('signatures:clear', async () => {
     await deps.signatures.clear()
     return undefined
+  })
+  handle('signatures:pickImage', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Choose a Picture of Your Signature',
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    try {
+      if ((await fsp.stat(path)).size > MAX_STAMP_BYTES)
+        return { ok: false, message: 'That image is too large (over 20 MB).' }
+      const buf = await fsp.readFile(path)
+      if (!imageType(buf)) return { ok: false, message: 'Only PNG and JPEG images can be used.' }
+      return {
+        ok: true,
+        bytes: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+        name: basename(path)
+      }
+    } catch {
+      return { ok: false, message: 'The image could not be read.' }
+    }
   })
   handle('recovery:write', async (_e, id, bytes, name) => {
     const fileId = expectString(id)

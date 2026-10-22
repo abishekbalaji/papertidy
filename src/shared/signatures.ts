@@ -111,3 +111,36 @@ export function validatePayload(raw: unknown): SignaturePayload | null {
 export const isSignatureKind = (v: unknown): v is SignatureKind => v === 'signature' || v === 'initials'
 export const isSignatureSource = (v: unknown): v is SignatureSource =>
   v === 'draw' || v === 'type' || v === 'image'
+
+/**
+ * A drawn signature: strokes in pad units (y down) → a payload in points,
+ * cropped to the ink with room for the line's width. Null when nothing was
+ * drawn. Points are rounded to 0.01 pt.
+ */
+export function strokesPayload(
+  strokes: readonly (readonly (readonly [number, number])[])[],
+  ptPerUnit: number,
+  lineWidth: number,
+  color: AnnotColor
+): SignaturePayload | null {
+  const all = strokes.flat()
+  if (all.length === 0) return null
+  const xs = all.map((p) => p[0])
+  const ys = all.map((p) => p[1])
+  const pad = lineWidth
+  const x0 = Math.min(...xs) * ptPerUnit - pad
+  const y0 = Math.min(...ys) * ptPerUnit - pad
+  const width = Math.max(1, Math.max(...xs) * ptPerUnit + pad - x0)
+  const height = Math.max(1, Math.max(...ys) * ptPerUnit + pad - y0)
+  const r = (v: number): number => Math.round(v * 100) / 100
+  return {
+    type: 'strokes',
+    width: r(width),
+    height: r(height),
+    strokes: strokes
+      .filter((s) => s.length > 0)
+      .map((s) => s.map((p) => [r(p[0] * ptPerUnit - x0), r(p[1] * ptPerUnit - y0)] as [number, number])),
+    color,
+    lineWidth
+  }
+}

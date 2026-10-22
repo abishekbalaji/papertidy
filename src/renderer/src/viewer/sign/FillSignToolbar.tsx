@@ -16,6 +16,7 @@ import type { CommandBus } from '../../state/commands'
 import { annotSelection, peekAnnotations } from '../annotations/annotation-store'
 import { tools, useTools, type ToolId } from '../annotations/tool-store'
 import { pageVersion, views } from '../view-store'
+import { SignMenu } from './SignMenu'
 
 const TOOLS: readonly { readonly id: ToolId; readonly label: string; readonly icon: LucideIcon }[] = [
   { id: 'select', label: 'Select', icon: MousePointer2 },
@@ -96,6 +97,7 @@ export function FillSignToolbar({
   const tool = useTools((s) => s.tool)
   const size = useTools((s) => s.fillSize)
   const color = useTools((s) => s.colors['fs-text'])
+  const signing = useTools((s) => (s.tool === 'fs-sign' ? (s.signing?.id ?? null) : null))
   if (!open) return null
   const step = (dir: 1 | -1): void => {
     const next = dir > 0 ? SIZES.find((s) => s > size) : [...SIZES].reverse().find((s) => s < size)
@@ -111,6 +113,13 @@ export function FillSignToolbar({
       data-testid="fill-sign-toolbar"
     >
       <span className="mr-2 font-medium">Fill &amp; Sign</span>
+      <SignMenu
+        active={signing}
+        onPick={(entry) => {
+          tools.sign(entry)
+        }}
+      />
+      <div className="mx-2 h-5 w-px bg-border" />
       {TOOLS.map((t) => (
         <Button
           key={t.id}

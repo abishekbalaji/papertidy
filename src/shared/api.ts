@@ -4,6 +4,7 @@ import type {
   IpcContract,
   MenuCommand,
   MenuState,
+  PickedImage,
   RecentFile,
   RecoveryEntry,
   SavePurpose,
@@ -105,6 +106,7 @@ export interface FolioApi {
     read(id: string): Promise<SignaturePayload>
     remove(id: string): Promise<undefined>
     clear(): Promise<undefined>
+    pickImage(): Promise<PickedImage | null>
   }
   readonly recovery: {
     write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>

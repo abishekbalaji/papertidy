@@ -106,6 +106,10 @@ export interface StampEntry {
   readonly type: 'png' | 'jpeg'
 }
 
+export type PickedImage =
+  | { readonly ok: true; readonly bytes: ArrayBuffer; readonly name: string }
+  | { readonly ok: false; readonly message: string }
+
 export type StampAddResult =
   { readonly ok: true; readonly entry: StampEntry } | { readonly ok: false; readonly message: string }
 
@@ -201,6 +205,8 @@ export interface IpcContract {
   'signatures:remove': { args: [id: string]; result: undefined }
   /** Deletes the whole library (offered when it is locked). */
   'signatures:clear': { args: []; result: undefined }
+  /** Asks for a PNG or JPEG of a signature and returns its bytes; null if cancelled. */
+  'signatures:pickImage': { args: []; result: PickedImage | null }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
   /** `fileId` is a file grant, or "new:<key>" for a document without a file (M5; `name` then names it). */
   'recovery:write': { args: [fileId: string, bytes: ArrayBuffer, name?: string]; result: undefined }

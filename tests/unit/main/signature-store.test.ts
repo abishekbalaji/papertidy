@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SignatureStore, type Sealer } from '../../../src/main/signature-store'
-import { MAX_SIGNATURES, validatePayload, type SignaturePayload } from '../../../src/shared/signatures'
+import {
+  MAX_SIGNATURES,
+  strokesPayload,
+  validatePayload,
+  type SignaturePayload
+} from '../../../src/shared/signatures'
 
 const dir = (): string => join(mkdtempSync(join(tmpdir(), 'folio-sigs-')), 'signatures')
 
@@ -162,5 +167,38 @@ describe('validatePayload', () => {
       { ...image, png: new Uint8Array(16) }
     ])
       expect(validatePayload(bad)).toBeNull()
+  })
+})
+
+describe('strokesPayload', () => {
+  it('crops drawn strokes to the ink plus the line width, in points', () => {
+    const p = strokesPayload(
+      [
+        [
+          [100, 50],
+          [200, 90]
+        ],
+        [[150, 70]]
+      ],
+      0.5,
+      2,
+      [0]
+    )
+    expect(p).toEqual({
+      type: 'strokes',
+      width: 54,
+      height: 24,
+      strokes: [
+        [
+          [2, 2],
+          [52, 22]
+        ],
+        [[27, 12]]
+      ],
+      color: [0],
+      lineWidth: 2
+    })
+    expect(validatePayload(p)).toEqual(p)
+    expect(strokesPayload([], 1, 2, [0])).toBeNull()
   })
 })

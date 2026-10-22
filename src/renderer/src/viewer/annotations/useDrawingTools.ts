@@ -254,7 +254,7 @@ export function useDrawingTools(
      */
     const placeFill = async (t: FillTool, page: number, at: ShapePoint): Promise<void> => {
       const size = live().sizes[page]
-      if (!size) return
+      if (!size || t === 'fs-sign') return
       const mark = t.slice(3) as FillMark
       const s = tools.get()
       const spec = fillMarkSpec(

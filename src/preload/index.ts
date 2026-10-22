@@ -113,7 +113,8 @@ const api: FolioApi = {
     add: (kind, source, payload) => invoke('signatures:add', kind, source, payload),
     read: (id) => invoke('signatures:read', id),
     remove: (id) => invoke('signatures:remove', id),
-    clear: () => invoke('signatures:clear')
+    clear: () => invoke('signatures:clear'),
+    pickImage: () => invoke('signatures:pickImage')
   },
   recovery: {
     write: (fileId, bytes, name) => invoke('recovery:write', fileId, bytes, name),
