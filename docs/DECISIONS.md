@@ -207,6 +207,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S27 Form JavaScript (M6) | **Pass** | `isJSSupported()` is false in the WASM build: scripts (keystroke, format, validate, calculate, document-level, OpenAction) never run, so values are stored as typed. |
 | S28 XFA (M6) | **Pass** | Detection: `/AcroForm /XFA`; pure XFA has no `/Fields` (and `/NeedsRendering`). Removing `/XFA` from a hybrid in the same journal step as a value change undoes cleanly. |
 | S29 Creating fields (M6) | **Pass** | `createAnnotation('Widget')`, field keys through PDFObject, `/AcroForm /Fields` and `/DR`, then `update()`: text, check box (with `/Yes` and `/Off` appearances, toggles), combo and signature fields render and survive saving. |
+| S30 Signature stamps with our own appearance (M7) | **Pass** | A Stamp with `/AP /N` set to our form XObject (vector strokes, or an image XObject from `doc.addImage` with its alpha kept) renders, survives incremental and full saves, and keeps that exact stream after `moveAnnotations` and `resizeAnnotation` (which change `/Rect` only). Rotation through the form's `/Matrix` with `/Rect` set to the rotated box renders rotated. MuPDF never rebuilt the appearance. |
+| S31 Flatten only signature stamps (M7) | **Pass** | In one journal operation: on every page, leave only the annotations marked `/FolioSig` in `/Annots`, `bake(true, false)`, then put the others back. The other annotations (including other stamps) stay live; the signature is page content; one `undo()` restores it. |
+| S32 `safeStorage` (M7) | **Pass** (Windows, built app) | `isEncryptionAvailable()` is true, `encryptString`/`decryptString` round-trip, and the sealed bytes don't contain the text. The packaged run is in the M7 packaged E2E pass. Linux may report it unavailable; the library then stores plain files and says so in Preferences (owner's choice). |
+| S33 Bundled handwriting fonts (M7) | **Pass** (Windows, built app) | `@fontsource` woff2 files imported with `?url` are emitted to `out/renderer/assets`, load through `FontFace` under `font-src 'self'` with no CSP errors, and draw a name to a 4× PNG on a canvas; each font gives a different width (no fallback). |
+| S34 White-background removal (M7) | **Pass** | `shared/remove-white.ts`: the paper colour and noise are measured from the border (median and MAD); paper within max(threshold, 3× noise) becomes transparent, with a linear feather; the soft edge takes the solid ink's colour (no white fringe). Synthetic noisy, shaded off-white photo: under 0.2 % of paper left, the stroke fully opaque. The feathered alpha isn't the true coverage, so taking the paper out of edge colours with it left a pale fringe; the ink colour is used instead. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
 
@@ -540,6 +545,7 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | comlink | 4.4.2 | Apache-2.0 | Typed RPC to the view and job workers | M0 | slice 4 |
 | sonner | 2.0.8 | MIT | Toasts | M0 | slice 7 |
 | tsx (dev) | 4.23.15 | MIT | Runs TS scripts (`pnpm fixtures`, `test:e2e:packaged`). Its esbuild postinstall is allowed in `pnpm-workspace.yaml` | M0 | slice 5 |
+| @fontsource/dancing-script, @fontsource/great-vibes, @fontsource/caveat | 5.3.0 | OFL-1.1 (fonts and packages) | Handwriting fonts for typed signatures; only the Latin 400 woff2 files are bundled, served locally (rule 7) | M7 | slice 1 |
 
 Notes:
 - The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.

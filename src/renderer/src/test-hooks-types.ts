@@ -58,6 +58,11 @@ export interface FolioTestHooks {
   edit(docId: string): EditState
   /** Reads one pixel of the viewer canvas (device pixels), or null. */
   canvasPixel(x: number, y: number): [number, number, number, number] | null
+  /** Draws a typed signature (M7) and reports its size and how many pixels have ink. */
+  typedSignature(
+    text: string,
+    font: 'dancing' | 'vibes' | 'caveat'
+  ): Promise<{ width: number; height: number; bytes: number; ink: number }>
 }
 
 declare global {

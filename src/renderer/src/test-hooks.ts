@@ -6,6 +6,7 @@ import type {} from './test-hooks-types'
 import { useDocuments } from './state/documents'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { edits } from './state/edits'
+import { typedSignature } from './viewer/sign/typed'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
 export function installTestHooks(
@@ -61,6 +62,20 @@ export function installTestHooks(
       if (!ctx) return null
       const d = ctx.getImageData(x, y, 1, 1).data
       return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, d[3] ?? 0]
+    },
+    async typedSignature(text, font) {
+      const pic = await typedSignature(text, font, '#1a237e')
+      const bitmap = await createImageBitmap(
+        new Blob([pic.png as Uint8Array<ArrayBuffer>], { type: 'image/png' })
+      )
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('no 2D canvas')
+      ctx.drawImage(bitmap, 0, 0)
+      const d = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data
+      let ink = 0
+      for (let i = 3; i < d.length; i += 4) if ((d[i] ?? 0) > 0) ink++
+      return { width: pic.width, height: pic.height, bytes: pic.png.length, ink }
     }
   }
 }
