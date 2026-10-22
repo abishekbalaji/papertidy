@@ -122,6 +122,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Named destinations:** while an old-style `/Root/Dests` dictionary exists, MuPDF looks names up only there, not in the `/Names` tree. It finds a Name-typed `/Dest` (`/sec6`) only in `/Dests`, and a string `/Dest` only in the tree. `rearrangePages` drops links and bookmarks whose names it can't resolve, so the engine moves `/Dests` into the tree first and turns Name destinations into strings (M5).
 - **`insertEmbeddedFile()` rewrites `/Names`,** dropping a `/Dests` tree added before it (found building the organizer fixture).
 - **`PDFObject.Null.get(...)` throws** (it has no document). Check `isDictionary()` before reading a key of something that may be missing.
+- **Form values (M6):** `setTextValue` ignores `/MaxLen` and read-only fields, so the engine enforces both. `getValue()` returns "" for a multi-select list (its `/V` is an array): read `/V` directly.
+- **List box appearances never show the selection** (MuPDF draws the options with no highlight), and writing `/V` through PDFObject doesn't make `update()` rebuild anything (it returns false). Folio draws the selection itself (S25).
+- **`resetForm(emptyArray, true)` resets nothing;** pass all fields with `exclude = false`, or null with `true` (S26b). Fields without `/DV` are cleared.
+- **After `bake()`, a page loaded before still lists its widgets** (the stale page cache again).
+- **No JavaScript in the WASM build:** `isJSSupported()` is false, so form scripts can't run (S27).
 - **`setPageBox()` takes MuPDF page space** (as `getBounds` reports it: rotated, y down, origin at the crop box) and writes user space (S20).
 - **Structured text expands ligatures by default, and splits the ligature glyph's box between the letters** ("ﬁ" becomes "f" + "i", side by side). `dehyphenate` joins every line-end hyphen and drops the line break, too blunt for copy, so Folio applies its own rule (D-019).
 - **Electron 44: `clipboard.writeText` returns a Promise.**
@@ -196,6 +201,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S21 Auto-crop bounds (M5) | **Pixels chosen** | A device collecting path, text and image bounds counts a full-page white background as content (gives the whole page); scanning a 0.5× grey render for non-white pixels finds the visible ink. Both take ~3–4 ms per page and agree within 2 pt on normal pages. |
 | S22 Page labels (M5) | **Pass, with a quirk** | `setPageLabels`/`deletePageLabels` write `/PageLabels` (roman, decimal with a prefix, prefix only) and `Page.getLabel` reads them; undo works. `rearrangePages` drops them (S22b), so page operations put the catalog back. |
 | S23 Organizer speed (M5) | **Pass on 500 pages** | Reorder or delete through the full recipe (touch catalog, `rearrangePages`, `loadOutline`): 30–40 ms on 500 pages, 235–310 ms on 1500. Undo and redo: 0.1 ms. Page sizes for all pages: 1–4 ms. |
+| S24 Filling fields (M6) | **Pass, with checks of our own** | `setTextValue`, `setChoiceValue` and `toggle` in journal operations; `update()` rebuilds the appearance (the page shows the value), undo restores value and appearance, and values survive save and reopen. Radio groups set the parent's `/V` and each kid's `/AS`; custom on-values (`/Subscribed`) and editable combos with free text work. MuPDF enforces neither `/MaxLen` nor read-only (D-003). |
+| S25 Multi-select list box (M6) | **Fallback: our own appearance** | Writing `/V` (array) and `/I` works for the value, but MuPDF's list box appearance never highlights selected options, single or multiple. Folio draws the selection into the appearance itself. |
+| S26 Reset and flatten (M6) | **Pass** | `resetForm(allFields, false)` clears fields without `/DV` (S26b); undo works. `bake(false, true)` flattens fields only: no widgets left, `/AcroForm` removed, the page looks the same within anti-aliasing. |
+| S27 Form JavaScript (M6) | **Pass** | `isJSSupported()` is false in the WASM build: scripts (keystroke, format, validate, calculate, document-level, OpenAction) never run, so values are stored as typed. |
+| S28 XFA (M6) | **Pass** | Detection: `/AcroForm /XFA`; pure XFA has no `/Fields` (and `/NeedsRendering`). Removing `/XFA` from a hybrid in the same journal step as a value change undoes cleanly. |
+| S29 Creating fields (M6) | **Pass** | `createAnnotation('Widget')`, field keys through PDFObject, `/AcroForm /Fields` and `/DR`, then `update()`: text, check box (with `/Yes` and `/Off` appearances, toggles), combo and signature fields render and survive saving. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
 

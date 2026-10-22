@@ -13,6 +13,9 @@
 | userPassword | encrypted-user.pdf | AES-256; user `folio-user`, owner `folio-owner` |
 | ownerRestricted | owner-restricted.pdf | No user password; owner `folio-owner`; no permissions granted |
 | forms | forms-all-fields.pdf | Text (single, multiline, comb, maxlen), checkbox, radio group, combo, list box, signature, push button |
+| formsExtra | forms-extra.pdf | Two pages with `/Tabs R`: required, read-only, custom check-box value, radio group, multi-select list, editable combo; field and document JavaScript that must never run (M6) |
+| xfaHybrid | xfa-hybrid.pdf | An AcroForm with an `/XFA` part whose data differs (M6) |
+| xfaPure | xfa-pure.pdf | A pure XFA form: no AcroForm fields, `/NeedsRendering` (M6) |
 | annotated | annotated.pdf | Highlight, ink, square, free text, a note with a reply (IRT), an Approved stamp |
 | foreignAnnots | foreign-annotations.pdf | Annotations as other apps write them: own appearances (magenta square with a cloudy border, multiply highlight), a file attachment, a caret, a note with a pop-up, a reply and a review state, a locked free-text box, ink without `/AP` (M4) |
 | outline | outline.pdf | Two-level outline |

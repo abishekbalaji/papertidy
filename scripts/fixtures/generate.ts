@@ -10,7 +10,8 @@ import {
   filler,
   gradientPixmap,
   pdfString,
-  renderPagesGray
+  renderPagesGray,
+  toPdfValue
 } from './builders'
 import {
   FIXTURE_VERSION,
@@ -308,6 +309,170 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
         values: { name: 'Ada Lovelace', color: 'Green' }
       }
     },
+    out
+  )
+
+  // --- more forms (M6): tab order, flags, custom values, scripts ------------------
+  write(
+    'formsExtra',
+    'forms-extra.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage([
+        'Form, page 1',
+        '',
+        'Name (required)',
+        '',
+        'ID',
+        '',
+        'Subscribe',
+        '',
+        'Plan',
+        '',
+        'Colours'
+      ])
+      b.addTextPage(['Form, page 2', '', 'Notes', '', 'Country', '', 'Agree'])
+      const d = b.doc
+      const da = '/Helv 12 Tf 0 g'
+      const p0 = d.loadPage(0)
+      const p1 = d.loadPage(1)
+      const js = (code: string): Record<string, unknown> => ({ S: new PdfName('JavaScript'), JS: code })
+      // Created out of reading order: tab order by row (/Tabs R) must still be top to bottom.
+      addWidget(b, p0, [72, 600, 300, 620], {
+        DA: da,
+        FT: new PdfName('Tx'),
+        T: 'total',
+        V: '10',
+        // Scripts that would change the value if they ever ran.
+        AA: {
+          K: js('event.value = "SCRIPT RAN";'),
+          F: js('event.value = "SCRIPT RAN";'),
+          V: js('event.value = "SCRIPT RAN";'),
+          C: js('event.value = "SCRIPT RAN";')
+        }
+      })
+      addWidget(b, p0, [72, 100, 300, 120], { DA: da, FT: new PdfName('Tx'), T: 'name', Ff: 1 << 1 })
+      addWidget(b, p0, [72, 140, 300, 160], { DA: da, FT: new PdfName('Tx'), T: 'id', Ff: 1, V: 'X-1' })
+      const off = new PdfName('Off')
+      addWidget(b, p0, [72, 180, 88, 196], {
+        DA: da,
+        FT: new PdfName('Btn'),
+        T: 'subscribe',
+        V: off,
+        AS: off,
+        AP: { N: { Subscribed: null, Off: null } }
+      })
+      const plan = d.addObject({
+        FT: d.newName('Btn'),
+        T: d.newString('plan'),
+        Ff: (1 << 15) | (1 << 14),
+        Kids: [],
+        V: d.newName('Off')
+      })
+      d.getTrailer().get('Root', 'AcroForm', 'Fields').push(plan)
+      for (const [i, opt] of ['basic', 'pro'].entries()) {
+        addWidget(
+          b,
+          p0,
+          [72 + i * 80, 220, 88 + i * 80, 236],
+          { DA: da, AS: off, AP: { N: { [opt]: null, Off: null } } },
+          plan
+        )
+      }
+      addWidget(b, p0, [72, 260, 232, 330], {
+        DA: da,
+        FT: new PdfName('Ch'),
+        T: 'colors',
+        Ff: 1 << 21,
+        Opt: ['Red', 'Green', 'Blue', 'Cyan']
+      })
+      addWidget(b, p1, [72, 100, 400, 160], { DA: da, FT: new PdfName('Tx'), T: 'notes', Ff: 1 << 12 })
+      addWidget(b, p1, [72, 180, 232, 200], {
+        DA: da,
+        FT: new PdfName('Ch'),
+        T: 'country',
+        Ff: (1 << 17) | (1 << 18),
+        Opt: ['France', 'Germany', 'India']
+      })
+      addWidget(b, p1, [72, 220, 88, 236], { DA: da, FT: new PdfName('Btn'), T: 'agree', V: off, AS: off })
+      for (const p of [0, 1]) d.findPage(p).put('Tabs', d.newName('R'))
+      // Document-level scripts.
+      const root = d.getTrailer().get('Root')
+      root.put(
+        'Names',
+        d.addObject({
+          JavaScript: d.addObject({
+            Names: [d.newString('init'), toPdfValue(b, js('app.alert("doc script");'))]
+          })
+        })
+      )
+      root.put('OpenAction', toPdfValue(b, js('app.alert("open script");')))
+      for (const p of [0, 1]) for (const w of d.loadPage(p).getWidgets()) w.update()
+      return b.save('compress,garbage,appearance=all')
+    }),
+    {
+      description:
+        'Two pages with /Tabs R: required, read-only, custom check-box value, radio group, multi-select list, editable combo; field and document JavaScript (M6)',
+      pageCount: 2,
+      expect: {
+        tabOrder: ['name', 'id', 'subscribe', 'plan', 'plan', 'colors', 'total', 'notes', 'country', 'agree']
+      }
+    },
+    out
+  )
+
+  // --- XFA (M6): hybrid (AcroForm + XFA) and pure XFA ---------------------------
+  const xfaParts = (b: DocBuilder, data: string): Mupdf.PDFObject => {
+    const arr = b.doc.newArray()
+    const part = (name: string, xml: string): void => {
+      arr.push(b.doc.newString(name))
+      arr.push(b.doc.addStream(xml, {}))
+    }
+    part('preamble', '<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">')
+    part(
+      'template',
+      '<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/"><subform name="form1"><field name="hybridName"/></subform></template>'
+    )
+    part(
+      'datasets',
+      `<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form1><hybridName>${data}</hybridName></form1></xfa:data></xfa:datasets>`
+    )
+    part('postamble', '</xdp:xdp>')
+    return arr
+  }
+  write(
+    'xfaHybrid',
+    'xfa-hybrid.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage(['Hybrid XFA form', '', 'Name'])
+      const page = b.doc.loadPage(0)
+      addWidget(b, page, [72, 140, 300, 160], {
+        DA: '/Helv 12 Tf 0 g',
+        FT: new PdfName('Tx'),
+        T: 'hybridName',
+        V: 'from AcroForm'
+      })
+      b.doc.getTrailer().get('Root', 'AcroForm').put('XFA', xfaParts(b, 'from XFA'))
+      for (const w of page.getWidgets()) w.update()
+      return b.save('compress,garbage,appearance=all')
+    }),
+    { description: 'An AcroForm with an /XFA part whose data differs (M6)', pageCount: 1 },
+    out
+  )
+  write(
+    'xfaPure',
+    'xfa-pure.pdf',
+    withBuilder(mupdf, (b) => {
+      b.addTextPage([
+        'Please wait...',
+        'If this message is not eventually replaced by the proper contents of the document,',
+        'your PDF viewer may not be able to display this type of document.'
+      ])
+      const root = b.doc.getTrailer().get('Root')
+      root.put('AcroForm', b.doc.addObject({ Fields: [], XFA: xfaParts(b, '') }))
+      root.put('NeedsRendering', true)
+      return b.save('compress,garbage')
+    }),
+    { description: 'A pure XFA form: no AcroForm fields, /NeedsRendering (M6)', pageCount: 1 },
     out
   )
 
