@@ -25,6 +25,22 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
+/** Document > Prepare Form. Its properties panel narrows the viewer: wait for the pages to settle. */
+async function prepareForm(): Promise<void> {
+  await menu('doc-prepare-form')
+  await expect(win.getByTestId('form-toolbar')).toBeVisible()
+  await expect(win.getByTestId('field-properties')).toBeVisible()
+  let last = -1
+  await expect
+    .poll(async () => {
+      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const still = z === last
+      last = z
+      return still
+    })
+    .toBe(true)
+}
+
 const fields = () =>
   win.evaluate(async (id) => {
     const r = await window.__folioTest?.pageFields(id, 0)
@@ -33,7 +49,10 @@ const fields = () =>
 
 /** Drags (or clicks, with dx = dy = 0) at fractions of the first page. */
 async function draw(fx: number, fy: number, dx: number, dy: number): Promise<void> {
-  const slot = await win.getByTestId('page-slot').first().boundingBox()
+  // Page slots are replaced when a page changes (D-026): wait for the current one.
+  const box = async () => win.getByTestId('page-slot').first().boundingBox()
+  await expect.poll(async () => (await box()) !== null).toBe(true)
+  const slot = await box()
   if (!slot) throw new Error('no page')
   const x = slot.x + slot.width * fx
   const y = slot.y + slot.height * fy
@@ -45,8 +64,7 @@ async function draw(fx: number, fy: number, dx: number, dy: number): Promise<voi
 
 test('draw a text field, name it, make it required; then fill it', async () => {
   await open('simple')
-  await menu('doc-prepare-form')
-  await expect(win.getByTestId('form-toolbar')).toBeVisible()
+  await prepareForm()
   await win.getByRole('button', { name: 'Text field' }).click()
   await draw(0.2, 0.5, 220, 28)
   await expect.poll(async () => (await fields()).map((f) => f.name)).toEqual(['Text 1'])
@@ -72,9 +90,10 @@ test('draw a text field, name it, make it required; then fill it', async () => {
 
 test('radio buttons join the selected group; a dropdown gets its options; Delete removes a field', async () => {
   await open('simple')
-  await menu('doc-prepare-form')
+  await prepareForm()
   await win.getByRole('button', { name: 'Radio button' }).click()
   await draw(0.2, 0.5, 0, 0)
+  await expect.poll(async () => (await fields()).length).toBe(1)
   await draw(0.3, 0.5, 0, 0)
   await expect
     .poll(async () => (await fields()).map((f) => `${f.name}:${f.onValue}`))
