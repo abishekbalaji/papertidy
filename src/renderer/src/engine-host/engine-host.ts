@@ -3,21 +3,24 @@ import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
   DocInfo,
-  EditResult,
   EditCommand,
+  EditResult,
   EditState,
   EngineError,
   EngineResult,
+  FieldInfo,
+  FieldRef,
+  FormInfo,
   OutlineNode,
   PageLink,
   PageSize,
   PageText,
+  PixelRect,
+  SavedBytes,
+  SearchHit,
+  SearchOptions,
   TextHit,
   TextSearchOptions,
-  PixelRect,
-  SearchHit,
-  SavedBytes,
-  SearchOptions,
   ViewRotation
 } from '@shared/engine-types'
 import type { JobWorkerApi, RenderedBitmap, ViewWorkerApi } from '../workers/api'
@@ -165,6 +168,18 @@ export class EngineHost {
 
   annotationIndex(docId: string, from: number, to: number): Promise<EngineResult<AnnotInfo[]>> {
     return this.withSlot(docId, (slot) => slot.api.annotationIndex(docId, from, to))
+  }
+
+  pageFields(docId: string, page: number): Promise<EngineResult<FieldInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.pageFields(docId, page))
+  }
+
+  formIndex(docId: string): Promise<EngineResult<FieldRef[]>> {
+    return this.withSlot(docId, (slot) => slot.api.formIndex(docId))
+  }
+
+  formInfo(docId: string): Promise<EngineResult<FormInfo>> {
+    return this.withSlot(docId, (slot) => slot.api.formInfo(docId))
   }
 
   pageLabels(docId: string): Promise<EngineResult<{ ranges: LabelRange[]; labels: string[] }>> {

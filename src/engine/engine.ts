@@ -1,25 +1,28 @@
 import type * as Mupdf from 'mupdf'
 import type {
   AnnotInfo,
-  EditResult,
-  PageChange,
   DocInfo,
   DocumentPermission,
   EditCommand,
+  EditResult,
   EditState,
-  SavedBytes,
   EngineResult,
-  PageSize,
+  FieldInfo,
+  FieldRef,
+  FormInfo,
+  LinkTarget,
   OutlineNode,
+  PageChange,
   PageLink,
+  PageSize,
   PageText,
   PixelRect,
-  TextHit,
-  TextSearchOptions,
   RenderedPage,
+  SavedBytes,
   SearchHit,
   SearchOptions,
-  LinkTarget,
+  TextHit,
+  TextSearchOptions,
   ViewRotation
 } from '@shared/engine-types'
 import { renderBox, viewMatrix } from '@shared/geometry'
@@ -30,6 +33,7 @@ import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
+import { formIndex, formInfo, pageFields } from './forms'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
 export { looksLikePdf }
@@ -151,6 +155,8 @@ export class Engine {
         repaired: doc.wasRepaired()
       }
       this.close(docId)
+      // Rule 8: never run a PDF's JavaScript. The WASM build has none (S27); this keeps it so.
+      if (doc.isJSSupported()) doc.disableJS()
       // Undo/redo is MuPDF's journal (D-005).
       doc.enableJournal()
       this.docs.set(docId, { doc, info, track: newTrack(startVersion) })
@@ -401,6 +407,40 @@ export class Engine {
       const bytes = buf.asUint8Array().slice()
       buf.destroy()
       return ok(bytes)
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The page's form fields, in tab order (M6). */
+  pageFields(docId: string, page: number): EngineResult<FieldInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!Number.isInteger(page) || page < 0 || page >= d.info.pageCount) return fail('NO_SUCH_PAGE')
+    try {
+      return ok(pageFields(d.doc, page))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Every field in tab order (M6: Tab, export). */
+  formIndex(docId: string): EngineResult<FieldRef[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(formIndex(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Fields, scripts and XFA, for the form bar (M6). */
+  formInfo(docId: string): EngineResult<FormInfo> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(formInfo(d.doc))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

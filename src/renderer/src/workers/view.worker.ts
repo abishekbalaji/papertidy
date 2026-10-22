@@ -57,6 +57,9 @@ const api: ViewWorkerApi = {
   exportXfdf: (docId, href) => getEngine().exportXfdf(docId, href),
   probe: (bytes, password) => getEngine().probe(bytes, password),
   pageLabels: (docId) => getEngine().pageLabels(docId),
+  pageFields: (docId, page) => getEngine().pageFields(docId, page),
+  formIndex: (docId) => getEngine().formIndex(docId),
+  formInfo: (docId) => getEngine().formInfo(docId),
   currentBytes(docId) {
     const r = getEngine().currentBytes(docId)
     return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r

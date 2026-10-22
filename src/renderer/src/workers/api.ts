@@ -6,6 +6,9 @@ import type {
   EditResult,
   EditState,
   EngineResult,
+  FieldInfo,
+  FieldRef,
+  FormInfo,
   MergeSource,
   NUpOptions,
   OutlineNode,
@@ -73,6 +76,9 @@ export interface ViewWorkerApi {
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }>
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
   currentBytes(docId: string): EngineResult<Uint8Array>
+  pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
+  formIndex(docId: string): EngineResult<FieldRef[]>
+  formInfo(docId: string): EngineResult<FormInfo>
   pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>

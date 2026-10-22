@@ -493,3 +493,61 @@ export interface NUpOptions {
   readonly margin: number
   readonly borders: boolean
 }
+
+/** A form field's type (M6). */
+export type FieldKind = 'text' | 'checkbox' | 'radio' | 'combo' | 'list' | 'signature' | 'button'
+
+/** One widget of a form field: a place on a page to fill (M6). */
+export interface FieldInfo {
+  /** The widget's object number. */
+  readonly id: number
+  readonly page: number
+  /** Page space. */
+  readonly rect: readonly [number, number, number, number]
+  /** Fully qualified ("address.city"). */
+  readonly name: string
+  readonly kind: FieldKind
+  /** Text, the chosen option's export value, or a button's state ("Off" or its on-value). */
+  readonly value: string
+  /** All chosen options of a multi-select list (else the value, or nothing). */
+  readonly values: readonly string[]
+  /** Choices: what's shown and what's stored. */
+  readonly options: readonly { readonly label: string; readonly value: string }[]
+  /** Check boxes and radio buttons: this widget's "on" state. */
+  readonly onValue: string
+  readonly checked: boolean
+  readonly multiline: boolean
+  readonly comb: boolean
+  /** 0: no limit. */
+  readonly maxLen: number
+  readonly password: boolean
+  readonly readOnly: boolean
+  readonly required: boolean
+  readonly multiSelect: boolean
+  /** A combo box that takes typed text. */
+  readonly editable: boolean
+  /** From /DA; 0 means the size fits the field. */
+  readonly fontSize: number
+  /** 0 left, 1 centred, 2 right. */
+  readonly align: 0 | 1 | 2
+  readonly tooltip: string
+}
+
+/** A field in tab order (M6). */
+export interface FieldRef {
+  readonly id: number
+  readonly page: number
+  readonly name: string
+  readonly kind: FieldKind
+  readonly readOnly: boolean
+  readonly required: boolean
+}
+
+/** What the form bar tells (M6). */
+export interface FormInfo {
+  /** Top-level fields in /AcroForm. */
+  readonly fields: number
+  /** JavaScript that Folio never runs (calculations, checks, document scripts). */
+  readonly scripts: boolean
+  readonly xfa: 'none' | 'hybrid' | 'pure'
+}
