@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import type { AnnotInfo } from '@shared/engine-types'
+import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
 
 /** The free-text box being typed into (M4), if any. */
-export const useFreeTextEdit = create<{ readonly docId: string | null; readonly id: number }>(() => ({
+export const useFreeTextEdit = create<{
+  readonly docId: string | null
+  readonly id: number
+  /** Just placed (Fill & Sign text, M7): left empty, it is removed again. */
+  readonly fresh: boolean
+}>(() => ({
   docId: null,
-  id: -1
+  id: -1,
+  fresh: false
 }))
 
-export function editFreeText(docId: string | null, id = -1): void {
-  useFreeTextEdit.setState({ docId, id })
+export function editFreeText(docId: string | null, id = -1, fresh = false): void {
+  useFreeTextEdit.setState({ docId, id, fresh })
 }
 
 /** PDF base-14 font names Folio offers, and the CSS family that looks like each. */
@@ -54,6 +61,10 @@ export function FreeTextEditor({
   const [text, setText] = useState(annot.contents)
   const ref = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
+  const fresh = useRef(useFreeTextEdit.getState().fresh)
+  // Typewriter text (Fill & Sign) has no box: the editor grows with the text, laid out as MuPDF draws it.
+  const typewriter = annot.intent === 'FreeTextTypeWriter'
+  const size = (annot.font?.size ?? 12) * scale
   useEffect(() => {
     ref.current?.focus()
     ref.current?.select()
@@ -64,6 +75,10 @@ export function FreeTextEditor({
     if (done.current) return
     done.current = true
     editFreeText(null)
+    if (fresh.current && (!save || text.trim() === '')) {
+      void commands.run(docId, { kind: 'deleteAnnotations', page: annot.page, ids: [annot.id] })
+      return
+    }
     if (save && text !== annot.contents)
       void commands.run(docId, {
         kind: 'setAnnotationContents',
@@ -79,18 +94,21 @@ export function FreeTextEditor({
       data-testid="free-text-editor"
       data-popup
       aria-label="Text box"
-      className="absolute z-30 resize-none overflow-hidden p-0 leading-[1.15] outline-2 outline-sky-500"
+      className={cn(
+        'absolute z-30 resize-none overflow-hidden p-0 outline-2 outline-sky-500',
+        typewriter ? 'leading-[1.2] whitespace-pre [field-sizing:content]' : 'leading-[1.15]'
+      )}
       style={{
         left: at[0],
         top: at[1],
-        width: at[2] - at[0],
-        height: at[3] - at[1],
+        ...(typewriter
+          ? { minWidth: at[2] - at[0], minHeight: at[3] - at[1], padding: `0 ${0.25 * size}px 0 0` }
+          : { width: at[2] - at[0], height: at[3] - at[1], padding: `${2 * scale}px ${2 * scale}px` }),
         fontFamily: font?.css,
-        fontSize: (annot.font?.size ?? 12) * scale,
+        fontSize: size,
         color: css(annot.font?.color ?? [0]),
         // The page bitmap still shows the old text underneath: cover it.
-        background: annot.color.length > 0 ? css(annot.color) : 'white',
-        padding: `${2 * scale}px ${2 * scale}px`
+        background: annot.color.length > 0 ? css(annot.color) : 'white'
       }}
       value={text}
       onChange={(e) => {

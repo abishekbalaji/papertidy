@@ -264,6 +264,7 @@ export type MenuCommand =
   | 'redo'
   | 'deleteSelection'
   | 'toggleCommentToolbar'
+  | 'toggleFillSign'
   | 'preferences'
   | 'flattenAll'
   | 'flattenSelected'

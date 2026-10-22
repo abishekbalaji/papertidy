@@ -10,7 +10,7 @@ import { pageVersion, views } from '../view-store'
 import { annotSelection, peekAnnotations } from './annotation-store'
 import { setAnnotHover } from './hover'
 import { markupSelection } from './markup'
-import { MARKUP_TOOLS, tools } from './tool-store'
+import { isFillTool, MARKUP_TOOLS, tools } from './tool-store'
 import { transforms } from './transform-store'
 import { editFreeText } from './FreeTextEditor'
 
@@ -80,7 +80,12 @@ export function useAnnotationPointer(
       if (e.button !== 0) return
       const target = e.target as Element
       // Markup tools select text (the text-selection handlers do that); see onUp.
-      if (tools.get().tool !== 'select') {
+      // Fill & Sign tools (M7) act as Select on what they placed: click, drag and resize it.
+      const t = tools.get().tool
+      if (
+        t !== 'select' &&
+        !(isFillTool(t) && (target.closest('[data-handle]') || hitAt(e.clientX, e.clientY)))
+      ) {
         annotSelection.clear()
         return
       }

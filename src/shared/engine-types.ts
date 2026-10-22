@@ -404,6 +404,11 @@ export type AnnotSpec =
       readonly size: number
       readonly background: AnnotColor
       readonly borderWidth: number
+      /**
+       * Typewriter text (Fill & Sign, M7): the box fits its text and grows as
+       * it is typed; `rect` gives its top-left.
+       */
+      readonly intent?: 'FreeTextTypeWriter'
     })
   | (SpecBase & {
       /** A stamp: one of the standard ones (icon), or a PNG/JPEG image. */
@@ -480,6 +485,8 @@ export interface AnnotInfo {
   readonly icon: string
   /** FreeText: font name, size and text colour from /DA. */
   readonly font?: { readonly name: string; readonly size: number; readonly color: AnnotColor }
+  /** /IT, e.g. "FreeTextTypeWriter"; missing when none. */
+  readonly intent?: string
   /** The annotation this one replies to (/IRT), as an id. */
   readonly inReplyTo: number | null
   /** /RT: "R" for a reply, "Group" for grouped annotations. */

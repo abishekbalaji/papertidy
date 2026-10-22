@@ -3,6 +3,7 @@ import {
   Columns2,
   File,
   MessageSquare,
+  Signature,
   Moon,
   PanelLeft,
   Presentation,
@@ -35,6 +36,7 @@ import { usePageLabels } from './labels-store'
 import { FormBar } from './forms/FormBar'
 import { FieldProperties, FormToolbar } from './forms/FormDesign'
 import { resetForm } from './forms/actions'
+import { FillSignToolbar } from './sign/FillSignToolbar'
 
 interface Props {
   readonly docId: string
@@ -45,6 +47,7 @@ interface Props {
 export function ViewerPane({ docId, render, commands }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   const commentToolbar = useTools((s) => s.toolbarOpen)
+  const fillSign = useTools((s) => s.fillSignOpen)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   const organizing = useOrganizer((s) => s.open[docId] === true)
@@ -182,8 +185,18 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
         >
           <MessageSquare />
         </ToggleButton>
+        <ToggleButton
+          label="Fill & Sign"
+          active={fillSign}
+          onClick={() => {
+            tools.toggleFillSign()
+          }}
+        >
+          <Signature />
+        </ToggleButton>
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
+      <FillSignToolbar docId={docId} commands={commands} />
       <FormToolbar />
       <FindBar docId={docId} render={render} />
       <FormBar

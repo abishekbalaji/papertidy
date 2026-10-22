@@ -19,6 +19,19 @@ export type ToolId =
   | 'note'
   | 'text'
   | 'stamp'
+  | FillTool
+
+/** The Fill & Sign tools (M7): click to place. */
+export type FillTool = 'fs-text' | 'fs-date' | 'fs-check' | 'fs-cross' | 'fs-dot'
+
+export const FILL_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>([
+  'fs-text',
+  'fs-date',
+  'fs-check',
+  'fs-cross',
+  'fs-dot'
+])
+export const isFillTool = (t: ToolId): t is FillTool => FILL_TOOLS.has(t)
 
 /** Freehand ink and its eraser (M4). */
 export const INK_TOOLS: ReadonlySet<ToolId> = new Set(['pen', 'eraser'])
@@ -73,7 +86,12 @@ const DEFAULT_COLORS: Record<ToolId, AnnotColor> = {
   eraser: [0, 0, 0],
   note: [1, 0.85, 0.2],
   text: [0, 0, 0],
-  stamp: [0.9, 0.12, 0.12]
+  stamp: [0.9, 0.12, 0.12],
+  'fs-text': [0, 0, 0],
+  'fs-date': [0, 0, 0],
+  'fs-check': [0, 0, 0],
+  'fs-cross': [0, 0, 0],
+  'fs-dot': [0, 0, 0]
 }
 
 const DEFAULT_WIDTH = 2
@@ -88,6 +106,10 @@ export type StampChoice =
 interface ToolState {
   readonly tool: ToolId
   readonly toolbarOpen: boolean
+  /** The Fill & Sign toolbar (M7); never open together with the Comment toolbar. */
+  readonly fillSignOpen: boolean
+  /** Fill & Sign: text size (pt); marks are this size too. */
+  readonly fillSize: number
   /** The colour each tool uses for new annotations. */
   readonly colors: Readonly<Record<ToolId, AnnotColor>>
   /** Stroke width (pt) of shape tools; missing = 2. */
@@ -103,6 +125,8 @@ interface ToolState {
 export const useTools = create<ToolState>(() => ({
   tool: 'select',
   toolbarOpen: false,
+  fillSignOpen: false,
+  fillSize: 12,
   colors: DEFAULT_COLORS,
   widths: {},
   fills: {},
@@ -129,10 +153,33 @@ export const tools = {
   },
   get: (): ToolState => useTools.getState(),
   setTool(tool: ToolId): void {
-    useTools.setState({ tool, ...(tool !== 'select' ? { toolbarOpen: true } : {}) })
+    useTools.setState({
+      tool,
+      ...(tool === 'select'
+        ? {}
+        : isFillTool(tool)
+          ? { fillSignOpen: true, toolbarOpen: false }
+          : { toolbarOpen: true, fillSignOpen: false })
+    })
   },
   toggleToolbar(): void {
-    useTools.setState((s) => ({ toolbarOpen: !s.toolbarOpen, tool: s.toolbarOpen ? 'select' : s.tool }))
+    useTools.setState((s) => ({
+      toolbarOpen: !s.toolbarOpen,
+      fillSignOpen: false,
+      tool: s.toolbarOpen || isFillTool(s.tool) ? 'select' : s.tool
+    }))
+  },
+  toggleFillSign(): void {
+    useTools.setState((s) => ({ fillSignOpen: !s.fillSignOpen, toolbarOpen: false, tool: 'select' }))
+  },
+  /** One colour for all the Fill & Sign tools. */
+  setFillColor(color: AnnotColor): void {
+    useTools.setState((s) => ({
+      colors: { ...s.colors, ...Object.fromEntries([...FILL_TOOLS].map((t) => [t, color])) }
+    }))
+  },
+  setFillSize(fillSize: number): void {
+    useTools.setState({ fillSize: Math.min(72, Math.max(6, fillSize)) })
   },
   setColor(tool: ToolId, color: AnnotColor): void {
     useTools.setState((s) => ({ colors: { ...s.colors, [tool]: color } }))

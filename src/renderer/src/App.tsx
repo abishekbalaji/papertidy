@@ -153,6 +153,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'toggleCommentToolbar':
           tools.toggleToolbar()
           break
+        case 'toggleFillSign':
+          tools.toggleFillSign()
+          break
         case 'deleteSelection':
           if (active && !isEditable(document.activeElement)) {
             if (organizer.isOpen(active)) void pageActions.deletePages(commands, active)

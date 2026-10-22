@@ -10,7 +10,8 @@ import { locate, pointOnPage, ptPerPx, type Live } from '../locate'
 import { selection } from '../selection/selection'
 import { annotSelection } from './annotation-store'
 import { drafts } from './draft-store'
-import { INK_TOOLS, SHAPE_TOOLS, tools, useTools, type ToolId } from './tool-store'
+import { INK_TOOLS, isFillTool, SHAPE_TOOLS, tools, useTools, type FillTool, type ToolId } from './tool-store'
+import { fillMarkSpec, todayText, type FillMark } from '@shared/fill-marks'
 import { eraseStrokes, smoothStroke } from '@shared/ink'
 import { pageVersion, views } from '../view-store'
 import { peekAnnotations, useFreshNote } from './annotation-store'
@@ -247,8 +248,46 @@ export function useDrawingTools(
       annotSelection.select(docId, page, id)
     }
 
+    /**
+     * A Fill & Sign click (M7): text to type into, today's date, a check, a
+     * cross or a dot, at the click. The tool stays, for the next one.
+     */
+    const placeFill = async (t: FillTool, page: number, at: ShapePoint): Promise<void> => {
+      const size = live().sizes[page]
+      if (!size) return
+      const mark = t.slice(3) as FillMark
+      const s = tools.get()
+      const spec = fillMarkSpec(
+        mark,
+        at,
+        size,
+        { author: annotationAuthor(), color: s.colors[t], size: s.fillSize },
+        mark === 'date' ? todayText() : ''
+      )
+      const r = await commands.runEdit(docId, { kind: 'addAnnotations', items: [{ page, spec }] })
+      const id = r.ok ? r.value.created[0] : undefined
+      if (id === undefined) return
+      annotSelection.select(docId, page, id)
+      if (mark === 'text') editFreeText(docId, id, true)
+    }
+
     const onDown = (e: PointerEvent): void => {
       const t = tool()
+      if (
+        isFillTool(t) &&
+        e.button === 0 &&
+        !(e.target as Element).closest('a, button, input, textarea, select, [data-popup], [data-field]')
+      ) {
+        const at = locate(el, live(), e.clientX, e.clientY, false)
+        if (!at) return
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        // Takes focus from a text being typed, which saves it first.
+        el.focus({ preventScroll: true })
+        selection.clear()
+        void placeFill(t, at.page, [at.pt[0], at.pt[1]])
+        return
+      }
       if (
         t === 'note' &&
         e.button === 0 &&
@@ -314,6 +353,11 @@ export function useDrawingTools(
       if (t === 'note') {
         e.stopImmediatePropagation()
         el.style.cursor = 'copy'
+        return
+      }
+      if (isFillTool(t)) {
+        if (e.buttons !== 0) return
+        el.style.cursor = t === 'fs-text' ? 'text' : 'crosshair'
         return
       }
       if (!isDrawTool(t)) return

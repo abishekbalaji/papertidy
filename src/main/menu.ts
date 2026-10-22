@@ -245,6 +245,13 @@ export function installMenu(
           }
         },
         {
+          id: 'view-fill-sign',
+          label: 'Fill && Sign',
+          click: () => {
+            actions.command('toggleFillSign')
+          }
+        },
+        {
           id: 'view-toggle-sidebar',
           label: 'Show/Hide Sidebar',
           accelerator: 'F4',

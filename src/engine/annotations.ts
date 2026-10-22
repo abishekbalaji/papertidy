@@ -113,6 +113,10 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
     ...(safe(() => a.hasLineEndingStyles(), false)
       ? { lineEndings: safe(() => a.getLineEndingStyles(), { start: 'None', end: 'None' }) }
       : {}),
+    ...(() => {
+      const it = safe(() => a.getIntent(), null)
+      return it ? { intent: it } : {}
+    })(),
     ...(type === 'FreeText'
       ? (() => {
           const da = safe(() => a.getDefaultAppearance(), null)
@@ -230,6 +234,10 @@ export function createAnnotation(doc: Mupdf.PDFDocument, pageIndex: number, spec
       // For free text /C is the background (S11).
       a.setColor([...spec.background] as Mupdf.AnnotColor)
       a.setBorderWidth(Math.max(0, spec.borderWidth))
+      if (spec.intent === 'FreeTextTypeWriter') {
+        a.setIntent('FreeTextTypeWriter')
+        fitTypewriter(a)
+      }
       break
     case 'Text': {
       // The icon with its pop-up to the right (or left, where it fits on the page).
@@ -516,6 +524,7 @@ export function setContents(doc: Mupdf.PDFDocument, pageIndex: number, id: numbe
   if (!annot) return
   if (annot.getType() === 'FreeText') {
     annot.setContents(contents)
+    fitTypewriter(annot)
     annot.setModificationDate(new Date())
     annot.update()
     return
@@ -526,6 +535,48 @@ export function setContents(doc: Mupdf.PDFDocument, pageIndex: number, id: numbe
 
 /** The PDF base-14 fonts MuPDF draws free text in (Helvetica, Times, Courier). */
 const FREE_TEXT_FONTS = ['Helv', 'TiRo', 'Cour']
+
+const BASE14: Record<string, string> = { Helv: 'Helvetica', TiRo: 'Times-Roman', Cour: 'Courier' }
+const fonts = new Map<string, Mupdf.Font>()
+
+/**
+ * The box typewriter text needs, in points. MuPDF lays free text out from the
+ * box's top-left with no inset: first baseline 0.8 × size down, then 1.2 ×
+ * size per line, clipped to the box (M7). A little slack on the right keeps
+ * it from wrapping.
+ */
+export function typewriterBox(text: string, font: string, size: number): [number, number] {
+  if (!mupdfRef) throw new Error('MuPDF not initialised')
+  const name = BASE14[freeTextFont(font)] ?? 'Helvetica'
+  let f = fonts.get(name)
+  if (!f) {
+    f = new mupdfRef.Font(name)
+    fonts.set(name, f)
+  }
+  const face = f
+  const lines = text.split('\n')
+  let em = 0
+  for (const line of lines) {
+    let w = 0
+    // By code point: the font maps each one to a glyph.
+    for (const c of line) w += face.advanceGlyph(face.encodeCharacter(c))
+    em = Math.max(em, w)
+  }
+  return [Math.max(size * 0.6, em * size + size * 0.25), lines.length * size * 1.2 + size * 0.2]
+}
+
+/** A typewriter box is resized to its text, keeping its top-left. Other free text is left alone. */
+function fitTypewriter(a: Mupdf.PDFAnnotation): void {
+  if (safe(() => a.getIntent(), null) !== 'FreeTextTypeWriter') return
+  const da = safe(() => a.getDefaultAppearance(), { font: 'Helv', size: 12, color: [0] as Mupdf.AnnotColor })
+  const [x0, y0] = a.getRect()
+  const [w, h] = typewriterBox(
+    safe(() => a.getContents(), ''),
+    da.font,
+    da.size
+  )
+  a.setRect([x0, y0, x0 + w, y0 + h])
+}
 
 function freeTextFont(name: string): string {
   return FREE_TEXT_FONTS.includes(name) ? name : 'Helv'
@@ -630,6 +681,7 @@ export function setProps(
         Math.min(144, Math.max(4, p.font.size ?? da.size)),
         p.font.color ? unit(p.font.color) : da.color
       )
+      fitTypewriter(a)
     }
     a.setModificationDate(new Date())
     a.update()
