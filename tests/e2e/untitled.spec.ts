@@ -22,10 +22,10 @@ async function launch(userDataDir?: string): Promise<void> {
 /** Opens the simple fixture's bytes as a new document without a file, as extract and merge do. */
 async function openNew(name: string): Promise<string> {
   const bytes = [...readFileSync(fixture('simple').path)]
-  const id = await win.evaluate(
-    ([n, b]) => window.__folioTest?.openNew(n, new Uint8Array(b).buffer) ?? '',
-    [name, bytes] as const
-  )
+  const id = await win.evaluate(([n, b]) => window.__folioTest?.openNew(n, new Uint8Array(b).buffer) ?? '', [
+    name,
+    bytes
+  ] as const)
   await expect(win.getByTestId('page-indicator')).toBeVisible()
   return id
 }

@@ -135,6 +135,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Setters such as `setColor`, `setOpacity` and `setRect` mark the appearance for rebuilding** (S12), so a later `update()` would redraw a hand-made stamp appearance as a plain stamp. Signatures are only ever changed by writing `/Rect`, `/AP` and `/FolioSig` directly.
 - **Annotation text isn't in a page's structured text** (typewriter text included) until it is flattened.
 - **Chromium reports `FontFace.family` with quotes** (`"Folio Caveat"`).
+- **`PDFPage.process()` doesn't exist in the WASM build:** content streams are parsed by Folio (D-008).
+- **`PDFDocument.subsetFonts()` subsets every embedded font in the document**, form fonts included, which later typing may need. Subset Folio's fonts in a scratch document and graft them (S36). There is no `subset-fonts` save option.
+- **Only the standard 14 fonts are built in** (with Latin, Greek and Cyrillic glyphs); no Noto, no CJK fallback. `Font` can't load woff2.
+- **Changes made directly to `/Annots` (or with `deleteLink` on a cached page) don't reach a page MuPDF has cached:** its link list stays stale, even through a new `loadPage`, while any page object is alive. An undo + redo right after the operation re-syncs (S37).
 
 ### D-004: One view worker per open document
 
@@ -171,9 +175,15 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-008: Shared content-stream toolkit
 
-- **Status:** Proposed · 2026-10-18 · before M8
+- **Status:** Accepted · 2026-10-22 · M8 slice 1 (owner's approval of the M8 plan)
 - **Context:** `PDFPage.process` is unavailable in WASM. M8 (image delete/replace, added text), M10 sanitize (hidden text, layers), M11 (OCR text layer), M5 (N-up/resize) and X1 all need to read or write content streams.
 - **Decision:** Build one `engine/content/` module before M8: a tokenizer, an operator model with a graphics-state tracker, a writer and a filter. Each feature reuses it.
+- **Built** (`src/engine/content/`):
+  - **`parse.ts`:** a tokenizer and parser into operations, each with its operands and byte range. It handles strings with escapes, hex strings, names with `#xx`, arrays, dictionaries and comments. Inline images end at their known length when unfiltered, since their data may contain "EI", and at the first whitespace-delimited EI when filtered. It throws `ContentSyntaxError` rather than guessing.
+  - **`write.ts`:** exact operand text, and `spliceOperations`, so untouched operations keep their original bytes.
+  - **`gstate.ts`:** the CTM through q, Q and cm, plus marked content; matrix helpers, including `retarget` (the `cm` that redraws an operation with another CTM).
+  - **`page-content.ts`:** a page's /Contents read as one buffer, so an operation may straddle streams. Changes go into new stream objects, never edited in place, since pages may share streams; a straddling change merges the streams. Resources are read inherited, and copied to the page before adding (`addResource`). `imagePlacements` lists top-level images (editable) and those inside forms (not).
+  - **`filter.ts`:** marked-content sections, for removing Folio's watermarks and other decorations.
 
 ### D-009: M0 spike results
 
@@ -216,6 +226,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S32 `safeStorage` (M7) | **Pass** (Windows, built and packaged app) | `isEncryptionAvailable()` is true, `encryptString`/`decryptString` round-trip, and the sealed bytes don't contain the text. Linux may report it unavailable; the library then stores plain files and says so in Preferences (owner's choice). |
 | S33 Bundled handwriting fonts (M7) | **Pass** (Windows, built and packaged app) | `@fontsource` woff2 files imported with `?url` are emitted to `out/renderer/assets`, load through `FontFace` under `font-src 'self'` with no CSP errors, and draw a name to a 4× PNG on a canvas; each font gives a different width (no fallback). |
 | S34 White-background removal (M7) | **Pass** | `shared/remove-white.ts`: the paper colour and noise are measured from the border (median and MAD); paper within max(threshold, 3× noise) becomes transparent, with a linear feather; the soft edge takes the solid ink's colour (no white fringe). Synthetic noisy, shaded off-white photo: under 0.2 % of paper left, the stroke fully opaque. The feathered alpha isn't the true coverage, so taking the paper out of edge colours with it left a pale fringe; the ink colour is used instead. |
+| S35 Content round trip (M8) | **Pass** | Every page of 25 fixtures (up to 6 pages each; 2 of the 500- and 1500-page files), parsed and written back from the model alone: pixel-identical renders. |
+| S36 Fonts (M8) | **Pass** | `addSimpleFont` with a standard-14 font: a Type1 WinAnsi font with nothing embedded; "Café crème" extracts. Noto Sans (629 KB TTF) embedded with `addFont` (Type0, Identity-H, ToUnicode) in a scratch document, `subsetFonts()` there, then `graftObject` into the real one: 26 KB file, "Grüße Ж Ωμέγα" extracts and searches. Built-in fonts are only the standard 14; woff2 doesn't load. |
+| S37 Links (M8) | **Pass, with a quirk** | `createLink`/`deleteLink` misbehave on a cached page (a delete left `/Annots` unchanged, so the step was empty and undo undid the one before). Links are written to `/Annots` directly (`/GoTo` with `/XYZ`, `/URI`, `/BS /W 0`, `/F 4`), each change one journal step followed by undo + redo, which makes MuPDF's cached pages pick it up. Add, edit, delete and undo all verified. |
+| S38 Watermark layer (M8) | **Pass** | A Form XObject with `/OC` → an OCG with `/Usage /PageElement /Watermark`, drawn inside `/Artifact <</Type /Pagination /Subtype /Watermark>>` marked content: renders, hides with `setLayerVisible`, and removing its marked section (after merging the page's streams into one, as another program might) leaves the page pixel-identical. `m8-spike-watermark.pdf` is for the owner: does Acrobat list it as a watermark? |
+| S39 System fonts (M8) | **Pass** (Windows, unit test) | `main/font-catalog.ts` reads names, weight, italic and the embedding licence (OS/2 fsType) from TrueType, OpenType/CFF and collections with partial reads: 372 faces in 395 ms on the dev machine, 23 in collections, 1 not embeddable. The packaged check comes with the slice 2 IPC. |
+| S40 Editing existing images (M8) | **Pass** | On `content-edit.pdf`: move and resize by wrapping the `Do` in `q X cm … Q` (X = `retarget`), delete by dropping it, replace an inline image with a new XObject, all in one journal step that undoes to a pixel-identical page. The image inside a form and the shared resources are untouched. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
 
@@ -583,6 +599,7 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | sonner | 2.0.8 | MIT | Toasts | M0 | slice 7 |
 | tsx (dev) | 4.23.15 | MIT | Runs TS scripts (`pnpm fixtures`, `test:e2e:packaged`). Its esbuild postinstall is allowed in `pnpm-workspace.yaml` | M0 | slice 5 |
 | @fontsource/dancing-script, @fontsource/great-vibes, @fontsource/caveat | 5.3.0 | OFL-1.1 (fonts and packages) | Handwriting fonts for typed signatures; only the Latin 400 woff2 files are bundled, served locally (rule 7) | M7 | slice 1 |
+| @expo-google-fonts/noto-sans, @expo-google-fonts/noto-serif, @expo-google-fonts/noto-sans-mono | 0.4.2 | MIT (packaging) and OFL-1.1 (fonts) | TTF fonts to embed in added text (M8): MuPDF has only the standard 14 built in and can't read woff2. Only regular, bold, italic and bold italic (Mono: regular, bold) are bundled, about 5.4 MB | M8 | slice 1 |
 
 Notes:
 - The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.

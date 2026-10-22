@@ -482,6 +482,73 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     out
   )
 
+  // --- content editing (M8) ---------------------------------------------------
+  write(
+    'contentEdit',
+    'content-edit.pdf',
+    withBuilder(mupdf, (b) => {
+      const { doc } = b
+      const solid = (w: number, h: number, rgb: [number, number, number]): Mupdf.PDFObject => {
+        const pm = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, w, h], false)
+        const px = pm.getPixels()
+        for (let i = 0; i < w * h; i++) px.set(rgb, i * 3)
+        return doc.addImage(new mupdf.Image(pm))
+      }
+      const imA = solid(8, 4, [220, 20, 20])
+      const imB = solid(8, 4, [20, 20, 220])
+      const helv = doc.addSimpleFont(new mupdf.Font('Helvetica'))
+      const form = doc.addStream('q 100 0 0 80 0 0 cm /ImA Do Q', {
+        Type: 'XObject',
+        Subtype: 'Form',
+        BBox: [0, 0, 100, 80],
+        Resources: { XObject: { ImA: imA } }
+      })
+      const res = doc.addObject({ Font: { F1: helv }, XObject: { ImA: imA, ImB: imB, Fm1: form } })
+      // Page 0: images drawn every way, plus text and tokens a tokenizer can trip on.
+      // The inline image's data holds the bytes "EI" followed by a non-space.
+      const latin1 = (str: string): Uint8Array => Uint8Array.from(str, (c) => c.charCodeAt(0))
+      const page0 = latin1(
+        [
+          'BT /F1 14 Tf 72 740 Td (Content edit fixture) Tj ET',
+          'q 120 0 0 60 72 600 cm /ImA Do Q',
+          'q 1 0 0 1 300 600 cm q 100 0 0 50 0 0 cm /ImB Do Q Q',
+          'q 60 0 0 30 72 500 cm /ImA Do Q',
+          'q 80 0 0 40 300 500 cm BI /W 2 /H 2 /CS /G /BPC 8 ID \x00EI\xff EI Q',
+          'q 1 0 0 1 72 380 cm /Fm1 Do Q',
+          '0 0.6 0 rg 300 380 100 60 re f',
+          'BT /F1 10 Tf 72 300 Td (A string with \\) a paren, a % sign and \\(nested\\) ones) Tj ET',
+          '% a comment line with q Q cm /ImA Do in it',
+          '[3 1] 0 d 0 0 0 RG 72 280 m 300 280 l S',
+          'BT /F1 10 Tf 72 260 Td <48657820737472696e67> Tj ET'
+        ].join('\n')
+      )
+      doc.insertPage(-1, doc.addPage([0, 0, 612, 792], 0, res, page0))
+      // Page 1: /Rotate 90 with one image.
+      doc.insertPage(-1, doc.addPage([0, 0, 612, 792], 90, res, 'q 200 0 0 100 100 100 cm /ImB Do Q'))
+      // Page 2: content in two streams split inside an operation, resources inherited from /Pages.
+      doc.insertPage(-1, doc.addPage([0, 0, 612, 792], 0, res, ''))
+      const p2 = doc.findPage(2)
+      p2.put('Contents', [doc.addStream('q 150 0 0 75 72 600 cm', {}), doc.addStream('/ImA Do Q', {})])
+      p2.delete('Resources')
+      doc.getTrailer().get('Root', 'Pages').put('Resources', res)
+      return b.save('compress,garbage')
+    }),
+    {
+      description:
+        'M8 content editing: images drawn twice, nested cm, an inline image, an image in a form, tricky strings, a rotated page, split content streams with inherited resources',
+      pageCount: 3,
+      textByPage: {
+        0: ['Content edit fixture', 'A string with ) a paren, a % sign and (nested) ones', 'Hex string']
+      },
+      expect: {
+        // Image placements by page (top-level ones are editable; the one in Fm1 is not).
+        images: { 0: 5, 1: 1, 2: 1 },
+        editable: { 0: 4, 1: 1, 2: 1 }
+      }
+    },
+    out
+  )
+
   // --- annotations -----------------------------------------------------------
   write(
     'annotated',

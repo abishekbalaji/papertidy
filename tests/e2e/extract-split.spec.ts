@@ -126,12 +126,9 @@ test('split at bookmarks names the files after them; replacing files asks first'
   dlg = win.getByTestId('split-dialog')
   await dlg.getByTestId('split-ranges').fill('1, 2-')
   await dlg.getByRole('button', { name: 'Split…' }).click()
-  await expect.poll(() => readdirSync(dir).sort()).toEqual([
-    'organizer-01 Part A.pdf',
-    'organizer-01.pdf',
-    'organizer-02 Part B.pdf',
-    'organizer-02.pdf'
-  ])
+  await expect
+    .poll(() => readdirSync(dir).sort())
+    .toEqual(['organizer-01 Part A.pdf', 'organizer-01.pdf', 'organizer-02 Part B.pdf', 'organizer-02.pdf'])
 })
 
 test('the split dialog explains what is wrong', async () => {
