@@ -15,6 +15,7 @@ import {
 import type { PageSize } from '@shared/engine-types'
 import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
+import { FormLayer } from './forms/FormLayer'
 import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
 import { NoTextHint } from './selection/NoTextHint'
@@ -661,6 +662,18 @@ function PageSlot({
           render={render}
           docId={docId}
           page={index}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
+      {!slow && (
+        <FormLayer
+          render={render}
+          commands={commands}
+          docId={docId}
+          page={index}
+          version={version}
           size={size}
           zoom={layout.options.zoom}
           rotation={layout.options.rotation}

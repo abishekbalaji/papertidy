@@ -33,6 +33,7 @@ export function installTestHooks(
     },
     pageSizes: (docId) => host.pageSizes(docId),
     pageAnnotations: (docId, page) => host.pageAnnotations(docId, page),
+    pageFields: (docId, page) => host.pageFields(docId, page),
     exhaustMemory: (docId) => host.exhaustMemory(docId),
     stats: () => host.stats(),
     crashes: () => [...crashed],

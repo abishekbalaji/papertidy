@@ -4,6 +4,7 @@ import type {
   EditCommand,
   EditState,
   EngineResult,
+  FieldInfo,
   PageSize,
   SearchHit,
   ViewRotation
@@ -23,6 +24,7 @@ export interface FolioTestHooks {
   close(docId: string): void
   pageSizes(docId: string): Promise<EngineResult<PageSize[]>>
   pageAnnotations(docId: string, page: number): Promise<EngineResult<AnnotInfo[]>>
+  pageFields(docId: string, page: number): Promise<EngineResult<FieldInfo[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }
   crashes(): string[]

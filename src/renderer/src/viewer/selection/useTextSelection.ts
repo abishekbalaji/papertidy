@@ -68,7 +68,8 @@ export function useTextSelection(
     }
 
     const onDown = (e: PointerEvent): void => {
-      if (e.button !== 0 || (e.target as Element).closest('a, button, input')) return
+      if (e.button !== 0 || (e.target as Element).closest('a, button, input, textarea, select, [data-field]'))
+        return
       // Clicks on the scroller's own scrollbars (offsetX/Y would be relative to the page slot).
       const r = el.getBoundingClientRect()
       if (e.clientX - r.left >= el.clientWidth || e.clientY - r.top >= el.clientHeight) return

@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FieldInfo, PageSize, ViewRotation } from '@shared/engine-types'
+import { pageRectToPixels } from '@shared/geometry'
+import { cn } from '@/lib/utils'
+import type { CommandBus } from '../../state/commands'
+import { useTools } from '../annotations/tool-store'
+import { CSS_PX_PER_PT } from '../core/layout'
+import type { RenderService } from '../render-service'
+import { formUi, loadFields, useFormUi } from './form-store'
+
+/**
+ * Form fields over one page (M6). The page bitmap shows each field's
+ * appearance; this layer adds what's clickable: a text editor that opens
+ * over a text field, check boxes and radio buttons that toggle, native
+ * selects for choices. Each change is one command (one undo step); the
+ * page re-renders with the new appearance.
+ */
+export function FormLayer({
+  render,
+  commands,
+  docId,
+  page,
+  version,
+  size,
+  zoom,
+  rotation
+}: {
+  render: RenderService
+  commands: CommandBus
+  docId: string
+  page: number
+  version: number
+  size: PageSize
+  zoom: number
+  rotation: ViewRotation
+}): React.JSX.Element | null {
+  const [fields, setFields] = useState<readonly FieldInfo[]>([])
+  const highlight = useFormUi((s) => s.highlight)
+  const editing = useFormUi((s) =>
+    s.editing?.docId === docId && s.editing.page === page ? s.editing.id : null
+  )
+  // A drawing tool owns the pointer (M4): fields don't catch its clicks.
+  const drawing = useTools((s) => s.tool !== 'select')
+  useEffect(() => {
+    let live = true
+    void loadFields(render, docId, page, version).then((list) => {
+      if (live) setFields(list)
+    })
+    return () => {
+      live = false
+    }
+  }, [render, docId, page, version])
+
+  if (fields.length === 0) return null
+  const scale = zoom * CSS_PX_PER_PT
+  const view = { pageBounds: [0, 0, size.width, size.height] as const, scale, rotation }
+  const run = (f: FieldInfo, value: string | readonly string[]): void => {
+    const same =
+      typeof value === 'string' ? value === f.value : value.join('\u0000') === f.values.join('\u0000')
+    if (!same) void commands.run(docId, { kind: 'setFieldValue', page, id: f.id, value })
+  }
+
+  return (
+    <div className={cn('absolute inset-0', drawing && 'pointer-events-none')} data-testid="form-layer">
+      {fields.map((f) => {
+        const [x0, y0, x1, y1] = pageRectToPixels(f.rect, view)
+        const style = { left: x0, top: y0, width: x1 - x0, height: y1 - y0 }
+        const tint = highlight && f.kind !== 'signature' && !f.readOnly
+        const common = {
+          'data-field': f.name,
+          'data-field-id': f.id,
+          'data-testid': 'form-field',
+          title: f.tooltip || f.name
+        }
+        const look = cn(
+          'absolute rounded-[1px]',
+          tint && 'bg-sky-400/15 hover:bg-sky-400/25',
+          highlight && f.required && 'outline outline-1 outline-red-500'
+        )
+        if (f.readOnly || f.kind === 'signature' || f.kind === 'button')
+          return (
+            <div
+              key={f.id}
+              {...common}
+              aria-label={`${f.name} (${f.readOnly ? 'read-only' : f.kind === 'signature' ? 'signature field' : 'button'})`}
+              className={cn(look, 'pointer-events-none')}
+              style={style}
+            />
+          )
+        if (f.kind === 'checkbox' || f.kind === 'radio')
+          return (
+            <button
+              key={f.id}
+              type="button"
+              role={f.kind}
+              aria-checked={f.checked}
+              aria-label={f.name}
+              {...common}
+              className={cn(look, 'cursor-pointer')}
+              style={style}
+              onClick={() => {
+                void commands.run(docId, { kind: 'toggleField', page, id: f.id })
+              }}
+            />
+          )
+        if (f.kind === 'combo' && !f.editable)
+          // The tint on a box; the native select over it is invisible (the page shows the value).
+          return (
+            <div key={f.id} className={look} style={style}>
+              <select
+                aria-label={f.name}
+                {...common}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                value={f.value}
+                onChange={(e) => {
+                  run(f, e.target.value)
+                }}
+              >
+                {!f.options.some((o) => o.value === f.value) && <option value={f.value}>{f.value}</option>}
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )
+        if (editing === f.id)
+          return (
+            <FieldEditor
+              key={f.id}
+              field={f}
+              style={style}
+              scale={scale}
+              onCommit={(value) => {
+                formUi.stopEditing()
+                run(f, value)
+              }}
+              onCancel={() => {
+                formUi.stopEditing()
+              }}
+            />
+          )
+        return (
+          <button
+            key={f.id}
+            type="button"
+            aria-label={f.name}
+            {...common}
+            className={cn(look, 'cursor-text')}
+            style={style}
+            onClick={() => {
+              formUi.edit({ docId, page, id: f.id })
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+/** The editor over a text field, an editable combo or a list box while it is open. */
+function FieldEditor({
+  field: f,
+  style,
+  scale,
+  onCommit,
+  onCancel
+}: {
+  field: FieldInfo
+  style: React.CSSProperties
+  scale: number
+  onCommit: (value: string | readonly string[]) => void
+  onCancel: () => void
+}): React.JSX.Element {
+  const [text, setText] = useState(f.value)
+  const [chosen, setChosen] = useState<readonly string[]>(f.values)
+  const done = useRef(false)
+  const height = typeof style.height === 'number' ? style.height : 20
+  // "Auto" font size: fit a line in the box (MuPDF does the same for the appearance).
+  const px = f.fontSize > 0 ? f.fontSize * scale : Math.max(8, Math.min(height * 0.7, 12 * scale))
+  const commit = (value: string | readonly string[]): void => {
+    if (done.current) return
+    done.current = true
+    onCommit(value)
+  }
+  const cancel = (): void => {
+    if (done.current) return
+    done.current = true
+    onCancel()
+  }
+  const keys = (e: React.KeyboardEvent): void => {
+    e.stopPropagation()
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      cancel()
+    } else if (e.key === 'Enter' && !(f.multiline && !e.ctrlKey)) {
+      e.preventDefault()
+      commit(f.kind === 'list' ? chosen : text)
+    }
+  }
+  const boxClass = 'absolute z-10 rounded-[1px] border border-sky-500 bg-white text-black outline-none'
+
+  if (f.kind === 'list')
+    return (
+      <select
+        data-testid="field-editor"
+        aria-label={f.name}
+        autoFocus
+        multiple={f.multiSelect}
+        size={Math.max(2, Math.min(8, f.options.length))}
+        className={boxClass}
+        style={{ ...style, fontSize: px }}
+        value={f.multiSelect ? [...chosen] : (chosen[0] ?? '')}
+        onChange={(e) => {
+          const values = Array.from(e.target.selectedOptions, (o) => o.value)
+          if (f.multiSelect) setChosen(values)
+          else commit(values)
+        }}
+        onBlur={() => {
+          commit(chosen)
+        }}
+        onKeyDown={keys}
+      >
+        {f.options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    )
+
+  const combStyle: React.CSSProperties =
+    f.comb && f.maxLen > 0 && typeof style.width === 'number'
+      ? (() => {
+          const cell = style.width / f.maxLen
+          const glyph = px * 0.6
+          return {
+            fontFamily: 'ui-monospace, monospace',
+            letterSpacing: Math.max(0, cell - glyph),
+            paddingLeft: Math.max(0, (cell - glyph) / 2)
+          }
+        })()
+      : {}
+  const common = {
+    'data-testid': 'field-editor',
+    'aria-label': f.name,
+    autoFocus: true,
+    className: boxClass,
+    value: text,
+    maxLength: f.maxLen > 0 ? f.maxLen : undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setText(e.target.value)
+    },
+    onBlur: () => {
+      commit(text)
+    },
+    onKeyDown: keys,
+    onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      e.target.select()
+    }
+  }
+  const textStyle: React.CSSProperties = {
+    ...style,
+    fontSize: px,
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    padding: '0 2px',
+    textAlign: f.align === 1 ? 'center' : f.align === 2 ? 'right' : 'left',
+    ...combStyle
+  }
+  if (f.multiline) return <textarea {...common} style={{ ...textStyle, resize: 'none', lineHeight: 1.15 }} />
+  if (f.kind === 'combo')
+    return (
+      <>
+        <input {...common} list={`opts-${f.id}`} style={textStyle} />
+        <datalist id={`opts-${f.id}`}>
+          {f.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </datalist>
+      </>
+    )
+  return <input {...common} type={f.password ? 'password' : 'text'} style={textStyle} />
+}
