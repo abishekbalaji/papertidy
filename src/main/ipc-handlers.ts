@@ -40,6 +40,8 @@ import type { SettingsStore } from './settings-store'
 import type { RecoveryStore } from './recovery-store'
 import type { SnapshotStore } from './snapshots'
 import type { StampStore } from './stamp-store'
+import type { SignatureStore } from './signature-store'
+import { isSignatureKind, isSignatureSource } from '@shared/signatures'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
 export interface IpcDeps {
@@ -57,6 +59,7 @@ export interface IpcDeps {
   readonly recovery: RecoveryStore
   readonly watcher: FileWatcher
   readonly stamps: StampStore
+  readonly signatures: SignatureStore
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -268,6 +271,22 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   })
   handle('stamps:remove', async (_e, id) => {
     await deps.stamps.remove(expectString(id))
+    return undefined
+  })
+  handle('signatures:list', () => deps.signatures.list())
+  handle('signatures:add', (_e, kind, source, payload) => {
+    if (!isSignatureKind(kind) || !isSignatureSource(source))
+      throw new IpcArgError('Expected a signature kind and source')
+    // The store checks the payload field by field.
+    return deps.signatures.add(kind, source, payload)
+  })
+  handle('signatures:read', (_e, id) => deps.signatures.read(expectString(id)))
+  handle('signatures:remove', async (_e, id) => {
+    await deps.signatures.remove(expectString(id))
+    return undefined
+  })
+  handle('signatures:clear', async () => {
+    await deps.signatures.clear()
     return undefined
   })
   handle('recovery:write', async (_e, id, bytes, name) => {

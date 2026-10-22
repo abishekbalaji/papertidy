@@ -10,7 +10,8 @@ export const DEFAULT_SETTINGS: Settings = {
   recentFilesLimit: 20,
   recoveryIntervalSec: 30,
   annotationAuthor: '',
-  annotationTools: { colors: {}, widths: {}, fills: {}, textFont: 'Helv', textSize: 14 }
+  annotationTools: { colors: {}, widths: {}, fills: {}, textFont: 'Helv', textSize: 14 },
+  encryptSignatures: true
 }
 
 const TOOL_KEY = /^[a-z]{2,16}$/
@@ -80,6 +81,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
       (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 5 && v <= 600
     ),
     annotationTools: sanitizeToolDefaults(r['annotationTools'], base.annotationTools),
+    encryptSignatures: pick('encryptSignatures', (v): v is boolean => typeof v === 'boolean'),
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

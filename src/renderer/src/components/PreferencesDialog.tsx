@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Settings } from '@shared/ipc'
+import type { SignatureLibrary } from '@shared/signatures'
 
 const INTERVALS = [5, 15, 30, 60, 120, 300, 600] as const
 
@@ -28,12 +29,24 @@ export function PreferencesDialog({
   const [author, setAuthor] = useState(settings.annotationAuthor)
   const [keepBackup, setKeepBackup] = useState(settings.keepBackupOnSave)
   const [interval, setRecoveryInterval] = useState(settings.recoveryIntervalSec)
+  const [encrypt, setEncrypt] = useState(settings.encryptSignatures)
+  const [library, setLibrary] = useState<SignatureLibrary | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.folio.signatures.list().then((l) => {
+      if (live) setLibrary(l)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const save = async (): Promise<void> => {
     await window.folio.settings.update({
       annotationAuthor: author,
       keepBackupOnSave: keepBackup,
-      recoveryIntervalSec: interval
+      recoveryIntervalSec: interval,
+      encryptSignatures: encrypt
     })
     onClose()
   }
@@ -98,6 +111,48 @@ export function PreferencesDialog({
               ))}
             </select>
           </div>
+          <fieldset className="flex flex-col gap-1.5" data-testid="pref-signatures">
+            <legend className="mb-1.5 text-sm font-medium">Saved signatures</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                data-testid="pref-encrypt-signatures"
+                checked={encrypt && library?.encryptionAvailable !== false}
+                disabled={library?.encryptionAvailable === false}
+                onChange={(e) => {
+                  setEncrypt(e.target.checked)
+                }}
+              />
+              Encrypt them with the system keychain
+            </label>
+            {library?.encryptionAvailable === false && (
+              <p className="text-xs text-muted-foreground" data-testid="pref-signatures-plain">
+                This system has no keychain Folio can use, so saved signatures are stored unencrypted in
+                Folio’s settings folder.
+              </p>
+            )}
+            {library?.locked && (
+              <div
+                className="flex items-center gap-2 text-xs text-destructive"
+                data-testid="pref-signatures-locked"
+              >
+                <span>Your saved signatures were encrypted with a keychain this system can’t open.</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void window.folio.signatures
+                      .clear()
+                      .then(() => window.folio.signatures.list())
+                      .then(setLibrary)
+                  }}
+                >
+                  Delete them
+                </Button>
+              </div>
+            )}
+          </fieldset>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

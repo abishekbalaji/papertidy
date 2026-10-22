@@ -1,6 +1,6 @@
 import { userInfo } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, nativeTheme, type OpenDialogOptions } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
 import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
@@ -12,6 +12,7 @@ import { FileWatcher } from './file-watcher'
 import { RecoveryStore } from './recovery-store'
 import { SnapshotStore } from './snapshots'
 import { StampStore } from './stamp-store'
+import { SignatureStore } from './signature-store'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
@@ -138,8 +139,18 @@ function start(): void {
           settings.get().theme
         )
       }
+      const signatures = new SignatureStore(
+        join(userData, 'signatures'),
+        {
+          available: () => safeStorage.isEncryptionAvailable(),
+          seal: (text) => safeStorage.encryptString(text),
+          open: (sealed) => safeStorage.decryptString(sealed)
+        },
+        settings.get().encryptSignatures
+      )
       const onSettingsChanged = (next: Settings): void => {
         nativeTheme.themeSource = next.theme
+        void signatures.setEncrypted(next.encryptSignatures)
         rebuildMenu()
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('settings:changed', next)
       }
@@ -172,6 +183,7 @@ function start(): void {
       setInterval(() => void fileWatcher.check(), 3000).unref()
       registerIpcHandlers({
         stamps: new StampStore(join(userData, 'stamps')),
+        signatures,
         watcher: fileWatcher,
         closeGuard,
         snapshots,

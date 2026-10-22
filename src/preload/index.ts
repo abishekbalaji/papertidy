@@ -108,6 +108,13 @@ const api: FolioApi = {
     read: (id) => invoke('stamps:read', id),
     remove: (id) => invoke('stamps:remove', id)
   },
+  signatures: {
+    list: () => invoke('signatures:list'),
+    add: (kind, source, payload) => invoke('signatures:add', kind, source, payload),
+    read: (id) => invoke('signatures:read', id),
+    remove: (id) => invoke('signatures:remove', id),
+    clear: () => invoke('signatures:clear')
+  },
   recovery: {
     write: (fileId, bytes, name) => invoke('recovery:write', fileId, bytes, name),
     remove: (fileId) => invoke('recovery:remove', fileId),

@@ -1,0 +1,113 @@
+import type { AnnotColor } from './engine-types'
+
+/**
+ * The signature library (M7): signatures and initials the user made, kept
+ * in `userData/signatures` (encrypted with the OS keychain when it can be)
+ * and placed on pages as stamps.
+ */
+
+export type SignatureKind = 'signature' | 'initials'
+export type SignatureSource = 'draw' | 'type' | 'image'
+
+export interface SignatureEntry {
+  readonly id: string
+  readonly kind: SignatureKind
+  readonly source: SignatureSource
+  /** Epoch ms. */
+  readonly created: number
+  /** Width / height, for laying out previews and the first placement. */
+  readonly aspect: number
+}
+
+/**
+ * What a signature looks like. Drawn ones stay vector strokes (crisp at any
+ * size, in points inside a width × height box, y down); typed and imported
+ * ones are PNG pictures with transparency (pixels at 4 per point).
+ */
+export type SignaturePayload =
+  | {
+      readonly type: 'strokes'
+      readonly width: number
+      readonly height: number
+      readonly strokes: readonly (readonly (readonly [number, number])[])[]
+      readonly color: AnnotColor
+      readonly lineWidth: number
+    }
+  | { readonly type: 'image'; readonly width: number; readonly height: number; readonly png: Uint8Array }
+
+/** What the library dialog and Preferences show. */
+export interface SignatureLibrary {
+  readonly entries: readonly SignatureEntry[]
+  /** The files are encrypted (the setting is on and the OS can do it). */
+  readonly encrypted: boolean
+  /** Electron's safeStorage works here (on Linux it may not). */
+  readonly encryptionAvailable: boolean
+  /** The library is encrypted but can't be opened here (e.g. the keychain changed). */
+  readonly locked: boolean
+}
+
+export const MAX_SIGNATURES = 40
+export const MAX_SIGNATURE_PNG_BYTES = 8 * 1024 * 1024
+const MAX_STROKES = 500
+const MAX_POINTS = 50_000
+const MAX_SIDE = 10_000
+
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+const num = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+
+/**
+ * A payload from the renderer or from disk, checked field by field. Returns
+ * a clean copy, or null when anything is off (wrong shape, too big, not a PNG).
+ */
+export function validatePayload(raw: unknown): SignaturePayload | null {
+  if (raw === null || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (!num(r['width'], 1, MAX_SIDE) || !num(r['height'], 1, MAX_SIDE)) return null
+  const width = r['width']
+  const height = r['height']
+  if (r['type'] === 'image') {
+    const png = r['png']
+    if (!(png instanceof Uint8Array) || png.byteLength > MAX_SIGNATURE_PNG_BYTES) return null
+    if (!PNG_MAGIC.every((b, i) => png[i] === b)) return null
+    return { type: 'image', width, height, png: new Uint8Array(png) }
+  }
+  if (r['type'] !== 'strokes') return null
+  const color = r['color']
+  if (
+    !Array.isArray(color) ||
+    ![1, 3, 4].includes(color.length) ||
+    !color.every((c) => num(c, 0, 1)) ||
+    !num(r['lineWidth'], 0.1, 50)
+  )
+    return null
+  const strokes = r['strokes']
+  if (!Array.isArray(strokes) || strokes.length === 0 || strokes.length > MAX_STROKES) return null
+  let points = 0
+  const clean: [number, number][][] = []
+  for (const s of strokes) {
+    if (!Array.isArray(s) || s.length === 0) return null
+    points += s.length
+    if (points > MAX_POINTS) return null
+    const out: [number, number][] = []
+    for (const p of s) {
+      if (!Array.isArray(p) || p.length !== 2 || !num(p[0], -1, width + 1) || !num(p[1], -1, height + 1))
+        return null
+      out.push([p[0], p[1]])
+    }
+    clean.push(out)
+  }
+  return {
+    type: 'strokes',
+    width,
+    height,
+    strokes: clean,
+    color: [...color],
+    lineWidth: r['lineWidth']
+  }
+}
+
+export const isSignatureKind = (v: unknown): v is SignatureKind => v === 'signature' || v === 'initials'
+export const isSignatureSource = (v: unknown): v is SignatureSource =>
+  v === 'draw' || v === 'type' || v === 'image'

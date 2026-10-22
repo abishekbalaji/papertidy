@@ -16,6 +16,13 @@ import type {
   TextSaveResult,
   UnsavedChoice
 } from './ipc'
+import type {
+  SignatureEntry,
+  SignatureKind,
+  SignatureLibrary,
+  SignaturePayload,
+  SignatureSource
+} from './signatures'
 
 /** Shape of `window.folio`, exposed by the preload script. */
 export interface FolioApi {
@@ -91,6 +98,13 @@ export interface FolioApi {
     add(): Promise<StampAddResult | null>
     read(id: string): Promise<ArrayBuffer>
     remove(id: string): Promise<undefined>
+  }
+  readonly signatures: {
+    list(): Promise<SignatureLibrary>
+    add(kind: SignatureKind, source: SignatureSource, payload: SignaturePayload): Promise<SignatureEntry>
+    read(id: string): Promise<SignaturePayload>
+    remove(id: string): Promise<undefined>
+    clear(): Promise<undefined>
   }
   readonly recovery: {
     write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>

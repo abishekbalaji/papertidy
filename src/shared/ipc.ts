@@ -4,6 +4,14 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type {
+  SignatureEntry,
+  SignatureKind,
+  SignatureLibrary,
+  SignaturePayload,
+  SignatureSource
+} from './signatures'
+
 /**
  * A file the main process has granted the renderer access to. The renderer
  * never names arbitrary paths: it gets handles from dialogs, drag-drop, the
@@ -36,6 +44,8 @@ export interface Settings {
   readonly annotationAuthor: string
   /** The Comment toolbar's choices per tool (colour, width, fill, text font and size), kept between runs. */
   readonly annotationTools: AnnotationToolDefaults
+  /** M7: seal the signature library with the OS keychain (when the OS can). */
+  readonly encryptSignatures: boolean
 }
 
 export interface AnnotationToolDefaults {
@@ -181,6 +191,16 @@ export interface IpcContract {
   'stamps:add': { args: []; result: StampAddResult | null }
   'stamps:read': { args: [id: string]; result: ArrayBuffer }
   'stamps:remove': { args: [id: string]; result: undefined }
+  /** The signature library (M7) in userData/signatures. */
+  'signatures:list': { args: []; result: SignatureLibrary }
+  'signatures:add': {
+    args: [kind: SignatureKind, source: SignatureSource, payload: SignaturePayload]
+    result: SignatureEntry
+  }
+  'signatures:read': { args: [id: string]; result: SignaturePayload }
+  'signatures:remove': { args: [id: string]; result: undefined }
+  /** Deletes the whole library (offered when it is locked). */
+  'signatures:clear': { args: []; result: undefined }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
   /** `fileId` is a file grant, or "new:<key>" for a document without a file (M5; `name` then names it). */
   'recovery:write': { args: [fileId: string, bytes: ArrayBuffer, name?: string]; result: undefined }
