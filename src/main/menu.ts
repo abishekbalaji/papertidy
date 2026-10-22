@@ -367,6 +367,20 @@ export function installMenu(
             actions.command('cropPages')
           }
         },
+        {
+          id: 'doc-resize',
+          label: 'Resize Pages\u2026',
+          click: () => {
+            actions.command('resizePagesDialog')
+          }
+        },
+        {
+          id: 'doc-nup',
+          label: 'Pages per Sheet (N-up)\u2026',
+          click: () => {
+            actions.command('nUp')
+          }
+        },
         { type: 'separator' },
         {
           id: 'doc-rotate-right',

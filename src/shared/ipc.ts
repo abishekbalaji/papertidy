@@ -276,6 +276,8 @@ export type MenuCommand =
   | 'splitDocument'
   | 'mergeFiles'
   | 'cropPages'
+  | 'resizePagesDialog'
+  | 'nUp'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

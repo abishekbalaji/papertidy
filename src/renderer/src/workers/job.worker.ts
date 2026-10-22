@@ -9,6 +9,7 @@ import {
   extractDocument,
   interleaveDocuments,
   mergeDocuments,
+  nUpDocument,
   planBySize,
   planParts,
   type Assembled
@@ -168,6 +169,24 @@ const api: JobWorkerApi = {
         if (i % 10 === 9) await progress(i + 1)
       }
       return { ok: true, value: out }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  nUpDocument(bytes, password, options) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const out = nUpDocument(src.value, options)
+      try {
+        const buf = out.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+        return Comlink.transfer({ ok: true as const, value: buf.buffer }, [buf.buffer])
+      } finally {
+        out.destroy()
+      }
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {

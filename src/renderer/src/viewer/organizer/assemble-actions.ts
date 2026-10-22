@@ -1,6 +1,6 @@
 import * as Comlink from 'comlink'
 import { toast } from 'sonner'
-import type { EngineResult, SplitPlan } from '@shared/engine-types'
+import type { EngineResult, NUpOptions, SplitPlan } from '@shared/engine-types'
 import { formatRanges } from '@shared/page-ranges'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
@@ -106,4 +106,27 @@ export async function splitDocument(
         }
       : {})
   })
+}
+
+/** N-up: a new document (a tab without a file) with 2 or 4 pages on each sheet. */
+export async function nUp(
+  host: EngineHost,
+  docs: DocumentController,
+  docId: string,
+  options: NUpOptions
+): Promise<void> {
+  const r = await withProgress('Making sheets\u2026', async (signal): Promise<EngineResult<ArrayBuffer>> => {
+    const now = await host.currentBytes(docId)
+    if (!now.ok) return now
+    const bytes = now.value.buffer as ArrayBuffer
+    return host.runJob(
+      (api) => api.nUpDocument(Comlink.transfer(bytes, [bytes]), docs.passwordOf(docId), options),
+      signal
+    )
+  })
+  if (!r.ok) {
+    cancelledOrFailed('N-up', r)
+    return
+  }
+  await docs.openNew(`${baseName(docs, docId)} (${options.perSheet}-up).pdf`, r.value)
 }

@@ -29,7 +29,7 @@ import type { EngineHost } from '../../engine-host/engine-host'
 import type { SplitPlan } from '@shared/engine-types'
 import { formatRanges, parseRangeGroups, parseRanges, type RangeResult } from '@shared/page-ranges'
 import type { DocumentController } from '../../state/documents'
-import { extractPages, splitDocument } from './assemble-actions'
+import { extractPages, nUp, splitDocument } from './assemble-actions'
 import { cropToContent, cropToMargins, marginBoxes, removeCrop, type Margins } from './crop-actions'
 import { cropMode } from './crop-tool'
 import type { DrawnCrop } from '../core/organizer-store'
@@ -61,6 +61,9 @@ export function PageDialogs({
         onClose={close}
       />
     )
+  if (dialog.kind === 'resize')
+    return <ResizeDialog docId={dialog.docId} commands={commands} onClose={close} />
+  if (dialog.kind === 'nup') return <NUpDialog docId={dialog.docId} host={host} docs={docs} onClose={close} />
   if (dialog.kind === 'extract')
     return <ExtractDialog docId={dialog.docId} host={host} docs={docs} onClose={close} />
   if (dialog.kind === 'split')
@@ -968,6 +971,316 @@ function CropDialog({
             </Button>
             <Button type="submit" disabled={error !== null}>
               Crop
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+type PageScope = 'pages' | 'all' | 'range'
+
+/** The pages a dialog applies to: the current/selected ones, all, or typed ranges. */
+function usePageScope(docId: string): {
+  readonly scope: PageScope
+  readonly setScope: (s: PageScope) => void
+  readonly ranges: string
+  readonly setRanges: (r: string) => void
+  readonly pages: RangeResult<number[]>
+  readonly picker: React.JSX.Element
+} {
+  const count = useViews((s) => s.views[docId]?.sizes.length ?? 0)
+  const [chosen] = useState(() => [...targetPages(docId)].sort((a, b) => a - b))
+  const [scope, setScope] = useState<PageScope>('pages')
+  const [ranges, setRanges] = useState('')
+  const pages: RangeResult<number[]> =
+    scope === 'pages'
+      ? { ok: true, value: chosen }
+      : scope === 'all'
+        ? { ok: true, value: Array.from({ length: count }, (_, i) => i) }
+        : parseRanges(ranges, count)
+  const picker = (
+    <div className="flex items-center gap-2">
+      <Label htmlFor="scope" className="w-20">
+        Pages
+      </Label>
+      <select
+        id="scope"
+        data-testid="page-scope"
+        className="h-8 rounded-md border bg-background px-2"
+        value={scope}
+        onChange={(e) => {
+          setScope(e.target.value as PageScope)
+        }}
+      >
+        <option value="pages">
+          {chosen.length === 1 ? `Page ${(chosen[0] ?? 0) + 1}` : `The ${chosen.length} selected pages`}
+        </option>
+        <option value="all">All pages</option>
+        <option value="range">Pages\u2026</option>
+      </select>
+      {scope === 'range' && (
+        <Input
+          aria-label="Page ranges"
+          data-testid="scope-ranges"
+          className="h-8 flex-1"
+          placeholder="1-3, 5"
+          value={ranges}
+          onChange={(e) => {
+            setRanges(e.target.value)
+          }}
+        />
+      )}
+    </div>
+  )
+  return { scope, setScope, ranges, setRanges, pages, picker }
+}
+
+type Fit = 'match' | Orientation
+
+/** Resize Pages: to a standard paper size, content scaled to fit and centred. */
+function ResizeDialog({
+  docId,
+  commands,
+  onClose
+}: {
+  docId: string
+  commands: CommandBus
+  onClose: () => void
+}): React.JSX.Element {
+  const sizes = useViews((s) => s.views[docId]?.sizes ?? [])
+  const [paper, setPaper] = useState<PaperName>('A4')
+  const [fit, setFit] = useState<Fit>('match')
+  const { pages, picker } = usePageScope(docId)
+  const items = pages.ok
+    ? pages.value.map((page) => {
+        const s = sizes[page] ?? { width: 612, height: 792 }
+        const o: Orientation = fit === 'match' ? (s.width > s.height ? 'landscape' : 'portrait') : fit
+        return { page, ...paperSize(paper, o) }
+      })
+    : []
+  const error = !pages.ok ? pages.message : items.length === 0 ? 'There are no such pages.' : null
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent data-testid="resize-dialog">
+        <DialogHeader>
+          <DialogTitle>Resize Pages</DialogTitle>
+          <DialogDescription>
+            Each page becomes the new size; its content is scaled to fit and centred, with its comments.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-3 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (error) return
+            onClose()
+            void commands.run(docId, { kind: 'resizePages', items })
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Label htmlFor="resize-paper" className="w-20">
+              Size
+            </Label>
+            <select
+              id="resize-paper"
+              data-testid="resize-paper"
+              className="h-8 rounded-md border bg-background px-2"
+              value={paper}
+              onChange={(e) => {
+                setPaper(e.target.value as PaperName)
+              }}
+            >
+              {PAPER_NAMES.map((p) => (
+                <option key={p} value={p}>
+                  {PAPER_SIZES[p].label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Orientation"
+              data-testid="resize-fit"
+              className="h-8 rounded-md border bg-background px-2"
+              value={fit}
+              onChange={(e) => {
+                setFit(e.target.value as Fit)
+              }}
+            >
+              <option value="match">As each page is</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+          {picker}
+          {error && <p className="text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={error !== null}>
+              Resize
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** N-up: 2 or 4 pages on each sheet, in a new document. */
+function NUpDialog({
+  docId,
+  host,
+  docs,
+  onClose
+}: {
+  docId: string
+  host: EngineHost
+  docs: DocumentController
+  onClose: () => void
+}): React.JSX.Element {
+  const [perSheet, setPerSheet] = useState<2 | 4>(2)
+  const [paper, setPaper] = useState<PaperName | 'auto'>('auto')
+  const [orientation, setOrientation] = useState<Orientation>('landscape')
+  const [order, setOrder] = useState<'across' | 'down'>('across')
+  const [margin, setMargin] = useState('6')
+  const [borders, setBorders] = useState(false)
+  const mm = Number(margin)
+  const error = !Number.isFinite(mm) || mm < 0 || mm > 50 ? 'The margin is a number of mm, 0 to 50.' : null
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent data-testid="nup-dialog">
+        <DialogHeader>
+          <DialogTitle>Pages per Sheet</DialogTitle>
+          <DialogDescription>
+            Makes a new document for printing several pages on each sheet. Comments are printed on the pages;
+            links and form fields don\u2019t carry over.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-3 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (error) return
+            onClose()
+            void nUp(host, docs, docId, {
+              perSheet,
+              sheet: paper === 'auto' ? null : paperSize(paper, orientation),
+              order,
+              margin: toPoints(mm, 'mm'),
+              borders
+            })
+          }}
+        >
+          <div className="flex items-center gap-4">
+            {([2, 4] as const).map((n) => (
+              <label key={n} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="nup-count"
+                  data-testid={`nup-${n}`}
+                  checked={perSheet === n}
+                  onChange={() => {
+                    setPerSheet(n)
+                  }}
+                />
+                {n} pages per sheet
+              </label>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="nup-paper" className="w-20">
+              Sheet
+            </Label>
+            <select
+              id="nup-paper"
+              data-testid="nup-paper"
+              className="h-8 rounded-md border bg-background px-2"
+              value={paper}
+              onChange={(e) => {
+                setPaper(e.target.value as PaperName | 'auto')
+              }}
+            >
+              <option value="auto">Fits the pages</option>
+              {PAPER_NAMES.map((p) => (
+                <option key={p} value={p}>
+                  {PAPER_SIZES[p].label}
+                </option>
+              ))}
+            </select>
+            {paper !== 'auto' && (
+              <select
+                aria-label="Orientation"
+                className="h-8 rounded-md border bg-background px-2"
+                value={orientation}
+                onChange={(e) => {
+                  setOrientation(e.target.value as Orientation)
+                }}
+              >
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="nup-order" className="w-20">
+              Order
+            </Label>
+            <select
+              id="nup-order"
+              className="h-8 rounded-md border bg-background px-2"
+              value={order}
+              onChange={(e) => {
+                setOrder(e.target.value as 'across' | 'down')
+              }}
+            >
+              <option value="across">Across, then down</option>
+              <option value="down">Down, then across</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="nup-margin" className="w-20">
+              Margin
+            </Label>
+            <Input
+              id="nup-margin"
+              className="h-8 w-20"
+              inputMode="decimal"
+              value={margin}
+              onChange={(e) => {
+                setMargin(e.target.value)
+              }}
+            />
+            mm
+          </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={borders}
+              onChange={(e) => {
+                setBorders(e.target.checked)
+              }}
+            />
+            Draw a border around each page
+          </label>
+          {error && <p className="text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={error !== null}>
+              Make Sheets
             </Button>
           </DialogFooter>
         </form>

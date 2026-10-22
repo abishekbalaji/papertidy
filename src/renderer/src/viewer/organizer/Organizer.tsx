@@ -6,8 +6,10 @@ import {
   FileInput,
   FileOutput,
   FilePlus,
+  LayoutGrid,
   RotateCcw,
   RotateCw,
+  Scaling,
   Scissors,
   Trash2,
   X,
@@ -425,6 +427,24 @@ export function Organizer({
           }}
         >
           <Crop />
+        </ToolButton>
+        <ToolButton
+          label="Resize pages…"
+          disabled={none}
+          onClick={() => {
+            organizer.openDialog('resize', docId)
+          }}
+        >
+          <Scaling />
+        </ToolButton>
+        <ToolButton
+          label="Pages per sheet…"
+          disabled={false}
+          onClick={() => {
+            organizer.openDialog('nup', docId)
+          }}
+        >
+          <LayoutGrid />
         </ToolButton>
         <span className="ml-2 text-xs text-muted-foreground" data-testid="organizer-status">
           {none ? `${count} pages` : `${selection.length} of ${count} selected`}

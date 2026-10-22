@@ -175,6 +175,14 @@ export type EditCommand =
       }[]
     }
   | {
+      /**
+       * Resizes pages (M5) to a size as they are shown, in points: the
+       * content is scaled to fit and centred; annotations move with it.
+       */
+      readonly kind: 'resizePages'
+      readonly items: readonly { readonly page: number; readonly width: number; readonly height: number }[]
+    }
+  | {
       /** Copies pages of another PDF (0-based, in this order) before page `at`. */
       readonly kind: 'insertPagesFrom'
       readonly at: number
@@ -465,3 +473,14 @@ export interface MergeSource {
   readonly pages: readonly number[]
 }
 
+/** N-up (M5): how pages are put on sheets. */
+export interface NUpOptions {
+  readonly perSheet: 2 | 4
+  /** Sheet size in points; null: page 1's size (turned for 2-up). */
+  readonly sheet: { readonly width: number; readonly height: number } | null
+  /** Fill each row first, or each column first. */
+  readonly order: 'across' | 'down'
+  /** Around the sheet and between pages, in points. */
+  readonly margin: number
+  readonly borders: boolean
+}

@@ -6,6 +6,7 @@ import type {
   EditState,
   EngineResult,
   MergeSource,
+  NUpOptions,
   OutlineNode,
   PageLink,
   PageSize,
@@ -143,6 +144,12 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number) => Promise<void> | void
   ): Promise<EngineResult<(readonly [number, number, number, number] | null)[]>>
+  /** M5: a new document with 2 or 4 pages on each sheet (annotations baked in). */
+  nUpDocument(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    options: NUpOptions
+  ): EngineResult<ArrayBuffer>
   testClearPage(
     bytes: ArrayBuffer,
     password: string | undefined,

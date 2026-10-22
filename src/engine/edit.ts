@@ -6,6 +6,7 @@ import { importXfdf, readXfdf, xfdfPages } from './xfdf'
 import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } from './pages'
 import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
+import { resizePage } from './resize'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -193,6 +194,23 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // The page's size and origin change: so do its text positions.
     touches: (cmd) => ({ pages: cmd.boxes.map((b) => b.page), text: true })
+  },
+  resizePages: {
+    label: (cmd) => plural(cmd.items.length, 'Resize Page', 'Resize Pages'),
+    permission: 'assemble',
+    check(doc, cmd) {
+      const bad = checkPages(
+        doc,
+        cmd.items.map((i) => i.page)
+      )
+      if (bad) return bad
+      const fits = (v: number): boolean => Number.isFinite(v) && v >= 3 && v <= 14400
+      return cmd.items.every((i) => fits(i.width) && fits(i.height)) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      for (const i of cmd.items) resizePage(doc, i.page, i.width, i.height)
+    },
+    touches: (cmd) => ({ pages: cmd.items.map((i) => i.page), text: true })
   },
   insertPagesFrom: {
     label: (cmd) => plural(cmd.pages.length, 'Insert Page', 'Insert Pages'),

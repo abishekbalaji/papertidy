@@ -1,8 +1,9 @@
 import type * as Mupdf from 'mupdf'
-import type { EngineErrorCode, MergeSource, SplitPlan } from '@shared/engine-types'
+import type { EngineErrorCode, MergeSource, NUpOptions, SplitPlan } from '@shared/engine-types'
 import { mupdfModule } from './annotations'
 import { insertFrom, rearrange } from './pages'
 import { openSource } from './source'
+import { cm, displayMatrix, fitMatrix, rotationOf, wrapPage, type Matrix } from './resize'
 
 /**
  * New documents from pages of others (M5: extract, split, merge,
@@ -324,4 +325,62 @@ export function safeFileLabel(title: string): string {
     else out += ch
   }
   return out.replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 60).trim()
+}
+
+/**
+ * N-up: a new document with 2 or 4 pages on each sheet, scaled to fit,
+ * as they are shown (rotation applied). Annotations are baked into the
+ * pages first so they print; links and form fields don't come along.
+ */
+export function nUpDocument(src: Mupdf.PDFDocument, opts: NUpOptions): Mupdf.PDFDocument {
+  src.bake()
+  const n = src.countPages()
+  // Every page wrapped before any grafting: a graft map sizes itself to the
+  // source's object count on first use, so objects added later are out of its range.
+  const wrapped = Array.from({ length: n }, (_, i) => {
+    const page = src.findPage(i)
+    return { ...wrapPage(src, page), rot: rotationOf(page) }
+  })
+  const dst = new (mupdfModule().PDFDocument)()
+  const map = dst.newGraftMap()
+  const first = src.loadPage(0).getBounds()
+  const fw = first[2] - first[0]
+  const fh = first[3] - first[1]
+  // 4-up: page 1's size; 2-up: page 1 turned (two portrait pages on a landscape sheet).
+  const W = opts.sheet?.width ?? (opts.perSheet === 2 ? fh : fw)
+  const H = opts.sheet?.height ?? (opts.perSheet === 2 ? fw : fh)
+  const [cols, rows] = opts.perSheet === 4 ? [2, 2] : W >= H ? [2, 1] : [1, 2]
+  const gap = opts.margin
+  const cw = (W - 2 * opts.margin - (cols - 1) * gap) / cols
+  const ch = (H - 2 * opts.margin - (rows - 1) * gap) / rows
+  const sheetOf = new Map<number, number>()
+  for (let start = 0; start < n; start += opts.perSheet) {
+    let content = ''
+    const xo: Record<string, Mupdf.PDFObject> = {}
+    for (let k = 0; k < opts.perSheet && start + k < n; k++) {
+      const i = start + k
+      sheetOf.set(i, start / opts.perSheet)
+      const w = wrapped[i]
+      if (!w) continue
+      const { xobj, box, rot } = w
+      const bw = box[2] - box[0]
+      const bh = box[3] - box[1]
+      const [dw, dh] = rot % 180 !== 0 ? [bh, bw] : [bw, bh]
+      const col = opts.order === 'across' ? k % cols : Math.floor(k / rows)
+      const row = opts.order === 'across' ? Math.floor(k / cols) : k % rows
+      const cx = opts.margin + col * (cw + gap)
+      const cy = H - opts.margin - (row + 1) * ch - row * gap
+      const [s, , , , tx, ty] = fitMatrix([0, 0, dw, dh], cw, ch)
+      const place: Matrix = [s, 0, 0, s, cx + tx, cy + ty]
+      xo[`P${k}`] = map.graftObject(xobj)
+      content += `q ${cm(place)} ${cm(displayMatrix(box, rot))} /P${k} Do Q\n`
+      if (opts.borders) {
+        const r = [cx + tx, cy + ty, dw * s, dh * s].map((v) => Math.round(v * 100) / 100).join(' ')
+        content += `q 0.5 w 0.6 G ${r} re S Q\n`
+      }
+    }
+    dst.insertPage(-1, dst.addPage([0, 0, W, H], 0, dst.addObject({ XObject: xo }), content))
+  }
+  copyOutline(src, dst, sheetOf)
+  return dst
 }
