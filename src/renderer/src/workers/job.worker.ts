@@ -4,10 +4,21 @@ import { Engine } from '@engine/engine'
 import { classifyError } from '@engine/errors'
 import { loadMupdf } from '@engine/load-mupdf'
 import { flattenAnnotations } from '@engine/flatten'
-import { OUTPUT_OPTIONS, extractDocument, planBySize, planParts } from '@engine/assemble'
+import {
+  OUTPUT_OPTIONS,
+  extractDocument,
+  interleaveDocuments,
+  mergeDocuments,
+  planBySize,
+  planParts,
+  type Assembled
+} from '@engine/assemble'
+import { engineError } from '@engine/errors'
+import { openSource } from '@engine/source'
 import { provideMupdf } from '@engine/annotations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
+import type { EngineResult } from '@shared/engine-types'
 
 // Long-running jobs (OCR, compression, redaction apply, batch) land here in
 // later modules. Jobs receive document bytes and return new bytes.
@@ -113,6 +124,39 @@ const api: JobWorkerApi = {
     }
   },
 
+  probeFiles(files) {
+    if (!mupdf) throw new Error('job worker not initialised')
+    return files.map((f) => {
+      const src = openSource(f.bytes, f.password)
+      if (!src.ok) return { ok: false as const, error: engineError(src.code) }
+      const pageCount = src.doc.countPages()
+      src.doc.destroy()
+      return { ok: true as const, value: { pageCount } }
+    })
+  },
+
+  mergeDocuments(sources, progress) {
+    if (!mupdf) throw new Error('job worker not initialised')
+    try {
+      return finish(
+        mergeDocuments(sources, (n) => {
+          void progress(n)
+        })
+      )
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  interleaveDocuments(fronts, backs, reverseBacks) {
+    if (!mupdf) throw new Error('job worker not initialised')
+    try {
+      return finish(interleaveDocuments(fronts, backs, reverseBacks))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
   async testClearPage(bytes, password, page, delayMs) {
     if (!mupdf) throw new Error('job worker not initialised')
     if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
@@ -131,6 +175,20 @@ const api: JobWorkerApi = {
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
+  }
+}
+
+/** Saves an assembled document, or says which source failed and why. */
+function finish(r: Assembled): EngineResult<ArrayBuffer> {
+  if (!r.ok) {
+    const e = engineError(r.code)
+    return { ok: false, error: { ...e, message: `“${r.source}”: ${e.message}` } }
+  }
+  try {
+    const out = r.doc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+    return Comlink.transfer({ ok: true as const, value: out.buffer }, [out.buffer])
+  } finally {
+    r.doc.destroy()
   }
 }
 

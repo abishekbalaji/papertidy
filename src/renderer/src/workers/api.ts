@@ -5,6 +5,7 @@ import type {
   EditResult,
   EditState,
   EngineResult,
+  MergeSource,
   OutlineNode,
   PageLink,
   PageSize,
@@ -115,6 +116,22 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (pagesDone: number, total: number) => Promise<void> | void
   ): Promise<EngineResult<{ readonly parts: readonly SplitOutput[]; readonly oversized: readonly number[] }>>
+  /** M5: page counts of files to merge (or why not: PASSWORD_REQUIRED, NOT_A_PDF…). */
+  probeFiles(
+    files: readonly { readonly bytes: Uint8Array; readonly password?: string }[]
+  ): EngineResult<{ readonly pageCount: number }>[]
+  /** M5: one new document of the sources' pages, in order; bookmarks nested under each file's name. */
+  mergeDocuments(
+    sources: readonly MergeSource[],
+    // A Comlink proxy: a promise on the worker side.
+    progress: (filesDone: number) => Promise<void> | void
+  ): EngineResult<ArrayBuffer>
+  /** M5: duplex scans, fronts and backs alternating. */
+  interleaveDocuments(
+    fronts: MergeSource,
+    backs: MergeSource,
+    reverseBacks: boolean
+  ): EngineResult<ArrayBuffer>
   testClearPage(
     bytes: ArrayBuffer,
     password: string | undefined,

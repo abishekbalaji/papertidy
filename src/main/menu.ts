@@ -104,6 +104,14 @@ export function installMenu(
           ]
         },
         {
+          id: 'file-merge',
+          label: 'Merge Files…',
+          click: () => {
+            actions.command('mergeFiles')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'file-export-xfdf',
           label: 'Export Annotations…',
           click: () => {

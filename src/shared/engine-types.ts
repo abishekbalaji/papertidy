@@ -444,3 +444,12 @@ export interface SplitOutput {
   readonly pages: number
   readonly bytes: ArrayBuffer
 }
+
+/** A file to merge or interleave (M5): its bytes, password if locked, and which pages (0-based, in order). */
+export interface MergeSource {
+  readonly name: string
+  readonly bytes: Uint8Array
+  readonly password?: string
+  readonly pages: readonly number[]
+}
+

@@ -1,7 +1,8 @@
 import type * as Mupdf from 'mupdf'
-import type { SplitPlan } from '@shared/engine-types'
+import type { EngineErrorCode, MergeSource, SplitPlan } from '@shared/engine-types'
 import { mupdfModule } from './annotations'
-import { insertFrom } from './pages'
+import { insertFrom, rearrange } from './pages'
+import { openSource } from './source'
 
 /**
  * New documents from pages of others (M5: extract, split, merge,
@@ -24,6 +25,93 @@ export function extractDocument(src: Mupdf.PDFDocument, pages: readonly number[]
   })
   copyOutline(src, dst, map)
   return dst
+}
+
+export type Assembled =
+  | { readonly ok: true; readonly doc: Mupdf.PDFDocument }
+  | { readonly ok: false; readonly code: EngineErrorCode; readonly source: string }
+
+/**
+ * Merge: each source's pages, one file after another. Each file's bookmarks
+ * go under a new top-level bookmark named after it (at its first page).
+ */
+export function mergeDocuments(
+  sources: readonly MergeSource[],
+  progress: (filesDone: number) => void
+): Assembled {
+  const dst = new (mupdfModule().PDFDocument)()
+  let done = 0
+  for (const s of sources) {
+    const src = openSource(s.bytes, s.password)
+    if (!src.ok) {
+      dst.destroy()
+      return { ok: false, code: src.code, source: s.name }
+    }
+    try {
+      const n = src.doc.countPages()
+      if (s.pages.length === 0 || !s.pages.every((p) => Number.isInteger(p) && p >= 0 && p < n)) {
+        dst.destroy()
+        return { ok: false, code: 'NO_SUCH_PAGE', source: s.name }
+      }
+      const start = dst.countPages()
+      insertFrom(dst, src.doc, s.pages, start)
+      const map = new Map<number, number>()
+      s.pages.forEach((p, i) => {
+        if (!map.has(p)) map.set(p, start + i)
+      })
+      copyOutline(src.doc, dst, map, { title: s.name.replace(/\.pdf$/i, ''), page: start })
+    } finally {
+      src.doc.destroy()
+    }
+    progress(++done)
+  }
+  return { ok: true, doc: dst }
+}
+
+/**
+ * Interleave (duplex scans): fronts and backs alternate, front 1, back 1,
+ * front 2… With `reverseBacks`, the backs file runs last page first (a stack
+ * scanned upside down). If one file is longer, its extra pages go at the end.
+ */
+export function interleaveDocuments(
+  fronts: MergeSource,
+  backs: MergeSource,
+  reverseBacks: boolean
+): Assembled {
+  const dst = new (mupdfModule().PDFDocument)()
+  const sides: number[] = []
+  for (const s of [fronts, backs]) {
+    const src = openSource(s.bytes, s.password)
+    if (!src.ok) {
+      dst.destroy()
+      return { ok: false, code: src.code, source: s.name }
+    }
+    try {
+      const n = src.doc.countPages()
+      insertFrom(
+        dst,
+        src.doc,
+        Array.from({ length: n }, (_, i) => i),
+        dst.countPages()
+      )
+      sides.push(n)
+    } finally {
+      src.doc.destroy()
+    }
+  }
+  const [a = 0, b = 0] = sides
+  rearrange(dst, interleaveOrder(a, b, reverseBacks))
+  return { ok: true, doc: dst }
+}
+
+/** With `a` front pages then `b` back pages: the order front, back, front, back… */
+export function interleaveOrder(a: number, b: number, reverseBacks: boolean): number[] {
+  const order: number[] = []
+  for (let k = 0; k < Math.max(a, b); k++) {
+    if (k < a) order.push(k)
+    if (k < b) order.push(a + (reverseBacks ? b - 1 - k : k))
+  }
+  return order
 }
 
 /**

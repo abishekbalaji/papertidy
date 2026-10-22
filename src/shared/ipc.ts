@@ -274,6 +274,7 @@ export type MenuCommand =
   | 'insertFromFile'
   | 'extractPages'
   | 'splitDocument'
+  | 'mergeFiles'
   | 'deletePages'
   | 'duplicatePages'
   | 'movePages'

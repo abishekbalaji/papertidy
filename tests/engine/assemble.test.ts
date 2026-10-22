@@ -5,11 +5,15 @@ import {
   OUTPUT_OPTIONS,
   copyOutline,
   extractDocument,
+  interleaveDocuments,
+  interleaveOrder,
+  mergeDocuments,
   planBySize,
   planParts,
   safeFileLabel
 } from '../../src/engine/assemble'
 import type { MupdfModule } from '../../src/engine/engine'
+import type { MergeSource } from '../../src/shared/engine-types'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { fixture } from '../support/fixtures'
 
@@ -153,5 +157,75 @@ describe('split plans (M5)', () => {
     expect(safeFileLabel('Chapter 1: Intro / "Basics"?')).toBe('Chapter 1 Intro Basics')
     expect(safeFileLabel('..')).toBe('')
     expect(safeFileLabel('x'.repeat(100))).toHaveLength(60)
+  })
+})
+
+describe('merge and interleave (M5)', () => {
+  const src = (name: string, pages?: number[]): MergeSource => {
+    const bytes = fixture(name).bytes()
+    const n = fixture(name).pageCount
+    return { name: `${name}.pdf`, bytes, pages: pages ?? Array.from({ length: n }, (_, i) => i) }
+  }
+
+  it('one file after another, each file’s bookmarks under its name', () => {
+    const r = mergeDocuments(
+      [src('organizer', [3, 4, 5]), src('simple'), src('organizer', [0, 1])],
+      () => undefined
+    )
+    if (!r.ok) throw new Error(r.code)
+    const out = saved(r.doc)
+    expect(names(out)).toEqual(['4', '5', '6', '?', '?', '1', '2'])
+    expect(outline(out)).toEqual([
+      'organizer=4',
+      '  Part B=4',
+      '    B.5=5',
+      '    B.6=6',
+      'simple=?',
+      'organizer=1',
+      '  Part A=1',
+      '    A.2=2'
+    ])
+    const fields = (d: Mupdf.PDFDocument): string[] => {
+      const list: string[] = []
+      d.getTrailer()
+        .get('Root', 'AcroForm', 'Fields')
+        .forEach((f) => list.push(f.get('T').asString()))
+      return list
+    }
+    // The radio group (its widget is on organizer page 5) and the text field on page 2.
+    expect(fields(out)).toEqual(['choice', 'p2name'])
+    // The same file twice: the second copy's fields get free names.
+    const twice = mergeDocuments([src('organizer', [1]), src('organizer', [1])], () => undefined)
+    if (!twice.ok) throw new Error(twice.code)
+    expect(fields(saved(twice.doc))).toEqual(['p2name', 'p2name_2'])
+  })
+
+  it('names the file it couldn’t read', () => {
+    const locked = src('userPassword', [0])
+    const r = mergeDocuments([src('simple'), locked], () => undefined)
+    expect(r).toMatchObject({ ok: false, code: 'PASSWORD_REQUIRED', source: 'userPassword.pdf' })
+    const ok = mergeDocuments(
+      [{ ...locked, password: fixture('userPassword').userPassword ?? '' }],
+      () => undefined
+    )
+    expect(ok.ok).toBe(true)
+    expect(mergeDocuments([src('simple', [7])], () => undefined)).toMatchObject({
+      ok: false,
+      code: 'NO_SUCH_PAGE'
+    })
+  })
+
+  it('interleave: fronts and backs alternate; backs may run in reverse; extra pages go last', () => {
+    expect(interleaveOrder(3, 3, false)).toEqual([0, 3, 1, 4, 2, 5])
+    expect(interleaveOrder(3, 3, true)).toEqual([0, 5, 1, 4, 2, 3])
+    expect(interleaveOrder(3, 1, false)).toEqual([0, 3, 1, 2])
+    const r = interleaveDocuments(src('organizer', []), src('simple', []), true)
+    if (!r.ok) throw new Error(r.code)
+    const out = saved(r.doc)
+    // Organizer pages 1-6 are the fronts; simple's 2 pages, reversed, the backs.
+    const text = (i: number): string => out.loadPage(i).toStructuredText('').asText()
+    expect(names(out)).toEqual(['1', '?', '2', '?', '3', '4', '5', '6'])
+    expect(text(1)).toContain('Second page')
+    expect(text(3)).toContain('Hello Folio')
   })
 })
