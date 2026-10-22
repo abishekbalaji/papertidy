@@ -429,6 +429,13 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'doc-prepare-form',
+          label: 'Prepare Form',
+          click: () => {
+            actions.command('prepareForm')
+          }
+        },
+        {
           id: 'doc-reset-form',
           label: 'Reset Form',
           click: () => {

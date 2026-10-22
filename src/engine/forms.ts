@@ -27,6 +27,8 @@ export const FF = {
   required: 1 << 1,
   multiline: 1 << 12,
   password: 1 << 13,
+  noToggleToOff: 1 << 14,
+  radio: 1 << 15,
   combo: 1 << 17,
   edit: 1 << 18,
   multiSelect: 1 << 21,
@@ -82,6 +84,8 @@ export function readField(w: Mupdf.PDFWidget, page: number): FieldInfo | null {
   const q = obj.getInheritable('Q')
   const tu = obj.getInheritable('TU')
   const values = rawValues(obj)
+  const dv = obj.getInheritable('DV')
+  const defaultValue = dv.isName() ? dv.asName() : dv.isString() ? dv.asString() : ''
   const isList = kind === 'list' || kind === 'combo'
   const labels = isList ? w.getOptions(false) : []
   const exports = isList ? w.getOptions(true) : []
@@ -96,6 +100,7 @@ export function readField(w: Mupdf.PDFWidget, page: number): FieldInfo | null {
     kind,
     value: kind === 'checkbox' || kind === 'radio' ? (values[0] ?? 'Off') : (values[0] ?? ''),
     values,
+    defaultValue,
     options: labels.map((label, i) => ({ label, value: exports[i] ?? label })),
     onValue: on,
     checked: on !== '' && as.isName() && as.asName() === on,

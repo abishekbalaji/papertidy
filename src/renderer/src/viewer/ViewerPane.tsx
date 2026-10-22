@@ -33,6 +33,7 @@ import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
 import { usePageLabels } from './labels-store'
 import { FormBar } from './forms/FormBar'
+import { FieldProperties, FormToolbar } from './forms/FormDesign'
 import { resetForm } from './forms/actions'
 
 interface Props {
@@ -183,6 +184,7 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
         </ToggleButton>
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
+      <FormToolbar />
       <FindBar docId={docId} render={render} />
       <FormBar
         host={render.host}
@@ -207,6 +209,7 @@ export function ViewerPane({ docId, render, commands }: Props): React.JSX.Elemen
         </div>
         {/* Open with the Comment toolbar, so selecting never changes the layout (and the zoom). */}
         {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
+        <FieldProperties docId={docId} render={render} commands={commands} />
       </div>
     </div>
   )

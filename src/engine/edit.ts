@@ -20,6 +20,7 @@ import {
   toggleField
 } from './fill'
 import { FF } from './forms'
+import { addField, checkProps, deleteFields, setFieldProps } from './design'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -241,6 +242,38 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     // Every page showing the field: its other widgets show the value too.
     touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  addField: {
+    label: 'Add Field',
+    permission: 'edit',
+    check(doc, cmd) {
+      if (!Number.isInteger(cmd.page) || cmd.page < 0 || cmd.page >= doc.countPages()) return 'NO_SUCH_PAGE'
+      const [x0, y0, x1, y1] = cmd.rect
+      return [x0, y0, x1, y1].every(Number.isFinite) && x1 - x0 >= 4 && y1 - y0 >= 4 ? null : 'UNSUPPORTED'
+    },
+    run: (doc, cmd) => [addField(doc, cmd.page, cmd.field, cmd.rect, cmd.group)],
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  setFieldProps: {
+    label: 'Change Field',
+    permission: 'edit',
+    check: (doc, cmd) => checkProps(doc, cmd.page, cmd.id, cmd.props),
+    run(doc, cmd) {
+      setFieldProps(doc, cmd.page, cmd.id, cmd.props)
+    },
+    touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  deleteFields: {
+    label: (cmd) => (cmd.ids.length === 1 ? 'Delete Field' : 'Delete Fields'),
+    permission: 'edit',
+    check(doc, cmd) {
+      if (cmd.ids.length === 0) return 'FIELD_NOT_FOUND'
+      return cmd.ids.every((id) => findWidget(doc, cmd.page, id)) ? null : 'FIELD_NOT_FOUND'
+    },
+    run(doc, cmd) {
+      deleteFields(doc, cmd.page, cmd.ids)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
   },
   importFormData: {
     label: 'Import Form Data',

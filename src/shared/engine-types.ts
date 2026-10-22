@@ -25,6 +25,8 @@ export type EngineErrorCode =
   | 'FIELD_READ_ONLY'
   | 'BAD_VALUE'
   | 'BUTTON_ACTION'
+  | 'BAD_NAME'
+  | 'NAME_TAKEN'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -196,6 +198,27 @@ export type EditCommand =
       /** A widget of the field. */
       readonly id: number
       readonly value: string | readonly string[]
+    }
+  | {
+      /** Form designer (M6): a new field at `rect` (page space); a radio button joins `group`'s group. */
+      readonly kind: 'addField'
+      readonly page: number
+      readonly field: NewFieldKind
+      readonly rect: readonly [number, number, number, number]
+      readonly group: number | null
+    }
+  | {
+      /** Form designer (M6): a field's name, default value, flags, font size, options, export value. */
+      readonly kind: 'setFieldProps'
+      readonly page: number
+      readonly id: number
+      readonly props: FieldProps
+    }
+  | {
+      /** Form designer (M6): deletes widgets (a field with none left goes too). */
+      readonly kind: 'deleteFields'
+      readonly page: number
+      readonly ids: readonly number[]
     }
   | {
       /** Imports form data by full field name (M6): JSON, FDF, XFDF. */
@@ -543,6 +566,8 @@ export interface FieldInfo {
   readonly kind: FieldKind
   /** Text, the chosen option's export value, or a button's state ("Off" or its on-value). */
   readonly value: string
+  /** What Reset Form sets (/DV): text, an option, or a button state. */
+  readonly defaultValue: string
   /** All chosen options of a multi-select list (else the value, or nothing). */
   readonly values: readonly string[]
   /** Choices: what's shown and what's stored. */
@@ -588,4 +613,20 @@ export interface FormInfo {
   /** JavaScript that Folio never runs (calculations, checks, document scripts). */
   readonly scripts: boolean
   readonly xfa: 'none' | 'hybrid' | 'pure'
+}
+
+/** Fields the form designer makes (M6 Part B). */
+export type NewFieldKind = 'text' | 'checkbox' | 'radio' | 'combo' | 'signature'
+
+/** What the field properties panel changes (M6 Part B); absent keys stay as they are. */
+export interface FieldProps {
+  readonly name?: string
+  readonly defaultValue?: string
+  readonly required?: boolean
+  /** 0: fit the field. */
+  readonly fontSize?: number
+  readonly options?: readonly string[]
+  /** A check box's or radio button's on-value. */
+  readonly exportValue?: string
+  readonly multiline?: boolean
 }

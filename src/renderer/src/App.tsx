@@ -14,6 +14,7 @@ import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { MergeDialog, mergeDialog } from './viewer/organizer/MergeDialog'
 import { formUi, useFormUi } from './viewer/forms/form-store'
 import { tabFrom } from './viewer/forms/navigation'
+import { designer } from './viewer/forms/designer'
 import {
   exportFormData,
   flattenForm,
@@ -187,6 +188,10 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'movePages':
           if (active && views.get(active))
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
+          break
+        case 'prepareForm':
+          formUi.stopEditing()
+          designer.toggle()
           break
         case 'importFormData':
           if (active && views.get(active)) void importFormData(render.host, commands, active)

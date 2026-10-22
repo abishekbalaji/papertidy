@@ -23,6 +23,7 @@ import { organizer } from './viewer/core/organizer-store'
 import { forgetLabels } from './viewer/labels-store'
 import { formUi } from './viewer/forms/form-store'
 import { forgetTabIndex } from './viewer/forms/navigation'
+import { designer } from './viewer/forms/designer'
 import { installTestHooks } from './test-hooks'
 import { setTheme } from './theme'
 import { startViewPersistence } from './viewer/view-persistence'
@@ -73,6 +74,7 @@ documents.onReleased((docId) => {
   forgetLabels(docId)
   formUi.forgetDoc(docId)
   forgetTabIndex(docId)
+  designer.forgetDoc(docId)
   if (useSelection.getState().docId === docId) selection.clear()
 })
 void window.folio.settings.get().then((s) => {

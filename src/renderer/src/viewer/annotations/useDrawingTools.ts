@@ -209,7 +209,7 @@ export function useDrawingTools(
     const finish = async (end: ShapePoint | null): Promise<void> => {
       const d = drafts.get()
       // A crop box (M5) belongs to the crop tool.
-      if (!d || d.docId !== docId || d.tool === 'crop') return
+      if (!d || d.docId !== docId || d.tool === 'crop' || d.tool === 'field') return
       drafts.set(null)
       if (d.tool === 'stamp') {
         const start = d.points[0]
@@ -352,7 +352,7 @@ export function useDrawingTools(
 
     const onKey = (e: KeyboardEvent): void => {
       const d = drafts.get()
-      if (!d || d.docId !== docId || d.tool === 'crop') return
+      if (!d || d.docId !== docId || d.tool === 'crop' || d.tool === 'field') return
       if (e.key === 'Escape') {
         // Cancels the shape; the tool stays (a second Esc goes back to Select).
         e.stopImmediatePropagation()

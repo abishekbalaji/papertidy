@@ -8,6 +8,7 @@ import { useTools } from '../annotations/tool-store'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { formUi, loadFields, useFormUi } from './form-store'
+import { designer, useDesigner } from './designer'
 import { opensEditor, prefetchTabIndex, tabFrom } from './navigation'
 
 /**
@@ -43,6 +44,8 @@ export function FormLayer({
   )
   // A drawing tool owns the pointer (M4): fields don't catch its clicks.
   const drawing = useTools((s) => s.tool !== 'select')
+  const designing = useDesigner((s) => s.on)
+  const designTool = useDesigner((s) => s.tool)
   useEffect(() => {
     let live = true
     void loadFields(render, docId, page, version).then((list) => {
@@ -68,6 +71,19 @@ export function FormLayer({
   }, [focus, fields])
 
   if (fields.length === 0) return null
+  if (designing)
+    return (
+      <DesignLayer
+        fields={fields}
+        docId={docId}
+        page={page}
+        size={size}
+        zoom={zoom}
+        rotation={rotation}
+        commands={commands}
+        drawing={designTool !== 'select'}
+      />
+    )
   const scale = zoom * CSS_PX_PER_PT
   const view = { pageBounds: [0, 0, size.width, size.height] as const, scale, rotation }
   const run = (f: FieldInfo, value: string | readonly string[]): void => {
@@ -379,4 +395,68 @@ function FieldEditor({
       </>
     )
   return <input {...common} type={f.password ? 'password' : 'text'} style={textStyle} />
+}
+
+/** Prepare Form (M6 Part B): fields as boxes with their names; click to select, Delete removes. */
+function DesignLayer({
+  fields,
+  docId,
+  page,
+  size,
+  zoom,
+  rotation,
+  commands,
+  drawing
+}: {
+  fields: readonly FieldInfo[]
+  docId: string
+  page: number
+  size: PageSize
+  zoom: number
+  rotation: ViewRotation
+  commands: CommandBus
+  drawing: boolean
+}): React.JSX.Element {
+  const selected = useDesigner((s) =>
+    s.selected?.docId === docId && s.selected.page === page ? s.selected.id : null
+  )
+  const view = { pageBounds: [0, 0, size.width, size.height] as const, scale: zoom * CSS_PX_PER_PT, rotation }
+  return (
+    <div className="pointer-events-none absolute inset-0" data-testid="design-layer">
+      {fields.map((f) => {
+        const [x0, y0, x1, y1] = pageRectToPixels(f.rect, view)
+        return (
+          <button
+            key={f.id}
+            type="button"
+            data-testid="design-field"
+            data-field={f.name}
+            data-field-id={f.id}
+            aria-label={`${f.name} (field)`}
+            aria-pressed={selected === f.id}
+            className={cn(
+              'absolute rounded-[1px] border border-dashed border-sky-600 bg-sky-400/10 outline-none',
+              drawing ? 'pointer-events-none' : 'pointer-events-auto cursor-default',
+              selected === f.id && 'border-solid ring-2 ring-sky-600'
+            )}
+            style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
+            onClick={() => {
+              designer.select({ docId, page, id: f.id })
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Delete' && e.key !== 'Backspace') return
+              e.preventDefault()
+              e.stopPropagation()
+              designer.select(null)
+              void commands.run(docId, { kind: 'deleteFields', page, ids: [f.id] })
+            }}
+          >
+            <span className="pointer-events-none absolute -top-4 left-0 rounded-sm bg-sky-600 px-1 text-[10px] leading-4 whitespace-nowrap text-white">
+              {f.name}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }

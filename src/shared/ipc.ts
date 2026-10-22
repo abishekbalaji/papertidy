@@ -288,6 +288,7 @@ export type MenuCommand =
   | 'resetForm'
   | 'importFormData'
   | 'exportFormData'
+  | 'prepareForm'
   | 'flattenForm'
   | 'deletePages'
   | 'duplicatePages'
