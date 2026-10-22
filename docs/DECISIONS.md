@@ -131,6 +131,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Structured text expands ligatures by default, and splits the ligature glyph's box between the letters** ("ﬁ" becomes "f" + "i", side by side). `dehyphenate` joins every line-end hyphen and drops the line break, too blunt for copy, so Folio applies its own rule (D-019).
 - **Electron 44: `clipboard.writeText` returns a Promise.**
 - **Chromium: `PointerEvent.detail` is always 0**, so double/triple-click counting is done by the viewer.
+- **Free text layout (M7):** MuPDF draws free text from the box's top-left with no inset: the first baseline is 0.8 × size down, each line 1.2 × size, and the text is clipped to the box. Typewriter boxes are sized from this.
+- **Setters such as `setColor`, `setOpacity` and `setRect` mark the appearance for rebuilding** (S12), so a later `update()` would redraw a hand-made stamp appearance as a plain stamp. Signatures are only ever changed by writing `/Rect`, `/AP` and `/FolioSig` directly.
+- **Annotation text isn't in a page's structured text** (typewriter text included) until it is flattened.
+- **Chromium reports `FontFace.family` with quotes** (`"Folio Caveat"`).
 
 ### D-004: One view worker per open document
 
@@ -209,8 +213,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S29 Creating fields (M6) | **Pass** | `createAnnotation('Widget')`, field keys through PDFObject, `/AcroForm /Fields` and `/DR`, then `update()`: text, check box (with `/Yes` and `/Off` appearances, toggles), combo and signature fields render and survive saving. |
 | S30 Signature stamps with our own appearance (M7) | **Pass** | A Stamp with `/AP /N` set to our form XObject (vector strokes, or an image XObject from `doc.addImage` with its alpha kept) renders, survives incremental and full saves, and keeps that exact stream after `moveAnnotations` and `resizeAnnotation` (which change `/Rect` only). Rotation through the form's `/Matrix` with `/Rect` set to the rotated box renders rotated. MuPDF never rebuilt the appearance. |
 | S31 Flatten only signature stamps (M7) | **Pass** | In one journal operation: on every page, leave only the annotations marked `/FolioSig` in `/Annots`, `bake(true, false)`, then put the others back. The other annotations (including other stamps) stay live; the signature is page content; one `undo()` restores it. |
-| S32 `safeStorage` (M7) | **Pass** (Windows, built app) | `isEncryptionAvailable()` is true, `encryptString`/`decryptString` round-trip, and the sealed bytes don't contain the text. The packaged run is in the M7 packaged E2E pass. Linux may report it unavailable; the library then stores plain files and says so in Preferences (owner's choice). |
-| S33 Bundled handwriting fonts (M7) | **Pass** (Windows, built app) | `@fontsource` woff2 files imported with `?url` are emitted to `out/renderer/assets`, load through `FontFace` under `font-src 'self'` with no CSP errors, and draw a name to a 4× PNG on a canvas; each font gives a different width (no fallback). |
+| S32 `safeStorage` (M7) | **Pass** (Windows, built and packaged app) | `isEncryptionAvailable()` is true, `encryptString`/`decryptString` round-trip, and the sealed bytes don't contain the text. Linux may report it unavailable; the library then stores plain files and says so in Preferences (owner's choice). |
+| S33 Bundled handwriting fonts (M7) | **Pass** (Windows, built and packaged app) | `@fontsource` woff2 files imported with `?url` are emitted to `out/renderer/assets`, load through `FontFace` under `font-src 'self'` with no CSP errors, and draw a name to a 4× PNG on a canvas; each font gives a different width (no fallback). |
 | S34 White-background removal (M7) | **Pass** | `shared/remove-white.ts`: the paper colour and noise are measured from the border (median and MAD); paper within max(threshold, 3× noise) becomes transparent, with a linear feather; the soft edge takes the solid ink's colour (no white fringe). Synthetic noisy, shaded off-white photo: under 0.2 % of paper left, the stroke fully opaque. The feathered alpha isn't the true coverage, so taking the paper out of edge colours with it left a pale fringe; the ink colour is used instead. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
@@ -481,6 +485,39 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - Radio buttons are kids of a group field, with "Choice n" on-values.
   - Names are unique; full stops aren't allowed.
 - **Dependencies:** none added.
+
+### D-030: Fill & Sign (M7)
+
+- **Status:** Accepted · 2026-10-22 · M7
+- **Fill tools** (View > Fill & Sign; exclusive with the Comment toolbar). Each places with a click, and the tool stays for the next one.
+  - **Text:** typewriter FreeText (`/IT /FreeTextTypeWriter`, no border, no background, Helvetica). The engine fits the box to the text on create, on edit and on size change (MuPDF's layout, D-003). The editor grows as you type, and a new text left empty is removed again.
+  - **Date:** the same, holding today's date in the system's short format.
+  - **Check and cross:** Ink, centred on the click.
+  - **Dot:** a filled Circle, half the text size.
+  - **Size and colour:** one size (A−/A+) and colour (black, blue, red) for all of them; they apply to the selection too.
+  - **Placed items:** with any Fill & Sign tool, a click on one selects it, so it can be dragged and resized; elsewhere a click places.
+- **The signature library** (`main/signature-store.ts`, `userData/signatures`):
+  - **Files:** `index.sig` lists the entries (signature or initials, how it was made, the date, the aspect); `<id>.sig` holds each one.
+  - **Payloads:** drawn signatures are vector strokes in points; typed and imported ones are PNGs.
+  - **Encryption:** every file is plain JSON, or JSON sealed by Electron `safeStorage` (DPAPI, Keychain, libsecret). Preferences > "Encrypt my saved signatures" is on by default (owner's choice), and turning it off or on rewrites every file. Where the OS has no keychain (some Linux), files are stored plain and Preferences says so (owner's choice). A library sealed with a keychain the system can't open shows as locked, and can be deleted from Preferences.
+  - **Validation:** main checks every payload field by field (`shared/signatures.ts` `validatePayload`: shape, ranges, points inside the box, PNG magic, 8 MB). Kinds and ids are checked too. There are at most 40 entries, and calls run one at a time.
+- **Making one** (the Sign menu's "Add a signature…" / "Add initials…"):
+  - **Draw:** a 480 × 160 pad at 0.5 pt per pixel, coalesced pointer samples, each stroke smoothed (`shared/ink.ts`), cropped to the ink.
+  - **Type:** Dancing Script, Great Vibes or Caveat at 36 pt, drawn at 4× to a PNG (S33).
+  - **Image:** a PNG or JPEG chosen in main (checked by content, 20 MB at most), scaled to 1600 px at most. The paper is made transparent (S34, `shared/remove-white.ts`), with a background-removal slider, and the picture is cropped to the ink.
+  - **Colour:** black or blue ink for drawn and typed ones; pictures keep their own.
+- **Placing** (`engine/signatures.ts`, commands `addSignature` and `rotateSignature`):
+  - **The annotation:** a Stamp whose appearance Folio writes (S30): the strokes as paths, or the picture as an image XObject with its alpha. It is marked `/FolioSig << /Rot deg /Kind /signature >>`, with `/Name /FolioSignature` and `/Contents` "Signature" or "Initials".
+  - **Upright on any page:** the appearance `/Matrix` cancels the page's `/Rotate` and applies the user's turn. `/Rect` is written directly in user space, so MuPDF never rebuilds the look (D-003).
+  - **First size:** within 150 × 50 pt (initials 60 × 30), centred on the click and kept on the page. A ghost follows the pointer until then.
+  - **Changes:** moving and resizing go through M4 (proportions kept). A rotation handle turns a signature about its centre, with Shift for 15° steps.
+  - **No restyling:** colour, opacity and border changes are refused (they would make MuPDF redraw it). The author can still change.
+  - **Why a stamp:** a stamp annotation, not a signature field, keeps it a real, portable PDF structure that every viewer draws (rule 2), and leaves `/Sig` fields to M9's cryptographic signing.
+- **Flatten on save** (Preferences > "Flatten signatures when saving", on by default; owner's choice):
+  - **Save and Save As:** first "Flatten Signatures", a destructive step (D-023: snapshot, progress, Cancel, Ctrl+Z restores). It bakes only `/FolioSig` stamps; every other annotation is detached around `bake()` and stays live (S31, as S13). Cancelling it saves nothing.
+  - **Save a Copy:** flattens the copy's bytes only.
+  - **Flatten now:** Document > Flatten Signatures and the toolbar's Flatten button.
+- **Dependencies:** `@fontsource/dancing-script`, `@fontsource/great-vibes`, `@fontsource/caveat` 5.3.0 (OFL-1.1); only the Latin 400 woff2 files are bundled.
 
 ### Amendments to D-014 (viewer) from M2
 

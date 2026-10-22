@@ -234,16 +234,16 @@ Every module follows the workflow in the project guide:
 
 ### M7: Fill & Sign (visual signatures)
 **Fill tools**
-- [ ] "Fill & Sign" toolbar: typewriter text anywhere, date, checkmark, cross, dot
+- [x] "Fill & Sign" toolbar: typewriter text anywhere, date, checkmark, cross, dot
 
 **Signature library**
-- [ ] Draw (smoothed strokes), type (bundled OFL script fonts), or import an image (auto-remove white background)
-- [ ] Separate initials
-- [ ] Stored locally; optionally encrypted with Electron `safeStorage`
+- [x] Draw (smoothed strokes), type (bundled OFL script fonts), or import an image (auto-remove white background)
+- [x] Separate initials
+- [x] Stored locally; optionally encrypted with Electron `safeStorage`
 
 **Placing**
-- [ ] Place, resize and rotate
-- [ ] Insert as a stamp annotation, with a "flatten on save" option
+- [x] Place, resize and rotate
+- [x] Insert as a stamp annotation, with a "flatten on save" option
 
 **Note:** these are visual signatures only. Cryptographic signing is M9.
 

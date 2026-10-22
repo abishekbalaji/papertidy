@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M6 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M6 QA checklist (in the M6 log below), then module 7.
+- **Current module:** M7 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M7 QA checklist (in the M7 log below), then module 8.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decisions D-006, D-008.
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M5 QA.
+  4. M0–M6 QA.
 
 ## Environment
 
@@ -36,7 +36,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M4 Annotations | done (Windows) | Journal commands per annotation, per-page render versions (D-026), D-027 |
 | M5 Page organizer | done (Windows) | Journal page commands with render remapping, new documents without a file, D-028 |
 | M6 Forms | done (Windows) | Filling, reset, flatten, form data, designer; D-029 |
-| M7 Fill & Sign | todo | |
+| M7 Fill & Sign | done (Windows) | Fill tools, signature library (sealed), draw/type/image, place/turn, flatten on save; D-030 |
 | M8 Add/edit content | todo | D-008 first |
 | M9 Digital signatures | todo | D-007 |
 | M10 Redaction & sanitize | todo | S4 proved the engine path |
@@ -590,5 +590,80 @@ Add a section per module when it finishes (or pauses), using this template:
    - The values show; the check box is ticked and "Large" is chosen.
    - The list shows Apple and Cherry selected, and the comb field spaces 1–8 into cells.
    - In Acrobat, the fields of `m6-filled.pdf` and `m6-designed.pdf` can still be edited, and the flattened file has none.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M7: Fill & Sign (done on Windows, 2026-10-22)
+
+**Built:**
+- **Spikes S30–S34** (`tests/spikes/sign-m7.spike.test.ts`, `tests/e2e/sign-spikes.spec.ts`, `tests/unit/shared/remove-white.test.ts`): all passed, no fallbacks needed.
+- **View > Fill & Sign:**
+  - typewriter text that fits its box, today's date, check mark, cross, dot
+  - one size and colour for all of them, which apply to the selection
+  - placed items can be dragged and resized without leaving the tool
+- **The signature library** in `userData/signatures`:
+  - signatures and initials, sealed with the OS keychain by default
+  - Preferences switch, with a note when the system has no keychain and a way out when the library is locked
+- **Making signatures:** draw (smoothed, vector), type (three bundled OFL handwriting fonts), or import a picture (paper made transparent, with a slider).
+- **The Sign menu:** previews of the saved ones; delete with Undo.
+- **Placing:** a ghost under the pointer, click to place, resize with the M4 handles, turn with a rotation handle (Shift: 15° steps). Signatures stay upright on rotated pages.
+- **Flatten on save** (default on): Save and Save As bake the signatures into the page as an undoable step; Save a Copy flattens only the copy; Document > Flatten Signatures and the toolbar's Flatten do it at once.
+- **Interop outputs:** `m7-signed.pdf` and `m7-signed-flat.pdf`.
+
+**Evidence:**
+- **"A signed page passes the interop check":**
+  - `tests/engine/m7-interop.test.ts` signs a page every way: typewriter text, date, check, cross, dot, a drawn signature, a picture signature and turned initials.
+  - It saves incrementally (as Ctrl+S does) and reopens. Every annotation has its own appearance, and the typewriter intent is kept.
+  - The flattened copy has the signatures in the page content and looks the same (under 0.1 % of pixels differ).
+  - Files for the owner: `m7-signed.pdf` and `m7-signed-flat.pdf`.
+- **"The signature library persists across restarts":** `tests/e2e/signatures.spec.ts` › "signatures and initials persist across restarts, encrypted on disk". It restarts the app on the same profile, and the files on disk show nothing of the signature.
+- **Roadmap items:**
+  - Fill tools: `tests/e2e/fill-sign.spec.ts`, `tests/engine/fill-sign.test.ts`, `tests/unit/shared/fill-marks.test.ts`.
+  - Draw, type and image with white removal: `tests/e2e/signature-dialog.spec.ts`.
+  - Separate initials: `signature-dialog.spec.ts` › "type initials…" and `sign-place.spec.ts`.
+  - Stored locally, optionally encrypted: `tests/unit/main/signature-store.test.ts` and `tests/e2e/signatures.spec.ts` › "Preferences turns encryption off and on…".
+  - Place, resize and rotate: `tests/e2e/sign-place.spec.ts` and `tests/engine/signatures.test.ts` (upright on /Rotate 90, 180, 270).
+  - Stamp with "flatten on save": `tests/e2e/sign-save.spec.ts`.
+- **Totals:** 499 unit and engine tests (66 files); 207 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Dependencies:** `@fontsource/dancing-script`, `@fontsource/great-vibes`, `@fontsource/caveat` 5.3.0 (OFL-1.1).
+
+**Found along the way (MuPDF 1.28.1, D-003):**
+- **Free text layout:** no inset, first baseline 0.8 × size, 1.2 × size per line, clipped to the box.
+- **Annotation text isn't in the page's structured text** until flattened.
+- **Also fixed:** the M6 designer E2E sometimes measured a page slot while it was being replaced.
+
+**Known gaps:**
+- **Visual signatures only:** a signed file proves nothing about who signed it. Cryptographic signing is M9.
+- **Fill & Sign's colour and size aren't remembered between runs** (the settings only keep plain tool names). The Comment toolbar's choices are.
+- **Typewriter text is Helvetica** and, like M6 fields, may not show characters outside its encoding until M8 embeds fonts.
+- **Leaving a new, empty text** removes it, which leaves both "Add" and "Delete" in the undo history.
+- **Placed signatures can't be recoloured or made transparent:** colour and opacity are refused, to keep the picture as made.
+- **Rotation handle:** only signatures have one, not other stamps or annotations.
+- **Drawing:** no pen pressure; strokes have one width.
+- **Typed and imported signatures are pictures** (typed at 4×, imports at most 1600 px); drawn ones stay vector.
+- **Linux without a keychain** stores the library unencrypted (Preferences says so); not tested on Linux or macOS yet.
+
+**Manual QA checklist (owner):**
+1. Open a form, then View > Fill & Sign.
+   - Click Text and type your name; click elsewhere for the next line; Esc ends.
+   - Add today's date, a check mark, a cross and a dot. A+ and Blue change the selected one.
+   - Drag a placed item without leaving the tool.
+2. Sign > Add a signature…
+   - Draw it with the mouse (or a pen or touch). It's saved and the Sign tool picks it up: a ghost follows the pointer. Click to place it.
+   - Add initials in the Type tab, in each of the three fonts.
+3. Sign > Add a signature… > Image.
+   - Pick a phone photo of your signature on white paper. The preview shows the paper gone.
+   - Move the slider, then place it. Check there is no white box around it on a coloured or scanned page.
+4. Select a placed signature. Resize it by a corner (it keeps its proportions); turn it with the round handle, with Shift too; Ctrl+Z.
+5. Rotate a page (Ctrl+R), then place a signature on it: it comes out upright.
+6. Save (Ctrl+S).
+   - Reopen the file: the signature is part of the page; the other annotations can still be edited.
+   - In Folio, Ctrl+Z after saving brings the signature back as a movable stamp.
+7. Edit > Preferences: turn off "Flatten signatures when saving", sign and save again. The saved signature can still be moved.
+8. Quit and restart Folio: Sign shows your saved signatures and initials. In Preferences, turn encryption off and on again; they're still there.
+9. **Interop check:** open `tests/fixtures/generated/spikes/m7-signed.pdf` and `m7-signed-flat.pdf` in Acrobat, Preview and Chrome.
+   - Both show the typed name, the date, the check, the cross and the dot.
+   - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
+   - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 

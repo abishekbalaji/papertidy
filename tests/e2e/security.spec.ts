@@ -39,6 +39,7 @@ test('renderer has no Node access', async () => {
       'recovery',
       'settings',
       'shell',
+      'signatures',
       'snapshots',
       'stamps',
       'testHooks',
