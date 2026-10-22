@@ -53,6 +53,28 @@ export function PayloadPreview({
   )
 }
 
+/** A signature as SVG elements in its own width × height units (for the placing ghost). */
+export function SignatureGlyph({ payload }: { payload: SignaturePayload }): React.JSX.Element {
+  const href = useMemo(() => (payload.type === 'image' ? pngDataUrl(payload.png) : null), [payload])
+  if (payload.type === 'image')
+    return (
+      <image href={href ?? ''} width={payload.width} height={payload.height} preserveAspectRatio="none" />
+    )
+  return (
+    <g
+      fill="none"
+      stroke={colourCss(payload.color)}
+      strokeWidth={payload.lineWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {payload.strokes.map((s, i) => (
+        <polyline key={i} points={s.map((p) => `${p[0]},${p[1]}`).join(' ')} />
+      ))}
+    </g>
+  )
+}
+
 /** A library entry's preview, loaded on demand. */
 export function SignaturePreview({
   id,

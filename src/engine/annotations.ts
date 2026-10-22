@@ -90,7 +90,8 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
     flags,
     hidden: (flags & HIDDEN) !== 0,
     locked,
-    editable: EDITABLE_TYPES.has(type) && !locked && id > 0,
+    // A signature's look is its picture: it can be moved, resized, turned and deleted, not restyled.
+    editable: EDITABLE_TYPES.has(type) && !locked && id > 0 && !isFolioSignature(obj),
     deletable: !locked && id > 0,
     movable: canMove(a) && id > 0,
     resizable: canResize(a) && id > 0,
@@ -117,6 +118,23 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
       const it = safe(() => a.getIntent(), null)
       return it ? { intent: it } : {}
     })(),
+    ...(isFolioSignature(obj)
+      ? {
+          signature: {
+            kind:
+              obj.get('FolioSig', 'Kind').toString() === '/initials'
+                ? ('initials' as const)
+                : ('signature' as const),
+            rotation: safe(() => obj.get('FolioSig', 'Rot').asNumber(), 0),
+            aspect: safe(() => {
+              const bb = obj.get('AP', 'N', 'BBox')
+              return (
+                (bb.get(2).asNumber() - bb.get(0).asNumber()) / (bb.get(3).asNumber() - bb.get(1).asNumber())
+              )
+            }, 1)
+          }
+        }
+      : {}),
     ...(type === 'FreeText'
       ? (() => {
           const da = safe(() => a.getDefaultAppearance(), null)
@@ -133,6 +151,11 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
       : {})
   }
   return info
+}
+
+/** One of Folio's signature stamps (M7, engine/signatures.ts). */
+export function isFolioSignature(obj: Mupdf.PDFObject): boolean {
+  return obj.get('FolioSig').isDictionary()
 }
 
 export function isLocked(a: Mupdf.PDFAnnotation): boolean {

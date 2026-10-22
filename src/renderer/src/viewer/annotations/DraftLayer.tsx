@@ -4,6 +4,8 @@ import { dragBox } from '@shared/shapes'
 import { CSS_PX_PER_PT } from '../core/layout'
 import { useDraft } from './draft-store'
 import { tools, useTools } from './tool-store'
+import { defaultSignatureWidth } from '@shared/signatures'
+import { SignatureGlyph } from '../sign/SignaturePreview'
 
 const css = (c: readonly number[]): string =>
   c.length === 0
@@ -25,9 +27,38 @@ export function DraftLayer({
   rotation: ViewRotation
 }): React.JSX.Element | null {
   const draft = useDraft((s) => s.draft)
-  useTools() // re-render when colours or widths change
+  const signing = useTools((s) => s.signing) // and re-render when colours or widths change
   if (!draft || draft.docId !== docId || draft.page !== page) return null
   const view = { pageBounds: [0, 0, size.width, size.height] as const, scale: zoom * CSS_PX_PER_PT, rotation }
+  if (draft.tool === 'fs-sign') {
+    if (!signing || !draft.cursor) return null
+    const p = signing.payload
+    const w = defaultSignatureWidth(signing.entry.kind, p.width / p.height) * view.scale
+    const [cx, cy] = pageToPixel(draft.cursor, view)
+    return (
+      <svg
+        data-testid="signature-ghost"
+        className="pointer-events-none absolute inset-0 overflow-visible opacity-60"
+        width="100%"
+        height="100%"
+      >
+        {/* Upright on the page: turned with the view. */}
+        <g
+          transform={`translate(${cx} ${cy}) rotate(${rotation}) scale(${w / p.width}) translate(${-p.width / 2} ${-p.height / 2})`}
+        >
+          <SignatureGlyph payload={p} />
+          <rect
+            width={p.width}
+            height={p.height}
+            fill="none"
+            stroke="rgb(14 165 233)"
+            strokeDasharray={`${4 * (p.width / w)} ${3 * (p.width / w)}`}
+            strokeWidth={p.width / w}
+          />
+        </g>
+      </svg>
+    )
+  }
   const px = (p: ShapePoint): string =>
     pageToPixel(p, view)
       .map((v) => v.toFixed(1))

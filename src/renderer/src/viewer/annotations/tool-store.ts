@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { AnnotColor, MarkupType } from '@shared/engine-types'
 import type { AnnotationToolDefaults } from '@shared/ipc'
-import type { SignatureEntry } from '@shared/signatures'
+import type { SignatureEntry, SignaturePayload } from '@shared/signatures'
 
 export type ToolId =
   | 'select'
@@ -113,8 +113,8 @@ interface ToolState {
   readonly fillSignOpen: boolean
   /** Fill & Sign: text size (pt); marks are this size too. */
   readonly fillSize: number
-  /** The signature or initials the Sign tool places (M7). */
-  readonly signing: SignatureEntry | null
+  /** The signature or initials the Sign tool places (M7), with its picture. */
+  readonly signing: { readonly entry: SignatureEntry; readonly payload: SignaturePayload } | null
   /** The colour each tool uses for new annotations. */
   readonly colors: Readonly<Record<ToolId, AnnotColor>>
   /** Stroke width (pt) of shape tools; missing = 2. */
@@ -185,8 +185,13 @@ export const tools = {
     }))
   },
   /** Picks a signature from the library: the Sign tool then places it with a click. */
-  sign(entry: SignatureEntry): void {
-    useTools.setState({ signing: entry, tool: 'fs-sign', fillSignOpen: true, toolbarOpen: false })
+  sign(entry: SignatureEntry, payload: SignaturePayload): void {
+    useTools.setState({
+      signing: { entry, payload },
+      tool: 'fs-sign',
+      fillSignOpen: true,
+      toolbarOpen: false
+    })
   },
   setFillSize(fillSize: number): void {
     useTools.setState({ fillSize: Math.min(72, Math.max(6, fillSize)) })

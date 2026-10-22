@@ -144,3 +144,59 @@ export function strokesPayload(
     lineWidth
   }
 }
+
+type P = readonly [number, number]
+
+/**
+ * The axis-aligned box of a w × h drawing turned `deg` clockwise about
+ * `center` (page space, y down).
+ */
+export function turnedBox(center: P, w: number, h: number, deg: number): [number, number, number, number] {
+  const t = (deg * Math.PI) / 180
+  const W = Math.abs(w * Math.cos(t)) + Math.abs(h * Math.sin(t))
+  const H = Math.abs(w * Math.sin(t)) + Math.abs(h * Math.cos(t))
+  return [center[0] - W / 2, center[1] - H / 2, center[0] + W / 2, center[1] + H / 2]
+}
+
+/** The four corners of that drawing (top-left, top-right, bottom-right, bottom-left before turning). */
+export function turnedCorners(center: P, w: number, h: number, deg: number): [number, number][] {
+  const t = (deg * Math.PI) / 180
+  const c = Math.cos(t)
+  const s = Math.sin(t)
+  return (
+    [
+      [-w / 2, -h / 2],
+      [w / 2, -h / 2],
+      [w / 2, h / 2],
+      [-w / 2, h / 2]
+    ] as const
+  ).map(([x, y]) => [center[0] + x * c - y * s, center[1] + x * s + y * c])
+}
+
+/** A placed signature's size before turning, from its box, its aspect (w / h) and rotation. */
+export function unturnedSize(
+  rect: readonly number[],
+  aspect: number,
+  deg: number
+): { readonly width: number; readonly height: number } {
+  const t = (deg * Math.PI) / 180
+  const h = ((rect[2] ?? 0) - (rect[0] ?? 0)) / (aspect * Math.abs(Math.cos(t)) + Math.abs(Math.sin(t)) || 1)
+  return { width: aspect * h, height: h }
+}
+
+/** The pointer's direction from `center`, in degrees clockwise from straight up (page space, y down). */
+export function pointerAngle(center: P, p: P): number {
+  return (Math.atan2(p[0] - center[0], center[1] - p[1]) * 180) / Math.PI
+}
+
+/** Degrees in 0..360; with `snap`, to the nearest multiple of it. */
+export function normalizeAngle(deg: number, snap = 0): number {
+  const d = snap > 0 ? Math.round(deg / snap) * snap : Math.round(deg * 10) / 10
+  return ((d % 360) + 360) % 360
+}
+
+/** How wide (pt) a signature first goes on the page: within 150 × 50, initials within 60 × 30. */
+export function defaultSignatureWidth(kind: SignatureKind, aspect: number): number {
+  const [w, h] = kind === 'initials' ? [60, 30] : [150, 50]
+  return Math.min(w, h * aspect)
+}

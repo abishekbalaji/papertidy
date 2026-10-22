@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import type { AnnotInfo, ShapePoint } from '@shared/engine-types'
 import { hitAnnotation } from '@shared/annot-geometry'
 import { clampMove, resizeBox, type Handle } from '@shared/annot-transform'
+import { normalizeAngle, pointerAngle } from '@shared/signatures'
 import type { CommandBus } from '../../state/commands'
 import { locate, pointOnPage, ptPerPx, type Live } from '../locate'
 import type { RenderService } from '../render-service'
@@ -32,6 +33,7 @@ type Gesture =
     }
   | { kind: 'resize'; page: number; annot: AnnotInfo; handle: Handle }
   | { kind: 'line'; page: number; annot: AnnotInfo; end: 0 | 1 }
+  | { kind: 'rotate'; page: number; annot: AnnotInfo; center: ShapePoint; from: number }
 
 /**
  * Select tool: a click on an annotation selects it (Shift+click adds or
@@ -96,6 +98,14 @@ export function useAnnotationPointer(
         const annot = pageAnnots(sel.page).find((a) => String(a.id) === handle.getAttribute('data-annot-id'))
         const h = handle.getAttribute('data-handle') ?? ''
         if (!annot) return
+        if (h === 'rotate') {
+          const [x0, y0, x1, y1] = annot.rect
+          const center: ShapePoint = [(x0 + x1) / 2, (y0 + y1) / 2]
+          const p = pointOnPage(el, live(), e.clientX, e.clientY, sel.page)
+          if (!p) return
+          begin(e, { kind: 'rotate', page: sel.page, annot, center, from: pointerAngle(center, p) })
+          return
+        }
         if (h.startsWith('end-'))
           begin(e, { kind: 'line', page: sel.page, annot, end: h === 'end-1' ? 1 : 0 })
         else begin(e, { kind: 'resize', page: sel.page, annot, handle: h as Handle })
@@ -157,6 +167,13 @@ export function useAnnotationPointer(
           const keep = e.shiftKey || g.annot.type === 'Stamp'
           const rect = resizeBox(g.annot.rect, g.handle, p, keep, MIN_SIZE)
           transforms.set({ kind: 'resize', docId, page: g.page, id: g.annot.id, handle: g.handle, rect })
+        } else if (g.kind === 'rotate') {
+          // Turned by how far the pointer went round the centre; Shift snaps to 15°.
+          const start = g.annot.signature?.rotation ?? 0
+          const rotation = normalizeAngle(start + pointerAngle(g.center, p) - g.from, e.shiftKey ? 15 : 0)
+          transforms.set(
+            rotation === start ? null : { kind: 'rotate', docId, page: g.page, id: g.annot.id, rotation }
+          )
         } else if (g.annot.line) {
           const line: [ShapePoint, ShapePoint] = [g.annot.line[0], g.annot.line[1]]
           line[g.end] = [p[0], p[1]]
@@ -189,6 +206,8 @@ export function useAnnotationPointer(
         void commands.run(docId, { kind: 'resizeAnnotation', page: d.page, id: d.id, rect: d.rect })
       else if (d.kind === 'line')
         void commands.run(docId, { kind: 'setLineEnds', page: d.page, id: d.id, line: d.line })
+      else if (d.kind === 'rotate')
+        void commands.run(docId, { kind: 'rotateSignature', page: d.page, id: d.id, rotation: d.rotation })
     }
 
     const onUpCapture = (e: PointerEvent): void => {

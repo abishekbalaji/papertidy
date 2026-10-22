@@ -20,6 +20,8 @@ import {
   toggleField
 } from './fill'
 import { FF } from './forms'
+import { addSignature, rotateSignature } from './signatures'
+import { isSignatureKind, validatePayload } from '@shared/signatures'
 import { addField, checkProps, deleteFields, setFieldProps } from './design'
 import {
   EDITABLE_TYPES,
@@ -33,6 +35,7 @@ import {
   createAnnotation,
   deleteWithReplies,
   eraseInk,
+  isFolioSignature,
   isLocked,
   moveAnnotations,
   resizeAnnotation,
@@ -376,6 +379,53 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.pages.length) })
   },
+  addSignature: {
+    label: (cmd) => (cmd.signature === 'initials' ? 'Add Initials' : 'Add Signature'),
+    permission: 'annotate',
+    check(doc, cmd) {
+      if (cmd.page < 0 || cmd.page >= doc.countPages()) return 'NO_SUCH_PAGE'
+      const ok =
+        validatePayload(cmd.payload) !== null &&
+        // The renderer is untrusted: check the kind at run time too.
+        isSignatureKind(cmd.signature) &&
+        cmd.center.every((v) => Number.isFinite(v)) &&
+        Number.isFinite(cmd.width) &&
+        cmd.width > 1 &&
+        cmd.width < 5000 &&
+        Number.isFinite(cmd.rotation)
+      return ok ? null : 'UNKNOWN'
+    },
+    run(doc, cmd) {
+      const payload = validatePayload(cmd.payload)
+      if (!payload) return []
+      return [
+        addSignature(doc, cmd.page, {
+          kind: cmd.signature,
+          payload,
+          center: [cmd.center[0], cmd.center[1]],
+          width: cmd.width,
+          rotation: cmd.rotation,
+          author: cmd.author.slice(0, 100)
+        })
+      ]
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  rotateSignature: {
+    label: 'Rotate Signature',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.id])
+      if (!a) return 'NOT_FOUND'
+      if (isLocked(a)) return 'READ_ONLY'
+      if (!Number.isFinite(cmd.rotation)) return 'UNKNOWN'
+      return isFolioSignature(a.getObject()) ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      rotateSignature(doc, cmd.page, cmd.id, cmd.rotation)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
   addAnnotations: {
     label: (cmd) => {
       const types = new Set(cmd.items.map((i) => i.spec.type))
@@ -473,6 +523,9 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       const found = annotsById(doc, cmd.page, cmd.ids)
       if (found.length !== cmd.ids.length || found.length === 0) return 'NOT_FOUND'
       if (found.some((a) => isLocked(a))) return 'READ_ONLY'
+      // Restyling would make MuPDF redraw a signature as a plain stamp; only the author may change.
+      const onlyAuthor = Object.entries(cmd.props).every(([k, v]) => k === 'author' || v === undefined)
+      if (!onlyAuthor && found.some((a) => isFolioSignature(a.getObject()))) return 'UNSUPPORTED'
       return found.every((a) => EDITABLE_TYPES.has(a.getType())) ? null : 'UNSUPPORTED'
     },
     run(doc, cmd) {

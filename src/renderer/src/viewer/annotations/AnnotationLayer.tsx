@@ -4,6 +4,7 @@ import { isReply } from '@shared/annot-geometry'
 import { typeName } from '@shared/annot-names'
 import { HANDLES, handlePoint, moveRect } from '@shared/annot-transform'
 import { pageRectToPixels, pageToPixel } from '@shared/geometry'
+import { turnedBox, turnedCorners, unturnedSize } from '@shared/signatures'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
 import { annotSelection, loadAnnotations, useAnnotSelection, useFreshNote } from './annotation-store'
@@ -67,6 +68,14 @@ export function AnnotationLayer({
     if (draft?.kind === 'move' && draft.ids.includes(a.id))
       return pageRectToPixels(moveRect(a.rect, draft.dx, draft.dy), view)
     if (draft?.kind === 'resize' && draft.id === a.id) return pageRectToPixels(draft.rect, view)
+    if (draft?.kind === 'rotate' && draft.id === a.id && a.signature) {
+      const [x0, y0, x1, y1] = a.rect
+      const s = unturnedSize(a.rect, a.signature.aspect, a.signature.rotation)
+      return pageRectToPixels(
+        turnedBox([(x0 + x1) / 2, (y0 + y1) / 2], s.width, s.height, draft.rotation),
+        view
+      )
+    }
     if (draft?.kind === 'line' && draft.id === a.id) {
       const [p, q] = draft.line
       const pad = a.borderWidth / 2 + 2
@@ -133,6 +142,30 @@ export function AnnotationLayer({
           })}
         </>
       )}
+      {single?.signature && single.movable && !draft && <RotateHandle annot={single} box={box(single)} />}
+      {draft?.kind === 'rotate' &&
+        (() => {
+          const a = annots.find((x) => x.id === draft.id)
+          if (!a?.signature) return null
+          const [x0, y0, x1, y1] = a.rect
+          const s = unturnedSize(a.rect, a.signature.aspect, a.signature.rotation)
+          const corners = turnedCorners([(x0 + x1) / 2, (y0 + y1) / 2], s.width, s.height, draft.rotation)
+          return (
+            <svg
+              data-testid="rotate-preview"
+              className="pointer-events-none absolute inset-0 overflow-visible"
+              width="100%"
+              height="100%"
+            >
+              <polygon
+                points={corners.map((c) => px(c).join(',')).join(' ')}
+                fill="rgb(14 165 233 / 0.08)"
+                stroke="rgb(14 165 233)"
+                strokeWidth={1.5}
+              />
+            </svg>
+          )
+        })()}
       {single?.type === 'Line' && single.editable && single.line && !draft && (
         <>
           {single.line.map((p, i) => {
@@ -196,6 +229,40 @@ export function AnnotationLayer({
   )
 }
 
+/**
+ * The rotation handle of a selected signature (M7): a knob above its top
+ * edge, joined to it by a line. Dragging it turns the signature.
+ */
+function RotateHandle({
+  annot,
+  box
+}: {
+  annot: AnnotInfo
+  /** The signature's box on screen. */
+  box: readonly [number, number, number, number]
+}): React.JSX.Element {
+  // Straight up on screen, whatever the view rotation.
+  const cx = (box[0] + box[2]) / 2
+  const cy = box[1] - 22
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute w-px bg-sky-600"
+        style={{ left: cx, top: cy, height: Math.max(0, box[1] - cy) }}
+      />
+      <div
+        data-testid="handle-rotate"
+        data-handle="rotate"
+        data-annot-id={annot.id}
+        title="Drag to turn (Shift: 15° steps)"
+        className="absolute z-10 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-600 bg-white"
+        style={{ left: cx, top: cy, cursor: 'grab' }}
+      />
+    </>
+  )
+}
+
 function AnnotTooltip({
   annot,
   replies,
@@ -214,7 +281,11 @@ function AnnotTooltip({
       style={{ left: at[0], top: at[3] + 6 }}
     >
       <div className="font-medium">
-        {typeName(annot.type)}
+        {annot.signature
+          ? annot.signature.kind === 'initials'
+            ? 'Initials'
+            : 'Signature'
+          : typeName(annot.type)}
         {annot.author ? ` · ${annot.author}` : ''}
       </div>
       {text && <div className="mt-0.5 whitespace-pre-wrap">{text}</div>}
@@ -223,7 +294,7 @@ function AnnotTooltip({
           {replies.length === 1 ? '1 reply' : `${replies.length} replies`}
         </div>
       )}
-      {!annot.editable && (
+      {!annot.editable && !annot.signature && (
         <div className="mt-1 text-muted-foreground">
           {annot.locked ? 'Locked: can’t be changed.' : 'Folio can show this annotation but not edit it.'}
         </div>

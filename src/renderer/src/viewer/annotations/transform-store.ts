@@ -21,6 +21,14 @@ export type TransformDraft =
       readonly rect: readonly [number, number, number, number]
     }
   | {
+      /** A signature being turned (M7): its new rotation, degrees clockwise. */
+      readonly kind: 'rotate'
+      readonly docId: string
+      readonly page: number
+      readonly id: number
+      readonly rotation: number
+    }
+  | {
       readonly kind: 'line'
       readonly docId: string
       readonly page: number

@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest'
 import { SignatureStore, type Sealer } from '../../../src/main/signature-store'
 import {
   MAX_SIGNATURES,
+  normalizeAngle,
+  pointerAngle,
   strokesPayload,
+  turnedBox,
+  turnedCorners,
+  unturnedSize,
   validatePayload,
   type SignaturePayload
 } from '../../../src/shared/signatures'
@@ -200,5 +205,34 @@ describe('strokesPayload', () => {
     })
     expect(validatePayload(p)).toEqual(p)
     expect(strokesPayload([], 1, 2, [0])).toBeNull()
+  })
+})
+
+describe('signature turning geometry', () => {
+  it('turned boxes and corners', () => {
+    expect(turnedBox([100, 100], 200, 50, 0)).toEqual([0, 75, 200, 125])
+    expect(turnedBox([100, 100], 200, 50, 90).map((v) => Math.round(v))).toEqual([75, 0, 125, 200])
+    const c = turnedCorners([0, 0], 200, 50, 90).map((p) => p.map((v) => Math.round(v)))
+    // Turned clockwise on screen (y down): the top-left corner goes to the top-right.
+    expect(c[0]).toEqual([25, -100])
+  })
+
+  it('recovers the unturned size from the box, at any angle (45° too)', () => {
+    for (const deg of [0, 30, 45, 90, 135, 200]) {
+      const box = turnedBox([0, 0], 160, 40, deg)
+      const s = unturnedSize(box, 4, deg)
+      expect(s.width, `${deg}`).toBeCloseTo(160, 6)
+      expect(s.height, `${deg}`).toBeCloseTo(40, 6)
+    }
+  })
+
+  it('pointer angles and snapping', () => {
+    expect(pointerAngle([0, 0], [0, -10])).toBeCloseTo(0)
+    expect(pointerAngle([0, 0], [10, 0])).toBeCloseTo(90)
+    expect(pointerAngle([0, 0], [-10, 0])).toBeCloseTo(-90)
+    expect(normalizeAngle(-90)).toBe(270)
+    expect(normalizeAngle(52, 15)).toBe(45)
+    expect(normalizeAngle(368, 15)).toBe(15)
+    expect(normalizeAngle(359.96)).toBe(0)
   })
 })

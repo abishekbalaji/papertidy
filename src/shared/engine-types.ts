@@ -1,3 +1,4 @@
+import type { SignatureKind, SignaturePayload } from './signatures'
 import type { FormEntry } from './form-data'
 import type { LabelRange } from './page-labels'
 
@@ -255,6 +256,28 @@ export type EditCommand =
       readonly pages: readonly number[]
     }
   | {
+      /** Places a signature or initials from the library as a stamp (M7). */
+      readonly kind: 'addSignature'
+      readonly page: number
+      readonly signature: SignatureKind
+      readonly payload: SignaturePayload
+      /** Page space. */
+      readonly center: readonly [number, number]
+      /** Points, before turning. */
+      readonly width: number
+      /** Degrees clockwise. */
+      readonly rotation: number
+      readonly author: string
+    }
+  | {
+      /** Turns a placed signature about its centre (M7). */
+      readonly kind: 'rotateSignature'
+      readonly page: number
+      readonly id: number
+      /** Degrees clockwise. */
+      readonly rotation: number
+    }
+  | {
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]
@@ -487,6 +510,13 @@ export interface AnnotInfo {
   readonly font?: { readonly name: string; readonly size: number; readonly color: AnnotColor }
   /** /IT, e.g. "FreeTextTypeWriter"; missing when none. */
   readonly intent?: string
+  /** One of Folio's signatures (M7): its kind and rotation (degrees clockwise). */
+  readonly signature?: {
+    readonly kind: SignatureKind
+    readonly rotation: number
+    /** Width / height before turning. */
+    readonly aspect: number
+  }
   /** The annotation this one replies to (/IRT), as an id. */
   readonly inReplyTo: number | null
   /** /RT: "R" for a reply, "Group" for grouped annotations. */

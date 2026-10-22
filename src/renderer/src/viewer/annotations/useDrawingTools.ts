@@ -12,6 +12,7 @@ import { annotSelection } from './annotation-store'
 import { drafts } from './draft-store'
 import { INK_TOOLS, isFillTool, SHAPE_TOOLS, tools, useTools, type FillTool, type ToolId } from './tool-store'
 import { fillMarkSpec, todayText, type FillMark } from '@shared/fill-marks'
+import { defaultSignatureWidth } from '@shared/signatures'
 import { eraseStrokes, smoothStroke } from '@shared/ink'
 import { pageVersion, views } from '../view-store'
 import { peekAnnotations, useFreshNote } from './annotation-store'
@@ -271,8 +272,60 @@ export function useDrawingTools(
       if (mark === 'text') editFreeText(docId, id, true)
     }
 
+    /** Where a signature lands for a click at `at`: its centre, kept on the page, and its width. */
+    const signatureSpot = (page: number, at: ShapePoint): { center: ShapePoint; width: number } | null => {
+      const s = tools.get().signing
+      const size = live().sizes[page]
+      if (!s || !size) return null
+      const aspect = s.payload.width / s.payload.height
+      const width = Math.min(defaultSignatureWidth(s.entry.kind, aspect), size.width)
+      const height = width / aspect
+      const clamp = (v: number, half: number, max: number): number => Math.max(half, Math.min(max - half, v))
+      return {
+        center: [clamp(at[0], width / 2, size.width), clamp(at[1], height / 2, size.height)],
+        width
+      }
+    }
+
+    /** The Sign tool (M7): the chosen signature at the click; then back to Select, with it selected. */
+    const placeSignature = async (page: number, at: ShapePoint): Promise<void> => {
+      const s = tools.get().signing
+      const spot = signatureSpot(page, at)
+      if (!s || !spot) return
+      drafts.set(null)
+      const r = await commands.runEdit(docId, {
+        kind: 'addSignature',
+        page,
+        signature: s.entry.kind,
+        payload: s.payload,
+        center: spot.center,
+        width: spot.width,
+        rotation: 0,
+        author: annotationAuthor()
+      })
+      tools.setTool('select')
+      const id = r.ok ? r.value.created[0] : undefined
+      if (id !== undefined) annotSelection.select(docId, page, id)
+    }
+
     const onDown = (e: PointerEvent): void => {
       const t = tool()
+      if (
+        t === 'fs-sign' &&
+        e.button === 0 &&
+        !(e.target as Element).closest(
+          'a, button, input, textarea, select, [data-popup], [data-field], [data-handle]'
+        )
+      ) {
+        const at = locate(el, live(), e.clientX, e.clientY, false)
+        if (!at) return
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        el.focus({ preventScroll: true })
+        selection.clear()
+        void placeSignature(at.page, [at.pt[0], at.pt[1]])
+        return
+      }
       if (
         isFillTool(t) &&
         e.button === 0 &&
@@ -355,6 +408,19 @@ export function useDrawingTools(
         el.style.cursor = 'copy'
         return
       }
+      if (t === 'fs-sign') {
+        // The signature follows the pointer (a ghost) until it is placed.
+        e.stopImmediatePropagation()
+        const at = locate(el, live(), e.clientX, e.clientY, false)
+        const spot = at ? signatureSpot(at.page, [at.pt[0], at.pt[1]]) : null
+        el.style.cursor = spot ? 'copy' : ''
+        drafts.set(
+          at && spot
+            ? { docId, page: at.page, tool: 'fs-sign', points: [spot.center], cursor: spot.center }
+            : null
+        )
+        return
+      }
       if (isFillTool(t)) {
         if (e.buttons !== 0) return
         el.style.cursor = t === 'fs-text' ? 'text' : 'crosshair'
@@ -396,7 +462,8 @@ export function useDrawingTools(
 
     const onKey = (e: KeyboardEvent): void => {
       const d = drafts.get()
-      if (!d || d.docId !== docId || d.tool === 'crop' || d.tool === 'field') return
+      // The signature ghost is no shape: Esc leaves the Sign tool (App handles that).
+      if (!d || d.docId !== docId || d.tool === 'crop' || d.tool === 'field' || d.tool === 'fs-sign') return
       if (e.key === 'Escape') {
         // Cancels the shape; the tool stays (a second Esc goes back to Select).
         e.stopImmediatePropagation()
@@ -414,14 +481,20 @@ export function useDrawingTools(
       if (s.tool !== prev.tool) drafts.set(null)
     })
 
+    const onLeave = (): void => {
+      if (drafts.get()?.tool === 'fs-sign') drafts.set(null)
+    }
+
     el.addEventListener('pointerdown', onDown, true)
     el.addEventListener('pointermove', onMove, true)
+    el.addEventListener('pointerleave', onLeave)
     el.addEventListener('pointerup', onUp, true)
     el.addEventListener('pointercancel', onUp, true)
     window.addEventListener('keydown', onKey, true)
     return () => {
       el.removeEventListener('pointerdown', onDown, true)
       el.removeEventListener('pointermove', onMove, true)
+      el.removeEventListener('pointerleave', onLeave)
       el.removeEventListener('pointerup', onUp, true)
       el.removeEventListener('pointercancel', onUp, true)
       window.removeEventListener('keydown', onKey, true)
