@@ -544,6 +544,25 @@ export function installMenu(
           ]
         },
         {
+          label: 'Bates Numbering',
+          submenu: [
+            {
+              id: 'doc-add-bates',
+              label: 'Add Bates Numbers…',
+              click: () => {
+                actions.command('addBates')
+              }
+            },
+            {
+              id: 'doc-remove-bates',
+              label: 'Remove Folio Bates Numbers',
+              click: () => {
+                actions.command('removeBates')
+              }
+            }
+          ]
+        },
+        {
           id: 'doc-flatten-signatures',
           label: 'Flatten Signatures',
           click: () => {

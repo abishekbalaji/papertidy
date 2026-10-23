@@ -308,6 +308,8 @@ export type MenuCommand =
   | 'removeHeaderFooter'
   | 'addBackground'
   | 'removeBackgrounds'
+  | 'addBates'
+  | 'removeBates'
   | 'flattenSignatures'
   | 'preferences'
   | 'flattenAll'

@@ -174,6 +174,13 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'addBackground':
           if (active && views.get(active)) decorationDialog.open('background', active)
           break
+        case 'addBates':
+          if (active && views.get(active)) decorationDialog.open('bates', active)
+          break
+        case 'removeBates':
+          if (active && views.get(active))
+            void removeDecorations(render.host, docs, commands, active, 'Bates')
+          break
         case 'removeBackgrounds':
           if (active && views.get(active))
             void removeDecorations(render.host, docs, commands, active, 'Background')
