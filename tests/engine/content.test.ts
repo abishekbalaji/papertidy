@@ -2,7 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { concatMatrix, retarget, walkOperations, type Matrix } from '../../src/engine/content/gstate'
-import { imagePlacements, readPageContent, writePageContent } from '../../src/engine/content/page-content'
+import {
+  addResource,
+  imagePlacements,
+  readPageContent,
+  writePageContent
+} from '../../src/engine/content/page-content'
 import { ContentSyntaxError, parseContent, type Operand } from '../../src/engine/content/parse'
 import { operandText, spliceOperations, text, writeOperations } from '../../src/engine/content/write'
 import { fixture } from '../support/fixtures'
@@ -150,6 +155,20 @@ describe('page content (D-008)', () => {
     writePageContent(doc, 2, pc2, new Map([[cm, bytes('q 300 0 0 150 72 500 cm')]]))
     expect(readPageContent(doc, 2).streams).toHaveLength(2)
     expect(imagePlacements(doc, 2)[0]?.ctm).toEqual([300, 0, 0, 150, 72, 500])
+  })
+
+  it('adding a resource to a page never adds it to other pages sharing its resources', () => {
+    // simple.pdf: both pages point at one indirect resource dictionary.
+    const doc = new mupdf.PDFDocument(fixture('simple').bytes())
+    const shared = doc.findPage(0).get('Resources')
+    expect(shared.isIndirect() && shared.asIndirect() === doc.findPage(1).get('Resources').asIndirect()).toBe(
+      true
+    )
+    addResource(doc, 1, 'XObject', 'FolioX', doc.addObject({ Test: true }))
+    expect(doc.findPage(1).get('Resources', 'XObject', 'FolioX0').isNull()).toBe(false)
+    expect(doc.findPage(0).get('Resources', 'XObject').isNull()).toBe(true)
+    // The page keeps everything it had (its fonts).
+    expect(doc.findPage(1).get('Resources', 'Font').isDictionary()).toBe(true)
   })
 
   it('writes every operation from the model back to the same page', () => {

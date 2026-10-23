@@ -18,6 +18,7 @@ import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
 import { provideMupdf } from '@engine/annotations'
+import { addWatermark, removeDecorations } from '@engine/decorations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
 import type { EngineResult } from '@shared/engine-types'
@@ -67,6 +68,34 @@ const api: JobWorkerApi = {
       }
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  addWatermark(bytes, password, spec, fontBytes, image) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const pages = addWatermark(src.value, spec, fontBytes, image)
+      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  removeDecorations(bytes, password, kind) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const pages = removeDecorations(src.value, kind)
+      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

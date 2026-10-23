@@ -29,6 +29,8 @@ import { fontObject, loadFont, type LoadedFont } from './fonts'
  * the content tokenizer, D-008) to move, edit or remove it.
  */
 
+const DECORATIONS: ReadonlySet<string> = new Set(['Watermark', 'HeaderFooter', 'Bates', 'Background'])
+
 const num = (v: number): string => String(Math.round(v * 1e4) / 1e4)
 const mat = (m: Matrix): string => m.map(num).join(' ')
 
@@ -130,7 +132,9 @@ interface Item {
 }
 
 function items(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Item[] {
-  const folio = placed(doc, pageIndex, pc)
+  const all = placed(doc, pageIndex, pc)
+  // Watermarks, headers and footers, Bates numbers and backgrounds have their own dialogs.
+  const folio = all.filter((p) => !DECORATIONS.has(p.kind))
   const out: Item[] = folio.map((p) => {
     const d = p.data
     const [fw, fh] = formSize(p.xobject)
@@ -146,7 +150,7 @@ function items(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Item
       folio: p
     }
   })
-  const ours = new Set(folio.map((p) => p.index))
+  const ours = new Set(all.map((p) => p.index))
   let inner = 0
   for (const img of imagePlacements(doc, pageIndex, pc)) {
     // An image inside one of Folio's forms is that object, already listed.

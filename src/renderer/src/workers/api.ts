@@ -1,3 +1,4 @@
+import type { DecorationKind, WatermarkSpec } from '@shared/decorations'
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
@@ -117,6 +118,20 @@ export interface JobWorkerApi {
    * empties a page's content, after an optional delay to test cancelling.
    */
   /** M5: a new document of `pages` (0-based, in this order), with the bookmarks into them. */
+  /** M8: a watermark on the chosen pages (Folio's earlier ones replaced if asked). */
+  addWatermark(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    spec: WatermarkSpec,
+    fontBytes: Uint8Array | undefined,
+    image: Uint8Array | undefined
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly pages: number }>
+  /** M8: Folio's decorations of one kind taken out of every page. */
+  removeDecorations(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    kind: DecorationKind
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly pages: number }>
   extractPages(
     bytes: ArrayBuffer,
     password: string | undefined,

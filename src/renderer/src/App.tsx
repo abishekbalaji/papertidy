@@ -43,6 +43,8 @@ import {
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { flattenSignatures } from './viewer/sign/flatten'
 import { contentEdit } from './viewer/content/content-store'
+import { DecorationDialogs } from './viewer/decorations/DecorationDialogs'
+import { decorationDialog, removeDecorations } from './viewer/decorations/decoration-actions'
 import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
@@ -160,6 +162,13 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'toggleEditContent':
           contentEdit.toggle()
+          break
+        case 'addWatermark':
+          if (active && views.get(active)) decorationDialog.open('watermark', active)
+          break
+        case 'removeWatermarks':
+          if (active && views.get(active))
+            void removeDecorations(render.host, docs, commands, active, 'Watermark')
           break
         case 'deleteSelection':
           if (active && !isEditable(document.activeElement)) {
@@ -405,6 +414,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       </main>
       <ExternalLinkDialog />
       <RecoveryDialog docs={docs} autosaver={autosaver} />
+      <DecorationDialogs render={render} docs={docs} commands={commands} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

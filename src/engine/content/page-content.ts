@@ -103,17 +103,18 @@ export function pageResources(doc: Mupdf.PDFDocument, pageIndex: number): Mupdf.
 }
 
 /**
- * The page's own resource dictionary, to add to: copied from the inherited
- * one first if needed, so other pages aren't changed.
+ * The page's own resource dictionary, to add to: copied first (shallowly)
+ * when it is inherited or indirect, since other pages may share it.
  */
 export function ownResources(doc: Mupdf.PDFDocument, pageIndex: number): Mupdf.PDFObject {
   const page = doc.findPage(pageIndex)
   const own = page.get('Resources')
-  if (own.isDictionary()) return own
+  // A direct dictionary is this page's alone; an indirect one may be shared by other pages.
+  if (own.isDictionary() && !own.isIndirect()) return own
   const copy = doc.newDictionary()
-  const inherited = page.getInheritable('Resources')
-  if (inherited.isDictionary())
-    inherited.forEach((v, k) => {
+  const from = own.isDictionary() ? own : page.getInheritable('Resources')
+  if (from.isDictionary())
+    from.forEach((v, k) => {
       copy.put(k, v)
     })
   page.put('Resources', copy)

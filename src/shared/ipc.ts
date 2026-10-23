@@ -301,6 +301,8 @@ export type MenuCommand =
   | 'toggleCommentToolbar'
   | 'toggleFillSign'
   | 'toggleEditContent'
+  | 'addWatermark'
+  | 'removeWatermarks'
   | 'flattenSignatures'
   | 'preferences'
   | 'flattenAll'

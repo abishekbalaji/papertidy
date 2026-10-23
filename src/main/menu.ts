@@ -478,6 +478,26 @@ export function installMenu(
             actions.command('flattenSelected')
           }
         },
+        { type: 'separator' },
+        {
+          label: 'Watermark',
+          submenu: [
+            {
+              id: 'doc-add-watermark',
+              label: 'Add Watermark…',
+              click: () => {
+                actions.command('addWatermark')
+              }
+            },
+            {
+              id: 'doc-remove-watermarks',
+              label: 'Remove Folio Watermarks',
+              click: () => {
+                actions.command('removeWatermarks')
+              }
+            }
+          ]
+        },
         {
           id: 'doc-flatten-signatures',
           label: 'Flatten Signatures',
