@@ -13,6 +13,7 @@ import { RecoveryStore } from './recovery-store'
 import { SnapshotStore } from './snapshots'
 import { StampStore } from './stamp-store'
 import { SignatureStore } from './signature-store'
+import { IdentityStore } from './identity-store'
 import { installMenu, sendCommand } from './menu'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
@@ -139,15 +140,17 @@ function start(): void {
           settings.get().theme
         )
       }
+      const keychain = {
+        available: () => safeStorage.isEncryptionAvailable(),
+        seal: (text: string) => safeStorage.encryptString(text),
+        open: (sealed: Buffer) => safeStorage.decryptString(sealed)
+      }
       const signatures = new SignatureStore(
         join(userData, 'signatures'),
-        {
-          available: () => safeStorage.isEncryptionAvailable(),
-          seal: (text) => safeStorage.encryptString(text),
-          open: (sealed) => safeStorage.decryptString(sealed)
-        },
+        keychain,
         settings.get().encryptSignatures
       )
+      const identities = new IdentityStore(join(userData, 'identities'), keychain)
       const onSettingsChanged = (next: Settings): void => {
         nativeTheme.themeSource = next.theme
         void signatures.setEncrypted(next.encryptSignatures)
@@ -184,6 +187,7 @@ function start(): void {
       registerIpcHandlers({
         stamps: new StampStore(join(userData, 'stamps')),
         signatures,
+        identities,
         watcher: fileWatcher,
         closeGuard,
         snapshots,

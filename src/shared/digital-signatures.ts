@@ -186,3 +186,58 @@ export interface SignatureDetails {
   /** An M7 signature drawn on the left of the box, or null for text only. */
   readonly image: SignaturePayload | null
 }
+
+/** A Digital ID Folio can sign with (M9). Its private key stays in main. */
+export interface DigitalId {
+  readonly id: string
+  readonly certificate: CertificateSummary
+  /** The other certificates in the file (issuers), signer's first. */
+  readonly chain: readonly CertificateSummary[]
+  readonly source: 'created' | 'imported'
+  /** When it was added (ms since 1970). */
+  readonly added: number
+  /** The passphrase is stored, sealed by the OS keychain. */
+  readonly remembered: boolean
+  /** The passphrase is known this session (typed, or remembered). */
+  readonly unlocked: boolean
+}
+
+export interface DigitalIdList {
+  readonly ids: readonly DigitalId[]
+  /** The OS keychain can seal a passphrase, so "Remember" is offered. */
+  readonly canRemember: boolean
+}
+
+/** A new self-signed Digital ID, as the Create dialog asks for it. */
+export interface NewDigitalId {
+  readonly name: string
+  readonly email: string
+  readonly organization: string
+  readonly years: number
+  readonly passphrase: string
+  readonly remember: boolean
+}
+
+export const MIN_PASSPHRASE = 6
+export const MAX_ID_YEARS = 20
+
+/** Why a new ID's details can't be used, or null. */
+export function checkNewId(n: NewDigitalId): string | null {
+  if (!n.name.trim()) return 'Enter a name.'
+  if (n.name.trim().length > 64) return 'The name can be at most 64 characters.'
+  if (n.email.trim() && !/^[^\s@]+@[^\s@]+$/.test(n.email.trim()))
+    return 'That email address doesn’t look right.'
+  if (n.organization.trim().length > 64) return 'The organization can be at most 64 characters.'
+  if (!Number.isInteger(n.years) || n.years < 1 || n.years > MAX_ID_YEARS)
+    return `Choose a validity of 1 to ${MAX_ID_YEARS} years.`
+  if (n.passphrase.length < MIN_PASSPHRASE)
+    return `The passphrase needs at least ${MIN_PASSPHRASE} characters.`
+  return null
+}
+
+/** Whether `c` is valid at `at` (ms). */
+export function certificateCurrent(c: CertificateSummary, at = Date.now()): boolean {
+  return Date.parse(c.notBefore) <= at && at <= Date.parse(c.notAfter)
+}
+
+export type IdentityResult = { ok: true; id: DigitalId } | { ok: false; problem: IdentityProblem }

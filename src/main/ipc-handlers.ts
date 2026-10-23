@@ -42,6 +42,7 @@ import type { RecoveryStore } from './recovery-store'
 import type { SnapshotStore } from './snapshots'
 import type { StampStore } from './stamp-store'
 import type { SignatureStore } from './signature-store'
+import type { IdentityStore } from './identity-store'
 import { scanFonts, systemFontDirs } from './font-catalog'
 import type { SystemFontInfo } from '@shared/fonts'
 
@@ -66,6 +67,7 @@ export interface IpcDeps {
   readonly watcher: FileWatcher
   readonly stamps: StampStore
   readonly signatures: SignatureStore
+  readonly identities: IdentityStore
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -343,6 +345,81 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       return { ok: false, message: 'The image could not be read.' }
     }
   }
+  // Digital IDs (M9). A picked .p12 waits here (by token) for its passphrase; one at a time.
+  const pickedIds = new Map<string, Uint8Array>()
+  const MAX_ID_FILE = 1024 * 1024
+  const expectPassphrase = (v: unknown): string => {
+    if (typeof v !== 'string' || v.length > 1024) throw new IpcArgError('Expected a passphrase')
+    return v
+  }
+  handle('identities:list', () => deps.identities.list())
+  handle('identities:create', (_e, spec) => {
+    if (spec === null || typeof spec !== 'object') throw new IpcArgError('Expected Digital ID details')
+    const r = spec as Record<string, unknown>
+    // Checked again by the store (checkNewId); empty is allowed here.
+    const text = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 200) : '')
+    return deps.identities.create({
+      name: text(r['name']),
+      email: text(r['email']),
+      organization: text(r['organization']),
+      years: typeof r['years'] === 'number' ? r['years'] : 0,
+      passphrase: expectPassphrase(r['passphrase']),
+      remember: r['remember'] === true
+    })
+  })
+  handle('identities:pickFile', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Import a Digital ID',
+      properties: ['openFile'],
+      filters: [{ name: 'Digital IDs (PKCS#12)', extensions: ['p12', 'pfx'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    const st = await fsp.stat(path)
+    if (st.size > MAX_ID_FILE) throw new Error('That file is too large to be a Digital ID.')
+    pickedIds.clear()
+    const token = randomUUID()
+    pickedIds.set(token, new Uint8Array(await fsp.readFile(path)))
+    return { token, name: basename(path) }
+  })
+  handle('identities:import', async (_e, token, passphrase, remember) => {
+    const key = expectString(token)
+    const bytes = pickedIds.get(key)
+    if (!bytes) throw new IpcArgError('Choose the file again')
+    const r = await deps.identities.import(bytes, expectPassphrase(passphrase), remember === true)
+    if (r.ok) pickedIds.delete(key)
+    return r
+  })
+  handle('identities:unlock', (_e, id, passphrase, remember) =>
+    deps.identities.unlock(expectString(id), expectPassphrase(passphrase), remember === true)
+  )
+  handle('identities:forget', async (_e, id) => {
+    await deps.identities.forget(expectString(id))
+    return undefined
+  })
+  handle('identities:remove', async (_e, id) => {
+    await deps.identities.remove(expectString(id))
+    return undefined
+  })
+  handle('identities:exportCertificate', async (event, id) => {
+    const cert = await deps.identities.certificate(expectString(id))
+    if (!cert) throw new Error('That Digital ID is gone.')
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const safe = cert.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Certificate'
+    const opts: SaveDialogOptions = {
+      title: 'Export Certificate',
+      defaultPath: `${safe}.cer`,
+      filters: [{ name: 'Certificate (DER)', extensions: ['cer'] }]
+    }
+    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return null
+    const path = extname(res.filePath) ? res.filePath : `${res.filePath}.cer`
+    await writeFileAtomic(path, Buffer.from(cert.der), { keepBackup: false })
+    return basename(path)
+  })
+
   handle('signatures:pickImage', (event) =>
     pickImage(event, 'Choose a Picture of Your Signature', MAX_STAMP_BYTES)
   )

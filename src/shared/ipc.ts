@@ -4,6 +4,7 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
 import type { SystemFontInfo } from './fonts'
 import type {
   SignatureEntry,
@@ -216,6 +217,22 @@ export interface IpcContract {
   'fonts:read': { args: [path: string]; result: ArrayBuffer }
   /** Asks for a PNG or JPEG of a signature and returns its bytes; null if cancelled. */
   'signatures:pickImage': { args: []; result: PickedImage | null }
+  /** Digital IDs (M9) in userData/identities. Keys and passphrases stay in main. */
+  'identities:list': { args: []; result: DigitalIdList }
+  /** A new self-signed ID; throws with a readable message for bad details. */
+  'identities:create': { args: [spec: NewDigitalId]; result: DigitalId }
+  /** Asks for a .p12/.pfx file; main keeps it under `token` for identities:import. Null if cancelled. */
+  'identities:pickFile': { args: []; result: { token: string; name: string } | null }
+  'identities:import': {
+    args: [token: string, passphrase: string, remember: boolean]
+    result: IdentityResult
+  }
+  'identities:unlock': { args: [id: string, passphrase: string, remember: boolean]; result: IdentityResult }
+  /** Forgets the passphrase (stored and this session's). */
+  'identities:forget': { args: [id: string]; result: undefined }
+  'identities:remove': { args: [id: string]; result: undefined }
+  /** Asks where to save the ID's certificate (.cer, DER); the saved file's name, or null if cancelled. */
+  'identities:exportCertificate': { args: [id: string]; result: string | null }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
   /** `fileId` is a file grant, or "new:<key>" for a document without a file (M5; `name` then names it). */
   'recovery:write': { args: [fileId: string, bytes: ArrayBuffer, name?: string]; result: undefined }

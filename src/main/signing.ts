@@ -118,7 +118,7 @@ export function toP12(
 export async function createSelfSignedIdentity(
   id: NewIdentity,
   now = new Date()
-): Promise<{ p12: Uint8Array; certificate: CertificateSummary }> {
+): Promise<{ p12: Uint8Array; certificate: CertificateSummary; certificateDer: Uint8Array }> {
   const keys = await rsaKeyPair()
   const subject = attributes(id)
   const notAfter = new Date(now)
@@ -130,11 +130,15 @@ export async function createSelfSignedIdentity(
     notBefore: new Date(now.getTime() - 60_000),
     notAfter
   })
-  return { p12: toP12(keys.privateKey, [cert], id.passphrase, id.name), certificate: summarize(cert) }
+  return {
+    p12: toP12(keys.privateKey, [cert], id.passphrase, id.name),
+    certificate: summarize(cert),
+    certificateDer: certificateDer(cert)
+  }
 }
 
 export type IdentityRead =
-  | { ok: true; certificate: CertificateSummary; chain: CertificateSummary[] }
+  | { ok: true; certificate: CertificateSummary; certificateDer: Uint8Array; chain: CertificateSummary[] }
   | { ok: false; problem: IdentityProblem }
 
 /**
@@ -174,7 +178,12 @@ export function readIdentity(p12: Uint8Array, passphrase: string): IdentityRead 
     return pub.n.compareTo(key.n) === 0 && pub.e.compareTo(key.e) === 0
   })
   if (!own) return { ok: false, problem: 'NO_MATCHING_CERTIFICATE' }
-  return { ok: true, certificate: summarize(own), chain: certs.filter((c) => c !== own).map(summarize) }
+  return {
+    ok: true,
+    certificate: summarize(own),
+    certificateDer: certificateDer(own),
+    chain: certs.filter((c) => c !== own).map(summarize)
+  }
 }
 
 /**
@@ -200,8 +209,11 @@ function attribute(attrs: forge.pki.CertificateField[], name: string): string | 
   return typeof a?.value === 'string' ? a.value : null
 }
 
+export function certificateDer(cert: forge.pki.Certificate): Uint8Array {
+  return new Uint8Array(Buffer.from(forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes(), 'binary'))
+}
+
 export function summarize(cert: forge.pki.Certificate): CertificateSummary {
-  const der = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes()
   const subject = cert.subject.attributes
   const issuer = cert.issuer.attributes
   return {
@@ -214,7 +226,7 @@ export function summarize(cert: forge.pki.Certificate): CertificateSummary {
     serial: cert.serialNumber,
     notBefore: cert.validity.notBefore.toISOString(),
     notAfter: cert.validity.notAfter.toISOString(),
-    fingerprint: createHash('sha256').update(Buffer.from(der, 'binary')).digest('hex'),
+    fingerprint: createHash('sha256').update(certificateDer(cert)).digest('hex'),
     selfSigned: cert.isIssuer(cert) && safeVerify(cert)
   }
 }

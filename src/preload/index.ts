@@ -123,6 +123,16 @@ const api: FolioApi = {
     clear: () => invoke('signatures:clear'),
     pickImage: () => invoke('signatures:pickImage')
   },
+  identities: {
+    list: () => invoke('identities:list'),
+    create: (spec) => invoke('identities:create', spec),
+    pickFile: () => invoke('identities:pickFile'),
+    import: (token, passphrase, remember) => invoke('identities:import', token, passphrase, remember),
+    unlock: (id, passphrase, remember) => invoke('identities:unlock', id, passphrase, remember),
+    forget: (id) => invoke('identities:forget', id),
+    remove: (id) => invoke('identities:remove', id),
+    exportCertificate: (id) => invoke('identities:exportCertificate', id)
+  },
   recovery: {
     write: (fileId, bytes, name) => invoke('recovery:write', fileId, bytes, name),
     remove: (fileId) => invoke('recovery:remove', fileId),

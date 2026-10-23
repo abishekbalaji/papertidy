@@ -17,6 +17,7 @@ import type {
   TextSaveResult,
   UnsavedChoice
 } from './ipc'
+import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
 import type { SystemFontInfo } from './fonts'
 import type {
   SignatureEntry,
@@ -115,6 +116,16 @@ export interface FolioApi {
     remove(id: string): Promise<undefined>
     clear(): Promise<undefined>
     pickImage(): Promise<PickedImage | null>
+  }
+  readonly identities: {
+    list(): Promise<DigitalIdList>
+    create(spec: NewDigitalId): Promise<DigitalId>
+    pickFile(): Promise<{ token: string; name: string } | null>
+    import(token: string, passphrase: string, remember: boolean): Promise<IdentityResult>
+    unlock(id: string, passphrase: string, remember: boolean): Promise<IdentityResult>
+    forget(id: string): Promise<undefined>
+    remove(id: string): Promise<undefined>
+    exportCertificate(id: string): Promise<string | null>
   }
   readonly recovery: {
     write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>

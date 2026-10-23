@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Settings } from '@shared/ipc'
 import type { SignatureLibrary } from '@shared/signatures'
+import { DigitalIdsSection } from '@/viewer/certsign/DigitalIds'
 
 const INTERVALS = [5, 15, 30, 60, 120, 300, 600] as const
 
@@ -60,7 +61,7 @@ export function PreferencesDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent data-testid="preferences-dialog">
+      <DialogContent data-testid="preferences-dialog" className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Preferences</DialogTitle>
           <DialogDescription>These apply to every document.</DialogDescription>
@@ -166,6 +167,7 @@ export function PreferencesDialog({
               </div>
             )}
           </fieldset>
+          <DigitalIdsSection />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
