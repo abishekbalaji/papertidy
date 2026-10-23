@@ -499,6 +499,32 @@ export function installMenu(
           ]
         },
         {
+          label: 'Header && Footer',
+          submenu: [
+            {
+              id: 'doc-add-header-footer',
+              label: 'Add Header && Footer…',
+              click: () => {
+                actions.command('addHeaderFooter')
+              }
+            },
+            {
+              id: 'doc-add-page-numbers',
+              label: 'Add Page Numbers…',
+              click: () => {
+                actions.command('addPageNumbers')
+              }
+            },
+            {
+              id: 'doc-remove-header-footer',
+              label: 'Remove Folio Headers && Footers',
+              click: () => {
+                actions.command('removeHeaderFooter')
+              }
+            }
+          ]
+        },
+        {
           id: 'doc-flatten-signatures',
           label: 'Flatten Signatures',
           click: () => {

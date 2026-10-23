@@ -166,6 +166,15 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'addWatermark':
           if (active && views.get(active)) decorationDialog.open('watermark', active)
           break
+        case 'addHeaderFooter':
+        case 'addPageNumbers':
+          if (active && views.get(active))
+            decorationDialog.open(cmd === 'addPageNumbers' ? 'pageNumbers' : 'headerFooter', active)
+          break
+        case 'removeHeaderFooter':
+          if (active && views.get(active))
+            void removeDecorations(render.host, docs, commands, active, 'HeaderFooter')
+          break
         case 'removeWatermarks':
           if (active && views.get(active))
             void removeDecorations(render.host, docs, commands, active, 'Watermark')

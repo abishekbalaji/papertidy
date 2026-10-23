@@ -1,12 +1,21 @@
 import type * as Mupdf from 'mupdf'
-import { anchorCentre, drawMatrix, type DecorationKind, type WatermarkSpec } from '../shared/decorations'
+import {
+  anchorCentre,
+  drawMatrix,
+  pageTextCharacters,
+  pageTexts,
+  slotCentre,
+  type DecorationKind,
+  type PageTextSpec,
+  type WatermarkSpec
+} from '../shared/decorations'
 import { layoutText, LINE_HEIGHT } from '../shared/text-layout'
 import { mupdfModule } from './annotations'
 import { appendToPage } from './content-objects'
 import { indicesOf, markedSections } from './content/filter'
 import { concatMatrix, invertMatrix, walkOperations, type Matrix } from './content/gstate'
 import { addResource, readPageContent, writePageContent } from './content/page-content'
-import { fontObject, loadFont } from './fonts'
+import { fontObject, loadFont, type LoadedFont } from './fonts'
 
 /**
  * Page decorations (M8): a decoration is one marked form shared by the pages
@@ -108,16 +117,12 @@ export function textForm(
   doc: Mupdf.PDFDocument,
   kind: DecorationKind,
   text: string,
-  look: {
-    readonly font: Parameters<typeof loadFont>[0]
-    readonly size: number
-    readonly color: readonly number[]
-  },
-  fontBytes: Uint8Array | undefined,
+  look: { readonly size: number; readonly color: readonly number[] },
+  font: LoadedFont,
+  fontRef: Mupdf.PDFObject,
   opacity: number,
   extra: Record<string, unknown> = {}
 ): { form: Mupdf.PDFObject; w: number; h: number } {
-  const font = loadFont(look.font, fontBytes)
   const size = look.size
   const widest = Math.max(1, ...text.split('\n').map((l) => font.width(l, size)))
   const lines = layoutText(text, widest, 'center', (s) => font.width(s, size))
@@ -130,16 +135,7 @@ export function textForm(
     ops.push(`1 0 0 1 ${num(l.x)} ${num(y)} Tm ${font.encode(l.text)} Tj`)
   })
   ops.push('ET Q')
-  const form = decorationForm(
-    doc,
-    kind,
-    ops.join('\n'),
-    widest,
-    h,
-    { Font: { F0: fontObject(doc, font, text) } },
-    opacity,
-    extra
-  )
+  const form = decorationForm(doc, kind, ops.join('\n'), widest, h, { Font: { F0: fontRef } }, opacity, extra)
   return { form, w: widest, h }
 }
 
@@ -243,7 +239,19 @@ export function addWatermark(
   let w: number
   let h: number
   if (c.kind === 'text') {
-    ;({ form, w, h } = textForm(doc, 'Watermark', c.text, c, fontBytes, spec.opacity, { OC: layer }))
+    const font = loadFont(c.font, fontBytes)
+    ;({ form, w, h } = textForm(
+      doc,
+      'Watermark',
+      c.text,
+      c,
+      font,
+      fontObject(doc, font, c.text),
+      spec.opacity,
+      {
+        OC: layer
+      }
+    ))
   } else {
     if (!image) throw new Error('No image for the watermark')
     const img = new (mupdfModule().Image)(image)
@@ -269,4 +277,34 @@ export function addWatermark(
     drawOnPage(doc, p, 'Watermark', form, drawMatrix(cx, cy, w, h, scale, spec.rotation), spec.behind)
   }
   return pages.length
+}
+
+/**
+ * Headers and footers, page numbers (kind HeaderFooter) or Bates numbers
+ * (kind Bates): text in up to six slots on each chosen page, over the
+ * content, inside the margins. One font (subset to every character used)
+ * serves all the pages. Returns how many pages got text.
+ */
+export function addPageText(
+  doc: Mupdf.PDFDocument,
+  kind: 'HeaderFooter' | 'Bates',
+  spec: PageTextSpec,
+  fontBytes: Uint8Array | undefined
+): number {
+  if (spec.replace) removeDecorations(doc, kind)
+  const texts = pageTexts(spec, doc.countPages())
+  const font = loadFont(spec.look.font, fontBytes)
+  const fontRef = fontObject(doc, font, pageTextCharacters(spec, doc.countPages()))
+  let count = 0
+  for (const [p, slots] of texts) {
+    if (slots.size === 0) continue
+    const size = displayedSize(doc, p)
+    for (const [slot, text] of slots) {
+      const { form, w, h } = textForm(doc, kind, text, spec.look, font, fontRef, 1)
+      const [cx, cy] = slotCentre(size, slot, w, h, spec.margins)
+      drawOnPage(doc, p, kind, form, drawMatrix(cx, cy, w, h, 1, 0), false)
+    }
+    count++
+  }
+  return count
 }

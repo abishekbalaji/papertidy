@@ -108,3 +108,136 @@ export function drawMatrix(
   const f = -(w / 2) * b - (h / 2) * d + cy
   return [a, b, cc, d, e, f]
 }
+
+/** Where header and footer text goes: three slots at the top, three at the bottom. */
+export type Slot =
+  'headerLeft' | 'headerCenter' | 'headerRight' | 'footerLeft' | 'footerCenter' | 'footerRight'
+
+export const SLOTS: readonly Slot[] = [
+  'headerLeft',
+  'headerCenter',
+  'headerRight',
+  'footerLeft',
+  'footerCenter',
+  'footerRight'
+]
+
+export interface Margins {
+  readonly top: number
+  readonly bottom: number
+  readonly left: number
+  readonly right: number
+}
+
+/** Bates numbering (M8): prefix + number padded to `digits` + suffix, counting on across files. */
+export interface BatesSpec {
+  readonly prefix: string
+  readonly suffix: string
+  /** The number of the first page this run numbers. */
+  readonly start: number
+  readonly digits: number
+}
+
+/** Text on each chosen page in some of the six slots (headers and footers, page numbers, Bates). */
+export interface PageTextSpec {
+  readonly slots: Readonly<Partial<Record<Slot, string>>>
+  readonly look: TextLook
+  readonly margins: Margins
+  /** 0-based pages; null for all. */
+  readonly pages: readonly number[] | null
+  /** {page} on the first chosen page. */
+  readonly startNumber: number
+  /** Take out Folio's earlier ones of the same kind first. */
+  readonly replace: boolean
+  /** For {filename} and {date}. */
+  readonly fileName: string
+  readonly date: string
+  readonly bates?: BatesSpec
+}
+
+/**
+ * Fills a template's tokens: {page}, {total}, {date}, {filename} and
+ * {bates}. Unknown tokens stay as typed.
+ */
+export function expandTemplate(
+  template: string,
+  values: {
+    readonly page: number
+    readonly total: number
+    readonly date: string
+    readonly fileName: string
+    readonly bates?: string
+  }
+): string {
+  return template.replace(/\{(page|total|date|filename|bates)\}/gi, (whole: string, token: string) => {
+    switch (token.toLowerCase()) {
+      case 'page':
+        return String(values.page)
+      case 'total':
+        return String(values.total)
+      case 'date':
+        return values.date
+      case 'filename':
+        return values.fileName
+      default:
+        return values.bates ?? whole
+    }
+  })
+}
+
+/** A Bates number: prefix, the number zero-padded to `digits`, suffix. */
+export function batesNumber(b: BatesSpec, n: number): string {
+  return `${b.prefix}${String(n).padStart(b.digits, '0')}${b.suffix}`
+}
+
+/** The centre (page space, y down) of a w × h block of text in a slot, inside the margins. */
+export function slotCentre(
+  page: { readonly width: number; readonly height: number },
+  slot: Slot,
+  w: number,
+  h: number,
+  m: Margins
+): [number, number] {
+  const header = slot.startsWith('header')
+  const y = header ? m.top + h / 2 : page.height - m.bottom - h / 2
+  const x = slot.endsWith('Left')
+    ? m.left + w / 2
+    : slot.endsWith('Right')
+      ? page.width - m.right - w / 2
+      : page.width / 2
+  return [x, y]
+}
+
+/**
+ * The text each chosen page gets, by slot (tokens filled in). The page
+ * numbers count from `startNumber` on the first chosen page; Bates numbers
+ * from their own start.
+ */
+export function pageTexts(spec: PageTextSpec, pageCount: number): Map<number, Map<Slot, string>> {
+  const pages = spec.pages ?? Array.from({ length: pageCount }, (_, k) => k)
+  const out = new Map<number, Map<Slot, string>>()
+  pages.forEach((p, i) => {
+    const values = {
+      page: spec.startNumber + i,
+      total: pageCount,
+      date: spec.date,
+      fileName: spec.fileName,
+      ...(spec.bates ? { bates: batesNumber(spec.bates, spec.bates.start + i) } : {})
+    }
+    const slots = new Map<Slot, string>()
+    for (const slot of SLOTS) {
+      const t = spec.slots[slot]
+      if (t && t.trim() !== '') slots.set(slot, expandTemplate(t, values))
+    }
+    out.set(p, slots)
+  })
+  return out
+}
+
+/** Every character the texts will need (for a font check before running). */
+export function pageTextCharacters(spec: PageTextSpec, pageCount: number): string {
+  const all = new Set<string>()
+  for (const slots of pageTexts(spec, pageCount).values())
+    for (const t of slots.values()) for (const ch of t) all.add(ch)
+  return [...all].join('')
+}
