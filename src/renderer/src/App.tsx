@@ -171,6 +171,13 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active))
             decorationDialog.open(cmd === 'addPageNumbers' ? 'pageNumbers' : 'headerFooter', active)
           break
+        case 'addBackground':
+          if (active && views.get(active)) decorationDialog.open('background', active)
+          break
+        case 'removeBackgrounds':
+          if (active && views.get(active))
+            void removeDecorations(render.host, docs, commands, active, 'Background')
+          break
         case 'removeHeaderFooter':
           if (active && views.get(active))
             void removeDecorations(render.host, docs, commands, active, 'HeaderFooter')

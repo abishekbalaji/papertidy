@@ -525,6 +525,25 @@ export function installMenu(
           ]
         },
         {
+          label: 'Background',
+          submenu: [
+            {
+              id: 'doc-add-background',
+              label: 'Add Background…',
+              click: () => {
+                actions.command('addBackground')
+              }
+            },
+            {
+              id: 'doc-remove-backgrounds',
+              label: 'Remove Folio Backgrounds',
+              click: () => {
+                actions.command('removeBackgrounds')
+              }
+            }
+          ]
+        },
+        {
           id: 'doc-flatten-signatures',
           label: 'Flatten Signatures',
           click: () => {

@@ -241,3 +241,40 @@ export function pageTextCharacters(spec: PageTextSpec, pageCount: number): strin
     for (const t of slots.values()) for (const ch of t) all.add(ch)
   return [...all].join('')
 }
+
+export interface BackgroundSpec {
+  readonly content:
+    | { readonly kind: 'color'; readonly color: readonly [number, number, number] }
+    | {
+        readonly kind: 'image'
+        /** Cover the whole page (stretched), or fit inside it, centred, proportions kept. */
+        readonly mode: 'stretch' | 'fit'
+      }
+  /** 0.05–1. */
+  readonly opacity: number
+  /** 0-based pages; null for all. */
+  readonly pages: readonly number[] | null
+  readonly replace: boolean
+}
+
+/**
+ * The page-space matrix that draws a unit square (y up) over a W × H page:
+ * the whole page (stretched), or the largest box of aspect `aspect` (w / h)
+ * that fits, centred.
+ */
+export function backgroundMatrix(
+  page: { readonly width: number; readonly height: number },
+  mode: 'stretch' | 'fit',
+  aspect = 1
+): [number, number, number, number, number, number] {
+  let w = page.width
+  let h = page.height
+  if (mode === 'fit') {
+    w = Math.min(page.width, page.height * aspect)
+    h = w / aspect
+  }
+  const x = (page.width - w) / 2
+  const y = (page.height - h) / 2
+  // (u, v) → (x + u·w, y + (1 − v)·h)
+  return [w, 0, 0, -h, x, y + h]
+}

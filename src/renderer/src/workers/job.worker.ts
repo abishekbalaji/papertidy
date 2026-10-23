@@ -18,7 +18,7 @@ import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
 import { provideMupdf } from '@engine/annotations'
-import { addPageText, addWatermark, removeDecorations } from '@engine/decorations'
+import { addBackground, addPageText, addWatermark, removeDecorations } from '@engine/decorations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
 import type { EngineResult } from '@shared/engine-types'
@@ -90,6 +90,20 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     try {
       const pages = addPageText(src.value, kind, spec, fontBytes)
+      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  addBackground(bytes, password, spec, image) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const pages = addBackground(src.value, spec, image)
       const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
       return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
     } catch (err) {

@@ -1,4 +1,4 @@
-import type { DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
+import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
@@ -133,6 +133,13 @@ export interface JobWorkerApi {
     kind: 'HeaderFooter' | 'Bates',
     spec: PageTextSpec,
     fontBytes: Uint8Array | undefined
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly pages: number }>
+  /** M8: a colour or picture under the chosen pages' content. */
+  addBackground(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    spec: BackgroundSpec,
+    image: Uint8Array | undefined
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly pages: number }>
   /** M8: Folio's decorations of one kind taken out of every page. */
   removeDecorations(

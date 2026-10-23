@@ -4,6 +4,7 @@ import type { RenderService } from '../render-service'
 import { useDecorationDialog } from './decoration-actions'
 import { WatermarkDialog } from './WatermarkDialog'
 import { HeaderFooterDialog } from './HeaderFooterDialog'
+import { BackgroundDialog } from './BackgroundDialog'
 import { useDocuments } from '../../state/documents'
 
 /** The open decoration dialog (M8), if any: Watermark, Header & Footer, Background, Bates. */
@@ -38,6 +39,16 @@ export function DecorationDialogs({
           docId={open.docId}
           fileName={fileName}
           preset={open.kind}
+          host={render.host}
+          docs={docs}
+          commands={commands}
+        />
+      )
+    case 'background':
+      return (
+        <BackgroundDialog
+          key={open.docId}
+          docId={open.docId}
           host={render.host}
           docs={docs}
           commands={commands}

@@ -1,10 +1,12 @@
 import type * as Mupdf from 'mupdf'
 import {
   anchorCentre,
+  backgroundMatrix,
   drawMatrix,
   pageTextCharacters,
   pageTexts,
   slotCentre,
+  type BackgroundSpec,
   type DecorationKind,
   type PageTextSpec,
   type WatermarkSpec
@@ -307,4 +309,52 @@ export function addPageText(
     count++
   }
   return count
+}
+
+/** A colour or picture under each chosen page's content. Returns how many pages got it. */
+export function addBackground(
+  doc: Mupdf.PDFDocument,
+  spec: BackgroundSpec,
+  image: Uint8Array | undefined
+): number {
+  if (spec.replace) removeDecorations(doc, 'Background')
+  const c = spec.content
+  let form: Mupdf.PDFObject
+  let aspect = 1
+  if (c.kind === 'color') {
+    const [r, g, b] = c.color
+    form = decorationForm(
+      doc,
+      'Background',
+      `${num(r)} ${num(g)} ${num(b)} rg 0 0 1 1 re f`,
+      1,
+      1,
+      {},
+      spec.opacity
+    )
+  } else {
+    if (!image) throw new Error('No image for the background')
+    const img = new (mupdfModule().Image)(image)
+    aspect = img.getWidth() / Math.max(1, img.getHeight())
+    form = decorationForm(
+      doc,
+      'Background',
+      '1 0 0 1 0 0 cm /Im0 Do',
+      1,
+      1,
+      { XObject: { Im0: doc.addImage(img) } },
+      spec.opacity
+    )
+  }
+  const pages = spec.pages ?? Array.from({ length: doc.countPages() }, (_, k) => k)
+  for (const p of pages)
+    drawOnPage(
+      doc,
+      p,
+      'Background',
+      form,
+      backgroundMatrix(displayedSize(doc, p), c.kind === 'image' ? c.mode : 'stretch', aspect),
+      true
+    )
+  return pages.length
 }

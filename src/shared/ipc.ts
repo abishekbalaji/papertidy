@@ -306,6 +306,8 @@ export type MenuCommand =
   | 'addHeaderFooter'
   | 'addPageNumbers'
   | 'removeHeaderFooter'
+  | 'addBackground'
+  | 'removeBackgrounds'
   | 'flattenSignatures'
   | 'preferences'
   | 'flattenAll'

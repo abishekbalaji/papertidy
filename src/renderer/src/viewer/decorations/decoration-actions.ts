@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { toast } from 'sonner'
 import {
   pageTextCharacters,
+  type BackgroundSpec,
   type DecorationKind,
   type PageTextSpec,
   type WatermarkSpec
@@ -120,6 +121,29 @@ export async function addPageText(
   })
   if (r.ok)
     toast.success(`${label.replace(/^Add /, '')} added to ${pages === 1 ? '1 page' : `${pages} pages`}.`)
+  return r.ok
+}
+
+/** A colour or picture under the chosen pages' content (destructive step). */
+export async function addBackground(
+  host: EngineHost,
+  docs: DocumentController,
+  commands: CommandBus,
+  docId: string,
+  spec: BackgroundSpec,
+  image: Uint8Array | undefined
+): Promise<boolean> {
+  let pages = 0
+  const r = await commands.runDestructive(docId, 'Add Background', async (bytes, signal) => {
+    const out = await host.runJob(
+      (api) => api.addBackground(bytes, docs.passwordOf(docId), spec, image),
+      signal
+    )
+    if (!out.ok) return out
+    pages = out.value.pages
+    return { ok: true, value: out.value.bytes }
+  })
+  if (r.ok) toast.success(`Background added to ${pages === 1 ? '1 page' : `${pages} pages`}.`)
   return r.ok
 }
 
