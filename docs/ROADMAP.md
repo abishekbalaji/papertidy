@@ -255,18 +255,18 @@ Every module follows the workflow in the project guide:
 
 ### M8: Add and edit content
 **Text and images**
-- [ ] Add a text box as page content (not an annotation): standard-14 fonts plus embedded TTF/OTF (bundled or system), size, color, alignment
-- [ ] Add PNG/JPG images; move/resize; delete or replace existing image objects on a page
+- [x] Add a text box as page content (not an annotation): standard-14 fonts plus embedded TTF/OTF (bundled or system), size, color, alignment
+- [x] Add PNG/JPG images; move/resize; delete or replace existing image objects on a page
 
 **Links**
-- [ ] Add, edit and remove links (to a page or a URL)
+- [x] Add, edit and remove links (to a page or a URL)
 
 **Page decorations**
-- [ ] Watermark: text or image, with opacity, rotation, position, page range, and behind/above content. Tagged (optional content/artifact) so Folio can later remove its own watermarks.
-- [ ] Header/footer: left/center/right templates with tokens `{page}`, `{total}`, `{date}`, `{filename}`; margins; page ranges
-- [ ] Page numbers (preset of header/footer)
-- [ ] Bates numbering: prefix, start number, digits; across a set of files
-- [ ] Background color or image
+- [x] Watermark: text or image, with opacity, rotation, position, page range, and behind/above content. Tagged (optional content/artifact) so Folio can later remove its own watermarks.
+- [x] Header/footer: left/center/right templates with tokens `{page}`, `{total}`, `{date}`, `{filename}`; margins; page ranges
+- [x] Page numbers (preset of header/footer)
+- [x] Bates numbering: prefix, start number, digits; across a set of files
+- [x] Background color or image
 
 **Acceptance**
 - Added content passes the interop check.

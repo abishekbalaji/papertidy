@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M7 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M7 QA checklist (in the M7 log below), then module 8.
+- **Current module:** M8 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M8 QA checklist (in the M8 log below), then module 9.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
-  2. Proposed decisions D-006, D-008.
+  2. Proposed decision D-006 (D-008 was accepted for M8).
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M6 QA.
+  4. M0–M7 QA.
 
 ## Environment
 
@@ -37,7 +37,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M5 Page organizer | done (Windows) | Journal page commands with render remapping, new documents without a file, D-028 |
 | M6 Forms | done (Windows) | Filling, reset, flatten, form data, designer; D-029 |
 | M7 Fill & Sign | done (Windows) | Fill tools, signature library (sealed), draw/type/image, place/turn, flatten on save; D-030 |
-| M8 Add/edit content | todo | D-008 first |
+| M8 Add/edit content | done (Windows) | Content toolkit (D-008), fonts, text, images, links, watermark, header/footer, background, Bates; D-031 |
 | M9 Digital signatures | todo | D-007 |
 | M10 Redaction & sanitize | todo | S4 proved the engine path |
 | M11 OCR | todo | |
@@ -666,4 +666,89 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M8: Add and edit content (done on Windows, 2026-10-23)
+
+**Built:**
+- **The content-stream toolkit (D-008)**, `src/engine/content/`:
+  - tokenizer and parser with byte ranges, exact writer and splicing
+  - CTM and marked-content tracking, page content across streams written copy-on-write
+  - image placements, marked sections
+- **Spikes S35–S40** (`tests/spikes/content-m8.spike.test.ts`, `tests/unit/main/font-catalog.test.ts`, `tests/e2e/fonts.spec.ts`), and the fixture `content-edit.pdf` (fixture version 10).
+- **Fonts:** the standard 14, bundled Noto Sans, Serif and Mono, and this computer's fonts (licence respected). Embedded fonts are subset to the text; missing characters are refused with a message.
+- **View > Edit Content:**
+  - **Text:** add text as part of the page in any of those fonts, with size, bold and italic, colour and alignment; double-click to change it, drag to move, widen, Delete.
+  - **Images:** add PNG or JPEG; move, resize (proportions kept unless Shift), replace and delete pictures, the page's own included. Pictures inside groups are shown locked.
+  - **Links:** draw a link to a page or a web or mail address; move, resize, retarget, delete.
+- **Document > Watermark:** add (text or picture, opacity, angle, position, page range, behind or over, preview) and remove Folio's.
+- **Document > Header & Footer:** add a header and footer (six slots, tokens, margins, range, first number, preview), add page numbers (preset), remove Folio's.
+- **Document > Background:** add a colour or picture, remove Folio's.
+- **Document > Bates Numbering:** this document in place, or a set of files into numbered copies in a folder, counting on; remove Folio's.
+- **Interop outputs:** `m8-content.pdf` (everything on one document), `m8-watermark.pdf`, `m8-header-footer.pdf`, `m8-background.pdf`, `m8-bates-2.pdf`, `m8-links.pdf`, `m8-images-edited.pdf`, and the spike files `m8-spike-*.pdf`.
+
+**Evidence:**
+- **"Added content passes the interop check":** `tests/engine/m8-interop.test.ts` writes `m8-content.pdf` and reopens it.
+  - Text in a standard and an embedded font, a picture, links, a background, a watermark, headers and footers, and Bates numbers.
+  - The embedded font is a subset with ToUnicode; links are real link annotations.
+  - Opening it in Acrobat, Preview and Chrome is the owner's check below.
+- **"Added text is selectable and searchable":**
+  - Engine: `tests/engine/text-boxes.test.ts` › "added text is page content: selectable, searchable…" (search and page text), and `m8-interop.test.ts` (after saving and reopening).
+  - In the app: `tests/e2e/edit-content.spec.ts` › "added text is part of the page: searchable…" and "a font that can't show the text is refused, and Noto Sans can" (Cyrillic, found by search). Page numbers: `tests/e2e/header-footer.spec.ts`.
+- **"Folio watermarks are removable":** `tests/engine/watermarks.test.ts` › "Folio watermarks are removable: the pages come back pixel-identical, even after their streams were merged", and `tests/e2e/watermark.spec.ts` (add, save, remove, save, the file has none).
+- **Roadmap items:**
+  - Text boxes with fonts: `text-boxes.test.ts`, `fonts.test.ts`, `edit-content.spec.ts`, `fonts.spec.ts`.
+  - Images: `images.test.ts`, `edit-images.spec.ts`.
+  - Links: `links-edit.test.ts`, `edit-links.spec.ts`.
+  - Watermark: `watermarks.test.ts`, `watermark.spec.ts`.
+  - Header and footer, page numbers: `header-footer.test.ts`, `header-footer.spec.ts`.
+  - Bates across files: `bates.test.ts`, `bates.spec.ts`.
+  - Background: `backgrounds.test.ts`, `background.spec.ts`.
+- **Totals:** 560 unit and engine tests (80 files); 222 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Dependencies:** `@expo-google-fonts/noto-sans`, `noto-serif`, `noto-sans-mono` 0.4.2 (fonts OFL-1.1, packaging MIT).
+
+**Found along the way:**
+- **MuPDF (D-003):** no `page.process()`; `subsetFonts()` subsets every font in the document; only the standard 14 are built in and woff2 doesn't load; direct `/Annots` changes don't reach cached pages (undo + redo re-syncs).
+- **Fixed in Folio:**
+  - Adding to a page whose `/Resources` is shared (indirect) used to add to every page sharing it.
+  - A watermark behind the content could end up under a background.
+- **Tests adjusted:**
+  - The M6 Tab test now checks the next field is on screen instead of the page number.
+  - The M6 designer test waits for a replaced page slot (M7).
+
+**Known gaps:**
+- **Complex scripts** (Arabic, Hebrew, Indic) aren't shaped: letters would show unjoined or in the wrong order (deferred, owner's choice). Latin, Greek, Cyrillic and CJK (with a font that has it) work.
+- **Text Folio didn't add** can't be edited (X1).
+- **Pictures inside groups** (form XObjects) can't be moved or replaced; they are shown locked.
+- **Text boxes:** no rotation, line spacing, underline or lists. While typing, the preview uses the browser's version of the font (the standard 14 look like Arial, Times New Roman and Courier New), so the written text may sit a fraction of a line lower.
+- **Fonts whose licence forbids embedding** aren't offered.
+- **Decorations** are destructive steps: only the latest one can be undone (D-023).
+- **Backgrounds** are hidden on pages that paint their own white background.
+- **Bates numbering** of a set refuses password-protected files (it doesn't ask for their passwords).
+- **Links** to named destinations or other files can be replaced, not edited.
+- **Untested platforms:** macOS and Linux (font folders are configured but not tried).
+
+**Manual QA checklist (owner):**
+1. **View > Edit Content > Add text.**
+   - Click and type; drag a box and type a long paragraph.
+   - Try Noto Serif, a font installed on your computer, bold, 18 pt, blue, centred and justified.
+   - Type Cyrillic in Helvetica: Folio says the font can't show it; switch to Noto Sans.
+2. **Select a text box.**
+   - Double-click and change the text; drag it; widen it by the right handle; Delete. Ctrl+Z through each.
+   - Ctrl+F finds the added text.
+3. **Add image.** Place a photo by click and by drag; resize by the corner (Shift for free); Replace…; Delete.
+4. **Pictures already in a document.** Open a PDF with pictures (a scanned page, a brochure): move one, delete one, undo.
+5. **Links.** Drag out a link to page 3, then double-click it and change it to a web address; leave Edit Content and click it.
+6. **Document > Watermark > Add.**
+   - Text at 45° and 30 %, behind; then a picture over the content on pages 2–3. Save.
+   - Document > Watermark > Remove Folio Watermarks; save.
+7. **Header & Footer.** Add Page Numbers, then Add Header & Footer with the file name left and the date right, from page 2 numbered from 1. Remove them.
+8. **Background.** A light colour on all pages, then a picture fitted on page 1.
+9. **Bates Numbering.** On this document alone (undo it), then with two more files into a new folder: the numbers carry on across the three copies, and the originals are unchanged.
+10. **Rotated pages.** Open a document with landscape or rotated pages (or rotate one), then add text, a watermark and page numbers: all upright where expected.
+11. **Interop check:** open `tests/fixtures/generated/spikes/m8-content.pdf`, `m8-watermark.pdf`, `m8-header-footer.pdf`, `m8-background.pdf`, `m8-bates-2.pdf` and `m8-links.pdf` in Acrobat, Preview and Chrome.
+    - The added text selects and searches (both fonts); the links work.
+    - The watermark is see-through and turned; headers, footers and Bates numbers are in place.
+    - Acrobat: Document > Watermark > Remove recognises `m8-watermark.pdf`'s watermark; the Layers panel shows "Watermark".
+    - Acrobat ☐ Preview ☐ Chrome ☐
 

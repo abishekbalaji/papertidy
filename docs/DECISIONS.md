@@ -138,6 +138,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`PDFPage.process()` doesn't exist in the WASM build:** content streams are parsed by Folio (D-008).
 - **`PDFDocument.subsetFonts()` subsets every embedded font in the document**, form fonts included, which later typing may need. Subset Folio's fonts in a scratch document and graft them (S36). There is no `subset-fonts` save option.
 - **Only the standard 14 fonts are built in** (with Latin, Greek and Cyrillic glyphs); no Noto, no CJK fallback. `Font` can't load woff2.
+- **`PDFObject.get` on a missing (null) object throws** (seen again in M8 with links that have `/Dest` and no `/A`): check `isDictionary()` first.
 - **Changes made directly to `/Annots` (or with `deleteLink` on a cached page) don't reach a page MuPDF has cached:** its link list stays stale, even through a new `loadPage`, while any page object is alive. An undo + redo right after the operation re-syncs (S37).
 
 ### D-004: One view worker per open document
@@ -230,7 +231,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S36 Fonts (M8) | **Pass** | `addSimpleFont` with a standard-14 font: a Type1 WinAnsi font with nothing embedded; "Café crème" extracts. Noto Sans (629 KB TTF) embedded with `addFont` (Type0, Identity-H, ToUnicode) in a scratch document, `subsetFonts()` there, then `graftObject` into the real one: 26 KB file, "Grüße Ж Ωμέγα" extracts and searches. Built-in fonts are only the standard 14; woff2 doesn't load. |
 | S37 Links (M8) | **Pass, with a quirk** | `createLink`/`deleteLink` misbehave on a cached page (a delete left `/Annots` unchanged, so the step was empty and undo undid the one before). Links are written to `/Annots` directly (`/GoTo` with `/XYZ`, `/URI`, `/BS /W 0`, `/F 4`), each change one journal step followed by undo + redo, which makes MuPDF's cached pages pick it up. Add, edit, delete and undo all verified. |
 | S38 Watermark layer (M8) | **Pass** | A Form XObject with `/OC` → an OCG with `/Usage /PageElement /Watermark`, drawn inside `/Artifact <</Type /Pagination /Subtype /Watermark>>` marked content: renders, hides with `setLayerVisible`, and removing its marked section (after merging the page's streams into one, as another program might) leaves the page pixel-identical. `m8-spike-watermark.pdf` is for the owner: does Acrobat list it as a watermark? |
-| S39 System fonts (M8) | **Pass** (Windows, unit test) | `main/font-catalog.ts` reads names, weight, italic and the embedding licence (OS/2 fsType) from TrueType, OpenType/CFF and collections with partial reads: 372 faces in 395 ms on the dev machine, 23 in collections, 1 not embeddable. The packaged check comes with the slice 2 IPC. |
+| S39 System fonts (M8) | **Pass** (Windows: unit test, built and packaged app) | `main/font-catalog.ts` reads names, weight, italic and the embedding licence (OS/2 fsType) from TrueType, OpenType/CFF and collections with partial reads: 372 faces in about 0.1–0.4 s on the dev machine, 23 in collections, 1 not embeddable. Main lists them over IPC and reads only files from its own scan. |
 | S40 Editing existing images (M8) | **Pass** | On `content-edit.pdf`: move and resize by wrapping the `Do` in `q X cm … Q` (X = `retarget`), delete by dropping it, replace an inline image with a new XObject, all in one journal step that undoes to a pixel-identical page. The image inside a form and the shared resources are untouched. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
@@ -534,6 +535,42 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Save a Copy:** flattens the copy's bytes only.
   - **Flatten now:** Document > Flatten Signatures and the toolbar's Flatten button.
 - **Dependencies:** `@fontsource/dancing-script`, `@fontsource/great-vibes`, `@fontsource/caveat` 5.3.0 (OFL-1.1); only the Latin 400 woff2 files are bundled.
+
+### D-031: Adding and editing content (M8)
+
+- **Status:** Accepted · 2026-10-23 · M8
+- **Folio's content objects:** everything M8 adds is a Form XObject marked `/FolioContent << /Kind /Data (json) >>` (text, image, watermark, header and footer, Bates, background). Each is drawn by `q cm /Name Do Q` in the page content.
+  - **Finding them:** Folio lists, moves, edits and removes its own content by that marker, through the content tokenizer (D-008). This still works after another program merges the page's streams.
+  - **Placement:** in the page's displayed orientation, with the page transform inverted (as for M7 signatures), so content is upright on pages with `/Rotate` and crop boxes.
+  - **Appending:** appended content first closes off page content that leaves `q` open or the CTM changed (the page is wrapped in `q … Q`).
+  - **Resources:** a page's indirect (possibly shared) `/Resources` is copied before adding to it, so other pages don't gain entries.
+- **Fonts** (`engine/fonts.ts`, `shared/fonts.ts`):
+  - **Standard 14:** Helvetica, Times and Courier families, not embedded, WinAnsi encoding (text outside it is refused with a message).
+  - **Bundled:** Noto Sans, Serif and Mono (TTF from `@expo-google-fonts`, OFL), because MuPDF has only the standard 14 built in and can't load woff2.
+  - **System fonts:** listed by main from the OS font folders (`main/font-catalog.ts`). The owner chose a main-process scan over the browser's local-font permission. Fonts whose licence forbids embedding (OS/2 fsType restricted or bitmap-only) are left out; main reads only files from its own scan.
+  - **Embedding:** Type0 / Identity-H with ToUnicode, subset to the characters used in a scratch document and grafted in. `subsetFonts()` would subset every font of the real document, form fonts included.
+  - **Before writing:** missing glyphs are checked and refused with a message (`MISSING_GLYPHS`).
+  - **Complex scripts** (Arabic, Hebrew, Indic) aren't shaped: deferred (owner's choice).
+- **Text boxes** (Edit Content):
+  - **Layout:** lines laid out with the font's own widths (`shared/text-layout.ts`: wrap, paragraphs, long words broken, left, centre, right, justify through TJ). Line height 1.2 em, first baseline 0.9 em below the top.
+  - **The text is real page text,** so it selects and searches.
+  - **Changes:** commands `addTextBox`, `editTextBox` (text, look or width; top-left kept), `moveContent`, `deleteContent`; journal steps (D-005).
+- **Images:** added PNG or JPEG (checked by content, 50 MB at most) as Folio content.
+  - **The page's own images** (top-level and inline) can be moved, resized, deleted and replaced by rewriting only their operation (S40). Replace fits the new picture in the same box.
+  - **Images inside forms** are shown, locked, often shared between pages.
+  - **Commands:** `addImage`, `resizeContent`, `replaceImage`.
+- **Links:**
+  - **Writing:** `/Link` annotations written to `/Annots` directly (`/GoTo` with `/XYZ`, or `/URI`), only http, https or mailto (D-021). Commands `addLink`, `editLink`, `deleteLinks`.
+  - **Re-sync:** each change is followed by undo + redo (the command table's `resync` flag), because MuPDF's cached pages don't see direct `/Annots` changes (S37).
+  - **Other targets:** named or remote destinations show as "somewhere Folio can't show" and can be replaced.
+- **Decorations** (`engine/decorations.ts`; destructive jobs, D-023, since they run over page ranges):
+  - **Watermark:** one form shared by the pages, in Folio's Watermark layer (OCG with `/Usage /PageElement /Watermark`), drawn inside `/Artifact <</Type /Pagination /Subtype /Watermark>>`, behind or over the content.
+  - **Headers, footers, page numbers and Bates numbers:** text in six slots with `{page}` `{total}` `{date}` `{filename}` `{bates}`, over the content in `/Artifact` marked content, one subset font for all pages.
+  - **Background:** a colour or picture, always lowest: other decorations placed behind go just above Folio's backgrounds.
+  - **Replacing and removing:** each kind can replace Folio's earlier ones and be removed by its marker, leaving the pages pixel-identical.
+  - **Bates on a set of files:** numbered copies `name-bates.pdf` in a chosen folder, counting on from file to file. The open document and the originals aren't written (rule 1).
+- **Edit Content UI:** View > Edit Content (exclusive with the Comment and Fill & Sign toolbars). Text, image and link tools; outlines of what can be changed; drag to move, handles to resize; Delete.
+- **Dependencies:** `@expo-google-fonts/noto-sans`, `noto-serif`, `noto-sans-mono` 0.4.2 (fonts OFL-1.1, packaging MIT).
 
 ### Amendments to D-014 (viewer) from M2
 
