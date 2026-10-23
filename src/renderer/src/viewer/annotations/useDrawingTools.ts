@@ -314,7 +314,7 @@ export function useDrawingTools(
         t === 'fs-sign' &&
         e.button === 0 &&
         !(e.target as Element).closest(
-          'a, button, input, textarea, select, [data-popup], [data-field], [data-handle]'
+          'a, button, input, textarea, select, [data-popup], [data-field], [data-content-edit], [data-handle]'
         )
       ) {
         const at = locate(el, live(), e.clientX, e.clientY, false)
@@ -329,7 +329,9 @@ export function useDrawingTools(
       if (
         isFillTool(t) &&
         e.button === 0 &&
-        !(e.target as Element).closest('a, button, input, textarea, select, [data-popup], [data-field]')
+        !(e.target as Element).closest(
+          'a, button, input, textarea, select, [data-popup], [data-field], [data-content-edit]'
+        )
       ) {
         const at = locate(el, live(), e.clientX, e.clientY, false)
         if (!at) return

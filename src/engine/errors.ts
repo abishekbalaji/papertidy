@@ -22,6 +22,8 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   BUTTON_ACTION: 'Folio doesn’t run this button’s action: scripts and sending forms never run.',
   BAD_NAME: 'Field names can’t be empty or contain a full stop.',
   NAME_TAKEN: 'Another field already has that name.',
+  MISSING_GLYPHS: 'This font can’t show some of the characters. Choose another font, such as Noto Sans.',
+  CONTENT_UNREADABLE: 'Folio can’t read this page’s content well enough to change it.',
   BAD_VALUE: 'That value isn’t one of the field’s choices.',
   BAD_CROP: 'That crop leaves too little of the page, or goes outside it.',
   UNKNOWN: 'Something went wrong while processing this document.'

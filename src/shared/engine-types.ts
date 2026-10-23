@@ -1,3 +1,5 @@
+import type { FontRef } from './fonts'
+import type { TextAlign } from './text-layout'
 import type { SignatureKind, SignaturePayload } from './signatures'
 import type { FormEntry } from './form-data'
 import type { LabelRange } from './page-labels'
@@ -28,6 +30,8 @@ export type EngineErrorCode =
   | 'BUTTON_ACTION'
   | 'BAD_NAME'
   | 'NAME_TAKEN'
+  | 'MISSING_GLYPHS'
+  | 'CONTENT_UNREADABLE'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -256,6 +260,39 @@ export type EditCommand =
       readonly pages: readonly number[]
     }
   | {
+      /** Adds a text box as page content (M8): top-left (x, y) in page space, `width` wide; its height fits the text. */
+      readonly kind: 'addTextBox'
+      readonly page: number
+      readonly at: { readonly x: number; readonly y: number; readonly width: number }
+      readonly spec: TextBoxSpec
+      /** The font file, for fonts that are embedded (not the standard 14). */
+      readonly fontBytes?: Uint8Array
+    }
+  | {
+      /** Rewrites a text box Folio added (M8); its top-left stays. */
+      readonly kind: 'editTextBox'
+      readonly page: number
+      readonly id: number
+      readonly spec: TextBoxSpec
+      /** A new width (resizing); missing keeps the old one. */
+      readonly width?: number
+      readonly fontBytes?: Uint8Array
+    }
+  | {
+      /** Moves content Folio added (M8) by a page-space offset. */
+      readonly kind: 'moveContent'
+      readonly page: number
+      readonly ids: readonly number[]
+      readonly dx: number
+      readonly dy: number
+    }
+  | {
+      /** Removes content Folio added (M8). */
+      readonly kind: 'deleteContent'
+      readonly page: number
+      readonly ids: readonly number[]
+    }
+  | {
       /** Places a signature or initials from the library as a stamp (M7). */
       readonly kind: 'addSignature'
       readonly page: number
@@ -379,6 +416,30 @@ export interface EditResult {
   readonly change: PageChange
   /** Ids of annotations this step created (to select them). */
   readonly created?: readonly number[]
+}
+
+/** A text box Folio adds as page content (M8). */
+export interface TextBoxSpec {
+  readonly text: string
+  readonly font: FontRef
+  /** Points. */
+  readonly size: number
+  /** RGB, 0..1. */
+  readonly color: readonly [number, number, number]
+  readonly align: TextAlign
+}
+
+/** Content Folio added to a page (M8), as the edit-content layer shows it. */
+export interface ContentObjectInfo {
+  /** The form XObject's object number: stable through undo, redo and saves. */
+  readonly id: number
+  readonly kind: 'text' | 'image' | 'other'
+  /** Page-space box (MuPDF page space). */
+  readonly rect: readonly [number, number, number, number]
+  /** Its size before any turning, in points. */
+  readonly width: number
+  readonly height: number
+  readonly text?: TextBoxSpec
 }
 
 /** What every new annotation carries (M4). */

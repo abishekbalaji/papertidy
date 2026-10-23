@@ -33,6 +33,11 @@ const BUNDLED: Readonly<Record<BundledFontId, string>> = {
   'noto-sans-mono-bold': monoBold
 }
 
+/** A bundled font's URL in the app (for the editor's CSS preview). */
+export function bundledFontUrl(id: BundledFontId): string {
+  return BUNDLED[id]
+}
+
 const bytesCache = new Map<string, Promise<Uint8Array>>()
 const MAX_CACHED = 12
 

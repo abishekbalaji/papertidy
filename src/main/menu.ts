@@ -245,6 +245,13 @@ export function installMenu(
           }
         },
         {
+          id: 'view-edit-content',
+          label: 'Edit Content',
+          click: () => {
+            actions.command('toggleEditContent')
+          }
+        },
+        {
           id: 'view-fill-sign',
           label: 'Fill && Sign',
           click: () => {

@@ -15,6 +15,7 @@ import {
 import type { PageSize } from '@shared/engine-types'
 import { drawFrame } from './draw'
 import { LinkLayer } from './LinkLayer'
+import { ContentLayer } from './content/ContentLayer'
 import { FormLayer } from './forms/FormLayer'
 import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
@@ -587,6 +588,19 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
           ))}
           {/* Form fields sit in their own slots, keyed by page only: re-creating them with the
               page (above) would drop the focus and keys typed meanwhile (M6). */}
+          {/* Edit Content (M8): keyed by page too, so text being typed survives the page re-rendering. */}
+          {visible.map((i) => (
+            <ContentSlot
+              key={`content-${i}`}
+              index={i}
+              version={pageVersion(view, i)}
+              commands={commands}
+              layout={layout}
+              docId={docId}
+              render={render}
+              size={view.sizes[i]}
+            />
+          ))}
           {visible.map((i) => (
             <FormSlot
               key={`form-${i}`}
@@ -601,6 +615,45 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A page's Edit Content layer (M8), over its page slot. */
+function ContentSlot({
+  index,
+  layout,
+  docId,
+  render,
+  size,
+  version,
+  commands
+}: {
+  index: number
+  layout: DocLayout
+  docId: string
+  render: RenderService
+  size: PageSize | undefined
+  version: number
+  commands: CommandBus
+}): React.JSX.Element | null {
+  const box = layout.pages[index]
+  if (!box || !size || render.scheduler.isSlow(docId, index)) return null
+  return (
+    <div
+      className="pointer-events-none"
+      style={{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }}
+    >
+      <ContentLayer
+        render={render}
+        commands={commands}
+        docId={docId}
+        page={index}
+        version={version}
+        size={size}
+        zoom={layout.options.zoom}
+        rotation={layout.options.rotation}
+      />
     </div>
   )
 }

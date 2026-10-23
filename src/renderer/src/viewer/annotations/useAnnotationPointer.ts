@@ -111,7 +111,7 @@ export function useAnnotationPointer(
         else begin(e, { kind: 'resize', page: sel.page, annot, handle: h as Handle })
         return
       }
-      if (target.closest('a, button, input, textarea, select, [data-field]')) return
+      if (target.closest('a, button, input, textarea, select, [data-field], [data-content-edit]')) return
       const hit = hitAt(e.clientX, e.clientY)
       if (!hit) {
         if (!e.shiftKey) annotSelection.clear()

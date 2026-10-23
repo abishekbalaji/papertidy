@@ -4,6 +4,7 @@ import {
   File,
   MessageSquare,
   Signature,
+  FilePen,
   Moon,
   PanelLeft,
   Presentation,
@@ -37,6 +38,8 @@ import { FormBar } from './forms/FormBar'
 import { FieldProperties, FormToolbar } from './forms/FormDesign'
 import { resetForm } from './forms/actions'
 import { FillSignToolbar } from './sign/FillSignToolbar'
+import { EditContentToolbar } from './content/EditContentToolbar'
+import { contentEdit, useContentEdit } from './content/content-store'
 
 interface Props {
   readonly docId: string
@@ -55,6 +58,7 @@ export function ViewerPane({
   const view = useViews((s) => s.views[docId])
   const commentToolbar = useTools((s) => s.toolbarOpen)
   const fillSign = useTools((s) => s.fillSignOpen)
+  const editContent = useContentEdit((s) => s.on)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   const organizing = useOrganizer((s) => s.open[docId] === true)
@@ -201,9 +205,19 @@ export function ViewerPane({
         >
           <Signature />
         </ToggleButton>
+        <ToggleButton
+          label="Edit content"
+          active={editContent}
+          onClick={() => {
+            contentEdit.toggle()
+          }}
+        >
+          <FilePen />
+        </ToggleButton>
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
       <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
+      <EditContentToolbar docId={docId} render={render} commands={commands} />
       <FormToolbar />
       <FindBar docId={docId} render={render} />
       <FormBar

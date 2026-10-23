@@ -5,6 +5,7 @@ import type {
   EditState,
   EngineResult,
   FieldInfo,
+  ContentObjectInfo,
   PageSize,
   SearchHit,
   ViewRotation
@@ -26,6 +27,8 @@ export interface FolioTestHooks {
   pageSizes(docId: string): Promise<EngineResult<PageSize[]>>
   pageAnnotations(docId: string, page: number): Promise<EngineResult<AnnotInfo[]>>
   pageFields(docId: string, page: number): Promise<EngineResult<FieldInfo[]>>
+  /** Content Folio added to a page (M8). */
+  contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }
   crashes(): string[]

@@ -298,6 +298,7 @@ export type MenuCommand =
   | 'deleteSelection'
   | 'toggleCommentToolbar'
   | 'toggleFillSign'
+  | 'toggleEditContent'
   | 'flattenSignatures'
   | 'preferences'
   | 'flattenAll'

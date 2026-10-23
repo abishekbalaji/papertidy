@@ -1,3 +1,5 @@
+import type { ContentObjectInfo } from '@shared/engine-types'
+import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
 import type { LabelRange } from '@shared/page-labels'
@@ -173,6 +175,19 @@ export class EngineHost {
 
   pageFields(docId: string, page: number): Promise<EngineResult<FieldInfo[]>> {
     return this.withSlot(docId, (slot) => slot.api.pageFields(docId, page))
+  }
+
+  contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.contentObjects(docId, page))
+  }
+
+  missingGlyphs(
+    docId: string,
+    text: string,
+    font: FontRef,
+    fontBytes?: Uint8Array
+  ): Promise<EngineResult<string[]>> {
+    return this.withSlot(docId, (slot) => slot.api.missingGlyphs(text, font, fontBytes))
   }
 
   signatureCount(docId: string): Promise<EngineResult<number>> {

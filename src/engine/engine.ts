@@ -8,6 +8,7 @@ import type {
   EditState,
   EngineResult,
   FieldInfo,
+  ContentObjectInfo,
   FieldRef,
   FormInfo,
   LinkTarget,
@@ -35,6 +36,8 @@ import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
 import { formIndex, formInfo, pageFields } from './forms'
 import { countSignatures } from './flatten'
+import { listContentObjects, missingGlyphs } from './content-objects'
+import type { FontRef } from '@shared/fonts'
 import { formValues } from './fill'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
@@ -422,6 +425,28 @@ export class Engine {
     if (!Number.isInteger(page) || page < 0 || page >= d.info.pageCount) return fail('NO_SUCH_PAGE')
     try {
       return ok(pageFields(d.doc, page))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The content Folio added to a page (M8). */
+  contentObjects(docId: string, pageIndex: number): EngineResult<ContentObjectInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= d.info.pageCount)
+      return fail('NO_SUCH_PAGE')
+    try {
+      return ok(listContentObjects(d.doc, pageIndex))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The characters a font can't show (M8), before adding text in it. */
+  missingGlyphs(text: string, font: FontRef, fontBytes?: Uint8Array): EngineResult<string[]> {
+    try {
+      return ok(missingGlyphs({ text, font }, fontBytes))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

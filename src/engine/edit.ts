@@ -21,6 +21,41 @@ import {
 } from './fill'
 import { FF } from './forms'
 import { addSignature, rotateSignature } from './signatures'
+import {
+  addTextBox,
+  contentObjectIds,
+  deleteContentObjects,
+  editTextBox,
+  missingGlyphs,
+  moveContentObjects
+} from './content-objects'
+import { readPageContent } from './content/page-content'
+import type { TextBoxSpec } from '@shared/engine-types'
+
+/** The renderer is untrusted: a text box's settings, checked at run time. */
+function validSpec(s: TextBoxSpec): boolean {
+  const color: readonly number[] = s.color
+  return (
+    typeof s.text === 'string' &&
+    s.text.length <= 100_000 &&
+    Number.isFinite(s.size) &&
+    s.size >= 1 &&
+    s.size <= 500 &&
+    color.length === 3 &&
+    color.every((c) => Number.isFinite(c) && c >= 0 && c <= 1) &&
+    ['left', 'center', 'right', 'justify'].includes(s.align)
+  )
+}
+
+/** Refuses pages whose content Folio can't parse (it never writes what it couldn't read). */
+function readable(doc: Mupdf.PDFDocument, page: number): 'CONTENT_UNREADABLE' | null {
+  try {
+    readPageContent(doc, page)
+    return null
+  } catch {
+    return 'CONTENT_UNREADABLE'
+  }
+}
 import { isSignatureKind, validatePayload } from '@shared/signatures'
 import { addField, checkProps, deleteFields, setFieldProps } from './design'
 import {
@@ -378,6 +413,53 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       }
     },
     touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.pages.length) })
+  },
+  addTextBox: {
+    label: 'Add Text',
+    permission: 'edit',
+    check(doc, cmd) {
+      if (!validSpec(cmd.spec) || !(cmd.at.width > 1 && cmd.at.width < 20_000)) return 'UNKNOWN'
+      return missingGlyphs(cmd.spec, cmd.fontBytes).length > 0 ? 'MISSING_GLYPHS' : readable(doc, cmd.page)
+    },
+    run: (doc, cmd) => [addTextBox(doc, cmd.page, cmd.at, cmd.spec, cmd.fontBytes)],
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  editTextBox: {
+    label: 'Edit Text',
+    permission: 'edit',
+    check(doc, cmd) {
+      if (!validSpec(cmd.spec) || (cmd.width !== undefined && !(cmd.width > 1 && cmd.width < 20_000)))
+        return 'UNKNOWN'
+      if (!contentObjectIds(doc, cmd.page).includes(cmd.id)) return 'NOT_FOUND'
+      return missingGlyphs(cmd.spec, cmd.fontBytes).length > 0 ? 'MISSING_GLYPHS' : null
+    },
+    run: (doc, cmd) => [editTextBox(doc, cmd.page, cmd.id, cmd.spec, cmd.width, cmd.fontBytes)],
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  moveContent: {
+    label: 'Move',
+    permission: 'edit',
+    check(doc, cmd) {
+      if (![cmd.dx, cmd.dy].every(Number.isFinite)) return 'UNKNOWN'
+      const ids = contentObjectIds(doc, cmd.page)
+      return cmd.ids.length > 0 && cmd.ids.every((id) => ids.includes(id)) ? null : 'NOT_FOUND'
+    },
+    run(doc, cmd) {
+      moveContentObjects(doc, cmd.page, cmd.ids, cmd.dx, cmd.dy)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  deleteContent: {
+    label: 'Delete',
+    permission: 'edit',
+    check(doc, cmd) {
+      const ids = contentObjectIds(doc, cmd.page)
+      return cmd.ids.length > 0 && cmd.ids.every((id) => ids.includes(id)) ? null : 'NOT_FOUND'
+    },
+    run(doc, cmd) {
+      deleteContentObjects(doc, cmd.page, cmd.ids)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
   },
   addSignature: {
     label: (cmd) => (cmd.signature === 'initials' ? 'Add Initials' : 'Add Signature'),

@@ -1,3 +1,5 @@
+import type { ContentObjectInfo } from '@shared/engine-types'
+import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
 import type { LabelRange } from '@shared/page-labels'
@@ -79,6 +81,8 @@ export interface ViewWorkerApi {
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
   currentBytes(docId: string): EngineResult<Uint8Array>
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
+  contentObjects(docId: string, page: number): EngineResult<ContentObjectInfo[]>
+  missingGlyphs(text: string, font: FontRef, fontBytes?: Uint8Array): EngineResult<string[]>
   signatureCount(docId: string): EngineResult<number>
   formIndex(docId: string): EngineResult<FieldRef[]>
   formInfo(docId: string): EngineResult<FormInfo>

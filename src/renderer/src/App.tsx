@@ -42,6 +42,7 @@ import {
 } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { flattenSignatures } from './viewer/sign/flatten'
+import { contentEdit } from './viewer/content/content-store'
 import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
@@ -156,6 +157,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'toggleFillSign':
           tools.toggleFillSign()
+          break
+        case 'toggleEditContent':
+          contentEdit.toggle()
           break
         case 'deleteSelection':
           if (active && !isEditable(document.activeElement)) {

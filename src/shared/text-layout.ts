@@ -6,6 +6,10 @@
 
 export type TextAlign = 'left' | 'center' | 'right' | 'justify'
 
+/** Distance between lines, and from the box's top to the first baseline, in multiples of the font size. */
+export const LINE_HEIGHT = 1.2
+export const FIRST_BASELINE = 0.9
+
 export interface LaidLine {
   readonly text: string
   /** Offset from the box's left edge, in points. */
