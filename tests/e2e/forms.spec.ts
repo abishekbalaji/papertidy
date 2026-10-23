@@ -130,7 +130,8 @@ test('Tab and Shift+Tab move through fields in tab order, across pages', async (
   await win.keyboard.press('Tab')
   await expect(editor()).toBeFocused()
   await expect(editor()).toHaveAttribute('aria-label', 'notes')
-  await expect(win.getByTestId('page-indicator')).toHaveText('2 / 2')
+  // On screen, wherever the scrolling left it (page 1 may still fill most of the window).
+  await expect(editor()).toBeInViewport()
 })
 
 test('the form bar: scripts never run, highlight toggle, XFA notices', async () => {
