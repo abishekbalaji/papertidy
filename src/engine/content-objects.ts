@@ -9,7 +9,14 @@ import {
   walkOperations,
   type Matrix
 } from './content/gstate'
-import { addResource, readPageContent, writePageContent, type PageContent } from './content/page-content'
+import {
+  addResource,
+  imagePlacements,
+  readPageContent,
+  writePageContent,
+  type PageContent
+} from './content/page-content'
+import { mupdfModule } from './annotations'
 import { ContentSyntaxError } from './content/parse'
 import { text as bytesOf } from './content/write'
 import { fontObject, loadFont, type LoadedFont } from './fonts'
@@ -102,6 +109,62 @@ export function placementMatrix(page: Mupdf.PDFPage, x: number, y: number, h: nu
   return concatMatrix(toPage, invertMatrix(page.getTransform()))
 }
 
+/**
+ * Something on the page Edit Content can show: content Folio added, or an
+ * image in the page's own content (moved, resized, deleted or replaced by
+ * rewriting just its operation, S40). Images inside forms are shown but
+ * can't be edited. Ids: Folio's are the form's object number; a page
+ * image's is −(operation index + 1), valid until the page changes.
+ */
+interface Item {
+  readonly id: number
+  readonly kind: 'text' | 'image' | 'other'
+  readonly source: 'folio' | 'page'
+  readonly editable: boolean
+  /** The CTM it is drawn with; the drawing is w × h in its own space (1 × 1 for images). */
+  readonly ctm: Matrix
+  readonly w: number
+  readonly h: number
+  readonly index: number
+  readonly folio?: Placed
+}
+
+function items(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Item[] {
+  const folio = placed(doc, pageIndex, pc)
+  const out: Item[] = folio.map((p) => {
+    const d = p.data
+    const [fw, fh] = formSize(p.xobject)
+    return {
+      id: p.id,
+      kind: p.kind === 'Text' ? 'text' : p.kind === 'Image' ? 'image' : 'other',
+      source: 'folio',
+      editable: true,
+      ctm: p.ctm,
+      w: typeof d['width'] === 'number' ? d['width'] : fw,
+      h: typeof d['height'] === 'number' ? d['height'] : fh,
+      index: p.index,
+      folio: p
+    }
+  })
+  const ours = new Set(folio.map((p) => p.index))
+  let inner = 0
+  for (const img of imagePlacements(doc, pageIndex, pc)) {
+    // An image inside one of Folio's forms is that object, already listed.
+    if (!img.editable && ours.has(img.index)) continue
+    out.push({
+      id: img.editable ? -(img.index + 1) : -(1_000_000 + inner++),
+      kind: 'image',
+      source: 'page',
+      editable: img.editable,
+      ctm: img.ctm,
+      w: 1,
+      h: 1,
+      index: img.index
+    })
+  }
+  return out
+}
+
 export function listContentObjects(doc: Mupdf.PDFDocument, pageIndex: number): ContentObjectInfo[] {
   let pc: PageContent
   try {
@@ -112,19 +175,19 @@ export function listContentObjects(doc: Mupdf.PDFDocument, pageIndex: number): C
   }
   const page = doc.loadPage(pageIndex)
   try {
-    return placed(doc, pageIndex, pc).map((p) => {
-      const d = p.data
-      const w = typeof d['width'] === 'number' ? d['width'] : formSize(p.xobject)[0]
-      const h = typeof d['height'] === 'number' ? d['height'] : formSize(p.xobject)[1]
-      const info: ContentObjectInfo = {
-        id: p.id,
-        kind: p.kind === 'Text' ? 'text' : p.kind === 'Image' ? 'image' : 'other',
-        rect: pageBox(page, p.ctm, w, h),
-        ...(p.kind === 'Text' && d['spec'] ? { text: d['spec'] as TextBoxSpec } : {}),
-        width: w,
-        height: h
+    return items(doc, pageIndex, pc).map((it) => {
+      const spec = it.folio?.data['spec']
+      const [x0, y0, x1, y1] = pageBox(page, it.ctm, it.w, it.h)
+      return {
+        id: it.id,
+        kind: it.kind,
+        source: it.source,
+        editable: it.editable,
+        rect: [x0, y0, x1, y1],
+        width: it.source === 'folio' ? it.w : x1 - x0,
+        height: it.source === 'folio' ? it.h : y1 - y0,
+        ...(it.kind === 'text' && spec ? { text: spec as TextBoxSpec } : {})
       }
-      return info
     })
   } finally {
     page.destroy()
@@ -278,7 +341,41 @@ function dropResource(doc: Mupdf.PDFDocument, pageIndex: number, name: string): 
   if (!still) own.delete(name)
 }
 
-/** Moves content objects by a page-space offset. */
+/** The source bytes of an operation (with its operands). */
+function opBytes(pc: PageContent, index: number): Uint8Array {
+  const op = pc.ops[index]
+  return op ? pc.bytes.subarray(op.start, op.end) : new Uint8Array()
+}
+
+/** The change that draws an item with CTM `to` instead. */
+function redraw(pc: PageContent, it: Item, to: Matrix): [number, Uint8Array] {
+  const p = it.folio
+  if (p?.parent) return [p.index - 1, bytesOf(`${mat(concatMatrix(to, invertMatrix(p.parent)))} cm`)]
+  const x = concatMatrix(to, invertMatrix(it.ctm))
+  const op = String.fromCharCode(...opBytes(pc, it.index))
+  return [it.index, bytesOf(`q ${mat(x)} cm ${op} Q`)]
+}
+
+/**
+ * Applies a page-space affine map `a` to items (moving: a translation;
+ * resizing: old box to new box). Their own orientation is kept.
+ */
+function transformItems(doc: Mupdf.PDFDocument, pageIndex: number, ids: readonly number[], a: Matrix): void {
+  const pc = readPageContent(doc, pageIndex)
+  const page = doc.loadPage(pageIndex)
+  const m = page.getTransform()
+  page.destroy()
+  const map = concatMatrix(concatMatrix(m, a), invertMatrix(m))
+  const changes = new Map<number, Uint8Array>()
+  for (const it of items(doc, pageIndex, pc)) {
+    if (!ids.includes(it.id) || !it.editable) continue
+    const [k, v] = redraw(pc, it, concatMatrix(it.ctm, map))
+    changes.set(k, v)
+  }
+  writePageContent(doc, pageIndex, pc, changes)
+}
+
+/** Moves content (Folio's, or the page's own images) by a page-space offset. */
 export function moveContentObjects(
   doc: Mupdf.PDFDocument,
   pageIndex: number,
@@ -286,19 +383,25 @@ export function moveContentObjects(
   dx: number,
   dy: number
 ): void {
+  transformItems(doc, pageIndex, ids, [1, 0, 0, 1, dx, dy])
+}
+
+/** Fits an item's box to `rect` (page space). */
+export function resizeContentObject(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  id: number,
+  rect: readonly [number, number, number, number]
+): void {
   const pc = readPageContent(doc, pageIndex)
+  const it = items(doc, pageIndex, pc).find((x) => x.id === id)
+  if (!it) return
   const page = doc.loadPage(pageIndex)
-  const m = page.getTransform()
+  const [x0, y0, x1, y1] = pageBox(page, it.ctm, it.w, it.h)
   page.destroy()
-  const shift = concatMatrix(concatMatrix(m, [1, 0, 0, 1, dx, dy]), invertMatrix(m))
-  const changes = new Map<number, Uint8Array>()
-  for (const p of placed(doc, pageIndex, pc)) {
-    if (!ids.includes(p.id)) continue
-    const to = concatMatrix(p.ctm, shift)
-    if (p.parent) changes.set(p.index - 1, bytesOf(`${mat(concatMatrix(to, invertMatrix(p.parent)))} cm`))
-    else changes.set(p.index, bytesOf(`q ${mat(concatMatrix(to, invertMatrix(p.ctm)))} cm /${p.name} Do Q`))
-  }
-  writePageContent(doc, pageIndex, pc, changes)
+  const sx = (rect[2] - rect[0]) / (x1 - x0 || 1)
+  const sy = (rect[3] - rect[1]) / (y1 - y0 || 1)
+  transformItems(doc, pageIndex, [id], [sx, 0, 0, sy, rect[0] - x0 * sx, rect[1] - y0 * sy])
 }
 
 export function deleteContentObjects(
@@ -307,18 +410,118 @@ export function deleteContentObjects(
   ids: readonly number[]
 ): void {
   const pc = readPageContent(doc, pageIndex)
-  const gone = placed(doc, pageIndex, pc).filter((p) => ids.includes(p.id))
+  const gone = items(doc, pageIndex, pc).filter((it) => ids.includes(it.id) && it.editable)
   const changes = new Map<number, Uint8Array>()
-  for (const p of gone) for (const [k, v] of rewriteObject(pc, p, new Uint8Array())) changes.set(k, v)
+  for (const it of gone) {
+    if (it.folio) for (const [k, v] of rewriteObject(pc, it.folio, new Uint8Array())) changes.set(k, v)
+    else changes.set(it.index, new Uint8Array())
+  }
   writePageContent(doc, pageIndex, pc, changes)
-  for (const p of gone) dropResource(doc, pageIndex, p.name)
+  for (const it of gone) if (it.folio) dropResource(doc, pageIndex, it.folio.name)
 }
 
-/** Ids of Folio content objects on a page (for checks). */
+/** Ids of what Edit Content may change on a page (for checks). */
 export function contentObjectIds(doc: Mupdf.PDFDocument, pageIndex: number): number[] {
   try {
-    return placed(doc, pageIndex, readPageContent(doc, pageIndex)).map((p) => p.id)
+    return items(doc, pageIndex, readPageContent(doc, pageIndex))
+      .filter((it) => it.editable)
+      .map((it) => it.id)
   } catch {
     return []
   }
+}
+
+export const MAX_IMAGE_BYTES = 50 * 1024 * 1024
+const PNG = [0x89, 0x50, 0x4e, 0x47]
+const JPEG = [0xff, 0xd8, 0xff]
+
+/** PNG or JPEG bytes Folio will place; anything else (or too large) is refused. */
+export function validImage(bytes: Uint8Array): boolean {
+  const starts = (sig: readonly number[]): boolean => sig.every((b, i) => bytes[i] === b)
+  return bytes.byteLength > 0 && bytes.byteLength <= MAX_IMAGE_BYTES && (starts(PNG) || starts(JPEG))
+}
+
+/** An image's form: w × h points showing the picture (its transparency kept). */
+function imageForm(doc: Mupdf.PDFDocument, bytes: Uint8Array, w: number, h: number): Mupdf.PDFObject {
+  const img = doc.addImage(new (mupdfModule().Image)(bytes))
+  return doc.addStream(`q ${num(w)} 0 0 ${num(h)} 0 0 cm /Im0 Do Q`, {
+    Type: 'XObject',
+    Subtype: 'Form',
+    BBox: [0, 0, w, h],
+    Resources: { XObject: { Im0: img } },
+    FolioContent: { Kind: doc.newName('Image'), Data: doc.newString(JSON.stringify({ width: w, height: h })) }
+  })
+}
+
+/** Places an image in the page-space box `rect`. Returns its id. */
+export function addImage(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  rect: readonly [number, number, number, number],
+  bytes: Uint8Array
+): number {
+  const w = rect[2] - rect[0]
+  const h = rect[3] - rect[1]
+  const form = imageForm(doc, bytes, w, h)
+  const name = addResource(doc, pageIndex, 'XObject', 'FolioC', form)
+  const page = doc.loadPage(pageIndex)
+  const ctm = placementMatrix(page, rect[0], rect[1], h)
+  page.destroy()
+  appendToPage(doc, pageIndex, `q ${mat(ctm)} cm /${name} Do Q`)
+  return form.asIndirect()
+}
+
+/** The image's size in pixels (for keeping proportions). */
+export function imageSize(bytes: Uint8Array): [number, number] {
+  const img = new (mupdfModule().Image)(bytes)
+  return [img.getWidth(), img.getHeight()]
+}
+
+/**
+ * Replaces an image with another, fitted inside the same box (keeping the
+ * new picture's proportions, centred). Returns the new id (a Folio image).
+ */
+export function replaceImage(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  id: number,
+  bytes: Uint8Array
+): number {
+  const pc = readPageContent(doc, pageIndex)
+  const it = items(doc, pageIndex, pc).find((x) => x.id === id)
+  if (!it || it.kind !== 'image' || !it.editable) return id
+  const page = doc.loadPage(pageIndex)
+  const [x0, y0, x1, y1] = pageBox(page, it.ctm, it.w, it.h)
+  const [pw, ph] = imageSize(bytes)
+  const k = Math.min((x1 - x0) / pw, (y1 - y0) / ph)
+  const w = pw * k
+  const h = ph * k
+  const x = x0 + (x1 - x0 - w) / 2
+  const y = y0 + (y1 - y0 - h) / 2
+  const ctm = placementMatrix(page, x, y, h)
+  page.destroy()
+  const form = imageForm(doc, bytes, w, h)
+  const name = addResource(doc, pageIndex, 'XObject', 'FolioC', form)
+  const drawn = bytesOf(`q ${mat(ctm)} cm /${name} Do Q`)
+  // The new form is drawn in the page's default space: undo the CTM in force at the old operation.
+  const changes = it.folio
+    ? rewriteObject(pc, it.folio, drawn)
+    : new Map([
+        [
+          it.index,
+          bytesOf(`q ${mat(invertMatrix(parentCtm(pc, it.index)))} cm ${String.fromCharCode(...drawn)} Q`)
+        ]
+      ])
+  writePageContent(doc, pageIndex, pc, changes)
+  if (it.folio) dropResource(doc, pageIndex, it.folio.name)
+  return form.asIndirect()
+}
+
+/** The CTM in force just before operation `index`. */
+function parentCtm(pc: PageContent, index: number): Matrix {
+  let at: Matrix = IDENTITY
+  walkOperations(pc.ops, (_op, i, st) => {
+    if (i === index) at = st.ctm
+  })
+  return at
 }

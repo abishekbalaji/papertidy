@@ -108,6 +108,9 @@ const api: FolioApi = {
     read: (id) => invoke('stamps:read', id),
     remove: (id) => invoke('stamps:remove', id)
   },
+  content: {
+    pickImage: () => invoke('content:pickImage')
+  },
   fonts: {
     system: () => invoke('fonts:system'),
     read: (path) => invoke('fonts:read', path)

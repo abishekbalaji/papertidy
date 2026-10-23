@@ -16,7 +16,14 @@ export interface TextStyle {
   readonly align: TextAlign
 }
 
-export type ContentTool = 'select' | 'text'
+export type ContentTool = 'select' | 'text' | 'image'
+
+/** A picture chosen with Add image, waiting to be placed (pixels, for its proportions). */
+export interface PendingImage {
+  readonly bytes: Uint8Array
+  readonly width: number
+  readonly height: number
+}
 
 /** A text box being typed into: a new one (id null) or one Folio added before. */
 export interface TextEditing {
@@ -35,9 +42,15 @@ interface ContentEditState {
   /** View > Edit Content (M8). */
   readonly on: boolean
   readonly tool: ContentTool
-  readonly selected: { readonly docId: string; readonly page: number; readonly id: number } | null
+  readonly selected: {
+    readonly docId: string
+    readonly page: number
+    readonly id: number
+    readonly kind: 'text' | 'image' | 'other'
+  } | null
   readonly editing: TextEditing | null
   readonly style: TextStyle
+  readonly image: PendingImage | null
 }
 
 export const useContentEdit = create<ContentEditState>(() => ({
@@ -45,6 +58,7 @@ export const useContentEdit = create<ContentEditState>(() => ({
   tool: 'select',
   selected: null,
   editing: null,
+  image: null,
   style: { family: 'Helvetica', bold: false, italic: false, size: 12, color: [0, 0, 0], align: 'left' }
 }))
 
@@ -57,10 +71,14 @@ export const contentEdit = {
     if (on) useTools.setState({ toolbarOpen: false, fillSignOpen: false, tool: 'select' })
   },
   setTool(tool: ContentTool): void {
-    useContentEdit.setState({ tool, selected: null })
+    useContentEdit.setState({ tool, selected: null, ...(tool !== 'image' ? { image: null } : {}) })
   },
-  select(docId: string, page: number, id: number): void {
-    useContentEdit.setState({ selected: { docId, page, id } })
+  /** Add image: the picture is chosen first, then placed with a click or a drag. */
+  placeImage(image: PendingImage): void {
+    useContentEdit.setState({ tool: 'image', image, selected: null })
+  },
+  select(docId: string, page: number, id: number, kind: 'text' | 'image' | 'other' = 'text'): void {
+    useContentEdit.setState({ selected: { docId, page, id, kind } })
   },
   clear(): void {
     useContentEdit.setState({ selected: null })

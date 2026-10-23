@@ -32,6 +32,7 @@ export type EngineErrorCode =
   | 'NAME_TAKEN'
   | 'MISSING_GLYPHS'
   | 'CONTENT_UNREADABLE'
+  | 'BAD_IMAGE'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -287,7 +288,28 @@ export type EditCommand =
       readonly dy: number
     }
   | {
-      /** Removes content Folio added (M8). */
+      /** Fits content (an image) into a new page-space box (M8). */
+      readonly kind: 'resizeContent'
+      readonly page: number
+      readonly id: number
+      readonly rect: readonly [number, number, number, number]
+    }
+  | {
+      /** Places a PNG or JPEG in a page-space box (M8). */
+      readonly kind: 'addImage'
+      readonly page: number
+      readonly rect: readonly [number, number, number, number]
+      readonly image: Uint8Array
+    }
+  | {
+      /** Replaces an image (Folio's or the page's own) with another, fitted in the same box (M8). */
+      readonly kind: 'replaceImage'
+      readonly page: number
+      readonly id: number
+      readonly image: Uint8Array
+    }
+  | {
+      /** Removes content Folio added, or an image of the page (M8). */
       readonly kind: 'deleteContent'
       readonly page: number
       readonly ids: readonly number[]
@@ -434,6 +456,10 @@ export interface ContentObjectInfo {
   /** The form XObject's object number: stable through undo, redo and saves. */
   readonly id: number
   readonly kind: 'text' | 'image' | 'other'
+  /** Folio added it, or it is an image in the page's own content (M8). */
+  readonly source: 'folio' | 'page'
+  /** False for images inside forms (often shared between pages): shown, not changed. */
+  readonly editable: boolean
   /** Page-space box (MuPDF page space). */
   readonly rect: readonly [number, number, number, number]
   /** Its size before any turning, in points. */

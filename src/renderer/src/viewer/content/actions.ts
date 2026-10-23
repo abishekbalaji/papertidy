@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import type { EditCommand, TextBoxSpec } from '@shared/engine-types'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
-import { contentEdit, specOf, type TextEditing } from './content-store'
+import { contentEdit, specOf, type PendingImage, type TextEditing } from './content-store'
 import { fontBytes } from './font-source'
 
 /**
@@ -72,6 +72,41 @@ export async function writeText(
   const id = r.value.created[0]
   if (id !== undefined) contentEdit.select(docId, page, id)
   return true
+}
+
+/** Asks for a PNG or JPEG; resolves to it with its size in pixels, or null. */
+export async function chooseImage(): Promise<PendingImage | null> {
+  const r = await window.folio.content.pickImage()
+  if (!r) return null
+  if (!r.ok) {
+    toast.error('Couldn’t use that image', { description: r.message })
+    return null
+  }
+  try {
+    const bm = await createImageBitmap(new Blob([r.bytes]))
+    const out = { bytes: new Uint8Array(r.bytes), width: bm.width, height: bm.height }
+    bm.close()
+    return out
+  } catch {
+    toast.error('Couldn’t use that image', { description: 'It is damaged or not a PNG or JPEG.' })
+    return null
+  }
+}
+
+/** Replaces the selected image with one the user picks (fitted in the same box). */
+export async function replaceSelectedImage(commands: CommandBus): Promise<void> {
+  const sel = contentEdit.get().selected
+  if (!sel) return
+  const img = await chooseImage()
+  if (!img) return
+  const r = await commands.runEdit(sel.docId, {
+    kind: 'replaceImage',
+    page: sel.page,
+    id: sel.id,
+    image: img.bytes
+  })
+  const id = r.ok ? r.value.created[0] : undefined
+  if (id !== undefined) contentEdit.select(sel.docId, sel.page, id, 'image')
 }
 
 export async function deleteSelectedContent(commands: CommandBus): Promise<boolean> {

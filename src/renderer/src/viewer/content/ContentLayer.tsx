@@ -59,7 +59,13 @@ export function ContentLayer({
     s.editing?.docId === docId && s.editing.page === page ? s.editing : null
   )
   const [objects, setObjects] = useState<readonly ContentObjectInfo[]>([])
-  const [drag, setDrag] = useState<{ id: number; dx: number; dy: number; width: number | null } | null>(null)
+  const [drag, setDrag] = useState<{
+    id: number
+    dx: number
+    dy: number
+    width: number | null
+    rect?: readonly [number, number, number, number]
+  } | null>(null)
   const [draft, setDraft] = useState<readonly [number, number, number, number] | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -82,7 +88,7 @@ export function ContentLayer({
 
   /** The text tool: drag a box (or click for a default width), then type. */
   const onDown = (e: React.PointerEvent<HTMLDivElement>): void => {
-    if (tool !== 'text' || e.button !== 0 || e.target !== e.currentTarget) return
+    if ((tool !== 'text' && tool !== 'image') || e.button !== 0 || e.target !== e.currentTarget) return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     const p = toPage(e)
@@ -98,6 +104,13 @@ export function ContentLayer({
     const [x0, y0, x1, y1] = draft
     setDraft(null)
     const dragged = Math.abs(x1 - x0) * view.scale > DRAG_PX
+    if (tool === 'image') {
+      void placeImage(
+        dragged ? [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)] : null,
+        [x0, y0]
+      )
+      return
+    }
     const x = dragged ? Math.min(x0, x1) : x0
     const y = dragged ? Math.min(y0, y1) : y0
     const width = Math.min(size.width - x, dragged ? Math.max(MIN_WIDTH, Math.abs(x1 - x0)) : DEFAULT_WIDTH)
@@ -114,6 +127,31 @@ export function ContentLayer({
     })
   }
 
+  /** The chosen picture: fitted in the dragged box, or 200 pt on its long side at the click; on the page. */
+  const placeImage = async (box: readonly [number, number, number, number] | null, at: Pt): Promise<void> => {
+    const img = contentEdit.get().image
+    if (!img) return
+    const aspect = img.width / img.height
+    let [bx0, by0, bw, bh] = box
+      ? [box[0], box[1], box[2] - box[0], box[3] - box[1]]
+      : [at[0], at[1], 200, 200]
+    bw = Math.min(bw, size.width)
+    bh = Math.min(bh, size.height)
+    const w = Math.min(bw, bh * aspect)
+    const h = w / aspect
+    bx0 = Math.max(0, Math.min(bx0, size.width - w))
+    by0 = Math.max(0, Math.min(by0, size.height - h))
+    contentEdit.setTool('select')
+    const r = await commands.runEdit(docId, {
+      kind: 'addImage',
+      page,
+      rect: [bx0, by0, bx0 + w, by0 + h],
+      image: img.bytes
+    })
+    const id = r.ok ? r.value.created[0] : undefined
+    if (id !== undefined) contentEdit.select(docId, page, id, 'image')
+  }
+
   return (
     <div
       ref={ref}
@@ -121,8 +159,8 @@ export function ContentLayer({
       data-testid="content-layer"
       className="absolute inset-0"
       style={{
-        pointerEvents: tool === 'text' ? 'auto' : 'none',
-        cursor: tool === 'text' ? 'text' : undefined
+        pointerEvents: tool === 'text' || tool === 'image' ? 'auto' : 'none',
+        cursor: tool === 'text' ? 'text' : tool === 'image' ? 'copy' : undefined
       }}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -131,7 +169,7 @@ export function ContentLayer({
       {objects.map((o) => {
         if (editing?.id === o.id) return null
         const d = drag?.id === o.id ? drag : null
-        const rect: [number, number, number, number] = [
+        const rect: readonly [number, number, number, number] = d?.rect ?? [
           o.rect[0] + (d?.dx ?? 0),
           o.rect[1] + (d?.dy ?? 0),
           d?.width != null ? o.rect[0] + d.width : o.rect[2] + (d?.dx ?? 0),
@@ -146,17 +184,22 @@ export function ContentLayer({
             data-testid="content-object"
             data-content-id={o.id}
             data-kind={o.kind}
-            aria-label={o.kind === 'text' ? `Text: ${o.text?.text.slice(0, 40) ?? ''}` : 'Added content'}
+            data-editable={o.editable}
+            aria-label={o.kind === 'text' ? `Text: ${o.text?.text.slice(0, 40) ?? ''}` : 'Image'}
+            title={o.editable ? undefined : 'Part of a group: Folio can’t change this picture.'}
             className={cn(
-              'pointer-events-auto absolute cursor-move outline-1 outline-sky-400/60 outline-dashed hover:outline-sky-500',
+              'pointer-events-auto absolute outline-1 outline-dashed',
+              o.editable
+                ? 'cursor-move outline-sky-400/60 hover:outline-sky-500'
+                : 'cursor-not-allowed outline-neutral-400/60',
               isSel && 'outline-2 outline-sky-600'
             )}
             style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
             onPointerDown={(e) => {
-              if (e.button !== 0) return
+              if (e.button !== 0 || !o.editable) return
               e.stopPropagation()
               e.preventDefault()
-              contentEdit.select(docId, page, o.id)
+              contentEdit.select(docId, page, o.id, o.kind)
               const start = toPage(e)
               const el = e.currentTarget
               el.setPointerCapture(e.pointerId)
@@ -200,6 +243,46 @@ export function ContentLayer({
               })
             }}
           >
+            {isSel && o.kind === 'image' && o.editable && (
+              <div
+                data-content-edit
+                data-testid="content-handle-corner"
+                title="Drag to resize (Shift: freely)"
+                className="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize rounded-[1px] border border-sky-600 bg-white"
+                onPointerDown={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  const start = toPage(e)
+                  const el = e.currentTarget
+                  el.setPointerCapture(e.pointerId)
+                  const [ox0, oy0, ox1, oy1] = o.rect
+                  const aspect = (ox1 - ox0) / (oy1 - oy0 || 1)
+                  const box = (p: Pt, free: boolean): [number, number, number, number] => {
+                    let w = Math.max(4, ox1 - ox0 + p[0] - start[0])
+                    let h = Math.max(4, oy1 - oy0 + p[1] - start[1])
+                    if (!free) {
+                      // Keep the proportions: follow whichever side moved more.
+                      if (w / aspect > h) h = w / aspect
+                      else w = h * aspect
+                    }
+                    return [ox0, oy0, ox0 + w, oy0 + h]
+                  }
+                  const move = (ev: PointerEvent): void => {
+                    setDrag({ id: o.id, dx: 0, dy: 0, width: null, rect: box(toPage(ev), ev.shiftKey) })
+                  }
+                  const up = (ev: PointerEvent): void => {
+                    el.removeEventListener('pointermove', move)
+                    el.removeEventListener('pointerup', up)
+                    setDrag(null)
+                    const rect = box(toPage(ev), ev.shiftKey)
+                    if (Math.abs(rect[2] - ox1) + Math.abs(rect[3] - oy1) > 0.5)
+                      void commands.run(docId, { kind: 'resizeContent', page, id: o.id, rect })
+                  }
+                  el.addEventListener('pointermove', move)
+                  el.addEventListener('pointerup', up)
+                }}
+              />
+            )}
             {isSel && o.kind === 'text' && o.text && (
               <div
                 data-content-edit

@@ -13,6 +13,7 @@ import {
   type SaveDialogOptions
 } from 'electron'
 import type {
+  PickedImage,
   FileHandle,
   IpcChannel,
   IpcContract,
@@ -310,10 +311,15 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     await deps.signatures.clear()
     return undefined
   })
-  handle('signatures:pickImage', async (event) => {
+  /** Asks main for a PNG or JPEG (checked by content) and returns its bytes; null if cancelled. */
+  async function pickImage(
+    event: Electron.IpcMainInvokeEvent,
+    title: string,
+    maxBytes: number
+  ): Promise<PickedImage | null> {
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: OpenDialogOptions = {
-      title: 'Choose a Picture of Your Signature',
+      title,
       properties: ['openFile'],
       filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }]
     }
@@ -321,8 +327,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const path = res.filePaths[0]
     if (res.canceled || !path) return null
     try {
-      if ((await fsp.stat(path)).size > MAX_STAMP_BYTES)
-        return { ok: false, message: 'That image is too large (over 20 MB).' }
+      if ((await fsp.stat(path)).size > maxBytes)
+        return {
+          ok: false,
+          message: `That image is too large (over ${Math.round(maxBytes / 1024 / 1024)} MB).`
+        }
       const buf = await fsp.readFile(path)
       if (!imageType(buf)) return { ok: false, message: 'Only PNG and JPEG images can be used.' }
       return {
@@ -333,7 +342,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     } catch {
       return { ok: false, message: 'The image could not be read.' }
     }
-  })
+  }
+  handle('signatures:pickImage', (event) =>
+    pickImage(event, 'Choose a Picture of Your Signature', MAX_STAMP_BYTES)
+  )
+  handle('content:pickImage', (event) => pickImage(event, 'Choose an Image', 50 * 1024 * 1024))
   handle('recovery:write', async (_e, id, bytes, name) => {
     const fileId = expectString(id)
     if (fileId.startsWith('new:')) {

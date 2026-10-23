@@ -22,8 +22,12 @@ import {
 import { FF } from './forms'
 import { addSignature, rotateSignature } from './signatures'
 import {
+  addImage,
   addTextBox,
   contentObjectIds,
+  replaceImage,
+  resizeContentObject,
+  validImage,
   deleteContentObjects,
   editTextBox,
   missingGlyphs,
@@ -448,6 +452,41 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       moveContentObjects(doc, cmd.page, cmd.ids, cmd.dx, cmd.dy)
     },
     touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  resizeContent: {
+    label: 'Resize',
+    permission: 'edit',
+    check(doc, cmd) {
+      const [x0, y0, x1, y1] = cmd.rect
+      if (![x0, y0, x1, y1].every(Number.isFinite) || x1 - x0 < 1 || y1 - y0 < 1) return 'UNKNOWN'
+      return contentObjectIds(doc, cmd.page).includes(cmd.id) ? null : 'NOT_FOUND'
+    },
+    run(doc, cmd) {
+      resizeContentObject(doc, cmd.page, cmd.id, cmd.rect)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  addImage: {
+    label: 'Add Image',
+    permission: 'edit',
+    check(doc, cmd) {
+      const [x0, y0, x1, y1] = cmd.rect
+      if (![x0, y0, x1, y1].every(Number.isFinite) || x1 - x0 < 1 || y1 - y0 < 1) return 'UNKNOWN'
+      if (!validImage(cmd.image)) return 'BAD_IMAGE'
+      return readable(doc, cmd.page)
+    },
+    run: (doc, cmd) => [addImage(doc, cmd.page, cmd.rect, cmd.image)],
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  replaceImage: {
+    label: 'Replace Image',
+    permission: 'edit',
+    check(doc, cmd) {
+      if (!validImage(cmd.image)) return 'BAD_IMAGE'
+      return contentObjectIds(doc, cmd.page).includes(cmd.id) ? null : 'NOT_FOUND'
+    },
+    run: (doc, cmd) => [replaceImage(doc, cmd.page, cmd.id, cmd.image)],
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
   },
   deleteContent: {
     label: 'Delete',

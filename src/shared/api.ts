@@ -101,6 +101,9 @@ export interface FolioApi {
     read(id: string): Promise<ArrayBuffer>
     remove(id: string): Promise<undefined>
   }
+  readonly content: {
+    pickImage(): Promise<PickedImage | null>
+  }
   readonly fonts: {
     system(): Promise<SystemFontInfo[]>
     read(path: string): Promise<ArrayBuffer>

@@ -9,6 +9,9 @@ import {
   TextAlignStart,
   Type,
   X,
+  ImagePlus,
+  ImageUp,
+  Trash2,
   type LucideIcon
 } from 'lucide-react'
 import type { TextAlign } from '@shared/text-layout'
@@ -17,7 +20,7 @@ import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
 import { pageVersion, views } from '../view-store'
-import { deleteSelectedContent, writeText } from './actions'
+import { chooseImage, deleteSelectedContent, replaceSelectedImage, writeText } from './actions'
 import {
   contentEdit,
   loadContentObjects,
@@ -32,7 +35,8 @@ import { rgbCss } from './text-css'
 
 const TOOLS: readonly { readonly id: ContentTool; readonly label: string; readonly icon: LucideIcon }[] = [
   { id: 'select', label: 'Select content', icon: MousePointer2 },
-  { id: 'text', label: 'Add text', icon: Type }
+  { id: 'text', label: 'Add text', icon: Type },
+  { id: 'image', label: 'Add image', icon: ImagePlus }
 ]
 
 const SIZES = [6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72] as const
@@ -70,6 +74,7 @@ export function EditContentToolbar({
   const tool = useContentEdit((s) => s.tool)
   const style = useContentEdit((s) => s.editing?.style ?? s.style)
   const system = useFontFamilies((s) => s.system)
+  const selectedKind = useContentEdit((s) => (s.selected?.docId === docId ? s.selected.kind : null))
 
   useEffect(() => {
     if (on) void loadSystemFonts()
@@ -134,7 +139,14 @@ export function EditContentToolbar({
           data-testid={`content-tool-${t.id}`}
           className={cn(tool === t.id && 'bg-accent text-accent-foreground')}
           onClick={() => {
-            contentEdit.setTool(t.id)
+            if (t.id !== 'image') {
+              contentEdit.setTool(t.id)
+              return
+            }
+            // The picture first, then click or drag where it goes.
+            void chooseImage().then((img) => {
+              if (img) contentEdit.placeImage(img)
+            })
           }}
         >
           <t.icon />
@@ -244,8 +256,33 @@ export function EditContentToolbar({
           <a.icon />
         </Button>
       ))}
+      {selectedKind === 'image' && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="content-replace-image"
+            onClick={() => void replaceSelectedImage(commands)}
+          >
+            <ImageUp /> Replace…
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="content-delete"
+            onClick={() => void deleteSelectedContent(commands)}
+          >
+            <Trash2 /> Delete
+          </Button>
+        </>
+      )}
       <span className="ml-3 truncate text-xs text-muted-foreground">
-        {tool === 'text' ? 'Click or drag on the page, then type.' : 'Double-click text to change it.'}
+        {tool === 'text'
+          ? 'Click or drag on the page, then type.'
+          : tool === 'image'
+            ? 'Click or drag on the page to place the picture.'
+            : 'Double-click text to change it. Drag a corner to resize a picture.'}
       </span>
       <Button
         variant="ghost"

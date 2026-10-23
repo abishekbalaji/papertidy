@@ -208,6 +208,8 @@ export interface IpcContract {
   'signatures:remove': { args: [id: string]; result: undefined }
   /** Deletes the whole library (offered when it is locked). */
   'signatures:clear': { args: []; result: undefined }
+  /** Edit Content (M8): asks for a PNG or JPEG to place, and returns its bytes; null if cancelled. */
+  'content:pickImage': { args: []; result: PickedImage | null }
   /** System fonts (M8): every installed face, scanned once per run. */
   'fonts:system': { args: []; result: SystemFontInfo[] }
   /** A system font's file, only for a face from that list whose licence allows embedding. */
