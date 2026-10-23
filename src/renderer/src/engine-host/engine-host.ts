@@ -1,4 +1,4 @@
-import type { ContentObjectInfo } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
@@ -179,6 +179,10 @@ export class EngineHost {
 
   contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>> {
     return this.withSlot(docId, (slot) => slot.api.contentObjects(docId, page))
+  }
+
+  editableLinks(docId: string, page: number): Promise<EngineResult<EditableLink[]>> {
+    return this.withSlot(docId, (slot) => slot.api.editableLinks(docId, page))
   }
 
   missingGlyphs(

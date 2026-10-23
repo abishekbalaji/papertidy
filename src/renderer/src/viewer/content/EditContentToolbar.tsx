@@ -10,6 +10,7 @@ import {
   Type,
   X,
   ImagePlus,
+  Link2,
   ImageUp,
   Trash2,
   type LucideIcon
@@ -19,7 +20,8 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
-import { pageVersion, views } from '../view-store'
+import { pageVersion, useViews, views } from '../view-store'
+import { LinkDialog } from './LinkDialog'
 import { chooseImage, deleteSelectedContent, replaceSelectedImage, writeText } from './actions'
 import {
   contentEdit,
@@ -36,7 +38,8 @@ import { rgbCss } from './text-css'
 const TOOLS: readonly { readonly id: ContentTool; readonly label: string; readonly icon: LucideIcon }[] = [
   { id: 'select', label: 'Select content', icon: MousePointer2 },
   { id: 'text', label: 'Add text', icon: Type },
-  { id: 'image', label: 'Add image', icon: ImagePlus }
+  { id: 'image', label: 'Add image', icon: ImagePlus },
+  { id: 'link', label: 'Add a link', icon: Link2 }
 ]
 
 const SIZES = [6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72] as const
@@ -75,6 +78,8 @@ export function EditContentToolbar({
   const style = useContentEdit((s) => s.editing?.style ?? s.style)
   const system = useFontFamilies((s) => s.system)
   const selectedKind = useContentEdit((s) => (s.selected?.docId === docId ? s.selected.kind : null))
+  const linkDialog = useContentEdit((s) => s.linkDialog)
+  const pageCount = useViews((s) => s.views[docId]?.sizes.length ?? 0)
 
   useEffect(() => {
     if (on) void loadSystemFonts()
@@ -256,6 +261,22 @@ export function EditContentToolbar({
           <a.icon />
         </Button>
       ))}
+      {linkDialog?.docId === docId && (
+        <LinkDialog state={linkDialog} pageCount={pageCount} commands={commands} />
+      )}
+      {selectedKind === 'link' && (
+        <>
+          <div className="mx-2 h-5 w-px bg-border" />
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="content-delete-link"
+            onClick={() => void deleteSelectedContent(commands)}
+          >
+            <Trash2 /> Delete link
+          </Button>
+        </>
+      )}
       {selectedKind === 'image' && (
         <>
           <div className="mx-2 h-5 w-px bg-border" />
@@ -282,7 +303,9 @@ export function EditContentToolbar({
           ? 'Click or drag on the page, then type.'
           : tool === 'image'
             ? 'Click or drag on the page to place the picture.'
-            : 'Double-click text to change it. Drag a corner to resize a picture.'}
+            : tool === 'link'
+              ? 'Drag over the area that should be a link.'
+              : 'Double-click text to change it. Drag a corner to resize a picture.'}
       </span>
       <Button
         variant="ghost"

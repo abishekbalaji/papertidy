@@ -33,6 +33,7 @@ export type EngineErrorCode =
   | 'MISSING_GLYPHS'
   | 'CONTENT_UNREADABLE'
   | 'BAD_IMAGE'
+  | 'BAD_LINK'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -288,6 +289,26 @@ export type EditCommand =
       readonly dy: number
     }
   | {
+      /** Adds a link over a page-space box (M8). */
+      readonly kind: 'addLink'
+      readonly page: number
+      readonly rect: readonly [number, number, number, number]
+      readonly target: LinkEditTarget
+    }
+  | {
+      /** Moves or resizes a link, or changes where it goes (M8). */
+      readonly kind: 'editLink'
+      readonly page: number
+      readonly id: number
+      readonly rect?: readonly [number, number, number, number]
+      readonly target?: LinkEditTarget
+    }
+  | {
+      readonly kind: 'deleteLinks'
+      readonly page: number
+      readonly ids: readonly number[]
+    }
+  | {
       /** Fits content (an image) into a new page-space box (M8). */
       readonly kind: 'resizeContent'
       readonly page: number
@@ -438,6 +459,19 @@ export interface EditResult {
   readonly change: PageChange
   /** Ids of annotations this step created (to select them). */
   readonly created?: readonly number[]
+}
+
+/** Where a link Folio writes goes (M8): a page of this document, or a web or mail address. */
+export type LinkEditTarget =
+  { readonly kind: 'page'; readonly page: number } | { readonly kind: 'uri'; readonly uri: string }
+
+/** A link as Edit Content shows it (M8). `other`: a target Folio can't edit (named, remote, script…). */
+export interface EditableLink {
+  /** The link annotation's object number. */
+  readonly id: number
+  /** Page space. */
+  readonly rect: readonly [number, number, number, number]
+  readonly target: LinkEditTarget | { readonly kind: 'other' }
 }
 
 /** A text box Folio adds as page content (M8). */

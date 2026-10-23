@@ -1,4 +1,4 @@
-import type { ContentObjectInfo } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
@@ -82,6 +82,7 @@ export interface ViewWorkerApi {
   currentBytes(docId: string): EngineResult<Uint8Array>
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
   contentObjects(docId: string, page: number): EngineResult<ContentObjectInfo[]>
+  editableLinks(docId: string, page: number): EngineResult<EditableLink[]>
   missingGlyphs(text: string, font: FontRef, fontBytes?: Uint8Array): EngineResult<string[]>
   signatureCount(docId: string): EngineResult<number>
   formIndex(docId: string): EngineResult<FieldRef[]>

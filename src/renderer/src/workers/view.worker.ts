@@ -59,6 +59,7 @@ const api: ViewWorkerApi = {
   pageLabels: (docId) => getEngine().pageLabels(docId),
   pageFields: (docId, page) => getEngine().pageFields(docId, page),
   contentObjects: (docId, page) => getEngine().contentObjects(docId, page),
+  editableLinks: (docId, page) => getEngine().editableLinks(docId, page),
   missingGlyphs: (text, font, bytes) => getEngine().missingGlyphs(text, font, bytes),
   signatureCount: (docId) => getEngine().signatureCount(docId),
   formIndex: (docId) => getEngine().formIndex(docId),

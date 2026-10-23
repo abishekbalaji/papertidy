@@ -9,6 +9,7 @@ import type {
   EngineResult,
   FieldInfo,
   ContentObjectInfo,
+  EditableLink,
   FieldRef,
   FormInfo,
   LinkTarget,
@@ -37,6 +38,7 @@ import { readLabelRanges } from './labels'
 import { formIndex, formInfo, pageFields } from './forms'
 import { countSignatures } from './flatten'
 import { listContentObjects, missingGlyphs } from './content-objects'
+import { listLinks } from './links-edit'
 import type { FontRef } from '@shared/fonts'
 import { formValues } from './fill'
 import type { FormEntry } from '@shared/form-data'
@@ -50,6 +52,7 @@ import {
   commandLabel,
   commandPermission,
   commandTouches,
+  commandResyncs,
   editState,
   mutate,
   newTrack,
@@ -373,6 +376,11 @@ export class Engine {
       return { ok: false, error: classifyError(err, 'other') }
     }
     d.doc.endOperation()
+    if (commandResyncs(cmd)) {
+      // MuPDF re-reads its cached pages on undo and redo (S37).
+      d.doc.undo()
+      d.doc.redo()
+    }
     const change = commandTouches(cmd, pagesBefore, d.doc)
     recordStep(d.track, d.doc.getJournal().position, change)
     const result = this.changed(docId, d, change)
@@ -438,6 +446,19 @@ export class Engine {
       return fail('NO_SUCH_PAGE')
     try {
       return ok(listContentObjects(d.doc, pageIndex))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The links of a page as Edit Content edits them (M8). */
+  editableLinks(docId: string, pageIndex: number): EngineResult<EditableLink[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= d.info.pageCount)
+      return fail('NO_SUCH_PAGE')
+    try {
+      return ok(listLinks(d.doc, pageIndex))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

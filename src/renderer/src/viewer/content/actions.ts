@@ -113,6 +113,11 @@ export async function deleteSelectedContent(commands: CommandBus): Promise<boole
   const sel = contentEdit.get().selected
   if (!sel) return false
   contentEdit.clear()
-  await commands.run(sel.docId, { kind: 'deleteContent', page: sel.page, ids: [sel.id] })
+  await commands.run(
+    sel.docId,
+    sel.kind === 'link'
+      ? { kind: 'deleteLinks', page: sel.page, ids: [sel.id] }
+      : { kind: 'deleteContent', page: sel.page, ids: [sel.id] }
+  )
   return true
 }

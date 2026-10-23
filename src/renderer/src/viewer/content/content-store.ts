@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ContentObjectInfo, TextBoxSpec } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink, LinkEditTarget, TextBoxSpec } from '@shared/engine-types'
 import { familyStyle, fontKey, type FontFamily, type FontRef } from '@shared/fonts'
 import type { TextAlign } from '@shared/text-layout'
 import type { RenderService } from '../render-service'
@@ -16,7 +16,7 @@ export interface TextStyle {
   readonly align: TextAlign
 }
 
-export type ContentTool = 'select' | 'text' | 'image'
+export type ContentTool = 'select' | 'text' | 'image' | 'link'
 
 /** A picture chosen with Add image, waiting to be placed (pixels, for its proportions). */
 export interface PendingImage {
@@ -46,11 +46,21 @@ interface ContentEditState {
     readonly docId: string
     readonly page: number
     readonly id: number
-    readonly kind: 'text' | 'image' | 'other'
+    readonly kind: 'text' | 'image' | 'other' | 'link'
   } | null
   readonly editing: TextEditing | null
   readonly style: TextStyle
   readonly image: PendingImage | null
+  /** The link dialog: a new link over `rect` (id null) or an existing one. */
+  readonly linkDialog: LinkDialogState | null
+}
+
+export interface LinkDialogState {
+  readonly docId: string
+  readonly page: number
+  readonly id: number | null
+  readonly rect: readonly [number, number, number, number]
+  readonly target: LinkEditTarget | { readonly kind: 'other' } | null
 }
 
 export const useContentEdit = create<ContentEditState>(() => ({
@@ -59,6 +69,7 @@ export const useContentEdit = create<ContentEditState>(() => ({
   selected: null,
   editing: null,
   image: null,
+  linkDialog: null,
   style: { family: 'Helvetica', bold: false, italic: false, size: 12, color: [0, 0, 0], align: 'left' }
 }))
 
@@ -77,7 +88,7 @@ export const contentEdit = {
   placeImage(image: PendingImage): void {
     useContentEdit.setState({ tool: 'image', image, selected: null })
   },
-  select(docId: string, page: number, id: number, kind: 'text' | 'image' | 'other' = 'text'): void {
+  select(docId: string, page: number, id: number, kind: 'text' | 'image' | 'other' | 'link' = 'text'): void {
     useContentEdit.setState({ selected: { docId, page, id, kind } })
   },
   clear(): void {
@@ -85,6 +96,9 @@ export const contentEdit = {
   },
   edit(e: TextEditing | null): void {
     useContentEdit.setState({ editing: e })
+  },
+  linkDialog(d: LinkDialogState | null): void {
+    useContentEdit.setState({ linkDialog: d })
   },
   setStyle(patch: Partial<TextStyle>): void {
     useContentEdit.setState((s) => ({
@@ -128,6 +142,28 @@ export function styleOf(spec: TextBoxSpec): TextStyle {
     color: spec.color,
     align: spec.align
   }
+}
+
+const links = new Map<string, Promise<readonly EditableLink[]>>()
+
+/** A page's links, by page version. */
+export function loadEditableLinks(
+  render: RenderService,
+  docId: string,
+  page: number,
+  version: number
+): Promise<readonly EditableLink[]> {
+  const key = `${docId}|${page}|${version}`
+  let p = links.get(key)
+  if (!p) {
+    p = render.host.editableLinks(docId, page).then((r) => (r.ok ? r.value : []))
+    links.set(key, p)
+    if (links.size > 200) {
+      const first = links.keys().next().value
+      if (first !== undefined) links.delete(first)
+    }
+  }
+  return p
 }
 
 const objects = new Map<string, Promise<readonly ContentObjectInfo[]>>()

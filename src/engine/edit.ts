@@ -34,6 +34,7 @@ import {
   moveContentObjects
 } from './content-objects'
 import { readPageContent } from './content/page-content'
+import { addLink, deleteLinks, editLink, linkIds, validLinkTarget } from './links-edit'
 import type { TextBoxSpec } from '@shared/engine-types'
 
 /** The renderer is untrusted: a text box's settings, checked at run time. */
@@ -144,6 +145,12 @@ interface CommandSpec<K extends Kind> {
    * after), and whether their text changes too.
    */
   readonly touches: (cmd: CommandOf<K>, pageCount: number, doc: Mupdf.PDFDocument) => PageChange
+  /**
+   * Changes PDF objects MuPDF caches per page (links written to /Annots
+   * directly): the engine undoes and redoes the step at once, which makes
+   * MuPDF re-read its open pages (S37).
+   */
+  readonly resync?: true
 }
 
 /** Source documents opened by check() for run() (insertPagesFrom), so they're opened once. */
@@ -453,6 +460,51 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     touches: (cmd) => ({ pages: [cmd.page], text: true })
   },
+  addLink: {
+    label: 'Add Link',
+    permission: 'annotate',
+    resync: true,
+    check(doc, cmd) {
+      const [x0, y0, x1, y1] = cmd.rect
+      if (![x0, y0, x1, y1].every(Number.isFinite) || x1 - x0 < 1 || y1 - y0 < 1) return 'UNKNOWN'
+      return validLinkTarget(cmd.target, doc.countPages()) ? null : 'BAD_LINK'
+    },
+    run: (doc, cmd) => [addLink(doc, cmd.page, cmd.rect, cmd.target)],
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  editLink: {
+    label: (cmd) => (cmd.target ? 'Change Link' : 'Move Link'),
+    permission: 'annotate',
+    resync: true,
+    check(doc, cmd) {
+      if (cmd.target && !validLinkTarget(cmd.target, doc.countPages())) return 'BAD_LINK'
+      if (cmd.rect) {
+        const [x0, y0, x1, y1] = cmd.rect
+        if (![x0, y0, x1, y1].every(Number.isFinite) || x1 - x0 < 1 || y1 - y0 < 1) return 'UNKNOWN'
+      }
+      return linkIds(doc, cmd.page).includes(cmd.id) ? null : 'NOT_FOUND'
+    },
+    run(doc, cmd) {
+      editLink(doc, cmd.page, cmd.id, {
+        ...(cmd.rect ? { rect: cmd.rect } : {}),
+        ...(cmd.target ? { target: cmd.target } : {})
+      })
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  deleteLinks: {
+    label: (cmd) => (cmd.ids.length === 1 ? 'Delete Link' : 'Delete Links'),
+    permission: 'annotate',
+    resync: true,
+    check(doc, cmd) {
+      const ids = linkIds(doc, cmd.page)
+      return cmd.ids.length > 0 && cmd.ids.every((id) => ids.includes(id)) ? null : 'NOT_FOUND'
+    },
+    run(doc, cmd) {
+      deleteLinks(doc, cmd.page, cmd.ids)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
   resizeContent: {
     label: 'Resize',
     permission: 'edit',
@@ -712,6 +764,11 @@ export function commandLabel(cmd: EditCommand): string {
 
 export function commandCheck(doc: Mupdf.PDFDocument, cmd: EditCommand): EngineErrorCode | null {
   return spec(cmd).check?.(doc, cmd) ?? null
+}
+
+/** The command writes objects MuPDF caches per page: re-sync after it (S37). */
+export function commandResyncs(cmd: EditCommand): boolean {
+  return spec(cmd).resync === true
 }
 
 export function commandPermission(cmd: EditCommand): CommandSpec<Kind>['permission'] {

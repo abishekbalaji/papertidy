@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ContentObjectInfo, PageSize, ViewRotation } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink, PageSize, ViewRotation } from '@shared/engine-types'
 import { pageRectToPixels, pageToPixel, pixelToPage } from '@shared/geometry'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
@@ -9,6 +9,7 @@ import { commitText, writeText } from './actions'
 import {
   contentEdit,
   loadContentObjects,
+  loadEditableLinks,
   styleFont,
   styleOf,
   useContentEdit,
@@ -59,6 +60,7 @@ export function ContentLayer({
     s.editing?.docId === docId && s.editing.page === page ? s.editing : null
   )
   const [objects, setObjects] = useState<readonly ContentObjectInfo[]>([])
+  const [links, setLinks] = useState<readonly EditableLink[]>([])
   const [drag, setDrag] = useState<{
     id: number
     dx: number
@@ -74,6 +76,9 @@ export function ContentLayer({
     void loadContentObjects(render, docId, page, version).then((list) => {
       if (live) setObjects(list)
     })
+    void loadEditableLinks(render, docId, page, version).then((list) => {
+      if (live) setLinks(list)
+    })
     return () => {
       live = false
     }
@@ -88,7 +93,7 @@ export function ContentLayer({
 
   /** The text tool: drag a box (or click for a default width), then type. */
   const onDown = (e: React.PointerEvent<HTMLDivElement>): void => {
-    if ((tool !== 'text' && tool !== 'image') || e.button !== 0 || e.target !== e.currentTarget) return
+    if (tool === 'select' || e.button !== 0 || e.target !== e.currentTarget) return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     const p = toPage(e)
@@ -104,6 +109,16 @@ export function ContentLayer({
     const [x0, y0, x1, y1] = draft
     setDraft(null)
     const dragged = Math.abs(x1 - x0) * view.scale > DRAG_PX
+    if (tool === 'link') {
+      // A dragged area, or a 120 × 20 pt one at the click; then where it goes.
+      const rect: [number, number, number, number] =
+        dragged && Math.abs(y1 - y0) * view.scale > DRAG_PX
+          ? [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
+          : [x0, y0, Math.min(size.width, x0 + 120), Math.min(size.height, y0 + 20)]
+      contentEdit.setTool('select')
+      contentEdit.linkDialog({ docId, page, id: null, rect, target: null })
+      return
+    }
     if (tool === 'image') {
       void placeImage(
         dragged ? [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)] : null,
@@ -159,13 +174,30 @@ export function ContentLayer({
       data-testid="content-layer"
       className="absolute inset-0"
       style={{
-        pointerEvents: tool === 'text' || tool === 'image' ? 'auto' : 'none',
-        cursor: tool === 'text' ? 'text' : tool === 'image' ? 'copy' : undefined
+        pointerEvents: tool === 'select' ? 'none' : 'auto',
+        cursor:
+          tool === 'text' ? 'text' : tool === 'image' ? 'copy' : tool === 'link' ? 'crosshair' : undefined
       }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
     >
+      {links.map((l) => (
+        <LinkBox
+          key={`link-${l.id}`}
+          link={l}
+          view={view}
+          selected={selected === l.id}
+          toPage={toPage}
+          onSelect={() => {
+            contentEdit.select(docId, page, l.id, 'link')
+          }}
+          onChange={(rect) => void commands.run(docId, { kind: 'editLink', page, id: l.id, rect })}
+          onOpen={() => {
+            contentEdit.linkDialog({ docId, page, id: l.id, rect: l.rect, target: l.target })
+          }}
+        />
+      ))}
       {objects.map((o) => {
         if (editing?.id === o.id) return null
         const d = drag?.id === o.id ? drag : null
@@ -333,6 +365,99 @@ export function ContentLayer({
           view={view}
           render={render}
           commands={commands}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * A link in Edit Content (M8): drag to move it, its corner to resize it,
+ * double-click to change where it goes.
+ */
+function LinkBox({
+  link,
+  view,
+  selected,
+  toPage,
+  onSelect,
+  onChange,
+  onOpen
+}: {
+  link: EditableLink
+  view: View
+  selected: boolean
+  toPage: (e: { clientX: number; clientY: number }) => Pt
+  onSelect: () => void
+  onChange: (rect: readonly [number, number, number, number]) => void
+  onOpen: () => void
+}): React.JSX.Element {
+  const [preview, setPreview] = useState<readonly [number, number, number, number] | null>(null)
+  const [x0, y0, x1, y1] = pageRectToPixels(preview ?? link.rect, view)
+  /** Follows the pointer from a press; `shape` turns the page-space offset into the new box. */
+  const track = (
+    e: React.PointerEvent<HTMLElement>,
+    shape: (dx: number, dy: number) => readonly [number, number, number, number]
+  ): void => {
+    e.stopPropagation()
+    e.preventDefault()
+    onSelect()
+    const start = toPage(e)
+    const el = e.currentTarget
+    el.setPointerCapture(e.pointerId)
+    let moved = false
+    const move = (ev: PointerEvent): void => {
+      const p = toPage(ev)
+      if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) * view.scale < DRAG_PX) return
+      moved = true
+      setPreview(shape(p[0] - start[0], p[1] - start[1]))
+    }
+    const up = (ev: PointerEvent): void => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      setPreview(null)
+      if (!moved) return
+      const p = toPage(ev)
+      onChange(shape(p[0] - start[0], p[1] - start[1]))
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+  }
+  const [rx0, ry0, rx1, ry1] = link.rect
+  const where =
+    link.target.kind === 'page'
+      ? `Goes to page ${link.target.page + 1}`
+      : link.target.kind === 'uri'
+        ? `Goes to ${link.target.uri}`
+        : 'Goes somewhere Folio can’t show'
+  return (
+    <div
+      data-content-edit
+      data-testid="content-link"
+      data-link-id={link.id}
+      aria-label={`Link. ${where}`}
+      title={`${where}. Double-click to change.`}
+      className={cn(
+        'pointer-events-auto absolute cursor-move bg-violet-400/10 outline-1 outline-violet-500/70 outline-dashed hover:bg-violet-400/20',
+        selected && 'outline-2 outline-violet-600'
+      )}
+      style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
+      onPointerDown={(e) => {
+        if (e.button === 0) track(e, (dx, dy) => [rx0 + dx, ry0 + dy, rx1 + dx, ry1 + dy])
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        onOpen()
+      }}
+    >
+      {selected && (
+        <div
+          data-content-edit
+          data-testid="link-handle-corner"
+          className="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize rounded-[1px] border border-violet-600 bg-white"
+          onPointerDown={(e) => {
+            track(e, (dx, dy) => [rx0, ry0, Math.max(rx0 + 4, rx1 + dx), Math.max(ry0 + 4, ry1 + dy)])
+          }}
         />
       )}
     </div>
