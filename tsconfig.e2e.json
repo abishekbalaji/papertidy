@@ -15,6 +15,7 @@
     "scripts/fixtures/**/*",
     "src/engine/**/*",
     "src/main/security-policy.ts",
+    "src/main/signing.ts",
     "src/preload/window.d.ts",
     "src/renderer/src/test-hooks-types.ts",
     "src/renderer/src/viewer/viewer-debug.ts",

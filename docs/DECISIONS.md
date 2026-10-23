@@ -165,14 +165,39 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-007: Signature approach
 
-- **Status:** Provisional · 2026-10-18 · M9 (final decision in M9)
-- **Context:** The npm WASM build has no sign or verify APIs (see D-003).
+- **Status:** Accepted · 2026-10-23 · M9 slice 1 (owner's approval of the M9 plan; spikes S41–S46)
+- **Context:** MuPDF.js 1.28.1 has no sign or verify API. It has only `countVersions()` and `validateChangeHistory()`, and the latter returned 0 for every file in the M9 probe, including one whose page content was replaced after signing, so it can't detect changes. `@signpdf/signpdf` 3.3.0 can't find MuPDF's placeholder: it expects `/ByteRange [` with a space, and MuPDF writes `/ByteRange[0/**********…]`.
 - **Decision:**
-  - MuPDF.js creates the signature field, the widget and its appearance, and a `/Sig` dictionary with a fixed-size `/Contents` placeholder and a `/ByteRange` placeholder, then saves incrementally.
-  - `@signpdf/signpdf` with `@signpdf/signer-p12` fills in the CMS.
-  - `pkijs` verifies the CMS and the certificate chain.
-  - MuPDF `validateChangeHistory` and `countVersions` detect changes after signing.
-- **Alternatives:** A native `mutool` sidecar, which has the full signing API, at the cost of per-OS binaries. `@signpdf/placeholder-plain`, which is weak on files with xref streams.
+  - **Prepare (engine, `engine/sign-fields.ts`):**
+    - Runs on a document opened from the bytes to sign. MuPDF creates the field (or fills an existing empty one), the widget, Folio's own appearance and the `/Sig` dictionary.
+    - `/ByteRange` is `[0` and three names of ten asterisks; `/Contents` is 16 KiB of zeros as a hex string. `/SigFlags 3` is set.
+    - The document is saved incrementally: the first incremental save after opening, the one D-003 says MuPDF gets right.
+  - **Splice (`shared/digital-signatures.ts`, pure):**
+    - Finds the last placeholder and writes the byte range in place, padded with spaces inside the brackets.
+    - The CMS goes into `/Contents` as zero-padded hex. Nothing moves, so the xref stays right.
+  - **CMS (main, `main/signing.ts`):** `@signpdf/signer-p12` with `node-forge` makes a detached CMS (SHA-256, signed attributes contentType, signingTime and messageDigest), with every certificate of the `.p12`. Private keys and passphrases stay in main.
+  - **Verify (engine worker):**
+    - `pkijs` with WebCrypto checks integrity and the chain.
+    - This changes the plan's `main/verify.ts`: the worker already holds the file, so the bytes aren't copied to main.
+    - The trust roots (Node's `tls.rootCertificates`, the Mozilla list, offline) come from main.
+  - **Changes after signing (Folio's own):**
+    - Finds the objects that later updates write: `N G obj` in the bytes after the signed revision, plus the contents of any object streams there.
+    - Compares each with the same object in the signed revision, which MuPDF opens from the prefix.
+    - Classifies the changed ones by role: page content, annotations, form fields, signatures, pages, other (S44).
+  - **Keys:** RSA only, since forge can't read EC keys; EC IDs are refused with a message (S45). New IDs are RSA-2048 from Node's `crypto.generateKeyPair`, with a self-signed certificate (document-signing EKU) in an AES-256 `.p12`.
+- **Proven:**
+  - S41: signing and verifying, a changed byte fails, no repair on reopen.
+  - S41b: a source with an xref stream and object streams.
+  - S42: the visible box (text, M7 strokes, a `/Rotate 90` page) and signing an existing empty field.
+  - S43: an incremental save after signing keeps the signature, but a second save in the same session is a full rewrite and breaks it. Slice 5 reloads from the written bytes. Two signatures both verify.
+  - S44: object-level change detection.
+  - S45: Folio, OpenSSL 3 default and `-legacy` `.p12` files sign. EC, certificate-only, wrong passphrase and junk are refused.
+  - S46: a chain to a given root verifies. Node has 146 roots, and self-signed certificates don't chain to them.
+- **Alternatives:**
+  - A native `mutool` sidecar (per-OS binaries).
+  - `@signpdf/placeholder-plain`, which is weak on xref streams.
+  - `pkijs` for signing too (needed only for EC keys; deferred).
+- **Consequences:** Every save of a signed document must be incremental, and destructive steps break signatures (slice 5). The 16 KiB placeholder adds about 33 KB per signature.
 
 ### D-008: Shared content-stream toolkit
 
@@ -637,6 +662,10 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | tsx (dev) | 4.23.15 | MIT | Runs TS scripts (`pnpm fixtures`, `test:e2e:packaged`). Its esbuild postinstall is allowed in `pnpm-workspace.yaml` | M0 | slice 5 |
 | @fontsource/dancing-script, @fontsource/great-vibes, @fontsource/caveat | 5.3.0 | OFL-1.1 (fonts and packages) | Handwriting fonts for typed signatures; only the Latin 400 woff2 files are bundled, served locally (rule 7) | M7 | slice 1 |
 | @expo-google-fonts/noto-sans, @expo-google-fonts/noto-serif, @expo-google-fonts/noto-sans-mono | 0.4.2 | MIT (packaging) and OFL-1.1 (fonts) | TTF fonts to embed in added text (M8): MuPDF has only the standard 14 built in and can't read woff2. Only regular, bold, italic and bold italic (Mono: regular, bold) are bundled, about 5.4 MB | M8 | slice 1 |
+| @signpdf/signer-p12 | 3.3.0 (exact; 4.0.0, 4 days old at M9, needs Node ≥ 22) | MIT | Makes the CMS for a PDF signature from a `.p12` (main process only, D-007); brings `@signpdf/utils` 3.3.0 (MIT) | M9 | slice 1 |
+| node-forge | 1.4.0 | BSD-3-Clause OR GPL-2.0 (used under BSD-3-Clause) | PKCS#12 reading and writing, self-signed certificates; `@signpdf/signer-p12`'s peer | M9 | slice 1 |
+| pkijs, asn1js | 3.4.3, 3.1.0 | BSD-3-Clause | Verifies signatures (CMS) and certificate chains with WebCrypto (D-007); pulls in pvtsutils, pvutils, bytestreamjs (MIT) and @noble/hashes (MIT) | M9 | slice 1 |
+| @types/node-forge (dev) | 1.3.14 | MIT | Types | M9 | slice 1 |
 
 Notes:
 - The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.

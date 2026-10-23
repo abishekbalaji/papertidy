@@ -23,7 +23,7 @@ function toUser(m: Mupdf.Matrix, x: number, y: number): [number, number] {
 }
 
 /** The appearance's content stream and resources, in a payload.width × payload.height box (y up). */
-function content(
+export function payloadContent(
   doc: Mupdf.PDFDocument,
   p: SignaturePayload
 ): { stream: string; resources: Mupdf.PDFObject } {
@@ -60,7 +60,7 @@ function cmykToRgb(c: readonly number[]): [number, number, number] {
  * this matrix, then user → page space by the page transform; so the matrix
  * is flip × rotate(deg) × (page transform)⁻¹, with the scale taken out.
  */
-function appearanceMatrix(pageTransform: Mupdf.Matrix, deg: number): Mupdf.Matrix {
+export function appearanceMatrix(pageTransform: Mupdf.Matrix, deg: number): Mupdf.Matrix {
   const M = mupdfModule().Matrix
   const [a, b, c, d] = pageTransform
   const k = Math.sqrt(Math.abs(a * d - b * c)) || 1
@@ -70,7 +70,7 @@ function appearanceMatrix(pageTransform: Mupdf.Matrix, deg: number): Mupdf.Matri
 }
 
 /** Writes /Rect (page-space box → user space) directly, so MuPDF keeps the appearance. */
-function putRect(page: Mupdf.PDFPage, obj: Mupdf.PDFObject, box: readonly number[]): void {
+export function putRect(page: Mupdf.PDFPage, obj: Mupdf.PDFObject, box: readonly number[]): void {
   const m = page.getTransform()
   const p0 = toUser(m, box[0] ?? 0, box[1] ?? 0)
   const p1 = toUser(m, box[2] ?? 0, box[3] ?? 0)
@@ -114,7 +114,7 @@ export function addSignature(
   const obj = a.getObject()
   const p = opts.payload
   const deg = normDeg(opts.rotation)
-  const { stream, resources } = content(doc, p)
+  const { stream, resources } = payloadContent(doc, p)
   const form = doc.addStream(stream, {
     Type: 'XObject',
     Subtype: 'Form',

@@ -10,7 +10,7 @@ export async function ensureFixtures(): Promise<FixtureManifest> {
   if (existing) return existing
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
-  return generateFixtures(mupdf)
+  return await generateFixtures(mupdf)
 }
 
 export function manifest(): FixtureManifest {

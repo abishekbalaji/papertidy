@@ -31,6 +31,25 @@
 | nonLatinGenerated | non-latin-generated.pdf | Cyrillic, Greek, Polish |
 | truncated | truncated.pdf | simple.pdf cut at 55% |
 | notPdf | not-a-pdf.pdf | Text with a .pdf extension |
+| signed | signed.pdf | simple.pdf signed by a self-signed RSA ID (Grace Hopper), visible box on page 1 (M9) |
+| signedChained / testRootCa | signed-chained.pdf / test-root-ca.cer | Signed by Ada Lovelace, issued by Folio Test Root CA; the root's DER certificate to trust in tests (M9) |
+| signedTampered | signed-tampered.pdf | signed.pdf with one signed byte changed by hand: integrity fails (M9) |
+| signedAnnotated | signed-annotated.pdf | signed.pdf plus a note, saved incrementally: intact, annotations changed (M9) |
+| signedChanged | signed-changed.pdf | signed.pdf with page 1's content replaced in a later update: intact, content changed (M9) |
+| signedTwice | signed-twice.pdf | Two signatures in two revisions (M9) |
+
+Signed fixtures use Folio's own signing code, with keys made fresh on each generation. Nothing secret is committed.
+
+## Digital IDs (`identities/`, committed)
+
+Made with OpenSSL 3.2.4 for M9; they are test keys only. Passphrase `folio-test`.
+
+| File | What it is | Made with |
+|---|---|---|
+| openssl-modern.p12 | RSA-2048, self-signed (OpenSSL Modern Test), OpenSSL 3 defaults (AES-256-CBC, PBKDF2, SHA-256 MAC) | `openssl req -x509 -newkey rsa:2048 …` then `openssl pkcs12 -export` |
+| openssl-legacy.p12 | The same key and certificate, legacy encryption (3DES, RC2) | `openssl pkcs12 -export -legacy` |
+| openssl-ec.p12 | P-256 elliptic-curve key (Folio refuses it: RSA only) | `openssl ecparam -name prime256v1 -genkey` … `pkcs12 -export` |
+| openssl-cert-only.p12 | The RSA certificate with no private key | `openssl pkcs12 -export -nokeys` |
 
 ## Manual (`manual/`, committed, each with source and license)
 

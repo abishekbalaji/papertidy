@@ -20,6 +20,7 @@ import {
   type Rect,
   type SecretSpec
 } from './manifest'
+import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
 export const MANIFEST_PATH = join(GENERATED_DIR, 'manifest.json')
@@ -90,7 +91,7 @@ function lcg(seed: number): (n: number) => number {
   }
 }
 
-export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
+export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManifest> {
   mkdirSync(GENERATED_DIR, { recursive: true })
   const out: Out = {}
 
@@ -1366,6 +1367,11 @@ export function generateFixtures(mupdf: MupdfModule): FixtureManifest {
     },
     out
   )
+
+  // --- digital signatures (M9) -----------------------------------------------
+  await signedFixtures(mupdf, simple, (name, file, bytes, entry) => {
+    write(name, file, bytes, entry, out)
+  })
 
   const manifest: FixtureManifest = {
     version: FIXTURE_VERSION,

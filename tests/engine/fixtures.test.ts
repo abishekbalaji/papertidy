@@ -25,6 +25,38 @@ function pageText(doc: Mupdf.PDFDocument, i: number): string {
 }
 
 describe('generated fixtures', () => {
+  it('signed fixtures (M9): MuPDF reads them without repair; each has its signatures, and the later updates keep the signed bytes', () => {
+    const sigs = (doc: Mupdf.PDFDocument): string[] => {
+      const out: string[] = []
+      const fields = doc.getTrailer().get('Root', 'AcroForm', 'Fields')
+      fields.forEach((f) => {
+        const v = f.get('V')
+        if (v.isDictionary() && v.get('Type').asName() === 'Sig') out.push(v.get('Name').asString())
+      })
+      return out
+    }
+    for (const name of [
+      'signed',
+      'signedChained',
+      'signedTampered',
+      'signedAnnotated',
+      'signedChanged',
+      'signedTwice'
+    ]) {
+      const doc = open(name)
+      expect(doc.wasRepaired(), name).toBe(false)
+      expect(doc.countPages(), name).toBe(fixture(name).pageCount)
+      expect(sigs(doc).length, name).toBe(fixture(name).expect?.signatures)
+    }
+    expect(sigs(open('signedTwice'))).toEqual(['Grace Hopper', 'Ada Lovelace'])
+    const signed = Buffer.from(fixture('signed').bytes())
+    for (const name of ['signedAnnotated', 'signedChanged', 'signedTwice'])
+      expect(Buffer.from(fixture(name).bytes()).subarray(0, signed.length).equals(signed), name).toBe(true)
+    const tampered = Buffer.from(fixture('signedTampered').bytes())
+    expect(tampered.length).toBe(signed.length)
+    expect(tampered.compare(signed)).not.toBe(0)
+  })
+
   it.each(['simple', 'pages500', 'pages1500', 'nonLatinGenerated', 'userPassword'])(
     '%s: page count and known text',
     (name) => {

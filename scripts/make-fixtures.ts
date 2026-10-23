@@ -6,7 +6,7 @@ async function main(): Promise<void> {
   const t0 = performance.now()
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
-  const manifest = generateFixtures(mupdf)
+  const manifest = await generateFixtures(mupdf)
   const names = Object.keys(manifest.fixtures)
   console.log(
     `Generated ${names.length} fixtures in ${GENERATED_DIR} (${((performance.now() - t0) / 1000).toFixed(1)}s)`

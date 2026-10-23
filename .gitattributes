@@ -3,3 +3,6 @@
 *.wasm binary
 *.png binary
 *.traineddata binary
+*.p12 binary
+*.pfx binary
+*.cer binary
