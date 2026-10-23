@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { addBackground, removeDecorations } from '../../src/engine/decorations'
+import { addBackground, addWatermark, removeDecorations } from '../../src/engine/decorations'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'
@@ -65,6 +65,54 @@ describe('backgrounds (M8)', () => {
       let differ = 0
       for (let i = 0; i < img.px.length; i++) if (img.px[i] !== before[p]?.px[i]) differ++
       expect(differ, `page ${p}`).toBe(0)
+    }
+  })
+
+  it('a watermark behind the content stays over a background, whichever was added first', () => {
+    const red = (r: number, g: number, b: number): boolean => r > 200 && g < 120 && b < 120
+    for (const order of ['background first', 'watermark first'] as const) {
+      const doc = new mupdf.PDFDocument(fixture('simple').bytes())
+      const bg = (): void => {
+        addBackground(
+          doc,
+          { content: { kind: 'color', color: [1, 0.92, 0.78] }, opacity: 1, pages: null, replace: true },
+          undefined
+        )
+      }
+      const wm = (): void => {
+        addWatermark(
+          doc,
+          {
+            content: {
+              kind: 'text',
+              text: 'WM',
+              font: { kind: 'standard', name: 'Helvetica-Bold' },
+              size: 120,
+              color: [0.9, 0.1, 0.1]
+            },
+            opacity: 1,
+            rotation: 0,
+            anchor: 'center',
+            offset: [0, 0],
+            behind: true,
+            pages: null,
+            replace: true
+          },
+          undefined,
+          undefined
+        )
+      }
+      if (order === 'background first') {
+        bg()
+        wm()
+      } else {
+        wm()
+        bg()
+      }
+      expect(
+        countInRect(renderRgb(mupdf, doc.loadPage(0)), [200, 330, 420, 460], red).hits,
+        order
+      ).toBeGreaterThan(3000)
     }
   })
 

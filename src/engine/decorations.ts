@@ -159,16 +159,26 @@ export function drawOnPage(
     appendToPage(doc, pageIndex, ops)
     return
   }
-  // Under everything: a stream of its own before the page's (balanced, so nothing leaks).
+  // Under the page's content: a stream of its own before the page's (balanced, so nothing leaks).
+  // Folio's backgrounds stay lowest; anything else behind goes just above them.
   const p = doc.findPage(pageIndex)
   const c = p.get('Contents')
-  const list = doc.newArray()
-  list.push(doc.addStream(`${ops}\n`, {}))
+  const streams: Mupdf.PDFObject[] = []
   if (c.isArray())
     c.forEach((s) => {
-      list.push(s)
+      streams.push(s)
     })
-  else if (c.isStream()) list.push(c)
+  else if (c.isStream()) streams.push(c)
+  let at = 0
+  if (kind !== 'Background')
+    while (at < streams.length && streams[at]?.get('FolioDecoration').toString() === '/Background') at++
+  const mine = doc.addStream(`${ops}\n`, { FolioDecoration: doc.newName(kind) })
+  const list = doc.newArray()
+  streams.forEach((st, k) => {
+    if (k === at) list.push(mine)
+    list.push(st)
+  })
+  if (at >= streams.length) list.push(mine)
   p.put('Contents', list)
 }
 
