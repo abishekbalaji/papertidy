@@ -19,7 +19,13 @@ import { appearanceMatrix, payloadContent, putRect } from './signatures'
  * (D-003).
  */
 
-export type PrepareProblem = 'FIELD_NOT_FOUND' | 'NOT_A_SIGNATURE_FIELD' | 'ALREADY_SIGNED' | 'NO_SUCH_PAGE'
+export type PrepareProblem =
+  | 'FIELD_NOT_FOUND'
+  | 'NOT_A_SIGNATURE_FIELD'
+  | 'ALREADY_SIGNED'
+  | 'NO_SUCH_PAGE'
+  | 'FIELD_READ_ONLY'
+  | 'BAD_VALUE'
 
 /** The field a widget belongs to: itself when it holds /T, else its parent. */
 function fieldOf(widget: Mupdf.PDFObject): Mupdf.PDFObject {
@@ -30,11 +36,17 @@ function fieldOf(widget: Mupdf.PDFObject): Mupdf.PDFObject {
 export function checkTarget(doc: Mupdf.PDFDocument, target: SignatureTarget): PrepareProblem | null {
   if (!Number.isInteger(target.page) || target.page < 0 || target.page >= doc.countPages())
     return 'NO_SUCH_PAGE'
-  if (target.kind === 'new') return null
+  if (target.kind === 'new') {
+    const [x0, y0, x1, y1] = target.rect
+    return [x0, y0, x1, y1].every(Number.isFinite) && x1 - x0 >= 8 && y1 - y0 >= 8 ? null : 'BAD_VALUE'
+  }
   const w = findWidget(doc, target.page, target.widget)
   if (!w) return 'FIELD_NOT_FOUND'
   if (w.getFieldType() !== 'signature') return 'NOT_A_SIGNATURE_FIELD'
-  if (!fieldOf(w.getObject()).get('V').isNull()) return 'ALREADY_SIGNED'
+  const field = fieldOf(w.getObject())
+  if (!field.get('V').isNull()) return 'ALREADY_SIGNED'
+  const ff = field.getInheritable('Ff')
+  if (ff.isNumber() && (Math.round(ff.asNumber()) & 1) !== 0) return 'FIELD_READ_ONLY'
   return null
 }
 
@@ -106,7 +118,8 @@ function appearance(
 /** "Signature 1", "Signature 2"…: the first name no field has. */
 function freeName(doc: Mupdf.PDFDocument): string {
   const taken = new Set<string>()
-  for (let p = 0; p < doc.countPages(); p++) for (const w of doc.loadPage(p).getWidgets()) taken.add(w.getName())
+  for (let p = 0; p < doc.countPages(); p++)
+    for (const w of doc.loadPage(p).getWidgets()) taken.add(w.getName())
   let n = 1
   while (taken.has(`Signature ${n}`)) n++
   return `Signature ${n}`

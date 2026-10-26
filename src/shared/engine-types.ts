@@ -34,6 +34,9 @@ export type EngineErrorCode =
   | 'CONTENT_UNREADABLE'
   | 'BAD_IMAGE'
   | 'BAD_LINK'
+  | 'ALREADY_SIGNED'
+  | 'NOT_A_SIGNATURE_FIELD'
+  | 'SIGN_ENCRYPTED'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -724,7 +727,7 @@ export interface FieldInfo {
   /** Fully qualified ("address.city"). */
   readonly name: string
   readonly kind: FieldKind
-  /** Text, the chosen option's export value, or a button's state ("Off" or its on-value). */
+  /** Text, the chosen option's export value, a button's state ("Off" or its on-value), or "signed" for a signed signature field. */
   readonly value: string
   /** What Reset Form sets (/DV): text, an option, or a button state. */
   readonly defaultValue: string

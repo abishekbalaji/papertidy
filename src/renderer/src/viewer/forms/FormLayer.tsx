@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { certSign } from '../certsign/cert-sign'
 import type { FieldInfo, PageSize, ViewRotation } from '@shared/engine-types'
 import { pageRectToPixels } from '@shared/geometry'
 import { toast } from 'sonner'
@@ -157,6 +158,21 @@ export function FormLayer({
                   toast.message('Folio doesn’t run this button’s action.', {
                     description: 'Scripts and sending forms never run in Folio.'
                   })
+              }}
+            />
+          )
+        if (f.kind === 'signature' && !f.readOnly && f.value !== 'signed')
+          return (
+            <button
+              key={f.id}
+              type="button"
+              {...common}
+              aria-label={`${f.name} (signature field: sign with a Digital ID)`}
+              title="Sign here with a Digital ID"
+              className={cn(look, 'cursor-pointer hover:bg-sky-400/15')}
+              style={style}
+              onClick={() => {
+                certSign.open(docId, { kind: 'field', page, widget: f.id })
               }}
             />
           )

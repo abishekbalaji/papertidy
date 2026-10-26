@@ -563,6 +563,13 @@ export function installMenu(
           ]
         },
         {
+          id: 'doc-sign-certificate',
+          label: 'Sign with Certificate…',
+          click: () => {
+            actions.command('signWithCertificate')
+          }
+        },
+        {
           id: 'doc-flatten-signatures',
           label: 'Flatten Signatures',
           click: () => {

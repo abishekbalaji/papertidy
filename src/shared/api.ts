@@ -119,6 +119,7 @@ export interface FolioApi {
   }
   readonly signing: {
     trustRoots(): Promise<ArrayBuffer[]>
+    sign(id: string, prepared: ArrayBuffer, signingTime: string): Promise<ArrayBuffer | null>
   }
   readonly identities: {
     list(): Promise<DigitalIdList>

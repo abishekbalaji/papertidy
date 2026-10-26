@@ -42,7 +42,8 @@ import { listLinks } from './links-edit'
 import type { FontRef } from '@shared/fonts'
 import { formValues } from './fill'
 import { countSignedFields, signatureFields, verifySignatures } from './verify-signatures'
-import type { SignatureField } from '@shared/digital-signatures'
+import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
+import { checkTarget, prepareSignature } from './sign-fields'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
@@ -517,6 +518,42 @@ export class Engine {
       )
     } catch (err) {
       d.verified = undefined
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /**
+   * The bytes to sign (M9): the document as it is now, saved the way Save
+   * would (incrementally when it can), plus an incremental update with the
+   * signature field, its appearance and the placeholders main fills in.
+   * The document itself is unchanged; it is reloaded from the signed file.
+   */
+  prepareSignature(
+    docId: string,
+    target: SignatureTarget,
+    details: SignatureDetails
+  ): EngineResult<Uint8Array> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (d.info.encrypted) return fail('SIGN_ENCRYPTED')
+    try {
+      const incremental =
+        !d.track.savedIncrementally && !d.track.removedPages && d.doc.canBeSavedIncrementally()
+      // An incremental save spends this session's one good incremental save (D-003).
+      if (incremental) d.track.savedIncrementally = true
+      const buf = d.doc.saveToBuffer(incremental ? 'incremental' : 'garbage=1,compress')
+      const base = buf.asUint8Array().slice()
+      buf.destroy()
+      const scratch = this.mupdf.Document.openDocument(base, 'application/pdf').asPDF()
+      if (!scratch) return fail('UNKNOWN')
+      try {
+        const problem = checkTarget(scratch, target)
+        if (problem) return fail(problem)
+        return ok(prepareSignature(scratch, target, details))
+      } finally {
+        scratch.destroy()
+      }
+    } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
   }

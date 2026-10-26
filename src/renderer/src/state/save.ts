@@ -7,6 +7,8 @@ import type { DocumentController } from './documents'
 import { edits } from './edits'
 import { flattenSignaturesOnSave } from './settings'
 import { flattenCopy, flattenSignatures } from '../viewer/sign/flatten'
+import { ipcMessage } from '../lib/ipc-message'
+import type { SignatureDetails, SignatureTarget } from '@shared/digital-signatures'
 
 /** Show "Saving…" only for saves that take longer than this (rule 5). */
 const PROGRESS_AFTER_MS = 200
@@ -69,6 +71,66 @@ export class SaveController {
     }
     if (purpose === 'saveAs' && !(await this.flattenFirst(tabId))) return false
     return this.write(tabId, target, 'full', purpose === 'saveAs')
+  }
+
+  /**
+   * Signs with a Digital ID and writes the signed file (M9). Like Save As,
+   * the tab then shows that file (the current one is offered, overwriting
+   * it keeps a .bak). The signature is added as an incremental update, so
+   * everything before it stays byte for byte; the document reopens from
+   * the signed file, so undo starts over. True if it was signed and saved.
+   */
+  async sign(
+    tabId: string,
+    target: SignatureTarget,
+    details: SignatureDetails,
+    identity: string
+  ): Promise<boolean> {
+    const tab = this.docs.tab(tabId)
+    if (tab?.status.kind !== 'ready') return false
+    // Placed (visual) signatures become page content first, as on any save (M7).
+    if (!(await this.flattenFirst(tabId))) return false
+    const where = tab.untitled
+      ? await window.folio.files.chooseSavePath(null, 'saveAs', tab.handle.name)
+      : await window.folio.files.chooseSavePath(tab.handle.id, 'saveAs')
+    if (!where) return false
+    const other = this.docs.tabByHandle(where.id)
+    if (other && other.id !== tabId) {
+      toast.error(`Couldn’t save ${where.name}`, {
+        description: 'That file is open in another tab. Close it there first.'
+      })
+      return false
+    }
+    return this.commands.after(tabId, async () => {
+      const progress = toast.loading(`Signing ${where.name}…`)
+      const fail = (message: string): false => {
+        toast.dismiss(progress)
+        toast.error('Couldn’t sign the document', { description: message })
+        return false
+      }
+      const prepared = await this.host.prepareSignature(tabId, target, details)
+      if (!prepared.ok) return fail(prepared.error.message)
+      let signed: ArrayBuffer | null
+      try {
+        signed = await window.folio.signing.sign(
+          identity,
+          prepared.value.buffer as ArrayBuffer,
+          details.signingTime
+        )
+      } catch (e) {
+        return fail(ipcMessage(e))
+      }
+      if (!signed) return fail('Enter the Digital ID’s passphrase first.')
+      const res = await window.folio.files.save(where.id, signed)
+      if (!res.ok) return fail(res.message)
+      this.docs.setHandle(tabId, res.handle)
+      this.docs.setBytes(tabId, signed)
+      const st = await this.commands.reopenSaved(tabId, signed)
+      toast.dismiss(progress)
+      if (!st.ok) return false
+      toast.success(`Signed and saved ${where.name}`)
+      return true
+    })
   }
 
   private write(

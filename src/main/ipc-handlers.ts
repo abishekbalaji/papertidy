@@ -359,6 +359,15 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       return der.buffer.slice(der.byteOffset, der.byteOffset + der.byteLength)
     })
   )
+  handle('signing:sign', async (_e, id, prepared, signingTime) => {
+    const bytes = new Uint8Array(expectArrayBuffer(prepared))
+    const time = new Date(expectString(signingTime))
+    if (Number.isNaN(time.getTime())) throw new IpcArgError('Expected a signing time')
+    // Within a day of now: the time goes into the signature.
+    if (Math.abs(time.getTime() - Date.now()) > 864e5) throw new IpcArgError('That signing time is not now')
+    const signed = await deps.identities.sign(expectString(id), bytes, time)
+    return signed ? new Uint8Array(signed).buffer : null
+  })
   handle('identities:list', () => deps.identities.list())
   handle('identities:create', (_e, spec) => {
     if (spec === null || typeof spec !== 'object') throw new IpcArgError('Expected Digital ID details')

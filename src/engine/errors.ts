@@ -28,6 +28,10 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   CONTENT_UNREADABLE: 'Folio can’t read this page’s content well enough to change it.',
   BAD_VALUE: 'That value isn’t one of the field’s choices.',
   BAD_CROP: 'That crop leaves too little of the page, or goes outside it.',
+  ALREADY_SIGNED: 'This signature field is already signed.',
+  NOT_A_SIGNATURE_FIELD: 'That field isn’t a signature field.',
+  SIGN_ENCRYPTED:
+    'Folio can’t sign a password-protected document yet. Save a copy without the password first, then sign that.',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

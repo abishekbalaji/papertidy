@@ -178,6 +178,19 @@ export class CommandBus {
     })
   }
 
+  /**
+   * Call inside `after`: the document was just written as `bytes` (a signed
+   * file, M9). Reopens it from them as a new version, clean; the journal and
+   * any undo boundary start over, since an edit can't reach back past a
+   * signature.
+   */
+  async reopenSaved(docId: string, bytes: ArrayBuffer): Promise<EngineResult<EditState>> {
+    this.dropBoundary(docId)
+    const r = await this.reload(docId, bytes)
+    if (!r.ok) return this.report(r)
+    return this.finish(docId, await this.host.editState(docId))
+  }
+
   /** Waits for queued commands, then runs `fn` (save needs a settled document). */
   after<T>(docId: string, fn: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(docId) ?? Promise.resolve()

@@ -11,6 +11,7 @@ import {
 import type { RenderService } from '../render-service'
 import { useViews, views } from '../view-store'
 import { useSignatureReport } from './signature-report'
+import { certSign } from './cert-sign'
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -152,6 +153,16 @@ export function SignaturesPanel({
   const empty = fields.filter((f) => f.signed === null)
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto p-2" data-testid="signatures-panel">
+      <Button
+        variant="outline"
+        size="sm"
+        data-testid="signatures-sign"
+        onClick={() => {
+          certSign.draw(docId)
+        }}
+      >
+        Sign with Certificate…
+      </Button>
       {fields.length === 0 && (
         <p className="p-1 text-xs text-muted-foreground" data-testid="signatures-none">
           This document has no signature fields.
@@ -176,15 +187,17 @@ export function SignaturesPanel({
               <span className="min-w-0 flex-1 truncate">
                 Empty signature field <span className="font-medium">{f.name}</span>
               </span>
-              {f.page !== null && (
+              {f.page !== null && f.widget !== null && (
                 <Button
                   variant="ghost"
                   size="sm"
+                  data-testid="signature-empty-sign"
                   onClick={() => {
                     views.jumpTo(docId, f.page ?? 0, f.rect?.[0] ?? null, f.rect?.[1] ?? null)
+                    certSign.open(docId, { kind: 'field', page: f.page ?? 0, widget: f.widget ?? 0 })
                   }}
                 >
-                  Page {f.page + 1}
+                  Sign…
                 </Button>
               )}
             </li>

@@ -19,18 +19,13 @@ import {
   type DigitalId,
   type DigitalIdList
 } from '@shared/digital-signatures'
+import { ipcMessage } from '../../lib/ipc-message'
 
 /**
  * Digital IDs (M9): the list in Preferences, and the dialogs that create,
  * import and unlock one. Private keys and passphrases go straight to main;
  * the renderer only sees certificates.
  */
-
-/** An IPC rejection's own message, without Electron's "Error invoking remote method…" prefix. */
-export function ipcMessage(e: unknown): string {
-  const m = e instanceof Error ? e.message : String(e)
-  return m.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
-}
 
 export const shortDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })

@@ -1,5 +1,5 @@
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
-import type { SignatureField } from '@shared/digital-signatures'
+import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
@@ -209,6 +209,15 @@ export class EngineHost {
 
   formInfo(docId: string): Promise<EngineResult<FormInfo>> {
     return this.withSlot(docId, (slot) => slot.api.formInfo(docId))
+  }
+
+  /** The bytes to sign: the document now, plus the signature field and placeholders (M9). */
+  prepareSignature(
+    docId: string,
+    target: SignatureTarget,
+    details: SignatureDetails
+  ): Promise<EngineResult<Uint8Array>> {
+    return this.withSlot(docId, (slot) => slot.api.prepareSignature(docId, target, details))
   }
 
   /** Signature fields and their verification (M9); `roots` from main's trust list. */

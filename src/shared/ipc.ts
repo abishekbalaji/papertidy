@@ -219,6 +219,14 @@ export interface IpcContract {
   'signatures:pickImage': { args: []; result: PickedImage | null }
   /** The root certificates Folio trusts (DER): Node's copy of the Mozilla list, offline (M9). */
   'signing:trustRoots': { args: []; result: ArrayBuffer[] }
+  /**
+   * Signs bytes the engine prepared with a Digital ID (M9). Null when its
+   * passphrase isn't known this session (unlock it first).
+   */
+  'signing:sign': {
+    args: [id: string, prepared: ArrayBuffer, signingTime: string]
+    result: ArrayBuffer | null
+  }
   /** Digital IDs (M9) in userData/identities. Keys and passphrases stay in main. */
   'identities:list': { args: []; result: DigitalIdList }
   /** A new self-signed ID; throws with a readable message for bad details. */
@@ -330,6 +338,7 @@ export type MenuCommand =
   | 'addBates'
   | 'removeBates'
   | 'flattenSignatures'
+  | 'signWithCertificate'
   | 'preferences'
   | 'flattenAll'
   | 'flattenSelected'

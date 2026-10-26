@@ -65,6 +65,10 @@ const api: ViewWorkerApi = {
   formIndex: (docId) => getEngine().formIndex(docId),
   formInfo: (docId) => getEngine().formInfo(docId),
   signatures: (docId, roots) => getEngine().signatures(docId, roots),
+  prepareSignature(docId, target, details) {
+    const r = getEngine().prepareSignature(docId, target, details)
+    return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r
+  },
   formValues: (docId) => getEngine().formValues(docId),
   currentBytes(docId) {
     const r = getEngine().currentBytes(docId)

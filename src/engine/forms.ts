@@ -98,7 +98,15 @@ export function readField(w: Mupdf.PDFWidget, page: number): FieldInfo | null {
     rect: [x0, y0, x1, y1],
     name: w.getName(),
     kind,
-    value: kind === 'checkbox' || kind === 'radio' ? (values[0] ?? 'Off') : (values[0] ?? ''),
+    // A signature field's value is its signature dictionary: "signed", or "" while empty (M9).
+    value:
+      kind === 'signature'
+        ? obj.getInheritable('V').isDictionary()
+          ? 'signed'
+          : ''
+        : kind === 'checkbox' || kind === 'radio'
+          ? (values[0] ?? 'Off')
+          : (values[0] ?? ''),
     values,
     defaultValue,
     options: labels.map((label, i) => ({ label, value: exports[i] ?? label })),

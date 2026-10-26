@@ -3,7 +3,7 @@ import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
-import type { SignatureField } from '@shared/digital-signatures'
+import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
@@ -90,6 +90,11 @@ export interface ViewWorkerApi {
   formIndex(docId: string): EngineResult<FieldRef[]>
   formInfo(docId: string): EngineResult<FormInfo>
   signatures(docId: string, roots: readonly Uint8Array[]): Promise<EngineResult<SignatureField[]>>
+  prepareSignature(
+    docId: string,
+    target: SignatureTarget,
+    details: SignatureDetails
+  ): EngineResult<Uint8Array>
   formValues(docId: string): EngineResult<FormEntry[]>
   pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
   /** Bytes are transferred. The document is clean only after markSaved. */

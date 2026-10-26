@@ -49,6 +49,8 @@ import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
+import { certSign } from './viewer/certsign/cert-sign'
+import { SignDialog } from './viewer/certsign/SignDialog'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -250,6 +252,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'flattenSignatures':
           if (active && views.get(active)) void flattenSignatures(render.host, docs, commands, active)
           break
+        case 'signWithCertificate':
+          if (active && views.get(active)) certSign.draw(active)
+          break
         case 'toggleFieldHighlight':
           formUi.toggleHighlight()
           break
@@ -438,6 +443,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <ExternalLinkDialog />
       <RecoveryDialog docs={docs} autosaver={autosaver} />
       <DecorationDialogs render={render} docs={docs} commands={commands} />
+      <SignDialog saves={saves} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}
