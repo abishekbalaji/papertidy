@@ -20,6 +20,7 @@ import {
   type Rect,
   type SecretSpec
 } from './manifest'
+import { sanitizeFixture } from './sanitize'
 import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
@@ -932,6 +933,9 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
     },
     out
   )
+
+  const sanitize = sanitizeFixture(mupdf)
+  write('sanitize', 'sanitize.pdf', sanitize.bytes, sanitize.entry, out)
 
   // --- non-Latin (generated part; CJK/RTL need a real sample) -----------------
   write(

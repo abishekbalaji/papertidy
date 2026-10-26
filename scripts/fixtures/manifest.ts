@@ -1,13 +1,26 @@
 /** Describes every generated fixture so tests can assert against known facts. */
 
-export const FIXTURE_VERSION = 12
+export const FIXTURE_VERSION = 14
 
 export type Rect = [number, number, number, number]
 
 export interface SecretSpec {
   readonly text: string
   /** Where it lives, for redaction tests (M10). */
-  readonly kind: 'text' | 'image-pixels' | 'vector' | 'metadata' | 'annotation' | 'hidden-text'
+  readonly kind:
+    | 'text'
+    | 'image-pixels'
+    | 'vector'
+    | 'metadata'
+    | 'annotation'
+    | 'hidden-text'
+    | 'invisible-text'
+    | 'off-page'
+    | 'covered-text'
+    | 'layer'
+    | 'javascript'
+    | 'attachment'
+    | 'field'
   readonly page: number | null
   /** Area to redact, in MuPDF page space (top-left origin, y down, points). */
   readonly rect: Rect | null
