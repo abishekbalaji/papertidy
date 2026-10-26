@@ -16,6 +16,7 @@ import type {
   FieldInfo,
   FieldRef,
   FormInfo,
+  MarkInfo,
   MergeSource,
   NUpOptions,
   OutlineNode,
@@ -91,6 +92,7 @@ export interface ViewWorkerApi {
   formIndex(docId: string): EngineResult<FieldRef[]>
   formInfo(docId: string): EngineResult<FormInfo>
   signatures(docId: string, roots: readonly Uint8Array[]): Promise<EngineResult<SignatureField[]>>
+  redactionMarks(docId: string): EngineResult<MarkInfo[]>
   prepareSignature(
     docId: string,
     target: SignatureTarget,

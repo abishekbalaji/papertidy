@@ -21,6 +21,7 @@ import { peekPageText, selection } from './selection/selection'
 import { SelectionOverlay } from './selection/SelectionOverlay'
 import { NoTextHint } from './selection/NoTextHint'
 import { SearchHighlights } from './search/SearchHighlights'
+import { RedactPreviewLayer } from './redact/RedactPreviewLayer'
 import { AnnotationLayer } from './annotations/AnnotationLayer'
 import { useAnnotationPointer } from './annotations/useAnnotationPointer'
 import { useDrawingTools } from './annotations/useDrawingTools'
@@ -755,6 +756,15 @@ function PageSlot({
           docId={docId}
           page={index}
           version={version}
+          size={size}
+          zoom={layout.options.zoom}
+          rotation={layout.options.rotation}
+        />
+      )}
+      {!slow && (
+        <RedactPreviewLayer
+          docId={docId}
+          page={index}
           size={size}
           zoom={layout.options.zoom}
           rotation={layout.options.rotation}

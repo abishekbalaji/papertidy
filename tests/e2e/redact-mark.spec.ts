@@ -117,3 +117,43 @@ test('Redact closes the other editing toolbars, and they close it', async () => 
   await menu('view-comment-toolbar')
   await expect(win.getByTestId('redact-toolbar')).toHaveCount(0)
 })
+
+test('review: marks listed with their text; remove one, undo, remove all; Preview fills them with the label', async () => {
+  await open('secrets')
+  await menu('view-redact')
+  const panel = win.getByTestId('redact-panel')
+  await expect(panel.getByTestId('marks-none')).toBeVisible()
+  await win.evaluate(async (id) => {
+    const hits = await window.__folioTest?.search(id, 'SECRET-ALPHA-7731', 0, 1)
+    const q = hits?.ok ? (hits.value[0]?.quads ?? []) : []
+    await window.__folioTest?.run(id, {
+      kind: 'addRedactions',
+      items: [
+        { page: 0, quads: q.map((x) => [...x]) },
+        { page: 0, rect: [72, 352, 272, 412] }
+      ]
+    })
+  }, doc)
+  await expect(panel.getByTestId('marks-count')).toHaveText('Marks (2)')
+  const rows = panel.getByTestId('mark-row')
+  await expect(rows.nth(0)).toContainText('SECRET-ALPHA-7731')
+  await expect(rows.nth(1)).toContainText('Area (no text)')
+
+  // Preview: the marks drawn filled, red, with the label.
+  await panel.getByTestId('fill-red').click()
+  await panel.getByTestId('marks-label').fill('REDACTED')
+  await panel.getByTestId('marks-preview').check()
+  const preview = win.getByTestId('redact-preview').first()
+  await expect(preview.locator('rect')).toHaveCount(2)
+  await expect(preview.locator('rect').first()).toHaveAttribute('fill', 'rgb(204 0 0)')
+  await expect(preview.locator('text').first()).toHaveText('REDACTED')
+
+  await rows.nth(0).getByTestId('mark-remove').click()
+  await expect(panel.getByTestId('marks-count')).toHaveText('Marks (1)')
+  await expect.poll(async () => (await edit())?.undoLabel).toBe('Remove Redaction Mark')
+  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await expect(panel.getByTestId('marks-count')).toHaveText('Marks (2)')
+  await panel.getByTestId('marks-remove-all').click()
+  await expect(panel.getByTestId('marks-none')).toBeVisible()
+  expect(await marks(0)).toEqual([])
+})

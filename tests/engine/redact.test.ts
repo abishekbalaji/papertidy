@@ -223,3 +223,50 @@ describe('redaction (M10)', () => {
     expect(out.loadPage(0).toStructuredText('').asText().split(/\s+/)).not.toContain(word)
   })
 })
+
+describe('the Redact panel’s list (M10)', () => {
+  it('lists each mark with the text under it; whole pages are recognised; removing is one undo step', async () => {
+    const { Engine } = await import('../../src/engine/engine')
+    const e = new Engine(mupdf)
+    const ok = <T>(r: { ok: true; value: T } | { ok: false; error: { code: string } }): T => {
+      if (!r.ok) throw new Error(r.error.code)
+      return r.value
+    }
+    ok(e.open('d', fixture('secrets').bytes()))
+    const doc = openPdf(mupdf, fixture('secrets').bytes())
+    const quads = quadsOf(doc, 0, 'SECRET-ALPHA-7731')
+    ok(
+      e.apply('d', {
+        kind: 'addRedactions',
+        items: [
+          { page: 0, quads },
+          { page: 0, rect: [72, 352, 272, 412] },
+          { page: 1, rect: [0, 0, 612, 792] }
+        ]
+      })
+    )
+    const list = ok(e.redactionMarks('d'))
+    expect(list.map((m) => [m.page, m.text, m.wholePage])).toEqual([
+      [0, 'SECRET-ALPHA-7731', false],
+      [0, '', false],
+      [1, 'Image below contains a secret', true]
+    ])
+    const r = ok(
+      e.apply('d', {
+        kind: 'removeRedactions',
+        items: [
+          { page: 0, ids: [list[0]?.id ?? 0] },
+          { page: 1, ids: [list[2]?.id ?? 0] }
+        ]
+      })
+    )
+    expect(r.state.undoLabel).toBe('Remove Redaction Marks')
+    expect(ok(e.redactionMarks('d')).length).toBe(1)
+    ok(e.undo('d'))
+    expect(ok(e.redactionMarks('d')).length).toBe(3)
+    // Only marks can be removed this way.
+    const notes = ok(e.pageAnnotations('d', 0)).filter((a) => a.type === 'Text')
+    const bad = e.apply('d', { kind: 'removeRedactions', items: [{ page: 0, ids: notes.map((a) => a.id) }] })
+    expect(bad.ok ? null : bad.error.code).toBe('NOT_FOUND')
+  })
+})

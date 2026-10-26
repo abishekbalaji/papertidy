@@ -627,6 +627,26 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     run: (doc, cmd) => cmd.items.map((i) => addMark(doc, i.page, i)),
     touches: (cmd) => ({ pages: [...new Set(cmd.items.map((i) => i.page))], text: false })
   },
+  removeRedactions: {
+    label: (cmd) =>
+      cmd.items.reduce((n, i) => n + i.ids.length, 0) === 1
+        ? 'Remove Redaction Mark'
+        : 'Remove Redaction Marks',
+    permission: 'annotate',
+    check(doc, cmd) {
+      if (cmd.items.length === 0) return 'NOT_FOUND'
+      for (const i of cmd.items) {
+        if (!Number.isInteger(i.page) || i.page < 0 || i.page >= doc.countPages()) return 'NO_SUCH_PAGE'
+        const found = annotsById(doc, i.page, i.ids)
+        if (found.length !== i.ids.length || found.some((a) => a.getType() !== 'Redact')) return 'NOT_FOUND'
+      }
+      return null
+    },
+    run(doc, cmd) {
+      for (const i of cmd.items) deleteWithReplies(doc, i.page, i.ids)
+    },
+    touches: (cmd) => ({ pages: [...new Set(cmd.items.map((i) => i.page))], text: false })
+  },
   addAnnotations: {
     label: (cmd) => {
       const types = new Set(cmd.items.map((i) => i.spec.type))

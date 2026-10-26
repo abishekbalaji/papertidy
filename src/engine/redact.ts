@@ -1,4 +1,5 @@
 import type * as Mupdf from 'mupdf'
+import type { MarkInfo } from '../shared/engine-types'
 import type { ApplyOptions } from '../shared/redaction'
 import { mupdfModule } from './annotations'
 import { appendToPage } from './content-objects'
@@ -16,8 +17,9 @@ import { loadFont } from './fonts'
 
 export type Box = [number, number, number, number]
 
-/** A mark: the boxes it covers (page space, y down) and the text under it. */
+/** A mark: its annotation and the boxes it covers (page space, y down). */
 export interface Mark {
+  readonly id: number
   readonly boxes: Box[]
 }
 
@@ -57,7 +59,7 @@ export function pageMarks(page: Mupdf.PDFPage): Mark[] {
     if (a.getType() !== 'Redact') continue
     const quads = a.hasQuadPoints() ? a.getQuadPoints() : []
     const boxes = quads.length > 0 ? quads.map((q) => bboxOf(q)) : [bboxOf(rectQuad(a.getBounds()))]
-    out.push({ boxes })
+    out.push({ id: a.getObject().asIndirect(), boxes })
   }
   return out
 }
@@ -295,6 +297,48 @@ export function applyAllMarks(doc: Mupdf.PDFDocument, opts: ApplyOptions): Apply
     pages++
   }
   return { marks, pages, annotationsRemoved, texts }
+}
+
+/** Whether a page's /Annots has a Redact annotation (without loading the page). */
+function hasMarks(doc: Mupdf.PDFDocument, pageIndex: number): boolean {
+  const annots = doc.findPage(pageIndex).get('Annots')
+  let found = false
+  if (annots.isArray())
+    annots.forEach((a) => {
+      if (a.isDictionary() && a.get('Subtype').isName() && a.get('Subtype').asName() === 'Redact')
+        found = true
+    })
+  return found
+}
+
+/** Every mark in the document, with the text under it, for the Redact panel. */
+export function listMarks(doc: Mupdf.PDFDocument): MarkInfo[] {
+  const out: MarkInfo[] = []
+  for (let i = 0; i < doc.countPages(); i++) {
+    if (!hasMarks(doc, i)) continue
+    const page = doc.loadPage(i)
+    const marks = pageMarks(page)
+    const texts = textUnderMarks(page, marks)
+    const [px0, py0, px1, py1] = page.getBounds()
+    marks.forEach((m, k) => {
+      const b = m.boxes[0]
+      const wholePage =
+        m.boxes.length === 1 &&
+        b !== undefined &&
+        b[0] <= px0 + 1 &&
+        b[1] <= py0 + 1 &&
+        b[2] >= px1 - 1 &&
+        b[3] >= py1 - 1
+      out.push({
+        page: i,
+        id: m.id,
+        boxes: m.boxes,
+        text: (texts[k] ?? '').replace(/\s+/g, ' ').trim(),
+        wholePage
+      })
+    })
+  }
+  return out
 }
 
 /** How many marks the document has (Redact annotations), on all pages. */

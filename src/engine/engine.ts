@@ -44,6 +44,8 @@ import { formValues } from './fill'
 import { countSignedFields, signatureFields, verifySignatures } from './verify-signatures'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import { checkTarget, prepareSignature } from './sign-fields'
+import { listMarks } from './redact'
+import type { MarkInfo } from '@shared/engine-types'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
@@ -553,6 +555,17 @@ export class Engine {
       } finally {
         scratch.destroy()
       }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The redaction marks (M10) with the text under each, for the Redact panel. */
+  redactionMarks(docId: string): EngineResult<MarkInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(listMarks(d.doc))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

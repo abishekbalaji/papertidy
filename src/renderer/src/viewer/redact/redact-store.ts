@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import type { MarkInfo } from '@shared/engine-types'
+import { DEFAULT_APPLY, type ApplyOptions } from '@shared/redaction'
 import { useTools } from '../annotations/tool-store'
 import { useContentEdit } from '../content/content-store'
 
@@ -14,9 +16,19 @@ interface RedactState {
   readonly tool: RedactTool
   /** The document whose Mark Pages dialog is open. */
   readonly pagesDialog: string | null
+  /** Show the pages as they will look: each mark filled, with its label. */
+  readonly preview: boolean
+  /** How marks are applied (and previewed): fill, label, pictures, vector art. */
+  readonly options: ApplyOptions
 }
 
-export const useRedact = create<RedactState>(() => ({ on: false, tool: 'text', pagesDialog: null }))
+export const useRedact = create<RedactState>(() => ({
+  on: false,
+  tool: 'text',
+  pagesDialog: null,
+  preview: false,
+  options: DEFAULT_APPLY
+}))
 
 export const redact = {
   get: (): RedactState => useRedact.getState(),
@@ -30,13 +42,19 @@ export const redact = {
     }
   },
   close(): void {
-    useRedact.setState({ on: false })
+    useRedact.setState({ on: false, preview: false })
   },
   setTool(tool: RedactTool): void {
     useRedact.setState({ tool })
   },
   markPages(docId: string | null): void {
     useRedact.setState({ pagesDialog: docId })
+  },
+  setPreview(preview: boolean): void {
+    useRedact.setState({ preview })
+  },
+  setOptions(patch: Partial<ApplyOptions>): void {
+    useRedact.setState((s) => ({ options: { ...s.options, ...patch } }))
   }
 }
 
@@ -47,3 +65,19 @@ useTools.subscribe((s, prev) => {
 useContentEdit.subscribe((s, prev) => {
   if (s.on && !prev.on) redact.close()
 })
+
+/** Each document's marks, as the Redact panel last read them (the preview layer draws these). */
+export const useMarks = create<{ readonly byDoc: Readonly<Record<string, readonly MarkInfo[]>> }>(() => ({
+  byDoc: {}
+}))
+
+export const marks = {
+  set(docId: string, list: readonly MarkInfo[]): void {
+    useMarks.setState((s) => ({ byDoc: { ...s.byDoc, [docId]: list } }))
+  },
+  forget(docId: string): void {
+    useMarks.setState((s) => ({
+      byDoc: Object.fromEntries(Object.entries(s.byDoc).filter(([k]) => k !== docId))
+    }))
+  }
+}

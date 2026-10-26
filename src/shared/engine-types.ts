@@ -375,6 +375,11 @@ export type EditCommand =
       }[]
     }
   | {
+      /** Removes redaction marks (M10), on any pages, as one step. */
+      readonly kind: 'removeRedactions'
+      readonly items: readonly { readonly page: number; readonly ids: readonly number[] }[]
+    }
+  | {
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]
@@ -804,4 +809,17 @@ export interface FieldProps {
   /** A check box's or radio button's on-value. */
   readonly exportValue?: string
   readonly multiline?: boolean
+}
+
+/** A redaction mark (M10) as the Redact panel lists it. */
+export interface MarkInfo {
+  readonly page: number
+  /** The Redact annotation's object number. */
+  readonly id: number
+  /** The boxes it covers, page space. */
+  readonly boxes: readonly (readonly [number, number, number, number])[]
+  /** The text under it (empty for an area with no text). */
+  readonly text: string
+  /** It covers the whole page. */
+  readonly wholePage: boolean
 }

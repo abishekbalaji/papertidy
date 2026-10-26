@@ -1,4 +1,5 @@
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
+import type { MarkInfo } from '@shared/engine-types'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
@@ -218,6 +219,11 @@ export class EngineHost {
     details: SignatureDetails
   ): Promise<EngineResult<Uint8Array>> {
     return this.withSlot(docId, (slot) => slot.api.prepareSignature(docId, target, details))
+  }
+
+  /** The redaction marks with the text under each (M10). */
+  redactionMarks(docId: string): Promise<EngineResult<MarkInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.redactionMarks(docId))
   }
 
   /** Signature fields and their verification (M9); `roots` from main's trust list. */
