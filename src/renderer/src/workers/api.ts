@@ -5,6 +5,7 @@ import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
 import type { PatternHit, PatternSpec } from '@shared/redact-patterns'
 import type { RedactionReport } from '@shared/redaction'
+import type { OcrPage } from '@shared/ocr'
 import type { RedactRequest } from '@engine/verify-redaction'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { LabelRange } from '@shared/page-labels'
@@ -211,6 +212,28 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
+  /**
+   * M11 OCR, in one job worker: open the document once, render the pages
+   * to recognize one by one, then write the text layers (a full rewrite).
+   */
+  ocrOpen(
+    bytes: ArrayBuffer,
+    password: string | undefined
+  ): EngineResult<{ readonly pageCount: number; readonly withoutText: number[] }>
+  ocrRender(
+    page: number,
+    opts: { readonly contrast: boolean; readonly quarter: 0 | 90 | 180 | 270 }
+  ): EngineResult<{
+    readonly png: ArrayBuffer
+    readonly width: number
+    readonly height: number
+    readonly dpi: number
+  }>
+  ocrWrite(
+    results: readonly OcrPage[],
+    fontPdf: ArrayBuffer,
+    force: boolean
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly layers: number }>
   findPatterns(
     bytes: ArrayBuffer,
     password: string | undefined,

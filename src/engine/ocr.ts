@@ -57,15 +57,20 @@ export function renderForOcr(
   }
 }
 
-/** Maps the 1st–99th percentile of grey to 0–255 (in place). */
+/**
+ * Contrast boost (in place): the paper (the median grey) becomes white and
+ * the darkest ink (the 0.1st percentile) black. Anchored on the paper, not
+ * on percentiles of both ends: text often covers under 1 % of a page, and a
+ * 1st–99th stretch would then blow the paper's noise up to full range.
+ */
 export function stretch(px: Uint8Array | Uint8ClampedArray): void {
   const hist = new Array<number>(256).fill(0)
   for (const v of px) hist[v] = (hist[v] ?? 0) + 1
-  const cut = px.length * 0.01
+  const cut = px.length * 0.001
   let lo = 0
-  let hi = 255
   for (let acc = 0; lo < 255 && acc + (hist[lo] ?? 0) <= cut; lo++) acc += hist[lo] ?? 0
-  for (let acc = 0; hi > 0 && acc + (hist[hi] ?? 0) <= cut; hi--) acc += hist[hi] ?? 0
+  let hi = 0
+  for (let acc = hist[0] ?? 0; hi < 255 && acc < px.length / 2; ) acc += hist[++hi] ?? 0
   if (hi - lo < 8) return
   const k = 255 / (hi - lo)
   for (let i = 0; i < px.length; i++) px[i] = Math.max(0, Math.min(255, Math.round(((px[i] ?? 0) - lo) * k)))
@@ -288,4 +293,24 @@ export function ocrLayerCount(doc: Mupdf.PDFDocument, pageIndex: number): number
       if (isOcrLayer(v.resolve())) n++
     })
   return n
+}
+
+/**
+ * Writes the recognized pages into `doc`: for each, earlier text layers
+ * go first when `force` (S57), then Folio's layer is added. `fontPdf` is
+ * one of Tesseract's text-only PDFs (the glyphless font comes from it).
+ * Pages with no words get no layer. Returns how many layers were written.
+ */
+export function writeOcrResults(
+  doc: Mupdf.PDFDocument,
+  results: readonly OcrPage[],
+  fontPdf: Uint8Array,
+  force: boolean
+): number {
+  if (force) for (const r of results) removeTextLayers(doc, r.page)
+  const withWords = results.filter((r) => r.words.some((w) => w.text.trim() !== ''))
+  if (withWords.length === 0) return 0
+  const font = graftOcrFont(doc, fontPdf)
+  for (const r of withWords) writeOcrLayer(doc, r.page, r, font)
+  return withWords.length
 }

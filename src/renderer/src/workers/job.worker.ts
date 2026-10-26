@@ -19,6 +19,7 @@ import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
 import { compilePatterns, dedupeHits, findInLines } from '@engine/patterns'
 import { redactDocument } from '@engine/verify-redaction'
+import { pagesWithoutText, renderForOcr, writeOcrResults } from '@engine/ocr'
 import { extractLines } from '@engine/text'
 import { MAX_HITS, type PatternHit } from '@shared/redact-patterns'
 import { provideMupdf } from '@engine/annotations'
@@ -31,6 +32,8 @@ import type { EngineResult } from '@shared/engine-types'
 // later modules. Jobs receive document bytes and return new bytes.
 
 let mupdf: MupdfModule | undefined
+/** The document an OCR job works on (one job per worker). */
+let ocrDoc: Mupdf.PDFDocument | null = null
 
 const api: JobWorkerApi = {
   async init(wasmModule) {
@@ -215,6 +218,50 @@ const api: JobWorkerApi = {
     if (!mupdf) throw new Error('job worker not initialised')
     try {
       return finish(interleaveDocuments(fronts, backs, reverseBacks))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  ocrOpen(bytes, password) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    ocrDoc?.destroy()
+    ocrDoc = src.value
+    try {
+      return { ok: true, value: { pageCount: ocrDoc.countPages(), withoutText: pagesWithoutText(ocrDoc) } }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  ocrRender(page, opts) {
+    if (!ocrDoc) return { ok: false, error: engineError('NO_SUCH_DOCUMENT') }
+    if (!Number.isInteger(page) || page < 0 || page >= ocrDoc.countPages())
+      return { ok: false, error: engineError('NO_SUCH_PAGE') }
+    try {
+      const p = ocrDoc.loadPage(page)
+      try {
+        const r = renderForOcr(p, opts)
+        const png = r.png.buffer as ArrayBuffer
+        return Comlink.transfer(
+          { ok: true as const, value: { png, width: r.width, height: r.height, dpi: r.dpi } },
+          [png]
+        )
+      } finally {
+        p.destroy()
+      }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  ocrWrite(results, fontPdf, force) {
+    if (!ocrDoc) return { ok: false, error: engineError('NO_SUCH_DOCUMENT') }
+    try {
+      const layers = writeOcrResults(ocrDoc, results, new Uint8Array(fontPdf), force)
+      const out = ocrDoc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      return Comlink.transfer({ ok: true as const, value: { bytes: out.buffer, layers } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }
