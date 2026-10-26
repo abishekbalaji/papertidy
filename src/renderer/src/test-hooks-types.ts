@@ -68,6 +68,14 @@ export interface FolioTestHooks {
   /** A font's file as the engine would get it (M8): its size and first four bytes. */
   fontBytes(ref: FontRef): Promise<{ length: number; head: number[] } | null>
   /** Draws a typed signature (M7) and reports its size and how many pixels have ink. */
+  /**
+   * M11 (S53): recognizes PNGs with a pool of `workers` Tesseract workers
+   * (Folio's own files); each one's text and confidence, and the pool size.
+   */
+  ocrPngs(
+    pngs: readonly ArrayBuffer[],
+    workers: number
+  ): Promise<{ texts: string[]; confidences: number[]; size: number; ms: number }>
   typedSignature(
     text: string,
     font: 'dancing' | 'vibes' | 'caveat'

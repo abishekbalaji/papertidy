@@ -7,6 +7,7 @@ import { useDocuments } from './state/documents'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { edits } from './state/edits'
 import { typedSignature } from './viewer/sign/typed'
+import { createOcrPool } from './ocr/ocr-pool'
 import { fontBytes } from './viewer/content/font-source'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
@@ -69,6 +70,21 @@ export function installTestHooks(
     async fontBytes(ref) {
       const b = await fontBytes(ref)
       return b ? { length: b.length, head: [...b.subarray(0, 4)] } : null
+    },
+    async ocrPngs(pngs, workers) {
+      const t0 = performance.now()
+      const pool = await createOcrPool(['eng'], workers)
+      try {
+        const out = await Promise.all(pngs.map((p) => pool.recognize(new Uint8Array(p))))
+        return {
+          texts: out.map((o) => o.text),
+          confidences: out.map((o) => o.confidence),
+          size: pool.size,
+          ms: performance.now() - t0
+        }
+      } finally {
+        await pool.terminate()
+      }
     },
     async typedSignature(text, font) {
       const pic = await typedSignature(text, font, '#1a237e')

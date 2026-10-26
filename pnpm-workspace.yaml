@@ -3,3 +3,5 @@ allowBuilds:
   electron-winstaller: false
   # tsx's compiler; its postinstall only verifies the platform binary.
   esbuild: true
+  # Its postinstall only prints an Open Collective banner (M11).
+  tesseract.js: false

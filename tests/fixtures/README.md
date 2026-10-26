@@ -21,6 +21,12 @@
 | outline | outline.pdf | Two-level outline |
 | attachments | attachments.pdf | notes.txt, data.csv |
 | scanned | scanned-image-only.pdf | Text pages rasterized at 150 dpi; no text layer |
+| scan300 | scan-300dpi.pdf | One text page scanned at 300 dpi grey (M11) |
+| scanSkewed | scan-skewed.pdf | The same, tilted 3° (deskew) |
+| scanUpsideDown | scan-upside-down.pdf | The same, upside down (auto-rotate) |
+| scanRotatePage | scan-rotate-90.pdf | Stored sideways on a page with `/Rotate 90`, shown upright |
+| scanFaint | scan-faint.pdf | Faint ink on grey paper with noise (contrast boost, confidence report) |
+| scanWithLayer | scan-with-layer.pdf | With another program's invisible (`3 Tr`) text layer of wrong words (force redo) |
 | hugeImages | huge-images.pdf | 8000×8000 and 12000×6000 RGB images (~80 MB file) |
 | vectorHeavy | vector-heavy.pdf | 80k short contour segments + 3k small filled shapes (render speed, S2) |
 | vectorPathological | vector-pathological.pdf | 30k page-spanning Béziers; tens of seconds to render (stuck-render handling, M1) |

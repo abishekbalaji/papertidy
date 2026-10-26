@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { tesseractAssets } from './scripts/vite-tesseract'
 
 const shared = resolve(__dirname, 'src/shared')
 
@@ -29,6 +30,7 @@ export default defineConfig({
     worker: { format: 'es' },
     // Pre-bundling breaks mupdf's relative wasm URL; it's already ESM.
     optimizeDeps: { exclude: ['mupdf'] },
-    plugins: [react(), tailwindcss()]
+    // Tesseract's worker, cores and language models, served locally (M11).
+    plugins: [react(), tailwindcss(), tesseractAssets()]
   }
 })

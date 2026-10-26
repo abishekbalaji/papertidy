@@ -727,6 +727,8 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | node-forge | 1.4.0 | BSD-3-Clause OR GPL-2.0 (used under BSD-3-Clause) | PKCS#12 reading and writing, self-signed certificates; `@signpdf/signer-p12`'s peer | M9 | slice 1 |
 | pkijs, asn1js | 3.4.3, 3.1.0 | BSD-3-Clause | Verifies signatures (CMS) and certificate chains with WebCrypto (D-007); pulls in pvtsutils, pvutils, bytestreamjs (MIT) and @noble/hashes (MIT) | M9 | slice 1 |
 | @types/node-forge (dev) | 1.3.14 | MIT | Types | M9 | slice 1 |
+| tesseract.js (and tesseract.js-core) | 7.0.0 | Apache-2.0 | OCR (M11), in Web Workers in the renderer. Only `worker.min.js` and the three LSTM-only core builds ship (copied by `scripts/vite-tesseract.ts`, about 12 MB). Pulls in bmp-js, is-url, node-fetch, regenerator-runtime, zlibjs, opencollective-postinstall (MIT), idb-keyval, wasm-feature-detect (Apache-2.0); its postinstall (a banner) is denied in `pnpm-workspace.yaml` | M11 | slice 1 |
+| @tesseract.js-data/eng, deu, fra, spa, ita, por, nld | 1.0.0 | MIT (packaging); the models are Tesseract's tessdata (Apache-2.0) | Bundled OCR languages (M11): only the `4.0.0_best_int` (LSTM) models ship, about 12 MB together | M11 | slice 1 |
 
 Notes:
 - The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.

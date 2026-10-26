@@ -21,6 +21,7 @@ import {
   type SecretSpec
 } from './manifest'
 import { sanitizeFixture } from './sanitize'
+import { scanFixtures } from './scans'
 import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
@@ -830,6 +831,9 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
     },
     out
   )
+
+  // --- scans for OCR (M11) ----------------------------------------------------
+  for (const f of scanFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
 
   // --- huge images -----------------------------------------------------------
   write(
