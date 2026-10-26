@@ -54,6 +54,8 @@ import { SignDialog } from './viewer/certsign/SignDialog'
 import { redact } from './viewer/redact/redact-store'
 import { redactDialogs } from './viewer/redact/apply'
 import { RedactDialogs } from './viewer/redact/RedactDialogs'
+import { OcrDialogs } from './ocr/OcrDialog'
+import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -172,6 +174,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'sanitizeDocument':
           if (active && views.get(active))
             redactDialogs.open(active, cmd === 'applyRedactions' ? 'apply' : 'sanitize')
+          break
+        case 'recognizeText':
+          if (active && views.get(active)) ocrDialogs.open(active)
           break
         case 'toggleEditContent':
           contentEdit.toggle()
@@ -456,6 +461,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <DecorationDialogs render={render} docs={docs} commands={commands} />
       <SignDialog saves={saves} />
       <RedactDialogs render={render} docs={docs} commands={commands} saves={saves} />
+      <OcrDialogs host={render.host} docs={docs} commands={commands} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

@@ -585,6 +585,14 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'doc-ocr',
+          label: 'Recognize Text (OCR)…',
+          click: () => {
+            actions.command('recognizeText')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-sign-certificate',
           label: 'Sign with Certificate…',
           click: () => {

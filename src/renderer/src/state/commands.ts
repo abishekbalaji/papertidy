@@ -26,7 +26,12 @@ import { edits } from './edits'
 import { withProgress } from './progress'
 
 /** A long job that turns the document's bytes into new bytes (OCR, redaction apply, …). */
-export type DestructiveJob = (bytes: ArrayBuffer, signal: AbortSignal) => Promise<EngineResult<ArrayBuffer>>
+/** A destructive job: the document's bytes in, new bytes out. `report` updates the progress notice. */
+export type DestructiveJob = (
+  bytes: ArrayBuffer,
+  signal: AbortSignal,
+  report: (text: string) => void
+) => Promise<EngineResult<ArrayBuffer>>
 
 /**
  * The last destructive operation of a document. The engine reloaded its
@@ -171,7 +176,7 @@ export class CommandBus {
   async runDestructive(docId: string, label: string, job: DestructiveJob): Promise<EngineResult<EditState>> {
     if (!(await this.allowBreaking(docId, label, true))) return NOT_NOW
     return this.after(docId, () =>
-      withProgress(`${label}…`, async (signal) => {
+      withProgress(`${label}…`, async (signal, report) => {
         const current = await this.host.save(docId, 'full')
         if (!current.ok) return this.report(current)
         const bytes = current.value.bytes.buffer as ArrayBuffer
@@ -180,7 +185,7 @@ export class CommandBus {
         let after: string | null = null
         let kept = false
         try {
-          const out = await job(bytes, signal)
+          const out = await job(bytes, signal, report)
           if (!out.ok) {
             if (out.error.code !== 'CANCELLED') return this.report(out)
             toast.message(`${label} cancelled. Nothing was changed.`)

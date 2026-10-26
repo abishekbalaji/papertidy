@@ -343,6 +343,7 @@ export type MenuCommand =
   | 'toggleRedact'
   | 'applyRedactions'
   | 'sanitizeDocument'
+  | 'recognizeText'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'
