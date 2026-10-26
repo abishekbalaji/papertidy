@@ -57,6 +57,28 @@ export const BUNDLED_LANGUAGES: readonly { readonly code: string; readonly name:
   { code: 'nld', name: 'Dutch' }
 ]
 
+/** A language the user added (Preferences > OCR), kept gzipped in userData/tessdata. */
+export interface OcrModel {
+  readonly code: string
+  /** Bytes on disk (gzipped). */
+  readonly size: number
+}
+
+/** A Tesseract language code as Folio accepts it ("eng", "chi_sim", "script_Latin"…): safe as a file name. */
+export function isOcrCode(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(v)
+}
+
+/** At most this many languages at once (each adds a model per worker). */
+export const MAX_OCR_LANGUAGES = 6
+
+/** Default OCR languages from disk or the renderer: unique codes, 1 to MAX_OCR_LANGUAGES; null if unusable. */
+export function sanitizeOcrLanguages(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null
+  const codes = [...new Set(v.filter(isOcrCode))].slice(0, MAX_OCR_LANGUAGES)
+  return codes.length > 0 ? codes : null
+}
+
 /** The parts of Tesseract's result Folio reads (structural, so tests and the renderer share it). */
 interface TessLine {
   readonly baseline: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }

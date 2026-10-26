@@ -13,6 +13,8 @@ import { Label } from '@/components/ui/label'
 import type { Settings } from '@shared/ipc'
 import type { SignatureLibrary } from '@shared/signatures'
 import { DigitalIdsSection } from '@/viewer/certsign/DigitalIds'
+import { useOcrLanguages } from '@/ocr/OcrDialog'
+import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/ocr'
 
 const INTERVALS = [5, 15, 30, 60, 120, 300, 600] as const
 
@@ -33,6 +35,7 @@ export function PreferencesDialog({
   const [encrypt, setEncrypt] = useState(settings.encryptSignatures)
   const [flatten, setFlatten] = useState(settings.flattenSignaturesOnSave)
   const [library, setLibrary] = useState<SignatureLibrary | null>(null)
+  const [ocrLangs, setOcrLangs] = useState<readonly string[]>(settings.ocrLanguages)
   useEffect(() => {
     let live = true
     void window.folio.signatures.list().then((l) => {
@@ -49,7 +52,8 @@ export function PreferencesDialog({
       keepBackupOnSave: keepBackup,
       recoveryIntervalSec: interval,
       encryptSignatures: encrypt,
-      flattenSignaturesOnSave: flatten
+      flattenSignaturesOnSave: flatten,
+      ocrLanguages: ocrLangs
     })
     onClose()
   }
@@ -167,17 +171,134 @@ export function PreferencesDialog({
               </div>
             )}
           </fieldset>
+          <OcrSection
+            chosen={ocrLangs}
+            onChange={(langs) => {
+              setOcrLangs(langs)
+            }}
+          />
           <DigitalIdsSection />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" data-testid="pref-save">
+            <Button type="submit" data-testid="pref-save" disabled={ocrLangs.length === 0}>
               Save
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+const megabytes = (n: number): string => `${(n / (1024 * 1024)).toFixed(1)} MB`
+
+/** Preferences > Text recognition (M11): default languages, and languages added from .traineddata files. */
+function OcrSection({
+  chosen,
+  onChange
+}: {
+  chosen: readonly string[]
+  onChange: (langs: readonly string[]) => void
+}): React.JSX.Element {
+  const [languages, reload] = useOcrLanguages()
+  const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(new Map())
+  const [problem, setProblem] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    void window.folio.ocr
+      .listModels()
+      .catch(() => [])
+      .then((list) => {
+        if (live) setSizes(new Map(list.map((m) => [m.code, m.size])))
+      })
+    return () => {
+      live = false
+    }
+  }, [languages])
+  const imported = (languages ?? []).filter((l) => !BUNDLED_LANGUAGES.some((b) => b.code === l.code))
+  const add = async (): Promise<void> => {
+    setProblem(null)
+    try {
+      const m = await window.folio.ocr.importModel()
+      if (m) reload()
+    } catch (err) {
+      // Main's message comes wrapped by IPC ("Error invoking remote method …: Error: <message>").
+      const text = err instanceof Error ? err.message : String(err)
+      setProblem(text.replace(/^.*Error: /, ''))
+    }
+  }
+  return (
+    <fieldset className="flex flex-col gap-1.5" data-testid="pref-ocr">
+      <legend className="mb-1.5 text-sm font-medium">Text recognition (OCR)</legend>
+      <p className="text-xs text-muted-foreground">Languages Recognize Text starts with:</p>
+      <div className="grid grid-cols-3 gap-1">
+        {(languages ?? BUNDLED_LANGUAGES).map((l) => (
+          <label key={l.code} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              data-testid={`pref-ocr-lang-${l.code}`}
+              checked={chosen.includes(l.code)}
+              disabled={!chosen.includes(l.code) && chosen.length >= MAX_OCR_LANGUAGES}
+              onChange={(e) => {
+                onChange(e.target.checked ? [...chosen, l.code] : chosen.filter((c) => c !== l.code))
+              }}
+            />
+            {l.name}
+          </label>
+        ))}
+      </div>
+      {chosen.length === 0 && (
+        <p className="text-xs text-destructive" data-testid="pref-ocr-none">
+          Choose at least one language.
+        </p>
+      )}
+      {imported.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm" data-testid="pref-ocr-imported">
+          {imported.map((l) => (
+            <li key={l.code} className="flex items-center gap-2">
+              <span className="font-mono">{l.code}</span>
+              <span className="text-xs text-muted-foreground">
+                {sizes.has(l.code) ? megabytes(sizes.get(l.code) ?? 0) : ''}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid={`pref-ocr-remove-${l.code}`}
+                onClick={() => {
+                  void window.folio.ocr.removeModel(l.code).then(() => {
+                    onChange(chosen.filter((c) => c !== l.code))
+                    reload()
+                  })
+                }}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="pref-ocr-add"
+          onClick={() => void add()}
+        >
+          Add Language…
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          A Tesseract “.traineddata” file, e.g. from the tessdata_best collection.
+        </span>
+      </div>
+      {problem && (
+        <p className="text-xs text-destructive" data-testid="pref-ocr-problem">
+          {problem}
+        </p>
+      )}
+    </fieldset>
   )
 }

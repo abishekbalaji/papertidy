@@ -46,28 +46,33 @@ export interface OcrSummary {
 
 interface OcrDialogs {
   readonly dialog: { readonly docId: string; readonly pages?: OcrOptions['pages'] } | null
+  /** The latest run's report, and whether it is showing. */
   readonly summary: OcrSummary | null
+  readonly showSummary: boolean
+  /** Counts openings (the dialog reloads its languages each time). */
+  readonly opened: number
 }
 
-export const useOcrDialogs = create<OcrDialogs>(() => ({ dialog: null, summary: null }))
+export const useOcrDialogs = create<OcrDialogs>(() => ({
+  dialog: null,
+  summary: null,
+  showSummary: false,
+  opened: 0
+}))
 
 export const ocrDialogs = {
   open(docId: string, pages?: OcrOptions['pages']): void {
-    useOcrDialogs.setState({ dialog: pages ? { docId, pages } : { docId } })
+    useOcrDialogs.setState((s) => ({ dialog: pages ? { docId, pages } : { docId }, opened: s.opened + 1 }))
   },
   close(): void {
     useOcrDialogs.setState({ dialog: null })
   },
+  showSummary(): void {
+    useOcrDialogs.setState({ showSummary: true })
+  },
   closeSummary(): void {
-    useOcrDialogs.setState({ summary: null })
+    useOcrDialogs.setState({ showSummary: false })
   }
-}
-
-/** Models for languages that aren't bundled (imported in Preferences); set by the app. */
-let extraModels: (codes: readonly string[]) => Promise<{ code: string; data: Uint8Array }[]> = () =>
-  Promise.resolve([])
-export function provideOcrModels(fn: typeof extraModels): void {
-  extraModels = fn
 }
 
 /** Holds a pool for tests to see (how many workers ran). */
@@ -116,11 +121,7 @@ export async function runOcr(
         report(`${OCR_LABEL}: loading languages…`)
         let created: OcrPool
         try {
-          created = await createOcrPool(
-            opts.languages,
-            Math.min(poolSize(), pages.length),
-            await extraModels(opts.languages)
-          )
+          created = await createOcrPool(opts.languages, Math.min(poolSize(), pages.length))
         } catch (err) {
           return {
             ok: false,
@@ -219,7 +220,7 @@ export async function runOcr(
     }
   })
   const summary = got.summary
-  if (r.ok && summary) useOcrDialogs.setState({ summary })
+  if (r.ok && summary) useOcrDialogs.setState({ summary, showSummary: false })
   return r.ok
 }
 

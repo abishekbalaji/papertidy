@@ -32,14 +32,22 @@ const MIME: Record<string, string> = {
   '.otf': 'font/otf'
 }
 
-/** Serves the built renderer from `rootDir` (works inside asar) with the strict CSP. */
-export function handleAppProtocol(rootDir: string): void {
+/**
+ * Serves the built renderer from `rootDir` (works inside asar) with the
+ * strict CSP. `extra` maps a URL path the build lacks to a file elsewhere
+ * (imported OCR languages, M11), or null.
+ */
+export function handleAppProtocol(rootDir: string, extra?: (path: string) => string | null): void {
   protocol.handle(APP_SCHEME, async (request) => {
     const file = request.method === 'GET' ? resolveAppPath(rootDir, request.url) : null
     if (!file) return new Response('Not found', { status: 404 })
 
-    const upstream = await net.fetch(pathToFileURL(file).toString())
-    if (!upstream.ok) return new Response('Not found', { status: 404 })
+    let upstream = await net.fetch(pathToFileURL(file).toString()).catch(() => null)
+    if (!upstream?.ok && extra) {
+      const other = extra(new URL(request.url).pathname)
+      if (other) upstream = await net.fetch(pathToFileURL(other).toString()).catch(() => null)
+    }
+    if (!upstream?.ok) return new Response('Not found', { status: 404 })
 
     const headers = new Headers({
       'Content-Type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',

@@ -4,6 +4,8 @@ import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOp
 import { TEST_HOOKS_FLAG } from '@shared/constants'
 import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
+import { OcrModelStore } from './ocr-models'
+import { BUNDLED_LANGUAGES } from '@shared/ocr'
 import { FileGrants } from './file-grants'
 import { FileIntake } from './file-intake'
 import { registerIpcHandlers, sendToRenderer } from './ipc-handlers'
@@ -98,9 +100,16 @@ function start(): void {
     .whenReady()
     .then(async () => {
       hardenDefaultSession(devOrigin)
-      handleAppProtocol(join(__dirname, '../renderer'))
-
       const userData = app.getPath('userData')
+      const ocrModels = new OcrModelStore(
+        join(userData, 'tessdata'),
+        BUNDLED_LANGUAGES.map((l) => l.code)
+      )
+      // Imported OCR languages are served next to the bundled ones (D-034).
+      handleAppProtocol(join(__dirname, '../renderer'), (path) =>
+        path.startsWith('/tesseract/lang/') ? ocrModels.fileFor(path.slice('/tesseract/lang/'.length)) : null
+      )
+
       const settings = new SettingsStore(userData, defaultAuthorName())
       const recent = new RecentFilesStore(userData)
       const viewState = new ViewStateStore(userData)
@@ -188,6 +197,7 @@ function start(): void {
         stamps: new StampStore(join(userData, 'stamps')),
         signatures,
         identities,
+        ocrModels,
         watcher: fileWatcher,
         closeGuard,
         snapshots,

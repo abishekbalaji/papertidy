@@ -137,6 +137,11 @@ const api: FolioApi = {
     remove: (id) => invoke('identities:remove', id),
     exportCertificate: (id) => invoke('identities:exportCertificate', id)
   },
+  ocr: {
+    listModels: () => invoke('ocr:listModels'),
+    importModel: () => invoke('ocr:importModel'),
+    removeModel: (code) => invoke('ocr:removeModel', code)
+  },
   recovery: {
     write: (fileId, bytes, name) => invoke('recovery:write', fileId, bytes, name),
     remove: (fileId) => invoke('recovery:remove', fileId),

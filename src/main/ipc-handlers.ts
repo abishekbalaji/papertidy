@@ -44,6 +44,7 @@ import type { SnapshotStore } from './snapshots'
 import type { StampStore } from './stamp-store'
 import type { SignatureStore } from './signature-store'
 import type { IdentityStore } from './identity-store'
+import type { OcrModelStore } from './ocr-models'
 import { scanFonts, systemFontDirs } from './font-catalog'
 import type { SystemFontInfo } from '@shared/fonts'
 
@@ -69,6 +70,7 @@ export interface IpcDeps {
   readonly stamps: StampStore
   readonly signatures: SignatureStore
   readonly identities: IdentityStore
+  readonly ocrModels: OcrModelStore
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -396,6 +398,23 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (Math.abs(time.getTime() - Date.now()) > 864e5) throw new IpcArgError('That signing time is not now')
     const signed = await deps.identities.sign(expectString(id), bytes, time)
     return signed ? new Uint8Array(signed).buffer : null
+  })
+  handle('ocr:listModels', () => deps.ocrModels.list())
+  handle('ocr:importModel', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Add an OCR Language',
+      properties: ['openFile'],
+      filters: [{ name: 'Tesseract language data', extensions: ['traineddata', 'gz'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    return deps.ocrModels.import(path)
+  })
+  handle('ocr:removeModel', async (_e, code) => {
+    await deps.ocrModels.remove(expectString(code))
+    return undefined
   })
   handle('identities:list', () => deps.identities.list())
   handle('identities:create', (_e, spec) => {

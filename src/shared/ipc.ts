@@ -4,6 +4,7 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type { OcrModel } from './ocr'
 import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
 import type { SystemFontInfo } from './fonts'
 import type { PatternPreset } from './redact-patterns'
@@ -53,6 +54,8 @@ export interface Settings {
   readonly flattenSignaturesOnSave: boolean
   /** M10: Search & Redact's patterns (editable; DEFAULT_PRESETS to start). */
   readonly redactionPresets: readonly PatternPreset[]
+  /** M11: the languages Recognize Text starts with (Tesseract codes). */
+  readonly ocrLanguages: readonly string[]
 }
 
 export interface AnnotationToolDefaults {
@@ -247,6 +250,11 @@ export interface IpcContract {
   'identities:remove': { args: [id: string]; result: undefined }
   /** Asks where to save the ID's certificate (.cer, DER); the saved file's name, or null if cancelled. */
   'identities:exportCertificate': { args: [id: string]; result: string | null }
+  /** OCR languages the user added (M11), in userData/tessdata. */
+  'ocr:listModels': { args: []; result: OcrModel[] }
+  /** Asks for a .traineddata file and adds it; null if cancelled. Throws a readable message if unusable. */
+  'ocr:importModel': { args: []; result: OcrModel | null }
+  'ocr:removeModel': { args: [code: string]; result: undefined }
   /** Crash recovery: write the document's current bytes aside (replaces its previous entry). */
   /** `fileId` is a file grant, or "new:<key>" for a document without a file (M5; `name` then names it). */
   'recovery:write': { args: [fileId: string, bytes: ArrayBuffer, name?: string]; result: undefined }

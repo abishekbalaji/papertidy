@@ -1,3 +1,4 @@
+import type { OcrModel } from './ocr'
 import type {
   ExternalChange,
   FileHandle,
@@ -130,6 +131,11 @@ export interface FolioApi {
     forget(id: string): Promise<undefined>
     remove(id: string): Promise<undefined>
     exportCertificate(id: string): Promise<string | null>
+  }
+  readonly ocr: {
+    listModels(): Promise<OcrModel[]>
+    importModel(): Promise<OcrModel | null>
+    removeModel(code: string): Promise<undefined>
   }
   readonly recovery: {
     write(fileId: string, bytes: ArrayBuffer, name?: string): Promise<undefined>

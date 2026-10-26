@@ -32,22 +32,15 @@ export function poolSize(cores = navigator.hardwareConcurrency || 2): number {
 }
 
 /**
- * A pool for `langs` (Tesseract codes, joined with "+" by Tesseract).
- * `extra` are models not bundled (imported files): code and gzip-free bytes.
+ * A pool for `langs` (Tesseract codes). Imported languages are served at
+ * the same path as bundled ones (D-034): tesseract.js 7.0.0 can't take a
+ * model's bytes directly (initialize names it by its data, not its code).
  */
-export async function createOcrPool(
-  langs: readonly string[],
-  size = poolSize(),
-  extra: readonly { readonly code: string; readonly data: Uint8Array }[] = []
-): Promise<OcrPool> {
+export async function createOcrPool(langs: readonly string[], size = poolSize()): Promise<OcrPool> {
   const root = base()
   const scheduler = Tesseract.createScheduler()
-  const languages: (string | Tesseract.Lang)[] = langs.map((code) => {
-    const own = extra.find((e) => e.code === code)
-    return own ? { code: own.code, data: own.data } : code
-  })
   const make = (): Promise<Tesseract.Worker> =>
-    Tesseract.createWorker(languages as Tesseract.Lang[], Tesseract.OEM.LSTM_ONLY, {
+    Tesseract.createWorker([...langs], Tesseract.OEM.LSTM_ONLY, {
       workerPath: `${root}worker.min.js`,
       corePath: `${root}core`,
       langPath: `${root}lang`,
