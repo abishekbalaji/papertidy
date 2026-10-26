@@ -42,6 +42,8 @@ import { resetForm } from './forms/actions'
 import { FillSignToolbar } from './sign/FillSignToolbar'
 import { EditContentToolbar } from './content/EditContentToolbar'
 import { RedactToolbar } from './redact/RedactToolbar'
+import { RedactPanel } from './redact/RedactPanel'
+import type { DocumentController } from '../state/documents'
 import { redact, useRedact } from './redact/redact-store'
 import { contentEdit, useContentEdit } from './content/content-store'
 
@@ -51,13 +53,15 @@ interface Props {
   readonly commands: CommandBus
   /** Fill & Sign's "Flatten" button (M7). */
   readonly onFlattenSignatures: () => void
+  readonly docs: DocumentController
 }
 
 export function ViewerPane({
   docId,
   render,
   commands,
-  onFlattenSignatures
+  onFlattenSignatures,
+  docs
 }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   const commentToolbar = useTools((s) => s.toolbarOpen)
@@ -260,6 +264,7 @@ export function ViewerPane({
         {/* Open with the Comment toolbar, so selecting never changes the layout (and the zoom). */}
         {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
         <FieldProperties docId={docId} render={render} commands={commands} />
+        {redacting && <RedactPanel docId={docId} render={render} docs={docs} commands={commands} />}
       </div>
     </div>
   )

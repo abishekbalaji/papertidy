@@ -2,6 +2,7 @@ import { promises as fsp } from 'node:fs'
 import { join } from 'node:path'
 import type { AnnotationToolDefaults, Settings, SettingsPatch, ThemeSetting } from '@shared/ipc'
 import { writeFileAtomic } from './atomic-write'
+import { DEFAULT_PRESETS, sanitizePresets } from '@shared/redact-patterns'
 
 export const DEFAULT_SETTINGS: Settings = {
   keepBackupOnSave: true,
@@ -12,7 +13,8 @@ export const DEFAULT_SETTINGS: Settings = {
   annotationAuthor: '',
   annotationTools: { colors: {}, widths: {}, fills: {}, textFont: 'Helv', textSize: 14 },
   encryptSignatures: true,
-  flattenSignaturesOnSave: true
+  flattenSignaturesOnSave: true,
+  redactionPresets: DEFAULT_PRESETS
 }
 
 const TOOL_KEY = /^[a-z]{2,16}$/
@@ -84,6 +86,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     annotationTools: sanitizeToolDefaults(r['annotationTools'], base.annotationTools),
     encryptSignatures: pick('encryptSignatures', (v): v is boolean => typeof v === 'boolean'),
     flattenSignaturesOnSave: pick('flattenSignaturesOnSave', (v): v is boolean => typeof v === 'boolean'),
+    redactionPresets: sanitizePresets(r['redactionPresets']) ?? base.redactionPresets,
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

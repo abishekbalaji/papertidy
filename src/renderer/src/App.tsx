@@ -601,6 +601,7 @@ function DocumentPane({
           render={render}
           commands={commands}
           onFlattenSignatures={() => void flattenSignatures(render.host, docs, commands, tab.id)}
+          docs={docs}
         />
       )
   }

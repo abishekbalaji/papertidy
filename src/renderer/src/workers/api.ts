@@ -3,6 +3,7 @@ import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
+import type { PatternHit, PatternSpec } from '@shared/redact-patterns'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { LabelRange } from '@shared/page-labels'
 import type {
@@ -191,6 +192,17 @@ export interface JobWorkerApi {
    * M5 auto-crop: each page's visible content (page space), or null for a
    * blank page. `progress` hears how many pages are done.
    */
+  /**
+   * M10 Search & Redact: every match of the patterns, page by page, at most
+   * MAX_HITS (then `truncated`). `progress` hears pages done and the total.
+   */
+  findPatterns(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    patterns: readonly PatternSpec[],
+    // A Comlink proxy: a promise on the worker side.
+    progress: (done: number, total: number) => Promise<void> | void
+  ): Promise<EngineResult<{ readonly hits: PatternHit[]; readonly truncated: boolean }>>
   contentBounds(
     bytes: ArrayBuffer,
     password: string | undefined,

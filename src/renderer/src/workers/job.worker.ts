@@ -17,6 +17,9 @@ import {
 import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
+import { compilePatterns, dedupeHits, findInLines } from '@engine/patterns'
+import { extractLines } from '@engine/text'
+import { MAX_HITS, type PatternHit } from '@shared/redact-patterns'
 import { provideMupdf } from '@engine/annotations'
 import { addBackground, addPageText, addWatermark, removeDecorations } from '@engine/decorations'
 import type { MupdfModule } from '@engine/engine'
@@ -213,6 +216,36 @@ const api: JobWorkerApi = {
       return finish(interleaveDocuments(fronts, backs, reverseBacks))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  async findPatterns(bytes, password, patterns, progress) {
+    let compiled
+    try {
+      compiled = compilePatterns(patterns)
+    } catch (err) {
+      const i = Number(String(err instanceof Error ? err.message : err).split(':')[1] ?? 0)
+      return { ok: false, error: { code: 'BAD_VALUE', message: `Search pattern ${i + 1} isn’t valid.` } }
+    }
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const hits: PatternHit[] = []
+      const total = src.value.countPages()
+      for (let i = 0; i < total && hits.length < MAX_HITS; i++) {
+        const page = src.value.loadPage(i)
+        try {
+          findInLines(extractLines(page), i, compiled, hits)
+        } finally {
+          page.destroy()
+        }
+        if (i % 10 === 9 || i === total - 1) await progress(i + 1, total)
+      }
+      return { ok: true, value: { hits: dedupeHits(hits), truncated: hits.length >= MAX_HITS } }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

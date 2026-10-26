@@ -6,6 +6,7 @@
 
 import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
 import type { SystemFontInfo } from './fonts'
+import type { PatternPreset } from './redact-patterns'
 import type {
   SignatureEntry,
   SignatureKind,
@@ -50,6 +51,8 @@ export interface Settings {
   readonly encryptSignatures: boolean
   /** M7: placed signatures become part of the page when the document is saved. */
   readonly flattenSignaturesOnSave: boolean
+  /** M10: Search & Redact's patterns (editable; DEFAULT_PRESETS to start). */
+  readonly redactionPresets: readonly PatternPreset[]
 }
 
 export interface AnnotationToolDefaults {
