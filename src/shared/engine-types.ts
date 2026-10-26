@@ -66,6 +66,8 @@ export interface DocInfo {
   readonly permissions: Readonly<Record<DocumentPermission, boolean>>
   /** MuPDF had to rebuild a broken xref. Incremental save is not possible. */
   readonly repaired: boolean
+  /** Signed signature fields in the file as opened (M9): saves must keep them valid. */
+  readonly signatures: number
 }
 
 /** Page size in points, in MuPDF page space (see DECISIONS.md, coordinate spaces). */

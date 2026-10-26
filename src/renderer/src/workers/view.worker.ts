@@ -64,6 +64,7 @@ const api: ViewWorkerApi = {
   signatureCount: (docId) => getEngine().signatureCount(docId),
   formIndex: (docId) => getEngine().formIndex(docId),
   formInfo: (docId) => getEngine().formInfo(docId),
+  signatures: (docId, roots) => getEngine().signatures(docId, roots),
   formValues: (docId) => getEngine().formValues(docId),
   currentBytes(docId) {
     const r = getEngine().currentBytes(docId)

@@ -1,4 +1,5 @@
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
+import type { SignatureField } from '@shared/digital-signatures'
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
@@ -208,6 +209,11 @@ export class EngineHost {
 
   formInfo(docId: string): Promise<EngineResult<FormInfo>> {
     return this.withSlot(docId, (slot) => slot.api.formInfo(docId))
+  }
+
+  /** Signature fields and their verification (M9); `roots` from main's trust list. */
+  signatures(docId: string, roots: readonly Uint8Array[]): Promise<EngineResult<SignatureField[]>> {
+    return this.withSlot(docId, (slot) => slot.api.signatures(docId, roots))
   }
 
   pageLabels(docId: string): Promise<EngineResult<{ ranges: LabelRange[]; labels: string[] }>> {

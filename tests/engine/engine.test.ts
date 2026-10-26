@@ -23,7 +23,8 @@ describe('open', () => {
       pageCount: 2,
       encrypted: false,
       authenticatedAs: 'none',
-      repaired: false
+      repaired: false,
+      signatures: 0
     })
     expect(info.permissions.print).toBe(true)
   })

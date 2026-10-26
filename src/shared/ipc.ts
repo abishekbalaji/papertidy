@@ -217,6 +217,8 @@ export interface IpcContract {
   'fonts:read': { args: [path: string]; result: ArrayBuffer }
   /** Asks for a PNG or JPEG of a signature and returns its bytes; null if cancelled. */
   'signatures:pickImage': { args: []; result: PickedImage | null }
+  /** The root certificates Folio trusts (DER): Node's copy of the Mozilla list, offline (M9). */
+  'signing:trustRoots': { args: []; result: ArrayBuffer[] }
   /** Digital IDs (M9) in userData/identities. Keys and passphrases stay in main. */
   'identities:list': { args: []; result: DigitalIdList }
   /** A new self-signed ID; throws with a readable message for bad details. */

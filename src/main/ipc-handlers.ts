@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
 import { basename, extname, isAbsolute } from 'node:path'
+import { rootCertificates } from 'node:tls'
 import {
   BrowserWindow,
   clipboard,
@@ -352,6 +353,12 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     if (typeof v !== 'string' || v.length > 1024) throw new IpcArgError('Expected a passphrase')
     return v
   }
+  handle('signing:trustRoots', () =>
+    rootCertificates.map((pem) => {
+      const der = Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64')
+      return der.buffer.slice(der.byteOffset, der.byteOffset + der.byteLength)
+    })
+  )
   handle('identities:list', () => deps.identities.list())
   handle('identities:create', (_e, spec) => {
     if (spec === null || typeof spec !== 'object') throw new IpcArgError('Expected Digital ID details')

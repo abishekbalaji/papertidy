@@ -35,6 +35,7 @@ import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
 import { usePageLabels } from './labels-store'
 import { FormBar } from './forms/FormBar'
+import { SignatureBar } from './certsign/SignatureBar'
 import { FieldProperties, FormToolbar } from './forms/FormDesign'
 import { resetForm } from './forms/actions'
 import { FillSignToolbar } from './sign/FillSignToolbar'
@@ -220,6 +221,7 @@ export function ViewerPane({
       <EditContentToolbar docId={docId} render={render} commands={commands} />
       <FormToolbar />
       <FindBar docId={docId} render={render} />
+      <SignatureBar host={render.host} docId={docId} version={view.version} />
       <FormBar
         host={render.host}
         docId={docId}

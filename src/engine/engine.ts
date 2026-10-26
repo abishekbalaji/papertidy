@@ -41,6 +41,8 @@ import { listContentObjects, missingGlyphs } from './content-objects'
 import { listLinks } from './links-edit'
 import type { FontRef } from '@shared/fonts'
 import { formValues } from './fill'
+import { countSignedFields, signatureFields, verifySignatures } from './verify-signatures'
+import type { SignatureField } from '@shared/digital-signatures'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
@@ -84,6 +86,10 @@ interface OpenDoc {
   /** Kept current: page operations change the page count. */
   info: DocInfo
   readonly track: EditTrack
+  /** The bytes it was opened from, kept only when it has signatures to verify (M9). */
+  readonly source: Uint8Array | null
+  /** The verification of `source`, done once. */
+  verified?: Promise<SignatureField[]> | undefined
 }
 
 /**
@@ -161,14 +167,20 @@ export class Engine {
         encrypted,
         authenticatedAs,
         permissions,
-        repaired: doc.wasRepaired()
+        repaired: doc.wasRepaired(),
+        signatures: countSignedFields(doc)
       }
       this.close(docId)
       // Rule 8: never run a PDF's JavaScript. The WASM build has none (S27); this keeps it so.
       if (doc.isJSSupported()) doc.disableJS()
       // Undo/redo is MuPDF's journal (D-005).
       doc.enableJournal()
-      this.docs.set(docId, { doc, info, track: newTrack(startVersion) })
+      this.docs.set(docId, {
+        doc,
+        info,
+        track: newTrack(startVersion),
+        source: info.signatures > 0 ? data : null
+      })
       return ok(info)
     } catch (err) {
       doc.destroy()
@@ -480,6 +492,31 @@ export class Engine {
     try {
       return ok(countSignatures(d.doc))
     } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /**
+   * The signature fields (M9): where each is now, and for signed ones the
+   * verification of the file as it was opened. `roots` are the trusted
+   * root certificates (DER) from main.
+   */
+  async signatures(docId: string, roots: readonly Uint8Array[]): Promise<EngineResult<SignatureField[]>> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const source = d.source
+      if (source && !d.verified) d.verified = verifySignatures(source, roots)
+      const verified = d.verified ? await d.verified : []
+      // Positions from the document as it is now (pages may have moved); results by field name.
+      return ok(
+        signatureFields(d.doc).map(({ field, sig }) => ({
+          ...field,
+          signed: sig ? (verified.find((v) => v.name === field.name)?.signed ?? null) : null
+        }))
+      )
+    } catch (err) {
+      d.verified = undefined
       return { ok: false, error: classifyError(err, 'other') }
     }
   }

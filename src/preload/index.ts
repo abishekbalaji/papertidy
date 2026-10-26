@@ -123,6 +123,9 @@ const api: FolioApi = {
     clear: () => invoke('signatures:clear'),
     pickImage: () => invoke('signatures:pickImage')
   },
+  signing: {
+    trustRoots: () => invoke('signing:trustRoots')
+  },
   identities: {
     list: () => invoke('identities:list'),
     create: (spec) => invoke('identities:create', spec),

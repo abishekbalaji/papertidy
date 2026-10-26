@@ -117,6 +117,9 @@ export interface FolioApi {
     clear(): Promise<undefined>
     pickImage(): Promise<PickedImage | null>
   }
+  readonly signing: {
+    trustRoots(): Promise<ArrayBuffer[]>
+  }
   readonly identities: {
     list(): Promise<DigitalIdList>
     create(spec: NewDigitalId): Promise<DigitalId>

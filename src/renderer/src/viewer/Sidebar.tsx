@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { AnnotationsPanel } from './annotations/AnnotationsPanel'
+import { SignaturesPanel } from './certsign/SignaturesPanel'
 import { OutlineTree, type OutlineActivate } from './OutlineTree'
 import type { RenderService } from './render-service'
 import { SearchPanel } from './search/SearchPanel'
@@ -28,7 +29,8 @@ export function Sidebar({
     ['thumbnails', 'Pages'],
     ['outline', 'Bookmarks'],
     ['search', 'Search'],
-    ['annotations', 'Comments']
+    ['annotations', 'Comments'],
+    ['signatures', 'Signatures']
   ]
   return (
     <aside
@@ -63,6 +65,8 @@ export function Sidebar({
           <OutlineTree docId={docId} render={render} onActivate={onOutlineActivate} />
         ) : sidebarTab === 'annotations' ? (
           <AnnotationsPanel docId={docId} render={render} />
+        ) : sidebarTab === 'signatures' ? (
+          <SignaturesPanel docId={docId} render={render} />
         ) : (
           <SearchPanel docId={docId} render={render} />
         )}

@@ -98,7 +98,7 @@ export function embedSignature(bytes: Uint8Array, p: Placeholder, der: Uint8Arra
 }
 
 /** The bytes a byte range covers, joined. */
-export function coveredBytes(bytes: Uint8Array, range: ByteRange): Uint8Array {
+export function coveredBytes(bytes: Uint8Array, range: ByteRange): Uint8Array<ArrayBuffer> {
   const [a, b, c, d] = range
   const out = new Uint8Array(b + d)
   out.set(bytes.subarray(a, a + b), 0)
@@ -241,3 +241,143 @@ export function certificateCurrent(c: CertificateSummary, at = Date.now()): bool
 }
 
 export type IdentityResult = { ok: true; id: DigitalId } | { ok: false; problem: IdentityProblem }
+
+/** What a later incremental update changed, compared with a signature's revision. */
+export type ChangeKind = 'annotations' | 'forms' | 'signatures' | 'metadata' | 'pages' | 'content' | 'other'
+
+/** Changes an approval signature allows (no certification/DocMDP): the rest mean the signed content changed. */
+export const ALLOWED_CHANGES: ReadonlySet<ChangeKind> = new Set([
+  'annotations',
+  'forms',
+  'signatures',
+  'metadata'
+])
+
+export interface SignedInfo {
+  /** From the certificate (or /Name when the certificate can't be read). */
+  readonly signerName: string
+  /** ISO; from the CMS signing-time attribute, else the PDF's /M (the signer's computer clock either way). */
+  readonly signingTime: string | null
+  readonly reason: string | null
+  readonly location: string | null
+  readonly contactInfo: string | null
+  readonly subFilter: string
+  /** 1 for the earliest signature in the file. */
+  readonly revision: number
+  /** The signature covers the whole file: nothing was added after it. */
+  readonly coversWholeFile: boolean
+  readonly integrity: 'intact' | 'broken' | 'unsupported'
+  /** Why it is broken or unsupported. */
+  readonly problem: string | null
+  readonly certificate: CertificateSummary | null
+  /** The other certificates in the signature. */
+  readonly chain: readonly CertificateSummary[]
+  /** Chains to a root Folio trusts (Mozilla's list, offline), is self-signed, or neither. */
+  readonly trust: 'trusted' | 'selfSigned' | 'untrusted'
+  /** The certificate was valid at the signing time (null when unknown). */
+  readonly certificateValidAtSigning: boolean | null
+  /** What later updates changed; [] when it covers the whole file or nothing differs. */
+  readonly changes: readonly ChangeKind[]
+}
+
+export interface SignatureField {
+  readonly name: string
+  /** Where its (first) widget is; null for a field with no widget on a page. */
+  readonly page: number | null
+  readonly rect: readonly [number, number, number, number] | null
+  readonly widget: number | null
+  /** Null for an empty field, ready to sign. */
+  readonly signed: SignedInfo | null
+}
+
+export type VerdictLevel = 'valid' | 'caution' | 'invalid'
+
+const CHANGE_TEXT: Record<ChangeKind, string> = {
+  annotations: 'comments or markup',
+  forms: 'form fields',
+  signatures: 'more signatures',
+  metadata: 'document properties',
+  pages: 'pages (added, removed, turned or resized)',
+  content: 'page content',
+  other: 'other parts of the document'
+}
+
+/** The Signatures panel's headline and lines for one signature. */
+export function signatureVerdict(s: SignedInfo): { level: VerdictLevel; headline: string; lines: string[] } {
+  const lines: string[] = []
+  if (s.integrity === 'broken')
+    return {
+      level: 'invalid',
+      headline: 'Invalid: the signed content was altered',
+      lines: [s.problem ?? 'The document’s bytes no longer match the signature.']
+    }
+  if (s.integrity === 'unsupported')
+    return {
+      level: 'caution',
+      headline: 'Folio can’t check this signature',
+      lines: [s.problem ?? `Its format (${s.subFilter}) isn’t supported.`]
+    }
+  const serious = s.changes.filter((c) => !ALLOWED_CHANGES.has(c))
+  const allowed = s.changes.filter((c) => ALLOWED_CHANGES.has(c))
+  lines.push('The signed content is unchanged since it was signed.')
+  if (serious.length > 0)
+    lines.push(`But a later update changed ${serious.map((c) => CHANGE_TEXT[c]).join(', ')}.`)
+  if (allowed.length > 0)
+    lines.push(`Changed since signing: ${allowed.map((c) => CHANGE_TEXT[c]).join(', ')} (allowed).`)
+  lines.push(
+    s.trust === 'trusted'
+      ? 'The signer’s certificate is issued by a trusted certificate authority.'
+      : s.trust === 'selfSigned'
+        ? 'The certificate is self-signed: Folio can’t confirm who the signer is.'
+        : `The certificate’s issuer (${s.certificate?.issuer ?? 'unknown'}) isn’t trusted.`
+  )
+  if (s.certificateValidAtSigning === false) lines.push('The certificate was not valid at the signing time.')
+  if (serious.length > 0) return { level: 'invalid', headline: 'Changed after signing', lines }
+  if (s.trust !== 'trusted' || s.certificateValidAtSigning === false)
+    return { level: 'caution', headline: 'Valid, but the signer’s identity is unconfirmed', lines }
+  return { level: 'valid', headline: 'Valid', lines }
+}
+
+/** The document bar: the worst verdict over every signature. */
+export function overallVerdict(
+  fields: readonly SignatureField[]
+): { level: VerdictLevel; text: string } | null {
+  const signed = fields.flatMap((f) => (f.signed ? [f.signed] : []))
+  if (signed.length === 0) return null
+  const levels = signed.map((s) => signatureVerdict(s).level)
+  const level: VerdictLevel = levels.includes('invalid')
+    ? 'invalid'
+    : levels.includes('caution')
+      ? 'caution'
+      : 'valid'
+  const who =
+    signed.length === 1
+      ? `Signed by ${signed[0]?.signerName ?? ''}`
+      : `${signed.length} signatures (${signed.map((s) => s.signerName).join(', ')})`
+  const what =
+    level === 'valid'
+      ? 'valid'
+      : level === 'caution'
+        ? signed.length === 1
+          ? 'valid, signer not confirmed'
+          : 'valid, some signers not confirmed'
+        : signed.length === 1
+          ? 'not valid'
+          : 'at least one is not valid'
+  return { level, text: `${who} · ${what}` }
+}
+
+/** A PDF date (`D:YYYYMMDDHHmmSS+HH'mm'`, later parts optional) as a Date; null if it isn't one. */
+export function parsePdfDate(s: string): Date | null {
+  const m =
+    /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:([Zz+-])(?:(\d{2})'?(\d{2})?'?)?)?/.exec(
+      s.trim()
+    )
+  if (!m) return null
+  const n = (v: string | undefined, d: number): number => (v === undefined ? d : Number(v))
+  const utc = Date.UTC(n(m[1], 0), n(m[2], 1) - 1, n(m[3], 1), n(m[4], 0), n(m[5], 0), n(m[6], 0))
+  const sign = m[7] === '+' ? 1 : m[7] === '-' ? -1 : 0
+  const offset = sign * (n(m[8], 0) * 60 + n(m[9], 0))
+  const d = new Date(utc - offset * 60_000)
+  return Number.isNaN(d.getTime()) ? null : d
+}

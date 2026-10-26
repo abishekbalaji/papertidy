@@ -6,7 +6,6 @@ import {
   type SignatureDetails,
   type SignatureTarget
 } from '../shared/digital-signatures'
-import { addField } from './design'
 import { findWidget } from './fill'
 import { fontObject, loadFont } from './fonts'
 import { appearanceMatrix, payloadContent, putRect } from './signatures'
@@ -104,6 +103,38 @@ function appearance(
   return { stream: ops.join('\n'), resources }
 }
 
+/** "Signature 1", "Signature 2"…: the first name no field has. */
+function freeName(doc: Mupdf.PDFDocument): string {
+  const taken = new Set<string>()
+  for (let p = 0; p < doc.countPages(); p++) for (const w of doc.loadPage(p).getWidgets()) taken.add(w.getName())
+  let n = 1
+  while (taken.has(`Signature ${n}`)) n++
+  return `Signature ${n}`
+}
+
+/**
+ * A new signature field drawn at `rect` (page space). Not through the form
+ * designer's addField: its update() makes MuPDF's own appearance, with an
+ * embedded font that the signed file would carry unused.
+ */
+function newSignatureField(doc: Mupdf.PDFDocument, pageIndex: number, rect: readonly number[]): number {
+  const root = doc.getTrailer().get('Root')
+  let form = root.get('AcroForm')
+  if (!form.isDictionary()) {
+    form = doc.addObject(doc.newDictionary())
+    root.put('AcroForm', form)
+  }
+  if (!form.get('Fields').isArray()) form.put('Fields', doc.newArray())
+  const name = freeName(doc)
+  const page = doc.loadPage(pageIndex)
+  const obj = page.createAnnotation('Widget').getObject()
+  obj.put('FT', doc.newName('Sig'))
+  obj.put('T', doc.newString(name))
+  putRect(page, obj, rect)
+  form.get('Fields').push(obj)
+  return obj.asIndirect()
+}
+
 /**
  * Adds the signature to `doc` (opened from the bytes to sign) and returns
  * the incremental update: the original bytes, untouched, plus the field,
@@ -117,8 +148,7 @@ export function prepareSignature(
   size = SIGNATURE_BYTES
 ): Uint8Array {
   const pageIndex = target.page
-  const widgetId =
-    target.kind === 'field' ? target.widget : addField(doc, pageIndex, 'signature', target.rect, null)
+  const widgetId = target.kind === 'field' ? target.widget : newSignatureField(doc, pageIndex, target.rect)
   const widget = findWidget(doc, pageIndex, widgetId)
   if (!widget) throw new Error('The signature field is missing.')
   const obj = widget.getObject()
