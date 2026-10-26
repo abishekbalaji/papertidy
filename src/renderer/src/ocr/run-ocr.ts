@@ -75,9 +75,11 @@ export const ocrDialogs = {
   }
 }
 
-/** Holds a pool for tests to see (how many workers ran). */
-let lastPoolSize = 0
-export const ocrDebug = { lastPoolSize: (): number => lastPoolSize }
+/** Test hook only: a pause before each page, so E2E tests can press Cancel mid-run. */
+let pageDelayMs = 0
+export function setOcrPageDelay(ms: number): void {
+  pageDelayMs = ms
+}
 
 const QUARTERS = [90, 180, 270] as const
 
@@ -137,7 +139,6 @@ export async function runOcr(
           return { ok: false, error: { code: 'CANCELLED', message: 'Cancelled.' } }
         }
         pool = created
-        lastPoolSize = created.size
         const results: OcrPage[] = []
         let fontPdf: Uint8Array | null = null
         let done = 0
@@ -154,6 +155,7 @@ export async function runOcr(
           return { ok: true, value: { img: img.value, rec } }
         }
         const one = async (page: number): Promise<EngineResult<null>> => {
+          if (pageDelayMs > 0) await new Promise((r) => setTimeout(r, pageDelayMs))
           let best = await recognizeAt(page, 0)
           if (!best.ok) return best
           let quarter: 0 | 90 | 180 | 270 = 0

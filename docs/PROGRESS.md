@@ -667,6 +667,92 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### M11: OCR (done on Windows, 2026-10-26)
+
+**Built:**
+- **Spikes S53–S58** (`tests/spikes/ocr-m11.spike.test.ts`, `tests/e2e/ocr-spike.spec.ts`):
+  - S53: Tesseract in the renderer under the strict CSP, from Folio's own files, two workers
+  - S54: the text layer from word boxes (on the words, copyable, page unchanged, `/Rotate 90`)
+  - S55: deskew
+  - S56: upside-down and sideways pages
+  - S57: force redo over another program's layer and Folio's own
+  - S58: speed (8 pages: 1.6 s with one worker, 0.5 s with four)
+- **Fixtures** (version 15): `scan-300.pdf`, `scan-skewed.pdf` (3°), `scan-upside-down.pdf`, `scan-rotate-90.pdf` (stored sideways, `/Rotate 90`), `scan-faint.pdf`, `scan-with-layer.pdf` (another program's invisible text with wrong words).
+- **Document > Recognize Text (OCR)…**, and a Recognize Text… button on the "No text on this page" hint:
+  - **Pages:** without text, all, or ranges such as "1-3, 5".
+  - **Languages:** English, German, French, Spanish, Italian, Portuguese and Dutch bundled; others added in Preferences.
+  - **Options:** straighten tilted pages, detect sideways and upside-down pages, boost contrast, force redo.
+- **Running:**
+  - A Tesseract pool of cores − 1 workers (at most 6) reads the pages while the job worker renders them at 300 DPI.
+  - Per-page progress, and Cancel stops everything with nothing changed.
+  - One undo step.
+- **The text layer:** invisible words placed on the scan's words, at their tilt, each scaled to its box, in one marked `/FolioOCR` layer per page. The scan itself is untouched. Force redo replaces invisible text from Folio or other programs and keeps visible text.
+- **Confidence report:**
+  - the average confidence per page
+  - pages under 70 % or with no words flagged, with Go to page
+  - opens by itself when a page is flagged, otherwise from the notice
+- **Preferences > Text recognition:**
+  - the languages Recognize Text starts with
+  - Add Language… for a Tesseract `.traineddata` file (plain or `.gz`), Remove
+- **Interop outputs** (`tests/fixtures/generated/spikes/`): `m11-ocr.pdf` (the `scanned` acceptance run) and `m11-spike-ocr.pdf`.
+
+**Evidence:**
+- **"The scanned fixture becomes searchable":**
+  - `tests/engine/ocr.test.ts` › "acceptance: …" finds each page's words on that page.
+  - In the app: `tests/e2e/ocr.spec.ts` › "acceptance: a scanned document becomes searchable from the no-text hint…" runs it from the hint and searches.
+- **"Selecting OCR'd text highlights the right words":** `ocr.test.ts` (acceptance) checks that each hit's box has the word's ink under it ("Scanned", "pixels", "quartz"). S54 does the same on `scan-300.pdf`, S55 on the tilted scan, and S56 on the upside-down one.
+- **"Copy returns the recognized text":**
+  - `ocr.test.ts`: each page's text equals Tesseract's words, in order.
+  - E2E: Find selects "Scanned page one" and Ctrl+C puts exactly that on the clipboard.
+- **Checked outside MuPDF:** pypdf 6.13.1 and Xpdf's `pdftotext` 4.00 extract the recognized lines from `m11-ocr.pdf`.
+- **The original image is left untouched:** `ocr.test.ts` and S54 render each page before and after; they are identical pixel for pixel.
+- **Roadmap items:**
+  - Detection: `ocr.test.ts` › "finds the pages with no text".
+  - Pool and languages: S53, `ocr.spec.ts` › "Preferences: add a language…", `tests/unit/main/ocr-models.test.ts`.
+  - Page options and force redo: `ocr.spec.ts` › "pages that have text are left alone unless Force redo…", `ocr.test.ts` › "force…".
+  - Progress and Cancel: `ocr.spec.ts` › "Cancel stops recognition and changes nothing".
+  - Deskew, auto-rotate, contrast: S55, S56, `ocr.spec.ts` › "an upside-down scan…", `ocr.test.ts` › "contrast boost…".
+  - Confidence report: `ocr.spec.ts` › "the confidence report…".
+- **Totals:** 644 unit and engine tests (93 files); 255 E2E tests, all passing on the packaged `release\0.0.1\win-unpacked\Folio.exe`. On the built app 254 passed; the Cancel test lost a race (the 2-page run finished before the click), so it now pauses each page through a test-only hook and passes.
+
+**Dependencies:** tesseract.js 7.0.0 (Apache-2.0) and `@tesseract.js-data` eng, deu, fra, spa, ita, por and nld 1.0.0 (MIT packaging, Apache-2.0 models), added in slice 1. The renderer ships about 24 MB of Tesseract files.
+
+**Found along the way:**
+- **tesseract.js 7.0.0:**
+  - A language given as `{code, data}` is named by its data in `initialize`, so in-memory models don't work. Added languages are served by Folio's protocol instead (D-034).
+  - The `rotateAuto` deskew turn comes back as `rotateRadians`.
+- **MuPDF (D-003):** `Matrix.rotate` in a render matrix turns clockwise on screen, so a page lying top-left is upright after 90°.
+- **Contrast:** a 1st–99th percentile stretch ruined faint scans whose text covers under 1 % of the page (confidence fell from 95 to 10). The boost now anchors on the paper.
+
+**Known gaps:**
+- **Recognition quality is Tesseract's:** handwriting, very small text, tables and pictures with text are read poorly. The report flags such pages.
+- **Only text** is recognized: no layout, tables or reading order beyond Tesseract's lines.
+- **Added languages in `pnpm dev`:** the dev server serves the bundled languages only; added ones work in the built and packaged app.
+- **One OCR run at a time per document** (runs queue, like other destructive steps). Large documents hold the whole run's results in memory until it is written.
+- **Right-to-left and vertical scripts** (Arabic, Hebrew, vertical CJK) may be recognized if their models are added, but their word order in copy isn't checked.
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. Open a scanned PDF of yours. The hint says "No text on this page"; click **Recognize Text…**.
+   - Keep "Pages without text" and English; Recognize.
+   - Progress shows page by page; the hint goes away.
+2. **Ctrl+F** for a word you can see: it's found, and the highlight sits on the word. Select a line with the mouse: the highlight covers the words. Ctrl+C and paste into a text editor.
+3. **Edit > Undo** removes the recognized text (the hint is back); **Edit > Redo** brings it back.
+4. **Cancel:** start Recognize Text on all pages of a long scan and press Cancel; nothing changes.
+5. **A tilted or upside-down scan** (or `tests/fixtures/generated/scan-skewed.pdf`, `scan-upside-down.pdf`): search highlights land on the words.
+6. **Force redo** on `tests/fixtures/generated/scan-with-layer.pdf`, All pages:
+   - without Force redo it says the page already has text
+   - with it, "OLD LAYER" is no longer found, and "Quarterly report" is
+7. **Confidence report:** run on a page with a photo or handwriting; the report flags it, and Go to page jumps there.
+8. **Preferences > Text recognition:**
+   - tick German as a default; the next Recognize Text starts with it
+   - Add Language… with a `.traineddata` from tessdata_best (e.g. `chi_sim`), recognize a page in that language, then Remove it
+9. **Save** and reopen: the text is still searchable; the pages look the same.
+10. **Interop check:** open `tests/fixtures/generated/spikes/m11-ocr.pdf`.
+    - **Acrobat, Preview and Chrome:** the pages look like the scan; search finds "Scanned page one"; selecting highlights the right words; copy gives the recognized text.
+    - **Acrobat:** note what Scan & OCR > Recognize Text says about these pages (it should see that they have text).
+    - Acrobat ☐ Preview ☐ Chrome ☐
+
 ### M10: Redaction and sanitize (done on Windows, 2026-10-26)
 
 **Built:**

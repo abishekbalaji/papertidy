@@ -81,8 +81,11 @@ test('Cancel stops recognition and changes nothing', async () => {
   await open('scanned')
   await menu('doc-ocr')
   await win.getByTestId('ocr-pages-all').check()
+  // Each page waits 10 s first, so the run is surely still going when Cancel is pressed.
+  await win.evaluate(() => window.__folioTest?.setOcrPageDelay(10_000))
   await win.getByTestId('ocr-go').click()
-  await win.getByRole('button', { name: 'Cancel' }).click({ timeout: 30_000 })
+  await expect(win.getByText('Recognize Text: page 1 of 2…')).toBeVisible({ timeout: 30_000 })
+  await win.getByRole('button', { name: 'Cancel' }).click()
   await expect(win.getByText('Recognize Text cancelled. Nothing was changed.')).toBeVisible()
   expect(await hits('Scanned page one')).toBe(0)
   expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)

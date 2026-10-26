@@ -337,20 +337,20 @@ After apply + save:
 
 ---
 
-### M11: OCR
+### M11: OCR (done on Windows, 2026-10-26)
 **Detection and running**
-- [ ] Detect pages with no text layer (image-only)
-- [ ] tesseract.js worker pool (`cores − 1`), with language packs bundled locally and selectable in settings
-- [ ] Options: all pages / selected pages / skip pages that already have text / force redo
-- [ ] Per-page progress, cancellable
+- [x] Detect pages with no text layer (image-only)
+- [x] tesseract.js worker pool (`cores − 1`), with language packs bundled locally and selectable in settings
+- [x] Options: all pages / selected pages / skip pages that already have text / force redo
+- [x] Per-page progress, cancellable
 
 **Image preparation**
-- [ ] Render at 300 DPI
-- [ ] Optional deskew, auto-rotate (orientation detection) and contrast boost
+- [x] Render at 300 DPI
+- [x] Optional deskew, auto-rotate (orientation detection) and contrast boost
 
 **Output**
-- [ ] Invisible text layer (render mode 3) positioned from word boxes, each word scaled to fit its box; the original image is left untouched
-- [ ] Confidence report with low-confidence pages flagged
+- [x] Invisible text layer (render mode 3) positioned from word boxes, each word scaled to fit its box; the original image is left untouched
+- [x] Confidence report with low-confidence pages flagged
 
 **Acceptance**
 - The scanned fixture becomes searchable.

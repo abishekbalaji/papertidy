@@ -151,6 +151,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`new PDFDocument()` puts an `/Info` dictionary in the catalog** (not only the trailer): metadata removal deletes both.
 - **`Page.search(needle, max)`** needs its second argument (`null` for no limit).
 - **Text render mode (`Tr`) is graphics state: it outlasts `ET`** (found when a fixture went invisible after one `3 Tr` line).
+- **`Matrix.rotate(q)` in a render matrix turns the image clockwise on screen** (device space is y down). A page lying on its side with its top to the left is upright after `rotate(90)`; one lying top-right needs `rotate(270)` (S56).
 - **A widget's `update()` writes MuPDF's own appearance,** for a signature field with an embedded font (about 33 KB) that stays in the file even after Folio replaces the appearance. New signature fields are made without it.
 
 ### D-004: One view worker per open document
@@ -657,6 +658,31 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Saving a redacted document** (`SaveController`, owner's answer 4): while the latest destructive step is an applied redaction or sanitize, Save is Save As with `name_redacted.pdf` suggested. Saves are always full and never incremental, and no `.bak` is written (it would be the unredacted file). After an undo, saves are normal again.
 - **Temporary copies:** the undo snapshots (D-023) and crash-recovery entries (D-024) hold the unredacted document until the tab closes, in Folio's temp and userData folders. Accepted; listed as a known gap.
 - **Dependencies:** none.
+
+### D-034: OCR (M11)
+
+- **Status:** Accepted · 2026-10-26 · M11 (owner's answers to the plan's questions 1–5)
+- **Recognition:** tesseract.js 7.0.0 in Web Workers in the renderer, LSTM only (`OEM.LSTM_ONLY`), loaded from Folio's own files (`out/renderer/tesseract/`: the worker, three core builds picked by SIMD support, the language models; rule 7). `cacheMethod: 'none'`, so nothing is stored in IndexedDB.
+  - **Pool** (`renderer/src/ocr/ocr-pool.ts`): cores − 1 workers, at most 6, never more than the pages to do (owner's answer 2). Each holds its languages' models.
+  - **Languages** (owner's answer 1): English, German, French, Spanish, Italian, Portuguese and Dutch (`4.0.0_best_int`) are bundled. Preferences > Text recognition chooses the defaults (at most 6) and adds others from a Tesseract `.traineddata` file (plain or gzipped; the header is checked).
+  - **Added languages** are kept gzipped in `userData/tessdata/` and served by the app protocol at `tesseract/lang/<code>.traineddata.gz`, beside the bundled ones, so workers load every language by its code. This replaces the planned `{code, data}` hand-over: tesseract.js 7.0.0 names such a language by its data in `initialize` (it tried to open a file named after the model's bytes). The protocol serves only names `OcrModelStore.fileFor` accepts (a code, not bundled), from that folder.
+- **The run** (`renderer/src/ocr/run-ocr.ts`) is a destructive step (D-023: snapshot, job, reload; undo restores):
+  - The job worker opens the document once (`ocrOpen`: page count, pages without text) and renders each page on request (`ocrRender`). The pool recognizes; as many pages are in flight as there are workers.
+  - **Pages:** without text (the default), all, or ranges. Without Force redo, pages that already have text are skipped; with it, their invisible text is replaced (owner's answer 4).
+  - **Progress** per page in the progress notice; **Cancel** terminates the job worker and the pool, and nothing changes.
+- **Images** (`engine/ocr.ts › renderForOcr`): 300 DPI grey, the page's own orientation (`/Rotate` applied).
+  - **Contrast boost** (optional) anchors on the paper: the median grey goes to white, the darkest 0.1 % to black. A 1st–99th-percentile stretch was tried first and blew paper noise up to full range when text covers under 1 % of a page (confidence fell from 95 to 10 on `scan-faint.pdf`).
+  - **Deskew** (default on): Tesseract's `rotateAuto`; the turn it reports (`rotateRadians`) is undone when placing words (S55).
+  - **Auto-rotate** (default on; owner's answer 3): a page with no words or under 70 % confidence is recognized again turned 90°, 180° and 270°, keeping the best (S56: upside down went from 29 % to 95 %).
+- **The text layer** (`engine/ocr.ts › writeOcrResults`), owner's answer 5:
+  - One Form XObject per page, marked `/FolioOCR <</Words n /Confidence c>>`, drawn over the page with `q … Q`. The page's own content isn't touched, so it renders pixel for pixel as before (S54).
+  - Each word is `BT 3 Tr /FOcr size Tf scale Tz [matrix] Tm <hex> Tj ET`: invisible text on the word's baseline, at its tilt, scaled horizontally to fill the word's box.
+  - **Font:** the glyphless Type0 font from Tesseract's own text-only PDF, grafted once per run: Identity-H, one CID per UTF-16 code unit, `/ToUnicode` included, so copy and search give Unicode.
+  - **Placement:** recognized-image pixels → render pixels (undo the small turn about the centre, then the quarter turn) → page space (÷ dpi × 72) → PDF user space (inverse page transform). It works with `/Rotate` and crop boxes (S54, `scan-rotate-90.pdf`).
+  - **Force redo** removes, per page, text shown with render mode 3 or 7 (tracked through `q`/`Q`, since `Tr` outlasts `ET`) and the `Do` of earlier `/FolioOCR` forms, with their resource entries. Visible text stays (S57).
+- **Confidence report:** the mean word confidence per page; pages under 70 % or with no words are flagged. It opens by itself when a page is flagged; otherwise it is a click away from the success notice.
+- **The no-text hint** (M2) has a Recognize Text… button.
+- **Dependencies:** tesseract.js and the language data (slice 1, in the table below); nothing new since.
 
 ### Amendments to D-014 (viewer) from M2
 

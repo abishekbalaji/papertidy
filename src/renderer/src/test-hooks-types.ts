@@ -72,6 +72,8 @@ export interface FolioTestHooks {
    * M11 (S53): recognizes PNGs with a pool of `workers` Tesseract workers
    * (Folio's own files); each one's text and confidence, and the pool size.
    */
+  /** Pauses Recognize Text before each page (ms; 0 = off), so a test can press Cancel mid-run. */
+  setOcrPageDelay(ms: number): void
   ocrPngs(
     pngs: readonly ArrayBuffer[],
     workers: number
