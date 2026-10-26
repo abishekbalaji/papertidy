@@ -203,7 +203,7 @@ describe('M9 spikes', () => {
       bad[at] = (bad[at] ?? 0) ^ 1
       expect((await verifyAll(bad))[0]?.intact, `byte ${at}`).toBe(false)
     }
-    saveForInterop('m9-signed.pdf', signed)
+    saveForInterop('m9-spike-signed.pdf', signed)
   })
 
   it('S41b the source can use an xref stream and object streams; the update is still signable', async () => {

@@ -7,7 +7,9 @@ const shared = resolve(__dirname, 'src/shared')
 
 export default defineConfig({
   main: {
-    resolve: { alias: { '@shared': shared } }
+    resolve: { alias: { '@shared': shared } },
+    // Bundle main's dependencies (signing, M9): the package has no node_modules (electron-builder.yml).
+    build: { externalizeDeps: false }
   },
   preload: {
     resolve: { alias: { '@shared': shared } }

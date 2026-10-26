@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M8 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M8 QA checklist (in the M8 log below), then module 9.
+- **Current module:** M9 is done on Windows, waiting for the owner's manual QA and the Acrobat check.
+- **Next action:** owner runs the M9 QA checklist (in the M9 log below), then module 10.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decision D-006 (D-008 was accepted for M8).
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M7 QA.
+  4. M0–M8 QA.
 
 ## Environment
 
@@ -38,7 +38,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M6 Forms | done (Windows) | Filling, reset, flatten, form data, designer; D-029 |
 | M7 Fill & Sign | done (Windows) | Fill tools, signature library (sealed), draw/type/image, place/turn, flatten on save; D-030 |
 | M8 Add/edit content | done (Windows) | Content toolkit (D-008), fonts, text, images, links, watermark, header/footer, background, Bates; D-031 |
-| M9 Digital signatures | todo | D-007 |
+| M9 Digital signatures | done (Windows) | Digital IDs, signing (own splice + `@signpdf/signer-p12`), verification (pkijs, own change detection), Signatures panel, save rules; D-007, D-032 |
 | M10 Redaction & sanitize | todo | S4 proved the engine path |
 | M11 OCR | todo | |
 | M12 Optimize | todo | D-006 |
@@ -665,6 +665,114 @@ Add a section per module when it finishes (or pauses), using this template:
    - Both show the typed name, the date, the check, the cross and the dot.
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M9: Digital signatures (done on Windows, 2026-10-26)
+
+**Built:**
+- **Spikes S41–S46** (`tests/spikes/digital-sign-m9.spike.test.ts`): MuPDF writes the field and placeholders, Folio splices the byte range and signature, `@signpdf/signer-p12` signs, pkijs verifies. Sources with xref and object streams, existing empty fields, the visible box on rotated pages, saves after signing, change detection, `.p12` variants, trust chains. D-007 accepted.
+- **Fixtures** (version 12): `signed`, `signedChained` with `testRootCa`, `signedTampered`, `signedAnnotated`, `signedChanged`, `signedTwice`; OpenSSL test IDs in `tests/fixtures/identities/`.
+- **Digital IDs** (Edit > Preferences > Digital IDs):
+  - Create a self-signed RSA ID (name, email, organization, validity, passphrase) or import a `.p12`/`.pfx`.
+  - Export its certificate (`.cer`), forget a remembered passphrase, remove an ID.
+  - The passphrase is asked once per session, or remembered sealed by the OS keychain if you choose.
+  - Keys and passphrases stay in the main process (`main/identity-store.ts`, `main/signing.ts`).
+- **Signing:**
+  - Start from Document > Sign with Certificate… or the Signatures panel (drag a box on a page), or by clicking an empty signature field (on the page or in the panel).
+  - The dialog asks for the Digital ID (create or import from there), the passphrase when needed, a reason and location, and what the box shows: your name, or a saved M7 signature, with the date, reason and location.
+  - Signing saves through Save As (the current file is offered, a `.bak` is kept) and reopens the tab from the signed file. The dialog explains the incremental save.
+- **Verifying** (Signatures sidebar tab, and a bar above signed documents):
+  - **Integrity:** the byte range must frame exactly the signature value.
+  - **Signer:** the signer certificate's details, and the other certificates in the signature.
+  - **Trust:** self-signed, issuer not trusted (named), or chained to a root in Node's copy of the Mozilla list (offline).
+  - **Signing time and certificate validity:** whether the certificate was valid when it signed.
+  - **Changes since signing:** what later updates changed, object by object (`engine/revisions.ts`): comments, form fields and more signatures are allowed; page content, pages and anything else are flagged.
+- **Keeping signatures valid** (D-032):
+  - Signed documents always save incrementally (Save, Save As, Save a Copy) and reopen from what was written.
+  - Page and page-content changes ask first ("will report that the pages changed"); watermarks, flattening, deleting pages and other rewrites ask first ("will no longer verify").
+  - Reset Form leaves signatures alone; a signed field can't be deleted; placed M7 signatures aren't flattened in a signed document.
+- **Interop outputs** (`tests/fixtures/generated/spikes/`): `m9-signed.pdf`, `m9-signed-then-annotated.pdf`, `m9-tampered.pdf`, `m9-signer.cer` (`tests/engine/m9-interop.test.ts`), and from the spikes `m9-signed-field.pdf`, `m9-signed-rotated.pdf`, `m9-signed-twice.pdf`, `m9-signed-then-changed.pdf`, `m9-spike-signed.pdf`.
+
+**Evidence:**
+- **"A Folio-signed PDF shows as intact in Acrobat":**
+  - Folio writes a standard `adbe.pkcs7.detached` signature (SHA-256 with RSA, signed attributes contentType, signingTime and messageDigest) in an incremental update; the byte range covers the whole file except the signature value.
+  - OpenSSL, independently of Folio's code, verifies `m9-signed.pdf` (`openssl cms -verify -binary -noverify` over the byte range: "CMS Verification successful") and rejects `m9-tampered.pdf` ("content verify error").
+  - Folio's own verifier: `tests/engine/m9-interop.test.ts`, `tests/engine/verify-signatures.test.ts`.
+  - Opening it in Acrobat is the owner's check below (expected: "validity unknown" but "not modified" until `m9-signer.cer` is trusted, then valid).
+- **"Folio detects edits made after signing":**
+  - `tests/engine/verify-signatures.test.ts`:
+    - a changed byte: broken
+    - a note added later: intact, comments changed (allowed)
+    - page content replaced: flagged
+    - a second signature: allowed
+  - `tests/engine/sign-document.test.ts`: a filled and reset form shows only form changes.
+  - In the app: `tests/e2e/signatures-panel.spec.ts` and `tests/e2e/signed-save.spec.ts`.
+- **Roadmap items:**
+  - Spike and decision: S41–S46, D-007.
+  - Identities: `tests/unit/main/identity-store.test.ts`, `tests/e2e/digital-ids.spec.ts`.
+  - Signing into an existing field or a new one with a visible appearance: `tests/engine/sign-document.test.ts`, `tests/e2e/cert-sign.spec.ts`.
+  - Always incremental: `tests/e2e/signed-save.spec.ts`.
+  - Signatures panel: `tests/e2e/signatures-panel.spec.ts`.
+- **Totals:** 599 unit and engine tests (86 files); 237 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Dependencies:**
+- `@signpdf/signer-p12` 3.3.0 (MIT).
+- `node-forge` 1.4.0 (BSD-3-Clause OR GPL-2.0, used under BSD-3).
+- `pkijs` 3.4.3 and `asn1js` 3.1.0 (BSD-3-Clause).
+- `@types/node-forge` 1.3.14 (dev).
+
+**Found along the way:**
+- **MuPDF (D-003):**
+  - No sign or verify API; `validateChangeHistory()` returns 0 even after the page content was replaced.
+  - `resetForm` clears signature fields (removes the signature).
+  - `resetForm(list, true)` resets nothing even with a non-empty list.
+  - A widget's `update()` writes MuPDF's own appearance with an embedded font (33 KB) that a signed file would carry unused.
+- **`@signpdf/signpdf`** can't find MuPDF's placeholder (it expects `/ByteRange [` with a space), so Folio splices the byte range itself.
+- **Chromium:** `Intl.DateTimeFormat` throws when `dateStyle` is combined with `timeZoneName`. A module-level formatter doing that stopped the whole renderer from loading; the E2E run caught it.
+- **Fixed in Folio:** change detection threw on a page that had no `/Annots` before signing (`PDFObject.Null` can't resolve).
+- **Packaging:** main's first runtime dependencies (`@signpdf/signer-p12`, `node-forge`) were left external by electron-vite, and the package has no `node_modules` (`electron-builder.yml`), so the packaged app couldn't start. Main's dependencies are now bundled (`build.externalizeDeps: false`); its output needs only Node built-ins and Electron.
+- **Test fixed:** the Digital IDs E2E polled for the exported certificate before it existed (flaky when run with other specs).
+
+**Known gaps:**
+- **No timestamps (RFC 3161), no revocation checks (OCSP/CRL), no LTV:** they need the network. The signing time is the signer's computer clock.
+- **Trust** is Node's Mozilla list only: no OS certificate store, no Adobe trust list, and no way yet to trust a certificate of your own (such as a company CA) in Folio.
+- **RSA keys only:** elliptic-curve IDs are refused with a message. Smart cards and the OS certificate store aren't supported.
+- **No certification (DocMDP) signatures.** Folio reports what changed after someone else's certification signature but doesn't enforce its restrictions.
+- **Password-protected documents can't be signed** (Save a copy without the password first).
+- **The signature box** uses Helvetica: characters outside Latin-1 print as "?" (the dialog warns; the signature itself keeps the name). The certificate chain must fit the 16 KiB placeholder.
+- **Undo starts over** after signing and after each save of a signed document (approved: it reopens from the written file).
+- **Verification is of the file as opened:** unsaved edits show after the next save. A crash-recovery copy of a signed document is a full rewrite, so its signatures don't verify (save from the original instead).
+- **Untested platforms:** macOS and Linux (the keychain behind "Remember" differs).
+
+**Manual QA checklist (owner):**
+1. **Edit > Preferences > Digital IDs > Create…**
+   - Your name and email, 5 years, a passphrase, Remember on.
+   - Export certificate… to a `.cer`.
+   - Quit and reopen Folio: the ID is there, still unlocked.
+   - Forget passphrase.
+2. **Import…** a real `.p12`/`.pfx` if you have one: a wrong passphrase says so; the right one imports. (An elliptic-curve ID is refused with a message.)
+3. **Sign a new box.**
+   - Open a PDF of yours; Document > Sign with Certificate…; drag a box.
+   - Choose the ID, a reason, and your saved M7 signature; Sign and Save…; keep the current file.
+   - A `.bak` appears next to it, and the bar says "Signed by … · valid, signer not confirmed".
+4. **Sign an existing field:** open `tests/fixtures/generated/forms-all-fields.pdf`, click the empty signature field, sign, and Save As a new file.
+5. **Signatures panel:** the verdict, reason and location, Certificate details, and Show on page.
+6. **Edit a signed document:**
+   - Add a comment and save, then another and save. The signature stays valid, and the panel says comments changed (allowed).
+   - Rotate a page: Folio asks first; Cancel.
+   - Add a watermark: Folio says it rewrites the file; Cancel.
+7. **The fixtures** in `tests/fixtures/generated/`:
+   - `signed-tampered.pdf`: invalid
+   - `signed-changed.pdf`: changed after signing
+   - `signed-twice.pdf`: two signatures
+   - `signed-chained.pdf`: issuer "Folio Test Root CA" not trusted
+8. **Interop check** (`tests/fixtures/generated/spikes/`):
+   - **Acrobat, `m9-signed.pdf`:** the Signature panel says the document has not been modified since it was signed; validity is unknown because the signer isn't trusted.
+   - **Acrobat, after trusting the certificate:** import `m9-signer.cer` under Preferences > Signatures > Identities & Trusted Certificates and trust it for signatures; the signature is now valid.
+   - **Acrobat, `m9-signed-then-annotated.pdf`:** valid, with the note listed as a permitted change.
+   - **Acrobat, `m9-tampered.pdf`:** invalid.
+   - **Preview and Chrome:** the signature box shows, with the drawn signature, name, date, reason and location.
+   - **Your own file:** a document you signed in step 3 behaves the same in Acrobat.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M8: Add and edit content (done on Windows, 2026-10-23)

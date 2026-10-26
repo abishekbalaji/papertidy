@@ -279,18 +279,18 @@ Every module follows the workflow in the project guide:
 
 ### M9: Digital signatures (cryptographic)
 **Setup**
-- [ ] Spike first: does MuPDF.js expose signing and verification? If not, use `@signpdf/*` in the main process. Record the decision.
+- [x] Spike first: does MuPDF.js expose signing and verification? If not, use `@signpdf/*` in the main process. Record the decision.
 
 **Identities**
-- [ ] Create a self-signed PKCS#12 identity, or import `.p12`/`.pfx`
-- [ ] Passphrase held in memory per session, or stored via `safeStorage` if I opt in
+- [x] Create a self-signed PKCS#12 identity, or import `.p12`/`.pfx`
+- [x] Passphrase held in memory per session, or stored via `safeStorage` if I opt in
 
 **Signing**
-- [ ] Sign into an existing signature field, or create a new one with a visible appearance (name, date, reason, optional M7 signature image)
-- [ ] Always save signed documents incrementally; explain this in the UI
+- [x] Sign into an existing signature field, or create a new one with a visible appearance (name, date, reason, optional M7 signature image)
+- [x] Always save signed documents incrementally; explain this in the UI
 
 **Verifying**
-- [ ] Signatures panel shows, for each signature:
+- [x] Signatures panel shows, for each signature:
   - integrity (unchanged since signing)
   - signer certificate details
   - trust status (self-signed/untrusted vs chained)

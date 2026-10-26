@@ -140,6 +140,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Only the standard 14 fonts are built in** (with Latin, Greek and Cyrillic glyphs); no Noto, no CJK fallback. `Font` can't load woff2.
 - **`PDFObject.get` on a missing (null) object throws** (seen again in M8 with links that have `/Dest` and no `/A`): check `isDictionary()` first.
 - **Changes made directly to `/Annots` (or with `deleteLink` on a cached page) don't reach a page MuPDF has cached:** its link list stays stale, even through a new `loadPage`, while any page object is alive. An undo + redo right after the operation re-syncs (S37).
+- **Signatures (M9):** MuPDF.js has no sign or verify API, and `validateChangeHistory()` returned 0 even after the page content was replaced (D-007).
+- **`resetForm` clears signature fields** (removes the signature). Folio never passes them to it.
+- **`resetForm(list, true)` resets nothing with a non-empty list too** (S26b found it for an empty one). Folio always lists the fields to reset, with `exclude = false`.
+- **A widget's `update()` writes MuPDF's own appearance,** for a signature field with an embedded font (about 33 KB) that stays in the file even after Folio replaces the appearance. New signature fields are made without it.
 
 ### D-004: One view worker per open document
 
@@ -197,7 +201,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - A native `mutool` sidecar (per-OS binaries).
   - `@signpdf/placeholder-plain`, which is weak on xref streams.
   - `pkijs` for signing too (needed only for EC keys; deferred).
-- **Consequences:** Every save of a signed document must be incremental, and destructive steps break signatures (slice 5). The 16 KiB placeholder adds about 33 KB per signature.
+- **Consequences:** Every save of a signed document must be incremental, and destructive steps break signatures (D-032). The 16 KiB placeholder adds about 33 KB per signature; a signed one-page document is about 36 KB. New signature fields are made without MuPDF's own appearance (D-003). Verified independently: OpenSSL accepts Folio's signatures over the byte range (M9 evidence).
 
 ### D-008: Shared content-stream toolkit
 
@@ -597,6 +601,24 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Edit Content UI:** View > Edit Content (exclusive with the Comment and Fill & Sign toolbars). Text, image and link tools; outlines of what can be changed; drag to move, handles to resize; Delete.
 - **Dependencies:** `@expo-google-fonts/noto-sans`, `noto-serif`, `noto-sans-mono` 0.4.2 (fonts OFL-1.1, packaging MIT).
 
+### D-032: Signed documents (M9)
+
+- **Status:** Accepted · 2026-10-26 · M9 (owner's answers to the plan's questions 1–5)
+- **Signing writes the file at once,** through Save As with the current file offered (overwriting keeps a `.bak`). The tab reopens from the signed file, clean.
+- **What is signed:** the document as it is, unsaved edits included, saved as Save would (incrementally when MuPDF can), plus the signature update made on a scratch copy (`Engine.prepareSignature`).
+- **Saving a signed document** (`DocInfo.signatures > 0`):
+  - Save, Save As and Save a Copy write incrementally (the file's bytes, then the update).
+  - After each save, the document reopens from what was written, because MuPDF gets only the first incremental save after opening right (D-003). Undo starts over (owner's answer 3); a copy keeps the tab's unsaved state.
+- **Changes that invalidate signatures ask first,** once per opening (`SIGNATURE_BREAKING`, `CommandBus`):
+  - **Page and page-content edits** (rotate, move, insert, crop, resize, labels, added text and pictures, content edits): the signatures still verify, but the pages changed after signing.
+  - **Rewrites** (destructive jobs such as watermarks, headers and footers, backgrounds, flattening, Clear Page; and deleting pages, which makes the next save a full one): the signatures stop verifying.
+- **Allowed without asking:** comments and markup, form filling, more signatures, as for an approval signature.
+- **Protected in the engine:** Reset Form never resets signature fields or rebuilds their appearance; a signed field can't be deleted; flatten-on-save (M7) keeps placed signatures as annotations in a signed document.
+- **Passphrases:** held in main for the session, or sealed by the OS keychain per ID if chosen (owner's answer 2).
+- **Trust:** a chain to a root in Node's `tls.rootCertificates` (Mozilla's list, offline) is trusted; otherwise self-signed or untrusted (owner's answer 4). No revocation checks.
+- **Keys:** RSA only (owner's answer 5).
+- **Alternatives:** refusing edits to signed documents, or keeping undo by saving a scratch copy each time. Rejected: the first blocks comments and form filling; the second still needs a reload to save correctly.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
@@ -670,3 +692,4 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 Notes:
 - The shadcn CLI (`pnpm dlx shadcn@4.22.0 add ...`) has twice added an unrelated npm package called `cn` when it couldn't resolve `@/lib/utils`. Check `package.json` after every `shadcn add`.
 - electron-winstaller's postinstall is denied (we build NSIS, not Squirrel).
+- The package has no `node_modules` (`electron-builder.yml`): every runtime dependency must be bundled. The renderer's always were; main's are too since M9 (`build.externalizeDeps: false` in `electron.vite.config.ts`). Check `out/main/index.js` requires only Node built-ins and `electron`.

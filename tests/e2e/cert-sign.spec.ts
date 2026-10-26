@@ -155,6 +155,8 @@ test('Esc cancels drawing; cancelling the Save As writes nothing', async () => {
   const original = readFileSync(path)
   await open(path)
   await menu('doc-sign-certificate')
+  // The menu command reaches the renderer asynchronously: wait until drawing is on.
+  await expect(win.getByText('Drag a box where the signature goes')).toBeVisible()
   await win.keyboard.press('Escape')
   await drag(0.15, 0.7, 200, 60)
   await expect(win.getByTestId('sign-dialog')).toHaveCount(0)

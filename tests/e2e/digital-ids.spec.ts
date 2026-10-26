@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp, makeTempDir, stubDialogs } from './launch'
@@ -60,7 +60,8 @@ test('create a Digital ID, remember its passphrase across a restart, export its 
   const cer = join(makeTempDir('folio-e2e-cer-'), 'grace.cer')
   await stubDialogs(app, { save: cer })
   await row.getByRole('button', { name: 'Export certificate' }).click()
-  await expect.poll(() => readFileSync(cer)[0]).toBe(0x30)
+  // The file appears when main has written it.
+  await expect.poll(() => (existsSync(cer) ? readFileSync(cer)[0] : null)).toBe(0x30)
 
   await app.close()
   await start(userData)
