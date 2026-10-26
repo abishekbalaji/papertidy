@@ -4,6 +4,8 @@ import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
 import type { PatternHit, PatternSpec } from '@shared/redact-patterns'
+import type { RedactionReport } from '@shared/redaction'
+import type { RedactRequest } from '@engine/verify-redaction'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { LabelRange } from '@shared/page-labels'
 import type {
@@ -198,6 +200,17 @@ export interface JobWorkerApi {
    * M10 Search & Redact: every match of the patterns, page by page, at most
    * MAX_HITS (then `truncated`). `progress` hears pages done and the total.
    */
+  /**
+   * M10: applies the marks and sanitizes as asked, rewrites the file (never
+   * incremental), and checks the result. `progress` hears pages done (hidden text).
+   */
+  redactDocument(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    request: RedactRequest,
+    // A Comlink proxy: a promise on the worker side.
+    progress: (done: number, total: number) => Promise<void> | void
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
   findPatterns(
     bytes: ArrayBuffer,
     password: string | undefined,

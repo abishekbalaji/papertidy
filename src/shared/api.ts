@@ -47,7 +47,7 @@ export interface FolioApi {
     choosePdfs(title: string, multiple: boolean): Promise<FileHandle[]>
     openRecent(path: string): Promise<FileHandle | null>
     read(id: string): Promise<ArrayBuffer>
-    save(id: string, bytes: ArrayBuffer): Promise<SaveResult>
+    save(id: string, bytes: ArrayBuffer, opts?: { backup: boolean }): Promise<SaveResult>
     /** Save As / Save a Copy: pick a target (granted), then save() to it. */
     chooseSavePath(
       currentId: string | null,

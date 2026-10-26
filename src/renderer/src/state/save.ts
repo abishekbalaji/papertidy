@@ -8,6 +8,7 @@ import { edits } from './edits'
 import { flattenSignaturesOnSave } from './settings'
 import { flattenCopy, flattenSignatures } from '../viewer/sign/flatten'
 import { ipcMessage } from '../lib/ipc-message'
+import { isRedacted } from '../viewer/redact/apply'
 import type { SignatureDetails, SignatureTarget } from '@shared/digital-signatures'
 
 /** Show "Saving…" only for saves that take longer than this (rule 5). */
@@ -30,6 +31,8 @@ export class SaveController {
   async save(tabId: string): Promise<boolean> {
     const tab = this.docs.tab(tabId)
     if (tab?.status.kind !== 'ready') return false
+    // A redacted document is saved as a new file by default, rewritten in full (M10).
+    if (isRedacted(this.commands, tabId)) return this.saveAs(tabId, 'saveRedacted')
     // A document without a file: Save means choosing where (M5).
     if (tab.untitled) return this.saveAs(tabId, 'saveAs')
     if (!edits.isDirty(tabId)) return true
@@ -63,19 +66,27 @@ export class SaveController {
     return tab?.status.kind === 'ready' && tab.status.info.signatures > 0
   }
 
-  /** Save As switches the tab to the new file; Save a Copy leaves the tab as it is. */
+  /**
+   * Save As switches the tab to the new file; Save a Copy leaves the tab as
+   * it is. A redacted document (M10) suggests "name_redacted.pdf", is always
+   * rewritten in full (never incremental: old revisions would keep the
+   * removed content) and writes no .bak (it would be the unredacted file).
+   */
   async saveAs(tabId: string, purpose: SavePurpose): Promise<boolean> {
     const tab = this.docs.tab(tabId)
     if (tab?.status.kind !== 'ready') return false
+    const redacted = purpose === 'saveRedacted' || isRedacted(this.commands, tabId)
+    const ask: SavePurpose = redacted && purpose !== 'saveCopy' ? 'saveRedacted' : purpose
     const target = tab.untitled
-      ? await window.folio.files.chooseSavePath(null, purpose, tab.handle.name)
-      : await window.folio.files.chooseSavePath(tab.handle.id, purpose)
+      ? await window.folio.files.chooseSavePath(null, ask, tab.handle.name)
+      : await window.folio.files.chooseSavePath(tab.handle.id, ask)
     if (!target) return false
+    const how = { backup: !redacted, redacted }
     if (!tab.untitled && target.id === tab.handle.id) {
       // Chose the file itself: that's a plain Save.
       if (!edits.isDirty(tabId)) return true
       if (!(await this.flattenFirst(tabId))) return false
-      return this.write(tabId, tab.handle, 'incremental', true)
+      return this.write(tabId, tab.handle, redacted ? 'full' : 'incremental', true, how)
     }
     const other = this.docs.tabByHandle(target.id)
     if (other && other.id !== tabId) {
@@ -84,9 +95,11 @@ export class SaveController {
       })
       return false
     }
-    if (purpose === 'saveAs' && !(await this.flattenFirst(tabId))) return false
+    const adopt = purpose !== 'saveCopy'
+    if (adopt && !(await this.flattenFirst(tabId))) return false
     // A signed document keeps its bytes: the copy is the signed file plus an update (M9).
-    return this.write(tabId, target, this.signed(tabId) ? 'incremental' : 'full', purpose === 'saveAs')
+    const mode = !redacted && this.signed(tabId) ? 'incremental' : 'full'
+    return this.write(tabId, target, mode, adopt, how)
   }
 
   /**
@@ -153,7 +166,8 @@ export class SaveController {
     tabId: string,
     target: FileHandle,
     mode: SavedBytes['mode'],
-    adopt: boolean
+    adopt: boolean,
+    how: { readonly backup: boolean; readonly redacted: boolean } = { backup: true, redacted: false }
   ): Promise<boolean> {
     return this.commands.after(tabId, async () => {
       let progress: string | number | undefined
@@ -174,7 +188,8 @@ export class SaveController {
       if (!out.ok) return fail(out.error.message)
       // The worker transferred an exact-size buffer.
       let bytes = out.value.bytes.buffer as ArrayBuffer
-      const signed = this.signed(tabId)
+      // A redaction rewrote the file: its signatures (if any) are gone already.
+      const signed = this.signed(tabId) && !how.redacted
       const wasDirty = edits.isDirty(tabId)
       if (!adopt && !signed && flattenSignaturesOnSave()) {
         // A copy gets its signatures flattened; the open document stays as it is.
@@ -182,7 +197,7 @@ export class SaveController {
         if (!flat.ok) return fail(flat.message)
         bytes = flat.bytes
       }
-      const res = await window.folio.files.save(target.id, bytes)
+      const res = await window.folio.files.save(target.id, bytes, how.backup ? undefined : { backup: false })
       if (!res.ok) return fail(res.message)
       if (adopt) {
         const state = await this.host.markSaved(tabId, out.value.position)

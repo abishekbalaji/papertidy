@@ -192,21 +192,27 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   })
 
-  handle('files:save', async (_e, id, bytes) => {
+  handle('files:save', async (_e, id, bytes, opts) => {
     const h = grants.get(expectString(id))
     if (!h) return { ok: false, code: 'NOT_GRANTED', message: 'File was not opened through Folio' }
-    return saveTo(h, expectArrayBuffer(bytes))
+    const backup = !(
+      opts !== null &&
+      typeof opts === 'object' &&
+      (opts as { backup?: unknown }).backup === false
+    )
+    return saveTo(h, expectArrayBuffer(bytes), backup)
   })
 
   handle('files:chooseSavePath', async (event, currentId, purpose, suggestedName) => {
     const copy = purpose === 'saveCopy'
+    const redacted = purpose === 'saveRedacted'
     const current = typeof currentId === 'string' ? grants.get(currentId) : undefined
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: SaveDialogOptions = {
-      title: copy ? 'Save a Copy' : 'Save As',
+      title: copy ? 'Save a Copy' : redacted ? 'Save Redacted Document' : 'Save As',
       defaultPath: suggestedSavePath(
         current?.path ?? null,
-        copy,
+        copy ? 'copy' : redacted ? 'redacted' : 'same',
         typeof suggestedName === 'string' ? suggestedName : undefined
       ),
       filters: PDF_FILTERS
@@ -652,11 +658,13 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return next
   })
 
-  async function saveTo(h: FileHandle, bytes: ArrayBuffer): Promise<SaveResult> {
+  async function saveTo(h: FileHandle, bytes: ArrayBuffer, backup = true): Promise<SaveResult> {
     try {
       // Folio's own write: not an outside change.
       const { backupPath } = await deps.watcher.writing(h.path, () =>
-        writeFileAtomic(h.path, new Uint8Array(bytes), { keepBackup: settings.get().keepBackupOnSave })
+        writeFileAtomic(h.path, new Uint8Array(bytes), {
+          keepBackup: backup && settings.get().keepBackupOnSave
+        })
       )
       await recent.add(h.path, settings.get().recentFilesLimit)
       deps.onRecentChanged()

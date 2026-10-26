@@ -18,6 +18,7 @@ import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
 import { compilePatterns, dedupeHits, findInLines } from '@engine/patterns'
+import { redactDocument } from '@engine/verify-redaction'
 import { extractLines } from '@engine/text'
 import { MAX_HITS, type PatternHit } from '@shared/redact-patterns'
 import { provideMupdf } from '@engine/annotations'
@@ -215,6 +216,26 @@ const api: JobWorkerApi = {
     try {
       return finish(interleaveDocuments(fronts, backs, reverseBacks))
     } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  redactDocument(bytes, password, request, progress) {
+    try {
+      const r = redactDocument(new Uint8Array(bytes), password, request, (done, total) => {
+        void progress(done, total)
+      })
+      const out = r.bytes.buffer as ArrayBuffer
+      return Comlink.transfer({ ok: true, value: { bytes: out, report: r.report } }, [out])
+    } catch (err) {
+      if (err instanceof Error && err.message === 'MARKS_PRESENT')
+        return {
+          ok: false,
+          error: {
+            code: 'UNSUPPORTED',
+            message: 'Apply or remove the redaction marks first: removing hidden text would apply them too.'
+          }
+        }
       return { ok: false, error: classifyError(err, 'other') }
     }
   },

@@ -251,6 +251,12 @@ export class CommandBus {
     return this.finish(docId, dirty ? await this.host.markDirty(docId) : await this.host.editState(docId))
   }
 
+  /** The latest destructive operation on the document and whether it is in effect (M10: redacted documents). */
+  latestDestructive(docId: string): { readonly label: string; readonly applied: boolean } | null {
+    const b = this.boundaries.get(docId)
+    return b ? { label: b.label, applied: b.state === 'applied' } : null
+  }
+
   /** Waits for queued commands, then runs `fn` (save needs a settled document). */
   after<T>(docId: string, fn: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(docId) ?? Promise.resolve()

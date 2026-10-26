@@ -52,6 +52,8 @@ import type { SaveController } from './state/save'
 import { certSign } from './viewer/certsign/cert-sign'
 import { SignDialog } from './viewer/certsign/SignDialog'
 import { redact } from './viewer/redact/redact-store'
+import { redactDialogs } from './viewer/redact/apply'
+import { RedactDialogs } from './viewer/redact/RedactDialogs'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -165,6 +167,11 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'toggleRedact':
           redact.toggle()
+          break
+        case 'applyRedactions':
+        case 'sanitizeDocument':
+          if (active && views.get(active))
+            redactDialogs.open(active, cmd === 'applyRedactions' ? 'apply' : 'sanitize')
           break
         case 'toggleEditContent':
           contentEdit.toggle()
@@ -448,6 +455,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <RecoveryDialog docs={docs} autosaver={autosaver} />
       <DecorationDialogs render={render} docs={docs} commands={commands} />
       <SignDialog saves={saves} />
+      <RedactDialogs render={render} docs={docs} commands={commands} saves={saves} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

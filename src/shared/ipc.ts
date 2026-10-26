@@ -93,7 +93,7 @@ export const EMPTY_MENU_STATE: MenuState = {
   dirty: false
 }
 
-export type SavePurpose = 'saveAs' | 'saveCopy'
+export type SavePurpose = 'saveAs' | 'saveCopy' | 'saveRedacted'
 
 /** Unsaved changes from a run that didn't quit cleanly (crash recovery, M3). */
 export interface RecoveryEntry {
@@ -161,7 +161,8 @@ export interface IpcContract {
   'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
   'files:read': { args: [id: string]; result: ArrayBuffer }
-  'files:save': { args: [id: string, bytes: ArrayBuffer]; result: SaveResult }
+  /** `backup: false` skips the .bak (a redacted save: it would keep the unredacted file, M10). */
+  'files:save': { args: [id: string, bytes: ArrayBuffer, opts?: { backup: boolean }]; result: SaveResult }
   /**
    * Export Text (M2), step 1: ask where to save. Returns an id for that path
    * (the renderer never names paths) or null if cancelled.
@@ -340,6 +341,8 @@ export type MenuCommand =
   | 'toggleFillSign'
   | 'toggleEditContent'
   | 'toggleRedact'
+  | 'applyRedactions'
+  | 'sanitizeDocument'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'

@@ -29,7 +29,7 @@ const api: FolioApi = {
     writeParts: (folderId, files) => invoke('files:writeParts', folderId, files),
     openRecent: (path) => invoke('files:openRecent', path),
     read: (id) => invoke('files:read', id),
-    save: (id, bytes) => invoke('files:save', id, bytes),
+    save: (id, bytes, opts) => invoke('files:save', id, bytes, opts),
     chooseSavePath: (currentId, purpose, suggestedName) =>
       invoke('files:chooseSavePath', currentId, purpose, suggestedName),
     watch: (fileIds) => invoke('files:watch', fileIds),

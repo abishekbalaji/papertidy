@@ -570,6 +570,21 @@ export function installMenu(
           ]
         },
         {
+          id: 'doc-apply-redactions',
+          label: 'Apply Redactions…',
+          click: () => {
+            actions.command('applyRedactions')
+          }
+        },
+        {
+          id: 'doc-sanitize',
+          label: 'Sanitize Document…',
+          click: () => {
+            actions.command('sanitizeDocument')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-sign-certificate',
           label: 'Sign with Certificate…',
           click: () => {
