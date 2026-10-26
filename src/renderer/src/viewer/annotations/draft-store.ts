@@ -6,8 +6,8 @@ import type { ToolId } from './tool-store'
 export interface Draft {
   readonly docId: string
   readonly page: number
-  /** 'crop': a crop box being drawn (M5); 'field': a form field (M6). Not annotations. */
-  readonly tool: ToolId | 'crop' | 'field'
+  /** 'crop': a crop box being drawn (M5); 'field': a form field (M6); 'redact': an area to redact (M10). */
+  readonly tool: ToolId | 'crop' | 'field' | 'redact'
   /** Drag shapes: [start]. Polylines/polygons: the vertices placed so far. */
   readonly points: readonly ShapePoint[]
   /** Where the pointer is now (page space), already constrained (Shift). */

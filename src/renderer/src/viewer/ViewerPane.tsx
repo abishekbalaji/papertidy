@@ -4,6 +4,7 @@ import {
   File,
   MessageSquare,
   Signature,
+  EyeOff,
   FilePen,
   Moon,
   PanelLeft,
@@ -40,6 +41,8 @@ import { FieldProperties, FormToolbar } from './forms/FormDesign'
 import { resetForm } from './forms/actions'
 import { FillSignToolbar } from './sign/FillSignToolbar'
 import { EditContentToolbar } from './content/EditContentToolbar'
+import { RedactToolbar } from './redact/RedactToolbar'
+import { redact, useRedact } from './redact/redact-store'
 import { contentEdit, useContentEdit } from './content/content-store'
 
 interface Props {
@@ -60,6 +63,7 @@ export function ViewerPane({
   const commentToolbar = useTools((s) => s.toolbarOpen)
   const fillSign = useTools((s) => s.fillSignOpen)
   const editContent = useContentEdit((s) => s.on)
+  const redacting = useRedact((s) => s.on)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   const organizing = useOrganizer((s) => s.open[docId] === true)
@@ -215,10 +219,20 @@ export function ViewerPane({
         >
           <FilePen />
         </ToggleButton>
+        <ToggleButton
+          label="Redact"
+          active={redacting}
+          onClick={() => {
+            redact.toggle()
+          }}
+        >
+          <EyeOff />
+        </ToggleButton>
       </div>
       <CommentToolbar docId={docId} render={render} commands={commands} />
       <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
       <EditContentToolbar docId={docId} render={render} commands={commands} />
+      <RedactToolbar docId={docId} render={render} commands={commands} />
       <FormToolbar />
       <FindBar docId={docId} render={render} />
       <SignatureBar host={render.host} docId={docId} version={view.version} />

@@ -27,6 +27,7 @@ import { useDrawingTools } from './annotations/useDrawingTools'
 import { useCropTool } from './organizer/crop-tool'
 import { useFieldTool } from './forms/designer'
 import { useCertSignTool } from './certsign/cert-sign'
+import { useRedactTools } from './redact/useRedactTools'
 import { DraftLayer } from './annotations/DraftLayer'
 import type { CommandBus } from '../state/commands'
 import { useTextSelection } from './selection/useTextSelection'
@@ -330,6 +331,7 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
   useCropTool(scrollRef, docId, selectionLive)
   useFieldTool(scrollRef, docId, selectionLive, commands)
   useCertSignTool(scrollRef, docId, selectionLive)
+  useRedactTools(scrollRef, docId, selectionLive, render, commands)
 
   // Test support: where a character is on screen.
   useEffect(

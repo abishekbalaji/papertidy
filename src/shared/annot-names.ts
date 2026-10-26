@@ -14,7 +14,8 @@ const TYPE_NAMES: Record<string, string> = {
   Squiggly: 'Squiggly Underline',
   Stamp: 'Stamp',
   FileAttachment: 'Attached File',
-  Caret: 'Insertion Mark'
+  Caret: 'Insertion Mark',
+  Redact: 'Redaction Mark'
 }
 
 export function typeName(type: string): string {

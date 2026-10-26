@@ -363,6 +363,18 @@ export type EditCommand =
       readonly rotation: number
     }
   | {
+      /**
+       * Marks for redaction (M10): text by its quads (page space, one per
+       * line) or an area. Marks are Redact annotations until applied.
+       */
+      readonly kind: 'addRedactions'
+      readonly items: readonly {
+        readonly page: number
+        readonly quads?: readonly (readonly number[])[]
+        readonly rect?: readonly [number, number, number, number]
+      }[]
+    }
+  | {
       /** Adds annotations, possibly on several pages (a highlight across a page break). */
       readonly kind: 'addAnnotations'
       readonly items: readonly { readonly page: number; readonly spec: AnnotSpec }[]

@@ -336,6 +336,7 @@ export type MenuCommand =
   | 'toggleCommentToolbar'
   | 'toggleFillSign'
   | 'toggleEditContent'
+  | 'toggleRedact'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'

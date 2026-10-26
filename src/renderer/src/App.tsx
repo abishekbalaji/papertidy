@@ -51,6 +51,7 @@ import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
 import { certSign } from './viewer/certsign/cert-sign'
 import { SignDialog } from './viewer/certsign/SignDialog'
+import { redact } from './viewer/redact/redact-store'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -161,6 +162,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'toggleFillSign':
           tools.toggleFillSign()
+          break
+        case 'toggleRedact':
+          redact.toggle()
           break
         case 'toggleEditContent':
           contentEdit.toggle()

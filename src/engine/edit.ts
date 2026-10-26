@@ -1,4 +1,5 @@
 import type * as Mupdf from 'mupdf'
+import { addMark } from './redact'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
 import { typeName } from '@shared/annot-names'
 import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/page-order'
@@ -605,6 +606,26 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       rotateSignature(doc, cmd.page, cmd.id, cmd.rotation)
     },
     touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  addRedactions: {
+    label: (cmd) => (cmd.items.length === 1 ? 'Mark for Redaction' : 'Marks for Redaction'),
+    permission: 'annotate',
+    check(doc, cmd) {
+      if (cmd.items.length === 0 || cmd.items.length > 10_000) return 'UNKNOWN'
+      const pages = doc.countPages()
+      if (!cmd.items.every((i) => Number.isInteger(i.page) && i.page >= 0 && i.page < pages))
+        return 'NO_SUCH_PAGE'
+      const finite = (v: readonly number[]): boolean => v.every(Number.isFinite)
+      return cmd.items.every((i) =>
+        i.quads && i.quads.length > 0
+          ? i.quads.every((q) => q.length === 8 && finite(q))
+          : i.rect !== undefined && finite(i.rect) && i.rect[2] > i.rect[0] && i.rect[3] > i.rect[1]
+      )
+        ? null
+        : 'UNSUPPORTED'
+    },
+    run: (doc, cmd) => cmd.items.map((i) => addMark(doc, i.page, i)),
+    touches: (cmd) => ({ pages: [...new Set(cmd.items.map((i) => i.page))], text: false })
   },
   addAnnotations: {
     label: (cmd) => {

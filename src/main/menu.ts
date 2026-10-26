@@ -252,6 +252,13 @@ export function installMenu(
           }
         },
         {
+          id: 'view-redact',
+          label: 'Redact',
+          click: () => {
+            actions.command('toggleRedact')
+          }
+        },
+        {
           id: 'view-fill-sign',
           label: 'Fill && Sign',
           click: () => {
