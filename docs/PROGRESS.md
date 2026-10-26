@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M9 is done on Windows, waiting for the owner's manual QA and the Acrobat check.
-- **Next action:** owner runs the M9 QA checklist (in the M9 log below), then module 10.
+- **Current module:** M10 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M10 QA checklist (in the M10 log below), then module 11.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decision D-006 (D-008 was accepted for M8).
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M8 QA.
+  4. M0–M9 QA.
 
 ## Environment
 
@@ -39,7 +39,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M7 Fill & Sign | done (Windows) | Fill tools, signature library (sealed), draw/type/image, place/turn, flatten on save; D-030 |
 | M8 Add/edit content | done (Windows) | Content toolkit (D-008), fonts, text, images, links, watermark, header/footer, background, Bates; D-031 |
 | M9 Digital signatures | done (Windows) | Digital IDs, signing (own splice + `@signpdf/signer-p12`), verification (pkijs, own change detection), Signatures panel, save rules; D-007, D-032 |
-| M10 Redaction & sanitize | todo | S4 proved the engine path |
+| M10 Redaction & sanitize | done (Windows) | Marks (text, area, pages, Search & Redact), review and preview, apply with fill and label, sanitize, verification report, redacted saves; D-033 |
 | M11 OCR | todo | |
 | M12 Optimize | todo | D-006 |
 | M13 Security & properties | todo | S6 proved the engine path |
@@ -665,6 +665,106 @@ Add a section per module when it finishes (or pauses), using this template:
    - Both show the typed name, the date, the check, the cross and the dot.
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M10: Redaction and sanitize (done on Windows, 2026-10-26)
+
+**Built:**
+- **Spikes S47–S52** (`tests/spikes/redact-m10.spike.test.ts`, `tests/engine/patterns.test.ts`):
+  - S47: apply with Folio's own fill and label, and the annotations and fields under marks
+  - S48: hidden text found by comparing renders
+  - S49: hidden layers
+  - S50: scripts, attachments and metadata
+  - S51: verification
+  - S52: search speed
+- **Fixture** `sanitize.pdf` (version 14): every kind of hidden content, and visible content that must stay.
+- **Marking** (View > Redact, or the toolbar button):
+  - Mark text: select it.
+  - Mark area: drag a box.
+  - Mark pages…: the current page or ranges.
+  - Marks are standard Redact annotations: one undo step each, and saved unapplied they show as marks in other apps.
+- **Search & Redact** (the Redact panel beside the pages):
+  - **Terms:** one per line, with match case, whole words (any script) and regular expressions.
+  - **Patterns:** emails, phone numbers (7–15 digits), web addresses, card numbers (Luhn-checked), dates, US SSN and UK NI numbers. You can edit them (add, change, remove, restore defaults); they're kept in the settings.
+  - **Running:** in a job worker, so Cancel always works.
+  - **Results:** each hit with its context and a checkbox; mark the ticked ones as one step.
+- **Review:** every mark by page with the text under it; go to it, remove one or all (undoable). Fill colour and label; **Preview** shows the pages as they'll look.
+- **Apply Redactions…** (panel and Document menu): removes the text, the covered part of pictures (or whole pictures), and shapes (covered, or touched), then the comments, links and form fields under marks (fields with their values). Folio draws the fill and label itself. Optionally it sanitizes too.
+- **Sanitize Document…** (Document menu), each part optional:
+  - metadata (Info, XMP, object metadata, PieceInfo)
+  - attachments
+  - scripts and unsafe actions (links to pages and web addresses stay)
+  - comments
+  - hidden layers (marked content, forms, resources, the layers themselves)
+  - hidden text: invisible, white on white, covered, or off the page. It's found by rendering each page with and without its text, and removed by text-only redaction.
+- **Verification report:** what was removed, and a check of every marked text afterwards. It looks in page text (off-page too), comments and fields, properties, bookmarks, and the decompressed bytes (Latin-1 and UTF-16, plain and hex), and says where anything remains.
+- **Saving:** a redacted or sanitized document saves as a new file (`name_redacted.pdf` suggested), always rewritten in full with garbage collection, never incremental, and with no `.bak`. After an undo it saves normally again.
+- **Signed documents** ask first: redaction rewrites the file (M9).
+- **Interop outputs** (`tests/fixtures/generated/spikes/`): `m10-redacted.pdf` (the `secrets` acceptance run), `m10-sanitized.pdf`, `m10-spike-apply.pdf` (red fill, "REDACTED" labels), `m10-spike-sanitized.pdf`.
+
+**Evidence:**
+- **"After apply + save, the secrets are absent from extracted text":** `tests/engine/redact.test.ts` › "acceptance: after apply + save, the secrets are gone from the text and from the decompressed bytes…". In the app: `tests/e2e/redact-apply.spec.ts` › "apply: the report verifies; Save suggests name_redacted.pdf…" checks the saved file's text.
+- **"…and absent from the raw bytes of a decompressed save":** the same two tests check `saveToBuffer('decompress')` for every marked secret (text, white text, the note under a mark, metadata). Sanitize: `redact.test.ts` › "sanitize everything…" and `redact-apply.spec.ts` › "Sanitize Document…" check every hidden secret of `sanitize.pdf`.
+- **Checked outside MuPDF:** pypdf 6.13.1 and Poppler's `pdftotext` find none of the secrets in `m10-redacted.pdf` and `m10-sanitized.pdf` (text, annotations, metadata, attachments), and both still find the visible text.
+- **"Partially redacted images have their pixels removed":** `redact.test.ts` (acceptance): the image's marked half has no dark pixels left; its other half is unchanged pixel for pixel.
+- **Roadmap items:**
+  - Marking: `tests/e2e/redact-mark.spec.ts`.
+  - Search & Redact and presets: `tests/unit/shared/redact-patterns.test.ts`, `tests/engine/patterns.test.ts`, `tests/e2e/search-redact.spec.ts`.
+  - Review and preview: `redact-mark.spec.ts` › "review…", `redact.test.ts` › "the Redact panel's list".
+  - Apply options, fill and label: S47, `redact-apply.spec.ts`.
+  - Verification report: S51, `redact.test.ts`, `redact-apply.spec.ts`.
+  - Sanitize parts: `redact.test.ts` › "each option alone removes only its part".
+  - Saving: `redact-apply.spec.ts`, `tests/unit/main/save-paths.test.ts`.
+- **Totals:** 626 unit and engine tests (90 files); 248 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Dependencies:** none.
+
+**Found along the way:**
+- **MuPDF (D-003):**
+  - `applyRedactions` removes links under a mark but keeps notes and form fields, field values included.
+  - Text in a layer that is off is in the structured text but isn't touched by redaction.
+  - Invisible (`3 Tr`) text reports black whatever its fill.
+  - Off-page text needs the structured-text option `clip=no` (`mediabox-clip` is deprecated).
+  - Exactly overlapping duplicate text is merged in structured text.
+  - `new PDFDocument()` puts an `/Info` in the catalog.
+  - `Page.search` needs its second argument.
+- **Fixture bug found by looking at it:** text render mode (`3 Tr`) outlasts `ET`, so everything after the invisible line went invisible. Each line is now wrapped in `q … Q`.
+
+**Known gaps:**
+- **Shapes partly under a mark** are kept ("covered") or removed whole ("touched"): MuPDF doesn't clip them.
+- **Glyph outlines of removed characters** can stay in embedded font subsets (the shapes, not the text). Acrobat behaves the same.
+- **Not redacted by marks:** bookmark titles, page labels, tagged-structure alternate text and file names elsewhere in the document. The verification report finds marked text in bookmarks, properties and the file's data and says where.
+- **Search & Redact matches within a line:** a phone number broken across two lines isn't found.
+- **Hidden text under visible text stays** (removing it would take the visible text); it's usually a duplicate of what's shown.
+- **Temporary copies:** the undo snapshot and any crash-recovery copy hold the unredacted document in Folio's temp folders until the tab closes. They're deleted then; documented in D-033.
+- **Undoing after saving:** if you undo an apply after saving, the next save is a normal one and writes the unredacted content back. That's what you asked for, but there's no warning.
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. **View > Redact** on a document of yours.
+   - Select a sentence (Mark text), drag a box over a picture (Mark area), and Mark pages… "2".
+   - Delete one mark with Delete; Ctrl+Z.
+2. **Search & Redact:**
+   - Tick Email addresses and Phone numbers, type a name, Find.
+   - Untick one hit, Mark.
+   - Edit… a pattern of your own (e.g. `INV-\d{5}`) and find with it.
+3. **Review and Preview:** pick Black and type "REDACTED"; tick Preview; the pages look as they will.
+4. **Apply Redactions…:**
+   - Keep "Remove only the covered part"; Apply.
+   - The report says everything checked is gone. Save as New File… suggests `name_redacted.pdf`.
+   - No `.bak` appears; the original file is unchanged.
+5. **In the saved file:**
+   - Ctrl+F for a redacted word finds nothing.
+   - Copy the text around a box: the redacted text isn't there.
+   - The picture's covered part is gone; its other part shows.
+6. **Undo after Apply** brings the marks back; Ctrl+S then saves normally.
+7. **Document > Sanitize Document…** on `tests/fixtures/generated/sanitize.pdf` with every box ticked. Save, then reopen:
+   - the visible text, the dark box's white text, the visible layer and the web link are still there
+   - no attachment, no layers panel entry for the hidden layer, no document properties
+8. **A scanned (OCR'd) PDF:** Sanitize with Hidden text removes its searchable text (the dialog warns).
+9. **Interop check:** open `tests/fixtures/generated/spikes/m10-redacted.pdf`, `m10-sanitized.pdf` and `m10-spike-apply.pdf`.
+   - **Acrobat, Preview and Chrome:** the boxes and labels show, and search finds none of the secrets.
+   - **Acrobat:** Tools > Redact > Sanitize/Remove Hidden Information finds nothing left in `m10-sanitized.pdf`.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M9: Digital signatures (done on Windows, 2026-10-26)

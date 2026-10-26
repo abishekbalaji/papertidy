@@ -306,28 +306,28 @@ Every module follows the workflow in the project guide:
 
 ### M10: Redaction and sanitize
 **Marking**
-- [ ] Mark for redaction by drawn area, text selection, or whole page(s)
-- [ ] Search & redact: terms, regex, and editable presets (emails, phone numbers, URLs, card-number patterns, dates, custom ID patterns)
-- [ ] Review list: accept/reject each mark, preview
+- [x] Mark for redaction by drawn area, text selection, or whole page(s)
+- [x] Search & redact: terms, regex, and editable presets (emails, phone numbers, URLs, card-number patterns, dates, custom ID patterns)
+- [x] Review list: accept/reject each mark, preview
 
 **Applying**
-- [ ] Apply removes:
+- [x] Apply removes:
   - text/glyphs
   - image pixels under the mark (or the whole image)
   - vector graphics
-- [ ] Fill color and optional overlay label
-- [ ] Verification report: after applying, re-extract text and confirm no marked string remains anywhere
+- [x] Fill color and optional overlay label
+- [x] Verification report: after applying, re-extract text and confirm no marked string remains anywhere
 
 **Sanitize** (each item optional)
-- [ ] Remove Info + XMP metadata
-- [ ] Remove hidden text (invisible, white-on-white, off-page)
-- [ ] Remove embedded files, JavaScript and actions
-- [ ] Remove comments and hidden layers
-- [ ] Discard previous incremental revisions
+- [x] Remove Info + XMP metadata
+- [x] Remove hidden text (invisible, white-on-white, off-page)
+- [x] Remove embedded files, JavaScript and actions
+- [x] Remove comments and hidden layers
+- [x] Discard previous incremental revisions
 
 **Saving**
-- [ ] Redacted output is saved as a new file by default (`_redacted` suffix)
-- [ ] Always a full rewrite with garbage collection, **never incremental**, because old revisions would keep the content
+- [x] Redacted output is saved as a new file by default (`_redacted` suffix)
+- [x] Always a full rewrite with garbage collection, **never incremental**, because old revisions would keep the content
 
 **Acceptance**
 After apply + save:

@@ -143,6 +143,14 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Signatures (M9):** MuPDF.js has no sign or verify API, and `validateChangeHistory()` returned 0 even after the page content was replaced (D-007).
 - **`resetForm` clears signature fields** (removes the signature). Folio never passes them to it.
 - **`resetForm(list, true)` resets nothing with a non-empty list too** (S26b found it for an empty one). Folio always lists the fields to reset, with `exclude = false`.
+- **Redaction (M10):** `applyRedactions` removes link annotations under a mark but keeps notes and form fields, values included: Folio removes those itself.
+- **Text in a layer that is off** is in the structured text, but redaction leaves it alone: the hidden-layers option removes it.
+- **Invisible text (`3 Tr`) is reported black** in the structured text, whatever its fill.
+- **Off-page text needs `clip=no`** in the structured-text options (`mediabox-clip` is deprecated).
+- **Exactly overlapping duplicate text is merged** in the structured text (fake-bold detection).
+- **`new PDFDocument()` puts an `/Info` dictionary in the catalog** (not only the trailer): metadata removal deletes both.
+- **`Page.search(needle, max)`** needs its second argument (`null` for no limit).
+- **Text render mode (`Tr`) is graphics state: it outlasts `ET`** (found when a fixture went invisible after one `3 Tr` line).
 - **A widget's `update()` writes MuPDF's own appearance,** for a signature field with an embedded font (about 33 KB) that stays in the file even after Folio replaces the appearance. New signature fields are made without it.
 
 ### D-004: One view worker per open document
@@ -618,6 +626,37 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Trust:** a chain to a root in Node's `tls.rootCertificates` (Mozilla's list, offline) is trusted; otherwise self-signed or untrusted (owner's answer 4). No revocation checks.
 - **Keys:** RSA only (owner's answer 5).
 - **Alternatives:** refusing edits to signed documents, or keeping undo by saving a scratch copy each time. Rejected: the first blocks comments and form filling; the second still needs a reload to save correctly.
+
+### D-033: Redaction and sanitize (M10)
+
+- **Status:** Accepted · 2026-10-26 · M10 (owner's answers to the plan's questions 1–5)
+- **Marks are standard Redact annotations** (`addRedactions`: text quads or an area; `removeRedactions`; owner's answer 1). Unapplied marks save as marks; nothing is removed until Apply.
+- **Applying** (`engine/redact.ts`, in a job, a destructive step, D-023):
+  - MuPDF's `applyRedactions` with black boxes off removes text, image pixels (or whole images) and vector art (covered, or touched).
+  - Folio then removes the annotations and form fields under each mark (owner's answer 5): links are already gone, while notes and fields MuPDF keeps (S47). A field goes when its last widget does.
+  - Folio draws the fill and an optional label itself, as `/Artifact` content over the page.
+- **Sanitize** (`engine/sanitize.ts`), each part optional:
+  - **Metadata:** trailer and catalog `/Info`, every `/Metadata` and `/PieceInfo`.
+  - **Attachments:** the EmbeddedFiles tree, `/Collection`, `/AF`, FileAttachment annotations.
+  - **Scripts and actions:** the JavaScript name tree, unsafe OpenAction, every `/AA`, XFA and `/CO`. Unsafe actions (JavaScript, Launch, SubmitForm, ImportData, GoToR, GoToE, Rendition, Movie, Sound, RichMediaExecute, and chains to them) are removed; a link with one goes. Links to pages and web addresses stay (owner's answer 3).
+  - **Comments:** every annotation except links, widgets and marks.
+  - **Hidden layers:** layers off by default (base state, ON/OFF, simple membership dictionaries; `/VE` expressions are kept). Their `/OC` marked content, the `Do` of their XObjects, their annotations, the resource entries naming them, and the layers themselves are removed.
+  - **Hidden text:**
+    - Each page is rendered with and without its text (all text stripped from a scratch copy, forms included). A character whose box doesn't change, or that lies off the page, is hidden.
+    - Hidden characters are removed by text-only redaction over each glyph's centre (owner's answer 2).
+    - Refused while marks wait, since redaction applies every mark on a page.
+- **Every output is a full rewrite with `garbage=compact`:** old revisions, and objects nothing refers to, are gone.
+- **Verification** (`engine/verify-redaction.ts`): the marked texts, and the contents of what was removed under marks, are looked for in the result:
+  - page text (off-page too), annotation and field strings, Info, bookmarks
+  - the decompressed bytes as Latin-1 and UTF-16BE, plain and hex
+  The report lists what remains, and where.
+- **Search & Redact** (`engine/patterns.ts`, `shared/redact-patterns.ts`):
+  - JavaScript regular expressions over the page text model (D-018), line by line, in a job worker so Cancel ends it.
+  - Presets are editable and stored in the settings; card numbers pass Luhn, phone numbers have 7 to 15 digits.
+  - At most 5000 hits per search.
+- **Saving a redacted document** (`SaveController`, owner's answer 4): while the latest destructive step is an applied redaction or sanitize, Save is Save As with `name_redacted.pdf` suggested. Saves are always full and never incremental, and no `.bak` is written (it would be the unredacted file). After an undo, saves are normal again.
+- **Temporary copies:** the undo snapshots (D-023) and crash-recovery entries (D-024) hold the unredacted document until the tab closes, in Folio's temp and userData folders. Accepted; listed as a known gap.
+- **Dependencies:** none.
 
 ### Amendments to D-014 (viewer) from M2
 
