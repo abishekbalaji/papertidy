@@ -45,7 +45,22 @@ export class SaveController {
    */
   private async flattenFirst(tabId: string): Promise<boolean> {
     if (!flattenSignaturesOnSave()) return true
+    if (this.signed(tabId)) {
+      // Flattening would change the signed pages (M9): placed signatures stay annotations.
+      const n = await this.host.signatureCount(tabId)
+      if (n.ok && n.value > 0)
+        toast.message('Placed signatures were kept as annotations', {
+          description: 'Flattening them would change the signed pages and invalidate the digital signatures.'
+        })
+      return true
+    }
     return (await flattenSignatures(this.host, this.docs, this.commands, tabId, true)) !== null
+  }
+
+  /** The document as opened has digital signatures (M9): saves must keep its bytes. */
+  private signed(tabId: string): boolean {
+    const tab = this.docs.tab(tabId)
+    return tab?.status.kind === 'ready' && tab.status.info.signatures > 0
   }
 
   /** Save As switches the tab to the new file; Save a Copy leaves the tab as it is. */
@@ -70,7 +85,8 @@ export class SaveController {
       return false
     }
     if (purpose === 'saveAs' && !(await this.flattenFirst(tabId))) return false
-    return this.write(tabId, target, 'full', purpose === 'saveAs')
+    // A signed document keeps its bytes: the copy is the signed file plus an update (M9).
+    return this.write(tabId, target, this.signed(tabId) ? 'incremental' : 'full', purpose === 'saveAs')
   }
 
   /**
@@ -158,7 +174,9 @@ export class SaveController {
       if (!out.ok) return fail(out.error.message)
       // The worker transferred an exact-size buffer.
       let bytes = out.value.bytes.buffer as ArrayBuffer
-      if (!adopt && flattenSignaturesOnSave()) {
+      const signed = this.signed(tabId)
+      const wasDirty = edits.isDirty(tabId)
+      if (!adopt && !signed && flattenSignaturesOnSave()) {
         // A copy gets its signatures flattened; the open document stays as it is.
         const flat = await flattenCopy(this.host, this.docs, tabId, bytes)
         if (!flat.ok) return fail(flat.message)
@@ -172,6 +190,16 @@ export class SaveController {
         if (state.ok) await this.commands.adopt(tabId, state.value)
         this.docs.setHandle(tabId, res.handle)
         this.docs.setBytes(tabId, bytes)
+      }
+      if (signed) {
+        // MuPDF gets only the first incremental save after opening right (D-003): reopen from
+        // what was written, so the next save appends to it too. Undo starts over (M9).
+        const st = await this.commands.reopenSaved(tabId, bytes, !adopt && wasDirty)
+        if (!st.ok) return fail(st.error.message)
+        if (out.value.mode === 'full')
+          toast.warning('The digital signatures no longer verify', {
+            description: 'Deleting pages made this save rewrite the whole file.'
+          })
       }
       done()
       toast.success(adopt ? `Saved ${target.name}` : `Saved a copy as ${target.name}`)

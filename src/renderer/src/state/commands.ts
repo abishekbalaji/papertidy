@@ -9,6 +9,7 @@ import type {
 } from '@shared/engine-types'
 
 const ALL_PAGES: PageChange = { pages: 'all', text: true }
+import { SIGNATURE_BREAKING } from '@shared/digital-signatures'
 import type { EngineHost } from '../engine-host/engine-host'
 import { forgetLinks } from '../viewer/links'
 import type { RenderService } from '../viewer/render-service'
@@ -57,6 +58,33 @@ const snapshotLost = (detail: string) =>
  * before, the job, a reload of its output. Undo then restores the snapshot
  * (D-023). Only the latest one is undoable, and the history before it is gone.
  */
+/** A change the user declined (a signed document, M9): nothing happened, nothing to report. */
+const NOT_NOW = {
+  ok: false,
+  error: { code: 'CANCELLED', message: 'Not changed: the document is signed.' }
+} as const
+
+/** How the signed-document warning names an edit. */
+const BREAKING_ACTION: Partial<Record<EditCommand['kind'], string>> = {
+  rotatePage: 'Rotating pages',
+  rotatePages: 'Rotating pages',
+  movePages: 'Moving pages',
+  deletePages: 'Deleting pages',
+  duplicatePages: 'Duplicating pages',
+  insertBlankPages: 'Inserting pages',
+  insertPagesFrom: 'Inserting pages',
+  cropPages: 'Cropping pages',
+  resizePages: 'Resizing pages',
+  setPageLabels: 'Changing page labels',
+  addTextBox: 'Adding text',
+  editTextBox: 'Editing text',
+  moveContent: 'Moving page content',
+  resizeContent: 'Resizing page content',
+  addImage: 'Adding a picture',
+  replaceImage: 'Replacing a picture',
+  deleteContent: 'Deleting page content'
+}
+
 export class CommandBus {
   private readonly queues = new Map<string, Promise<unknown>>()
   private readonly boundaries = new Map<string, Boundary>()
@@ -67,12 +95,42 @@ export class CommandBus {
     private readonly docs: DocumentController
   ) {}
 
+  /** Documents whose signatures the user agreed to invalidate (this opening). */
+  private readonly breakingAllowed = new Set<string>()
+
+  /**
+   * A signed document (M9): asks before a change that invalidates its
+   * signatures, once per opening. True to go ahead.
+   */
+  private async allowBreaking(docId: string, action: string, rewrite: boolean): Promise<boolean> {
+    const tab = this.docs.tab(docId)
+    const count = tab?.status.kind === 'ready' ? tab.status.info.signatures : 0
+    if (!tab || count === 0 || this.breakingAllowed.has(docId)) return true
+    const yes = await window.folio.dialog.confirmBreakSignatures(tab.handle.name, action, count, rewrite)
+    if (yes) this.breakingAllowed.add(docId)
+    return yes
+  }
+
   run(docId: string, cmd: EditCommand): Promise<EngineResult<EditState>> {
     return this.runEdit(docId, cmd).then((r) => (r.ok ? { ok: true, value: r.value.state } : r))
   }
 
   /** Like run, and also says which annotations the command created (to select them). */
   runEdit(
+    docId: string,
+    cmd: EditCommand
+  ): Promise<EngineResult<{ readonly state: EditState; readonly created: readonly number[] }>> {
+    const breaking = SIGNATURE_BREAKING.get(cmd.kind)
+    if (breaking !== undefined)
+      return this.allowBreaking(
+        docId,
+        BREAKING_ACTION[cmd.kind] ?? 'This change',
+        breaking === 'rewrite'
+      ).then((yes) => (yes ? this.applyEdit(docId, cmd) : NOT_NOW))
+    return this.applyEdit(docId, cmd)
+  }
+
+  private applyEdit(
     docId: string,
     cmd: EditCommand
   ): Promise<EngineResult<{ readonly state: EditState; readonly created: readonly number[] }>> {
@@ -110,7 +168,8 @@ export class CommandBus {
    * Runs a destructive operation: snapshot, job (with progress; Cancel stops
    * it and changes nothing), reload of the result. The document is unsaved after.
    */
-  runDestructive(docId: string, label: string, job: DestructiveJob): Promise<EngineResult<EditState>> {
+  async runDestructive(docId: string, label: string, job: DestructiveJob): Promise<EngineResult<EditState>> {
+    if (!(await this.allowBreaking(docId, label, true))) return NOT_NOW
     return this.after(docId, () =>
       withProgress(`${label}…`, async (signal) => {
         const current = await this.host.save(docId, 'full')
@@ -184,11 +243,12 @@ export class CommandBus {
    * any undo boundary start over, since an edit can't reach back past a
    * signature.
    */
-  async reopenSaved(docId: string, bytes: ArrayBuffer): Promise<EngineResult<EditState>> {
+  async reopenSaved(docId: string, bytes: ArrayBuffer, dirty = false): Promise<EngineResult<EditState>> {
     this.dropBoundary(docId)
+    this.breakingAllowed.delete(docId)
     const r = await this.reload(docId, bytes)
     if (!r.ok) return this.report(r)
-    return this.finish(docId, await this.host.editState(docId))
+    return this.finish(docId, dirty ? await this.host.markDirty(docId) : await this.host.editState(docId))
   }
 
   /** Waits for queued commands, then runs `fn` (save needs a settled document). */
@@ -221,6 +281,7 @@ export class CommandBus {
   }
 
   forget(docId: string): void {
+    this.breakingAllowed.delete(docId)
     this.queues.delete(docId)
     this.dropBoundary(docId)
     edits.remove(docId)

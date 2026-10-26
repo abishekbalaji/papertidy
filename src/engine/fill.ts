@@ -235,23 +235,35 @@ export function buttonAction(obj: Mupdf.PDFObject): ButtonAction | null {
  */
 export function resetFields(doc: Mupdf.PDFDocument, fields: Mupdf.PDFObject | null, exclude: boolean): void {
   dropXfa(doc)
-  if (fields === null) {
-    // An empty list with exclude=true resets nothing (S26b): pass null.
-    doc.resetForm(doc.newNull(), true)
-  } else {
-    // Names in the list mean the fields with those full names.
-    const byName = new Map<string, Mupdf.PDFObject>()
-    for (const p of pagesWithFields(doc))
-      for (const w of doc.loadPage(p).getWidgets()) byName.set(w.getName(), fieldOf(w.getObject()))
+  // Signature fields are never reset: resetting one removes its signature (M9). MuPDF's
+  // "all except these" (exclude=true) resets nothing with a list (S26b, M9), so the fields to
+  // reset are always listed.
+  const all: Mupdf.PDFObject[] = []
+  const byName = new Map<string, Mupdf.PDFObject>()
+  const has = (arr: readonly Mupdf.PDFObject[], o: Mupdf.PDFObject): boolean =>
+    arr.some((x) => x.asIndirect() === o.asIndirect())
+  for (const p of pagesWithFields(doc))
+    for (const w of doc.loadPage(p).getWidgets()) {
+      const f = fieldOf(w.getObject())
+      byName.set(w.getName(), f)
+      if (w.getFieldType() !== 'signature' && !has(all, f)) all.push(f)
+    }
+  const named: Mupdf.PDFObject[] = []
+  fields?.forEach((f) => {
+    const target = f.isString() ? byName.get(f.asString()) : f
+    if (target) named.push(target)
+  })
+  const chosen =
+    fields === null ? all : exclude ? all.filter((f) => !has(named, f)) : all.filter((f) => has(named, f))
+  if (chosen.length > 0) {
     const list = doc.newArray()
-    fields.forEach((f) => {
-      const target = f.isString() ? byName.get(f.asString()) : f
-      if (target) list.push(target)
-    })
-    doc.resetForm(list, exclude)
+    for (const f of chosen) list.push(f)
+    doc.resetForm(list, false)
   }
   for (const p of pagesWithFields(doc)) {
     for (const w of doc.loadPage(p).getWidgets()) {
+      // A signature's appearance is the signer's: never rebuilt.
+      if (w.getFieldType() === 'signature') continue
       w.update()
       if (w.getFieldType() === 'listbox') drawListSelection(w)
     }

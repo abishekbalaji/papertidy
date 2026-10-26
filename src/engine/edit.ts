@@ -317,7 +317,14 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     permission: 'edit',
     check(doc, cmd) {
       if (cmd.ids.length === 0) return 'FIELD_NOT_FOUND'
-      return cmd.ids.every((id) => findWidget(doc, cmd.page, id)) ? null : 'FIELD_NOT_FOUND'
+      const widgets = cmd.ids.map((id) => findWidget(doc, cmd.page, id))
+      if (!widgets.every((w) => w !== null)) return 'FIELD_NOT_FOUND'
+      // Deleting a signed field would remove its signature (M9).
+      return widgets.some(
+        (w) => w.getFieldType() === 'signature' && w.getObject().getInheritable('V').isDictionary()
+      )
+        ? 'ALREADY_SIGNED'
+        : null
     },
     run(doc, cmd) {
       deleteFields(doc, cmd.page, cmd.ids)

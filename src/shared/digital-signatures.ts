@@ -1,3 +1,4 @@
+import type { EditCommand } from './engine-types'
 import type { SignaturePayload } from './signatures'
 
 /**
@@ -381,3 +382,28 @@ export function parsePdfDate(s: string): Date | null {
   const d = new Date(utc - offset * 60_000)
   return Number.isNaN(d.getTime()) ? null : d
 }
+
+/**
+ * Edits that change pages or page content: a signature made before them no
+ * longer covers what the document shows (M9). Deleting pages also makes the
+ * next save rewrite the whole file, so the signatures stop verifying.
+ */
+export const SIGNATURE_BREAKING: ReadonlyMap<EditCommand['kind'], 'change' | 'rewrite'> = new Map([
+  ['rotatePage', 'change'],
+  ['rotatePages', 'change'],
+  ['movePages', 'change'],
+  ['deletePages', 'rewrite'],
+  ['duplicatePages', 'change'],
+  ['insertBlankPages', 'change'],
+  ['insertPagesFrom', 'change'],
+  ['cropPages', 'change'],
+  ['resizePages', 'change'],
+  ['setPageLabels', 'change'],
+  ['addTextBox', 'change'],
+  ['editTextBox', 'change'],
+  ['moveContent', 'change'],
+  ['resizeContent', 'change'],
+  ['addImage', 'change'],
+  ['replaceImage', 'change'],
+  ['deleteContent', 'change']
+] as const)

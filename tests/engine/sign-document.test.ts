@@ -114,6 +114,29 @@ describe('signing a document (M9)', () => {
     expect(er.ok ? null : er.error.code).toBe('SIGN_ENCRYPTED')
   })
 
+  it('a signed form: filling and saving keeps the signature; Reset Form leaves it; a signed field can’t be deleted', async () => {
+    const e = new Engine(mupdf)
+    expectOk(e.open('d', fixture('forms').bytes()))
+    const sig = expectOk(e.pageFields('d', 0)).find((f) => f.kind === 'signature')
+    if (!sig) throw new Error('fixture')
+    const signed = await signedFrom(e, { kind: 'field', page: 0, widget: sig.id })
+
+    const s = new Engine(mupdf)
+    expectOk(s.open('s', signed))
+    const name = expectOk(s.pageFields('s', 0)).find((f) => f.name === 'name')
+    if (!name) throw new Error('fixture')
+    expectOk(s.apply('s', { kind: 'setFieldValue', page: 0, id: name.id, value: 'Grace' }))
+    expectOk(s.apply('s', { kind: 'resetForm' }))
+    expect(expectOk(s.pageFields('s', 0)).find((f) => f.id === sig.id)?.value).toBe('signed')
+    expect(expectOk(s.pageFields('s', 0)).find((f) => f.id === name.id)?.value).toBe('')
+    const del = s.apply('s', { kind: 'deleteFields', page: 0, ids: [sig.id] })
+    expect(del.ok ? null : del.error.code).toBe('ALREADY_SIGNED')
+    const saved = expectOk(s.save('s', 'incremental'))
+    expect(saved.mode).toBe('incremental')
+    const [f] = (await verifySignatures(saved.bytes, [])).filter((x) => x.signed)
+    expect(f?.signed).toMatchObject({ integrity: 'intact', coversWholeFile: false, changes: ['forms'] })
+  })
+
   it('the engine verifies the file it opened once, and reports fields where they are now', async () => {
     const e = new Engine(mupdf)
     expectOk(e.open('d', fixture('signedTwice').bytes()))

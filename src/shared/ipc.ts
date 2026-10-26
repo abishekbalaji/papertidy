@@ -265,6 +265,14 @@ export interface IpcContract {
   'files:watch': { args: [fileIds: string[]]; result: undefined }
   /** An open file with unsaved changes was changed elsewhere: Reload (lose them) or Keep Folio's version. */
   'dialog:confirmExternalChange': { args: [name: string]; result: 'reload' | 'keep' }
+  /**
+   * A change would invalidate a document's digital signatures (M9): go ahead?
+   * `rewrite` when the whole file is rewritten (the signatures stop verifying).
+   */
+  'dialog:confirmBreakSignatures': {
+    args: [name: string, action: string, count: number, rewrite: boolean]
+    result: boolean
+  }
   /** Asks Save / Don't Save / Cancel for documents with unsaved changes (native dialog). */
   'dialog:confirmUnsaved': { args: [names: string[]]; result: UnsavedChoice }
   /** Whether any open document has unsaved changes (window close guard, macOS edited dot). */

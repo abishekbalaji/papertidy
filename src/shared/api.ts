@@ -150,6 +150,7 @@ export interface FolioApi {
   readonly dialog: {
     confirmUnsaved(names: string[]): Promise<UnsavedChoice>
     confirmExternalChange(name: string): Promise<'reload' | 'keep'>
+    confirmBreakSignatures(name: string, action: string, count: number, rewrite: boolean): Promise<boolean>
   }
   readonly menu: {
     setState(state: MenuState): Promise<undefined>

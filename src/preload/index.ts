@@ -151,7 +151,9 @@ const api: FolioApi = {
   },
   dialog: {
     confirmUnsaved: (names) => invoke('dialog:confirmUnsaved', names),
-    confirmExternalChange: (name) => invoke('dialog:confirmExternalChange', name)
+    confirmExternalChange: (name) => invoke('dialog:confirmExternalChange', name),
+    confirmBreakSignatures: (name, action, count, rewrite) =>
+      invoke('dialog:confirmBreakSignatures', name, action, count, rewrite)
   },
   menu: {
     setState: (state) => invoke('menu:setState', state)

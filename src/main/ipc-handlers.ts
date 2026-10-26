@@ -253,6 +253,29 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const res = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
     return res.response === 0 ? 'reload' : 'keep'
   })
+  handle('dialog:confirmBreakSignatures', async (event, name, action, count, rewrite) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const n =
+      typeof count === 'number' && count > 1
+        ? `its ${Math.round(count)} digital signatures`
+        : 'its digital signature'
+    const what = expectString(action).slice(0, 100)
+    const opts: MessageBoxOptions = {
+      type: 'warning',
+      title: 'Signed document',
+      message: `“${expectString(name).slice(0, 200)}” is signed. ${what} will invalidate ${n}.`,
+      detail:
+        rewrite === true
+          ? 'This rewrites the whole file, so the signatures will no longer verify in Folio, Acrobat or anywhere else.'
+          : 'The signatures will still verify, but Folio, Acrobat and other apps will report that the pages changed after signing.',
+      buttons: [`${what} Anyway`, 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true
+    }
+    const res = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
+    return res.response === 0
+  })
   handle('stamps:list', () => deps.stamps.list())
   handle('stamps:add', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
