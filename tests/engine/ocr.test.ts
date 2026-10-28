@@ -7,8 +7,9 @@ import type { MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { pagesWithoutText, renderForOcr, stretch, toRender, writeOcrResults } from '../../src/engine/ocr'
 import { wordsFromBlocks, type OcrPage } from '../../src/shared/ocr'
+import { saveOutput } from '../../src/engine/output'
 import { fixture } from '../support/fixtures'
-import { openPdf, renderRgb, save, saveForInterop } from '../spikes/helpers'
+import { openPdf, renderRgb, saveForInterop } from '../spikes/helpers'
 
 let mupdf: MupdfModule
 let worker: Tesseract.Worker
@@ -53,7 +54,8 @@ async function ocrDocument(
     })
   }
   writeOcrResults(doc, results, fontPdf, opts.force ?? false)
-  return { out: save(doc, 'garbage=compact,compress'), results }
+  // As the job saves (saveOutput: a renumbering save of a fresh copy).
+  return { out: saveOutput(doc), results }
 }
 
 /** The share of the first hit's box with ink under it in the page's own render. */
@@ -142,6 +144,16 @@ describe('OCR in the engine (M11)', () => {
       .asText()
     expect(replaced).not.toContain('OLD LAYER')
     expect(replaced).toContain('Quarterly report')
+    // The scan image itself is untouched (it was emptied before the M12 fix to saveOutput).
+    const image = (b: Uint8Array): Buffer =>
+      Buffer.from(
+        openPdf(mupdf, b)
+          .loadPage(0)
+          .toPixmap(mupdf.Matrix.scale(0.5, 0.5), mupdf.ColorSpace.DeviceRGB, false, false)
+          .getPixels()
+      )
+    const forced = (await ocrDocument(src, [0], { force: true })).out
+    expect(image(forced).equals(image(src))).toBe(true)
   })
 
   it('a page where nothing is recognized gets no layer', () => {

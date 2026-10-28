@@ -224,6 +224,32 @@ describe('redaction (M10)', () => {
   })
 })
 
+describe('outputs keep image data (M10, fixed in M12)', () => {
+  it('sanitize leaves the pages of an image document exactly as they were', () => {
+    for (const name of ['scanned', 'bloated']) {
+      const src = fixture(name).bytes()
+      const render = (b: Uint8Array): Buffer[] => {
+        const doc = openPdf(mupdf, b)
+        return Array.from({ length: doc.countPages() }, (_, p) =>
+          Buffer.from(
+            doc
+              .loadPage(p)
+              .toPixmap(mupdf.Matrix.scale(0.5, 0.5), mupdf.ColorSpace.DeviceRGB, false, false)
+              .getPixels()
+          )
+        )
+      }
+      const { bytes } = redactDocument(src, undefined, {
+        apply: null,
+        sanitize: { ...NO_SANITIZE, metadata: true, attachments: true, scripts: true }
+      })
+      const before = render(src)
+      const after = render(bytes)
+      for (const [p, px] of before.entries()) expect(after[p]?.equals(px), `${name} page ${p + 1}`).toBe(true)
+    }
+  })
+})
+
 describe('the Redact panel’s list (M10)', () => {
   it('lists each mark with the text under it; whole pages are recognised; removing is one undo step', async () => {
     const { Engine } = await import('../../src/engine/engine')

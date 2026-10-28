@@ -5,7 +5,6 @@ import { classifyError } from '@engine/errors'
 import { loadMupdf } from '@engine/load-mupdf'
 import { flattenAnnotations } from '@engine/flatten'
 import {
-  OUTPUT_OPTIONS,
   extractDocument,
   interleaveDocuments,
   mergeDocuments,
@@ -14,6 +13,7 @@ import {
   planParts,
   type Assembled
 } from '@engine/assemble'
+import { saveOutput } from '@engine/output'
 import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
@@ -34,6 +34,7 @@ import type { EngineResult } from '@shared/engine-types'
 let mupdf: MupdfModule | undefined
 /** The document an OCR job works on (one job per worker). */
 let ocrDoc: Mupdf.PDFDocument | null = null
+let ocrPassword: string | undefined
 
 const api: JobWorkerApi = {
   async init(wasmModule) {
@@ -83,7 +84,7 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     try {
       const pages = addWatermark(src.value, spec, fontBytes, image)
-      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      const out = saveOutput(src.value, password)
       return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -97,7 +98,7 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     try {
       const pages = addPageText(src.value, kind, spec, fontBytes)
-      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      const out = saveOutput(src.value, password)
       return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -111,7 +112,7 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     try {
       const pages = addBackground(src.value, spec, image)
-      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      const out = saveOutput(src.value, password)
       return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -125,7 +126,7 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     try {
       const pages = removeDecorations(src.value, kind)
-      const out = src.value.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      const out = saveOutput(src.value, password)
       return Comlink.transfer({ ok: true, value: { bytes: out.buffer, pages } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -140,7 +141,7 @@ const api: JobWorkerApi = {
     try {
       const out = extractDocument(src.value, pages)
       try {
-        const buf = out.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+        const buf = saveOutput(out)
         return Comlink.transfer({ ok: true, value: buf.buffer }, [buf.buffer])
       } finally {
         out.destroy()
@@ -171,7 +172,7 @@ const api: JobWorkerApi = {
       for (const part of parts) {
         const doc = extractDocument(src.value, part.pages)
         try {
-          const buf = doc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+          const buf = saveOutput(doc)
           outputs.push({ label: part.label, pages: part.pages.length, bytes: buf.buffer })
         } finally {
           doc.destroy()
@@ -228,6 +229,7 @@ const api: JobWorkerApi = {
     if (!src.ok) return src
     ocrDoc?.destroy()
     ocrDoc = src.value
+    ocrPassword = password
     try {
       return { ok: true, value: { pageCount: ocrDoc.countPages(), withoutText: pagesWithoutText(ocrDoc) } }
     } catch (err) {
@@ -260,7 +262,7 @@ const api: JobWorkerApi = {
     if (!ocrDoc) return { ok: false, error: engineError('NO_SUCH_DOCUMENT') }
     try {
       const layers = writeOcrResults(ocrDoc, results, new Uint8Array(fontPdf), force)
-      const out = ocrDoc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+      const out = saveOutput(ocrDoc, ocrPassword)
       return Comlink.transfer({ ok: true as const, value: { bytes: out.buffer, layers } }, [out.buffer])
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -340,7 +342,7 @@ const api: JobWorkerApi = {
     try {
       const out = nUpDocument(src.value, options)
       try {
-        const buf = out.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+        const buf = saveOutput(out)
         return Comlink.transfer({ ok: true as const, value: buf.buffer }, [buf.buffer])
       } finally {
         out.destroy()
@@ -397,7 +399,7 @@ function finish(r: Assembled): EngineResult<ArrayBuffer> {
     return { ok: false, error: { ...e, message: `“${r.source}”: ${e.message}` } }
   }
   try {
-    const out = r.doc.saveToBuffer(OUTPUT_OPTIONS).asUint8Array().slice()
+    const out = saveOutput(r.doc)
     return Comlink.transfer({ ok: true as const, value: out.buffer }, [out.buffer])
   } finally {
     r.doc.destroy()

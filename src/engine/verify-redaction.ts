@@ -1,3 +1,4 @@
+import { saveOutput } from './output'
 import type * as Mupdf from 'mupdf'
 import { latin1 } from '../shared/digital-signatures'
 import {
@@ -121,7 +122,7 @@ export function redactDocument(
       ? applyAllMarks(doc, req.apply)
       : { marks: 0, pages: 0, annotationsRemoved: 0, texts: [] as string[] }
     const counts = sanitize(doc, req.sanitize, onPage)
-    const out = doc.saveToBuffer('garbage=compact,compress').asUint8Array().slice()
+    const out = saveOutput(doc, password, 'garbage=compact,compress')
     const checked = checkable([...applied.texts, ...(req.check ?? [])])
     const { hiddenKept, ...sanitized } = counts
     return {
