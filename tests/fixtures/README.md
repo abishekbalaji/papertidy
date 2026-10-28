@@ -27,6 +27,8 @@
 | scanRotatePage | scan-rotate-90.pdf | Stored sideways on a page with `/Rotate 90`, shown upright |
 | scanFaint | scan-faint.pdf | Faint ink on grey paper with noise (contrast boost, confidence report) |
 | scanWithLayer | scan-with-layer.pdf | With another program's invisible (`3 Tr`) text layer of wrong words (force redo) |
+| scanPhoto | scan-photo.pdf | Three 300 dpi colour scans saved losslessly (paper texture, noise, a photo): M12 Balanced acceptance |
+| bloated | bloated.pdf | Every image kind and waste Optimize meets (duplicates, CMYK, Indexed, soft mask, Decode, 1-bit, stencil, unused resources, form and stamp images, XMP): M12 |
 | hugeImages | huge-images.pdf | 8000×8000 and 12000×6000 RGB images (~80 MB file) |
 | vectorHeavy | vector-heavy.pdf | 80k short contour segments + 3k small filled shapes (render speed, S2) |
 | vectorPathological | vector-pathological.pdf | 30k page-spanning Béziers; tens of seconds to render (stuck-render handling, M1) |
