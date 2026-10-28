@@ -349,14 +349,14 @@ function bloated(mupdf: MupdfModule): Fixture {
           'Every image kind and waste Optimize meets: a photo drawn at two sizes and its duplicate, CMYK, Indexed, soft-masked, Decode-inverted, 1-bit, a stencil, an unused image, font and graphics state, an image inside a form and one only in a stamp, XMP; content uncompressed (M12)',
         pageCount: 2,
         expect: {
-          // Resource name → what Optimize should do with the image on Balanced.
+          // Resource name → what Optimize does with the image on Balanced.
           images: {
-            Photo: 'recompress (drawn at 300 and 150 dpi: 150 dpi effective, not downsampled)',
-            PhotoCopy: 'deduplicated with Photo',
-            Cmyk: 'recompress',
-            Indexed: 'leave lossless (few colours)',
-            Soft: 'recompress, soft mask kept',
-            Decoded: 'recompress, decode applied',
+            Photo: 'recompressed as JPEG (drawn at 300 and 150 dpi: 150 dpi effective, not downsampled)',
+            PhotoCopy: 'merged with Photo first, so it is drawn at Photo’s sizes too',
+            Cmyk: 'kept: CMYK at 200 dpi is not downsampled, and CMYK is never JPEG’d',
+            Indexed: 'kept lossless (few colours)',
+            Soft: 'recompressed as JPEG, soft mask kept',
+            Decoded: 'kept: JPEG would be larger than its Flate data',
             Bilevel: 'skip: 1-bit',
             Stencil: 'skip: image mask',
             Unused: 'removed (never drawn)',

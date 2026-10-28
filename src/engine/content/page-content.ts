@@ -161,6 +161,8 @@ export interface ImagePlacement {
   readonly kind: 'xobject' | 'inline'
   /** The XObject's resource name (null for inline images). */
   readonly name: string | null
+  /** The image XObject itself (null for inline images). */
+  readonly ref: Mupdf.PDFObject | null
   /** Where the unit square goes, in PDF user space. */
   readonly ctm: Matrix
   /** In the page's own content (so Folio can move, delete or replace it), not inside a form. */
@@ -194,6 +196,7 @@ export function imagePlacements(
             index: top ?? index,
             kind: 'inline',
             name: null,
+            ref: null,
             ctm: st.ctm,
             editable: top === null,
             marked: st.marked
@@ -211,6 +214,7 @@ export function imagePlacements(
             index: top ?? index,
             kind: 'xobject',
             name: n.name,
+            ref: x,
             ctm: st.ctm,
             editable: top === null,
             marked: st.marked
