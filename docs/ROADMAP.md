@@ -385,13 +385,13 @@ After apply + save:
 
 ---
 
-### M13: Security and properties
+### M13: Security and properties (done on Windows, 2026-10-28)
 **Encryption**
-- [ ] Encrypt with an open password and/or a permissions password + flags (print, copy, edit, annotate, fill forms). AES-256 by default.
-- [ ] Change or remove a password (the current password is required)
+- [x] Encrypt with an open password and/or a permissions password + flags (print, copy, edit, annotate, fill forms). AES-256 by default.
+- [x] Change or remove a password (the current password is required)
 
 **Properties**
-- [ ] Document properties dialog shows:
+- [x] Document properties dialog shows:
   - title, author, subject, keywords
   - creator, producer, dates
   - PDF version, page sizes
@@ -399,7 +399,7 @@ After apply + save:
   - file size
   - encryption and permissions
   - tagged and linearized status
-- [ ] Edit metadata, keeping Info and XMP in sync
+- [x] Edit metadata, keeping Info and XMP in sync
 
 **Acceptance**
 - Encrypted output asks for the password in Acrobat, Preview and Chrome.

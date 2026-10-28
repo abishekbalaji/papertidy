@@ -40,9 +40,9 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M8 Add/edit content | done (Windows) | Content toolkit (D-008), fonts, text, images, links, watermark, header/footer, background, Bates; D-031 |
 | M9 Digital signatures | done (Windows) | Digital IDs, signing (own splice + `@signpdf/signer-p12`), verification (pkijs, own change detection), Signatures panel, save rules; D-007, D-032 |
 | M10 Redaction & sanitize | done (Windows) | Marks (text, area, pages, Search & Redact), review and preview, apply with fill and label, sanitize, verification report, redacted saves; D-033 |
-| M11 OCR | todo | |
-| M12 Optimize | todo | D-006 |
-| M13 Security & properties | todo | S6 proved the engine path |
+| M11 OCR | done (Windows) | tesseract.js pool, invisible text layer as a marked form, auto-rotate and deskew, confidence report, added languages; D-034 |
+| M12 Optimize | done (Windows) | Size breakdown, lossless rewrite and unused resources, downsampling and JPEG, grayscale, presets, never larger; linearize cut (D-006); D-035 |
+| M13 Security & properties | done (Windows) | Document Properties (Ctrl+D), metadata in Info and XMP, Security… (AES, passwords, permissions, unlock); D-036 |
 | M14 Convert | todo | |
 | M15 Compare | todo | |
 | M16 Document structure | todo | |
@@ -667,6 +667,71 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### M13: Security and properties (done on Windows, 2026-10-28)
+
+**Built:**
+- **Spike S63** (`tests/spikes/security-m13.spike.test.ts`): AES-256 and AES-128 with an open password, a permissions password or both; every permission bit written and read back; Unicode passwords; removing encryption; re-saving keeps it.
+- **Fixtures** (version 17): `properties.pdf` (full Info and XMP, tagged, embedded/subset/not embedded fonts, a form, Letter/A4/A4 landscape) and `linearized-flag.pdf`.
+- **File > Document Properties… (Ctrl+D):**
+  - **Description:** title, author, subject and keywords (editable); created and modified dates; application and producer.
+  - **Document:** PDF version, file size, pages and page sizes by name, tagged, fast web view, XMP.
+  - **Fonts:** type, embedded or subset, and pages, read in chunks.
+  - **Security:** method, open password, the permissions, how it was opened, and Change Security….
+- **Editing metadata:** one undo step. Info and XMP change together; XMP is created when missing, and its other properties are kept. A restricted document's fields are read-only.
+- **Document > Security…:**
+  - **Choices:** no security; or an open password and/or a permissions password with what readers may do (printing high/low/none, copying, changing, comments, forms, page assembly, accessibility); AES-256 or AES-128.
+  - **Checked before Apply:** confirmations, different passwords, no commas, Latin-1 only for AES-128.
+  - **Runs as** an undoable step that rewrites the file; Save keeps it.
+  - **Restricted documents** ask for the permissions password first (Unlock), which also lifts their restrictions for the session.
+- **Interop outputs** (`tests/fixtures/generated/spikes/`):
+  - `m13-open-password.pdf` (open password `folio-open`)
+  - `m13-restricted.pdf` (no open password; permissions password `folio-owner`; low-resolution printing only, no copying, no changes, no comments)
+  - `m13-metadata.pdf` (edited title, author, keywords)
+  - the spike's `m13-spike-*.pdf`
+
+**Evidence:**
+- **"Encrypted output asks for the password in Acrobat, Preview and Chrome":**
+  - **Folio:** `tests/engine/security.test.ts` › "acceptance files…" checks that `m13-open-password.pdf` needs its password and that the empty password opens nothing. `tests/e2e/security-dialog.spec.ts` › "acceptance…" encrypts, saves, and reopening asks for the password.
+  - **Outside MuPDF:** pypdf 6.13.1 (with cryptography) refuses no password and a wrong one, and opens with `folio-open`.
+  - **Acrobat, Preview and Chrome themselves:** your interop check below.
+- **"Permissions are reported correctly":**
+  - **Spike S63:** every permission bit read back by MuPDF and as /P.
+  - **Properties:** `properties.test.ts` › "reports security…" agrees with what opening reports. `tests/e2e/properties.spec.ts` › "a restricted file reports its permissions…".
+  - **The dialog's output:** `security-dialog.spec.ts` (copying refused, printing low).
+  - **Outside MuPDF:** pypdf reads /P -2364 for `m13-restricted.pdf`: printing, accessibility and assembly only.
+- **Roadmap items:**
+  - Encrypt (AES-256 default) with open and/or permissions passwords and flags: S63 and `security-dialog.spec.ts`.
+  - Change or remove with the current password: `security.test.ts` › "changing a restricted document needs its permissions password", and `security-dialog.spec.ts` › "a restricted document: unlock…, then remove security".
+  - Properties dialog: `properties.test.ts` and `properties.spec.ts`.
+  - Metadata edit with Info and XMP in sync: `properties.test.ts` › "editing metadata", `properties.spec.ts` › "edit the title…". pypdf reads the same title, author and keywords from Info and XMP of `m13-metadata.pdf`.
+- **Totals:** 701 unit and engine tests (101 files); 265 E2E tests, all passing on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+
+**Fixed along the way:**
+- **An open password alone left the owner password empty** (MuPDF), and pypdf opened such a file with the empty password. The open password now stands in for it; tests check the empty password opens nothing (D-003, D-036).
+- **The Properties form could keep stale values** after Apply (a re-key before the new values loaded); it now restarts from each completed load.
+
+**Known gaps:**
+- **Folio enforces only change restrictions** in its own UI (edits are refused without the permissions password). It shows, but doesn't enforce, copy and print restrictions; the ROADMAP asks only to report them.
+- **No certificate (public-key) encryption, and no RC4.**
+- **XMP is edited as text:** Folio's properties are found by their usual prefixes (`dc:`, `pdf:`, `xmp:`). A packet that binds those namespaces to other prefixes keeps its old values beside the new ones.
+- **Linearized status** is read from the file on disk; Folio never writes linearized files (D-006).
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. Open a PDF of yours and press **Ctrl+D**.
+   - Check each tab: page sizes, fonts (embedded or not), Security.
+   - Change the title and keywords, Apply, Edit > Undo, Edit > Redo; save.
+2. **Document > Security…** on a copy:
+   - Require an open password, and restrict with a different permissions password: no copying, low-resolution printing. Apply, then Save.
+   - Close and reopen: Folio asks for the password; Properties > Security shows copying refused.
+3. **Remove the security again:** Security… (it asks for the permissions password), choose No security, Apply, Save.
+4. Open `tests/fixtures/generated/owner-restricted.pdf`: editing is refused. Security… > Unlock with `folio-owner`, and editing works.
+5. **Interop check:**
+   - **`m13-open-password.pdf`** (password `folio-open`): Acrobat, Preview and Chrome must ask for the password, and refuse a wrong one.
+   - **`m13-restricted.pdf`:** it opens without a password. Acrobat's File > Properties > Security shows printing at low resolution, no content copying, no changes and no commenting. Preview refuses copying. Chrome prints at low quality, or not at all.
+   - **`m13-metadata.pdf`:** Acrobat's File > Properties shows title "Annual Report 2026", author "Ana Folio" and keywords "annual; finance", and Additional Metadata shows the same.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
 ### M12: Optimize and compress (done on Windows, 2026-10-28)
 
 **Built:**
@@ -712,7 +777,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Totals:**
   - **Unit and engine:** 677 tests (97 files), all passing.
   - **E2E:** 260 tests. 252 pass on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
-  - **The 8 that fail** are copy tests (find, selection, OCR copy) whose clipboard read comes back empty. On this machine, Electron itself can't write and then read the system clipboard right now (a direct probe, with no Folio code involved, returned empty), so the clipboard is probably held by something else. The same tests passed in M11's run. To recheck: `npx playwright test tests/e2e/selection.spec.ts` once the clipboard works again.
+  - **The 8 that fail** are copy tests (find, selection, OCR copy) whose clipboard read comes back empty. On this machine, Electron itself can't write and then read the system clipboard right now (a direct probe, with no Folio code involved, returned empty), so the clipboard is probably held by something else. The same tests passed in M11's run. They all passed again in M13's full run the same day, once the clipboard worked.
 
 **Fixed along the way (in shipped M10 and M11 code):**
 - **Sanitize Document and OCR Force redo were emptying page images.** MuPDF loses a stream's data when a stream that was `resolve()`d is saved with renumbering (D-003). Sanitize resolves every object; Force redo resolves each image a page draws. Sanitize turned `scan-photo.pdf` from 9.2 MB into 4 KB of empty pages.
