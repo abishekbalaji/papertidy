@@ -21,6 +21,8 @@ export interface DocumentProperties extends EditableMetadata {
   /** "PDF 1.7". */
   readonly version: string
   readonly hasXmp: boolean
+  /** An existing XMP packet Folio can edit in place (false: editing replaces it with a new one). */
+  readonly xmpReadable: boolean
   /** Tagged for accessibility (/MarkInfo /Marked, or a structure tree). */
   readonly tagged: boolean
   readonly security: SecurityInfo

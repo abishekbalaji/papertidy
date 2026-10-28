@@ -2,17 +2,21 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatSize } from '@shared/optimize'
+import { localOffset } from '@shared/pdf-date'
 import { formatRanges } from '@shared/page-ranges'
 import {
   groupPageSizes,
   isLinearized,
   mergeFonts,
   type DocumentProperties,
+  type EditableMetadata,
   type FontInfo
 } from '@shared/properties'
 import type { Permissions, SecurityInfo } from '@shared/security'
+import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import { edits } from '../../state/edits'
 import type { RenderService } from '../render-service'
@@ -216,19 +220,126 @@ function FontsPanel({
   )
 }
 
+const FIELDS: readonly {
+  readonly key: keyof EditableMetadata
+  readonly label: string
+  readonly hint?: string
+}[] = [
+  { key: 'title', label: 'Title' },
+  { key: 'author', label: 'Author' },
+  { key: 'subject', label: 'Subject' },
+  { key: 'keywords', label: 'Keywords', hint: 'Separate keywords with commas or semicolons.' }
+]
+
+/** Title, author, subject and keywords: editable (one undo step, Info and XMP together). */
+function DescriptionPanel({
+  props,
+  canEdit,
+  onApply
+}: {
+  props: DocumentProperties
+  canEdit: boolean
+  onApply: (fields: EditableMetadata) => Promise<void>
+}): React.JSX.Element {
+  const initial: EditableMetadata = {
+    title: props.title,
+    author: props.author,
+    subject: props.subject,
+    keywords: props.keywords
+  }
+  const [fields, setFields] = useState<EditableMetadata>(initial)
+  const [busy, setBusy] = useState(false)
+  const changed = FIELDS.some((f) => fields[f.key] !== initial[f.key])
+  return (
+    <form
+      className="flex flex-col gap-3"
+      data-testid="properties-description"
+      onSubmit={(e) => {
+        e.preventDefault()
+        setBusy(true)
+        void onApply(fields).finally(() => {
+          setBusy(false)
+        })
+      }}
+    >
+      <table>
+        <tbody>
+          {FIELDS.map((f) => (
+            <tr key={f.key}>
+              <th className="w-40 py-1 pr-3 text-left align-top text-sm font-normal text-muted-foreground">
+                <label htmlFor={`properties-${f.key}`}>{f.label}</label>
+              </th>
+              <td className="py-1">
+                <Input
+                  id={`properties-${f.key}`}
+                  data-testid={`properties-${f.key}`}
+                  value={fields[f.key]}
+                  maxLength={2000}
+                  readOnly={!canEdit}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setFields((x) => ({ ...x, [f.key]: v }))
+                  }}
+                />
+                {f.hint && <span className="text-xs text-muted-foreground">{f.hint}</span>}
+              </td>
+            </tr>
+          ))}
+          <Row label="Created" value={when(props.created)} testId="properties-created" />
+          <Row label="Modified" value={when(props.modified)} testId="properties-modified" />
+          <Row label="Application" value={props.creator} testId="properties-creator" />
+          <Row label="PDF producer" value={props.producer} testId="properties-producer" />
+        </tbody>
+      </table>
+      {!canEdit && (
+        <p className="text-xs text-muted-foreground" data-testid="properties-readonly">
+          This document’s security settings don’t allow changes. Open it with its permissions password to edit
+          these.
+        </p>
+      )}
+      {canEdit && props.hasXmp && !props.xmpReadable && (
+        <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="properties-xmp-replaced">
+          Folio can’t edit this document’s XMP metadata in place: saving changes here replaces it with new XMP
+          holding these fields (other XMP properties are lost).
+        </p>
+      )}
+      {canEdit && (
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!changed || busy}
+            onClick={() => {
+              setFields(initial)
+            }}
+          >
+            Revert
+          </Button>
+          <Button type="submit" data-testid="properties-apply" disabled={!changed || busy}>
+            Apply
+          </Button>
+        </div>
+      )}
+    </form>
+  )
+}
+
 /** File > Document Properties… (M13). */
 function PropertiesDialog({
   docId,
   tab,
   render,
-  docs
+  docs,
+  commands
 }: {
   docId: string
   tab: PropertiesTab
   render: RenderService
   docs: DocumentController
+  commands: CommandBus
 }): React.JSX.Element {
   const [props, setProps] = useState<DocumentProperties | null | 'failed'>(null)
+  const [version, setVersion] = useState(0)
   useEffect(() => {
     const state = { live: true }
     void render.host.properties(docId).then((r) => {
@@ -237,7 +348,7 @@ function PropertiesDialog({
     return () => {
       state.live = false
     }
-  }, [render, docId])
+  }, [render, docId, version])
   const tabInfo = docs.tab(docId)
   const info = tabInfo?.status.kind === 'ready' ? tabInfo.status.info : null
   const file = docs.fileBytes(docId)
@@ -278,18 +389,21 @@ function PropertiesDialog({
           <p className="text-sm text-destructive">Folio couldn’t read the document’s properties.</p>
         )}
         {props && props !== 'failed' && tab === 'description' && (
-          <table data-testid="properties-description">
-            <tbody>
-              <Row label="Title" value={props.title} testId="properties-title" />
-              <Row label="Author" value={props.author} testId="properties-author" />
-              <Row label="Subject" value={props.subject} testId="properties-subject" />
-              <Row label="Keywords" value={props.keywords} testId="properties-keywords" />
-              <Row label="Created" value={when(props.created)} testId="properties-created" />
-              <Row label="Modified" value={when(props.modified)} testId="properties-modified" />
-              <Row label="Application" value={props.creator} testId="properties-creator" />
-              <Row label="PDF producer" value={props.producer} testId="properties-producer" />
-            </tbody>
-          </table>
+          <DescriptionPanel
+            key={version}
+            props={props}
+            canEdit={info?.permissions.edit ?? false}
+            onApply={async (fields) => {
+              const now = new Date()
+              const r = await commands.run(docId, {
+                kind: 'setMetadata',
+                ...fields,
+                at: now.getTime(),
+                offset: localOffset(now)
+              })
+              if (r.ok) setVersion((v) => v + 1)
+            }}
+          />
         )}
         {props && props !== 'failed' && tab === 'document' && (
           <table data-testid="properties-document">
@@ -351,12 +465,16 @@ function PropertiesDialog({
 
 export function PropertiesDialogs({
   render,
-  docs
+  docs,
+  commands
 }: {
   render: RenderService
   docs: DocumentController
+  commands: CommandBus
 }): React.JSX.Element | null {
   const { docId, tab } = usePropertiesDialog()
   if (!docId) return null
-  return <PropertiesDialog key={docId} docId={docId} tab={tab} render={render} docs={docs} />
+  return (
+    <PropertiesDialog key={docId} docId={docId} tab={tab} render={render} docs={docs} commands={commands} />
+  )
 }

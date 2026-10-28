@@ -256,6 +256,19 @@ export type EditCommand =
       readonly id: number
     }
   | {
+      /**
+       * Title, author, subject and keywords (M13), in Info and XMP together.
+       * `at` is the modification time (ms) and `offset` the UTC offset in minutes.
+       */
+      readonly kind: 'setMetadata'
+      readonly title: string
+      readonly author: string
+      readonly subject: string
+      readonly keywords: string
+      readonly at: number
+      readonly offset: number
+    }
+  | {
       /** Replaces the page labels (M5); no ranges: plain page numbers. */
       readonly kind: 'setPageLabels'
       readonly ranges: readonly LabelRange[]

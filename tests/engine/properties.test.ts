@@ -8,7 +8,7 @@ import { readXmp, updateXmp, type XmpFields } from '../../src/engine/xmp'
 import { groupPageSizes, isLinearized, mergeFonts, type FontInfo } from '../../src/shared/properties'
 import { ALL_PERMISSIONS } from '../../src/shared/security'
 import { fixture } from '../support/fixtures'
-import { openPdf } from '../spikes/helpers'
+import { openPdf, saveForInterop } from '../spikes/helpers'
 
 let mupdf: MupdfModule
 
@@ -154,5 +154,85 @@ describe('XMP in step with Info (M13)', () => {
     expect(empty).not.toContain('dc:title')
     expect(empty).not.toContain('dc:subject')
     expect(empty).not.toContain('pdf:Keywords')
+  })
+})
+
+function ok<T>(r: { ok: true; value: T } | { ok: false; error: { code: string } }): T {
+  if (!r.ok) throw new Error(`expected ok, got ${r.error.code}`)
+  return r.value
+}
+
+const XMP_OF = (e: Engine, id: string): string => {
+  const saved = ok(e.save(id, 'full'))
+  const m = openPdf(mupdf, saved.bytes).getTrailer().get('Root').get('Metadata')
+  return m.isStream() ? new TextDecoder().decode(m.readStream().asUint8Array()) : ''
+}
+
+describe('editing metadata (M13)', () => {
+  const AT = Date.UTC(2026, 9, 28, 9, 0, 0)
+  const edit = {
+    kind: 'setMetadata' as const,
+    title: 'Annual Report 2026',
+    author: 'Ana Folio',
+    subject: '',
+    keywords: 'annual; finance',
+    at: AT,
+    offset: 60
+  }
+
+  it('changes Info and XMP together, as one undo step; empty fields are removed', () => {
+    const e = new Engine(mupdf)
+    ok(e.open('p', fixture('properties').bytes()))
+    const r = ok(e.apply('p', edit))
+    expect(r.state.undoLabel).toBe('Edit Document Properties')
+    const p = ok(e.properties('p'))
+    expect(p).toMatchObject({
+      title: 'Annual Report 2026',
+      author: 'Ana Folio',
+      subject: '',
+      keywords: 'annual; finance'
+    })
+    expect(p.modified).toBe('2026-10-28T10:00:00+01:00')
+    expect(p.creator).toBe('Folio fixtures')
+    const xmp = XMP_OF(e, 'p')
+    expect(readXmp(xmp)).toEqual({
+      title: 'Annual Report 2026',
+      author: 'Ana Folio',
+      subject: '',
+      keywords: 'annual; finance'
+    })
+    expect(xmp).toContain('<xmp:ModifyDate>2026-10-28T10:00:00+01:00</xmp:ModifyDate>')
+    expect(xmp).toContain('<xmp:CreateDate>2026-01-15T09:30:00+01:00</xmp:CreateDate>')
+    expect(xmp).toContain('<photoshop:AuthorsPosition>Analyst</photoshop:AuthorsPosition>')
+    saveForInterop('m13-metadata.pdf', ok(e.save('p', 'full')).bytes)
+    ok(e.undo('p'))
+    expect(ok(e.properties('p'))).toMatchObject({
+      title: 'Quarterly Report',
+      subject: 'North region figures'
+    })
+    expect(readXmp(XMP_OF(e, 'p')).title).toBe('Quarterly Report')
+  })
+
+  it('a document without XMP gets one; Unicode survives saving and reopening', () => {
+    const e = new Engine(mupdf)
+    ok(e.open('s', fixture('simple').bytes()))
+    expect(ok(e.properties('s')).hasXmp).toBe(false)
+    ok(e.apply('s', { ...edit, title: 'Отчёт — 報告書', author: 'Zoë' }))
+    const saved = ok(e.save('s', 'incremental')).bytes
+    const again = new Engine(mupdf)
+    ok(again.open('t', saved))
+    expect(ok(again.properties('t'))).toMatchObject({ title: 'Отчёт — 報告書', author: 'Zoë', hasXmp: true })
+    expect(readXmp(XMP_OF(again, 't')).title).toBe('Отчёт — 報告書')
+  })
+
+  it('refused when the document forbids changes; checked values', () => {
+    const e = new Engine(mupdf)
+    ok(e.open('r', fixture('ownerRestricted').bytes()))
+    expect(e.apply('r', edit)).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } })
+    ok(e.open('q', fixture('simple').bytes()))
+    expect(e.apply('q', { ...edit, title: 'x'.repeat(5000) })).toMatchObject({
+      ok: false,
+      error: { code: 'BAD_VALUE' }
+    })
   })
 })

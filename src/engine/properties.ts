@@ -3,6 +3,7 @@ import { parsePdfDate, formatXmpDate } from '@shared/pdf-date'
 import { FONT_TYPES, type DocumentProperties, type FontInfo } from '@shared/properties'
 import { ALL_PERMISSIONS, permissionsFrom, restricts, type SecurityInfo } from '@shared/security'
 import { pageResources } from './content/page-content'
+import { xmpReadable } from './metadata'
 
 /**
  * Document properties (M13, D-036): Info fields, dates, version, tagging,
@@ -63,6 +64,7 @@ export function documentProperties(
     modified: isoDate(info(doc, 'ModDate')),
     version: doc.getMetaData('format') ?? 'PDF',
     hasXmp: root.get('Metadata').isStream(),
+    xmpReadable: xmpReadable(doc),
     tagged: marked || root.get('StructTreeRoot').isDictionary(),
     security: securityInfo(doc, as)
   }

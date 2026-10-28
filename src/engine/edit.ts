@@ -9,6 +9,7 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
+import { MAX_METADATA_LENGTH, writeMetadata } from './metadata'
 import {
   buttonAction,
   checkValue,
@@ -384,6 +385,22 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       if (w) toggleField(doc, cmd.page, w)
     },
     touches: (cmd, _n, doc) => ({ pages: fieldPages(doc, cmd.page, cmd.id), text: false })
+  },
+  setMetadata: {
+    label: 'Edit Document Properties',
+    permission: 'edit',
+    check(_doc, cmd) {
+      const fields = [cmd.title, cmd.author, cmd.subject, cmd.keywords]
+      if (fields.some((f) => typeof f !== 'string' || f.length > MAX_METADATA_LENGTH)) return 'BAD_VALUE'
+      if (!Number.isFinite(cmd.at) || !Number.isInteger(cmd.offset) || Math.abs(cmd.offset) > 18 * 60)
+        return 'BAD_VALUE'
+      return null
+    },
+    run(doc, cmd) {
+      writeMetadata(doc, cmd, new Date(cmd.at), cmd.offset)
+      return undefined
+    },
+    touches: () => ({ pages: [], text: false })
   },
   setPageLabels: {
     label: 'Edit Page Labels',

@@ -472,7 +472,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <RedactDialogs render={render} docs={docs} commands={commands} saves={saves} />
       <OcrDialogs host={render.host} docs={docs} commands={commands} />
       <OptimizeDialogs render={render} docs={docs} commands={commands} saves={saves} />
-      <PropertiesDialogs render={render} docs={docs} />
+      <PropertiesDialogs render={render} docs={docs} commands={commands} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}
