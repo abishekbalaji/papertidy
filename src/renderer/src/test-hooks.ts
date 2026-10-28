@@ -9,6 +9,7 @@ import { edits } from './state/edits'
 import { typedSignature } from './viewer/sign/typed'
 import { createOcrPool } from './ocr/ocr-pool'
 import { setOcrPageDelay } from './ocr/run-ocr'
+import { setOptimizeDelay } from './viewer/optimize/optimize'
 import { fontBytes } from './viewer/content/font-source'
 import { charPoint, viewerDebug } from './viewer/viewer-debug'
 
@@ -73,6 +74,7 @@ export function installTestHooks(
       return b ? { length: b.length, head: [...b.subarray(0, 4)] } : null
     },
     setOcrPageDelay,
+    setOptimizeDelay,
     async ocrPngs(pngs, workers) {
       const t0 = performance.now()
       const pool = await createOcrPool(['eng'], workers)

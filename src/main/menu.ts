@@ -591,6 +591,13 @@ export function installMenu(
             actions.command('recognizeText')
           }
         },
+        {
+          id: 'doc-optimize',
+          label: 'Optimize File Size…',
+          click: () => {
+            actions.command('optimizeDocument')
+          }
+        },
         { type: 'separator' },
         {
           id: 'doc-sign-certificate',

@@ -111,3 +111,49 @@ export interface OptimizeReport {
   /** False when the result wasn't smaller: the document is left as it was. */
   readonly smaller: boolean
 }
+
+/** What Optimize… starts with: the last choices, kept in the settings. */
+export interface OptimizeSettings {
+  readonly preset: PresetName | 'custom'
+  readonly custom: ImageSettings
+  readonly grayscale: boolean
+}
+
+export const DEFAULT_OPTIMIZE_SETTINGS: OptimizeSettings = {
+  preset: 'balanced',
+  custom: { downsampleAbove: 225, targetDpi: 150, jpegQuality: 75 },
+  grayscale: false
+}
+
+const PRESET_NAMES: readonly (PresetName | 'custom')[] = ['lossless', 'high', 'balanced', 'smallest', 'custom']
+
+/** Optimize settings from disk or the renderer; null if unusable. */
+export function sanitizeOptimizeSettings(v: unknown): OptimizeSettings | null {
+  if (v === null || typeof v !== 'object') return null
+  const r = v as Record<string, unknown>
+  const preset = PRESET_NAMES.find((p) => p === r['preset'])
+  const c = r['custom'] !== null && typeof r['custom'] === 'object' ? (r['custom'] as Record<string, unknown>) : {}
+  const custom: ImageSettings = {
+    downsampleAbove: typeof c['downsampleAbove'] === 'number' ? c['downsampleAbove'] : NaN,
+    targetDpi: typeof c['targetDpi'] === 'number' ? c['targetDpi'] : NaN,
+    jpegQuality: typeof c['jpegQuality'] === 'number' ? c['jpegQuality'] : NaN
+  }
+  if (!preset || typeof r['grayscale'] !== 'boolean') return null
+  return {
+    preset,
+    custom: imageSettingsProblem(custom) === null ? custom : DEFAULT_OPTIMIZE_SETTINGS.custom,
+    grayscale: r['grayscale']
+  }
+}
+
+/** The options a choice of preset (or custom settings) and grayscale stands for. */
+export function optionsFor(s: OptimizeSettings): OptimizeOptions {
+  return { images: s.preset === 'custom' ? s.custom : PRESETS[s.preset], grayscale: s.grayscale }
+}
+
+/** "9.2 MB", "231 KB", "1,349 bytes". */
+export function formatSize(bytes: number): string {
+  if (bytes < 10_000) return `${bytes.toLocaleString('en-US')} bytes`
+  if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`
+  return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`
+}

@@ -5,6 +5,7 @@
  */
 
 import type { OcrModel } from './ocr'
+import type { OptimizeSettings } from './optimize'
 import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
 import type { SystemFontInfo } from './fonts'
 import type { PatternPreset } from './redact-patterns'
@@ -56,6 +57,8 @@ export interface Settings {
   readonly redactionPresets: readonly PatternPreset[]
   /** M11: the languages Recognize Text starts with (Tesseract codes). */
   readonly ocrLanguages: readonly string[]
+  /** M12: what Optimize… starts with (the last preset, custom settings, grayscale). */
+  readonly optimize: OptimizeSettings
 }
 
 export interface AnnotationToolDefaults {
@@ -96,7 +99,7 @@ export const EMPTY_MENU_STATE: MenuState = {
   dirty: false
 }
 
-export type SavePurpose = 'saveAs' | 'saveCopy' | 'saveRedacted'
+export type SavePurpose = 'saveAs' | 'saveCopy' | 'saveRedacted' | 'saveOptimized'
 
 /** Unsaved changes from a run that didn't quit cleanly (crash recovery, M3). */
 export interface RecoveryEntry {
@@ -352,6 +355,7 @@ export type MenuCommand =
   | 'applyRedactions'
   | 'sanitizeDocument'
   | 'recognizeText'
+  | 'optimizeDocument'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'

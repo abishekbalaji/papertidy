@@ -18,6 +18,8 @@ export type EngineErrorCode =
   | 'WORKER_CRASHED'
   | 'PERMISSION_DENIED'
   | 'CANCELLED'
+  /** A step found nothing to change (M12: the file can't be made smaller); not an error. */
+  | 'NO_CHANGE'
   | 'READ_ONLY'
   | 'NOT_FOUND'
   | 'UNSUPPORTED'

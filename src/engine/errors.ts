@@ -12,6 +12,7 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   WORKER_CRASHED: 'The document engine stopped unexpectedly.',
   PERMISSION_DENIED: "This document's security settings don't allow this change.",
   CANCELLED: 'The operation was cancelled.',
+  NO_CHANGE: 'Nothing needed changing.',
   READ_ONLY: 'This annotation is locked and can’t be changed.',
   NOT_FOUND: 'That annotation is no longer there.',
   UNSUPPORTED: 'This annotation can’t be changed that way.',

@@ -14,6 +14,9 @@ import {
   type Assembled
 } from '@engine/assemble'
 import { saveOutput } from '@engine/output'
+import { analyzeSize } from '@engine/optimize/analyze'
+import { LOSSLESS_WRITE } from '@engine/optimize/lossless'
+import { optimizeDocument } from '@engine/optimize/optimize'
 import { engineError } from '@engine/errors'
 import { openSource } from '@engine/source'
 import { contentBounds } from '@engine/crop'
@@ -286,6 +289,44 @@ const api: JobWorkerApi = {
           }
         }
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  analyzeSize(bytes, password) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      return { ok: true, value: analyzeSize(src.value, bytes.byteLength) }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  optimizeDocument(bytes, password, options, progress) {
+    try {
+      const r = optimizeDocument(new Uint8Array(bytes), password, options, (stage, done, total) => {
+        void progress(stage, done, total)
+      })
+      const out = r.bytes.buffer as ArrayBuffer
+      return Comlink.transfer({ ok: true, value: { bytes: out, report: r.report } }, [out])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  rewriteLossless(bytes, password) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      // A fresh document nothing has touched: safe to garbage-collect directly (D-003).
+      const out = src.value.saveToBuffer(LOSSLESS_WRITE).asUint8Array().slice()
+      return Comlink.transfer({ ok: true as const, value: out.buffer }, [out.buffer])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

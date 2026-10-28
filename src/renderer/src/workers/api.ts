@@ -6,6 +6,7 @@ import type { FormEntry } from '@shared/form-data'
 import type { PatternHit, PatternSpec } from '@shared/redact-patterns'
 import type { RedactionReport } from '@shared/redaction'
 import type { OcrPage } from '@shared/ocr'
+import type { OptimizeOptions, OptimizeReport, SizeBreakdown } from '@shared/optimize'
 import type { RedactRequest } from '@engine/verify-redaction'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { LabelRange } from '@shared/page-labels'
@@ -212,6 +213,21 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
+  /** M12: what the file is made of (images, fonts, content, metadata, other). */
+  analyzeSize(bytes: ArrayBuffer, password: string | undefined): EngineResult<SizeBreakdown>
+  /**
+   * M12 Optimize: images, grayscale, unused resources and a lossless
+   * rewrite. `progress` hears images done, then the writing.
+   */
+  optimizeDocument(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    options: OptimizeOptions,
+    // A Comlink proxy: a promise on the worker side.
+    progress: (stage: 'images' | 'writing', done: number, total: number) => Promise<void> | void
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: OptimizeReport }>
+  /** M12: the lossless rewrite alone, for saving an optimized document. */
+  rewriteLossless(bytes: ArrayBuffer, password: string | undefined): EngineResult<ArrayBuffer>
   /**
    * M11 OCR, in one job worker: open the document once, render the pages
    * to recognize one by one, then write the text layers (a full rewrite).

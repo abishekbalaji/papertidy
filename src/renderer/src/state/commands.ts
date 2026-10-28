@@ -187,6 +187,10 @@ export class CommandBus {
         try {
           const out = await job(bytes, signal, report)
           if (!out.ok) {
+            if (out.error.code === 'NO_CHANGE') {
+              toast.message(out.error.message)
+              return out
+            }
             if (out.error.code !== 'CANCELLED') return this.report(out)
             toast.message(`${label} cancelled. Nothing was changed.`)
             return out

@@ -223,6 +223,11 @@ export class DocumentController {
     patchTab(id, { handle, untitled: false })
   }
 
+  /** The file's bytes as opened or last saved (they match the document while it is clean). */
+  fileBytes(id: string): ArrayBuffer | undefined {
+    return this.bytes.get(id)
+  }
+
   /** What's on disk now (after a save): a restarted worker reopens these bytes. */
   setBytes(id: string, bytes: ArrayBuffer): void {
     if (this.bytes.has(id)) this.bytes.set(id, bytes)

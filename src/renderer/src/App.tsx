@@ -55,6 +55,8 @@ import { redact } from './viewer/redact/redact-store'
 import { redactDialogs } from './viewer/redact/apply'
 import { RedactDialogs } from './viewer/redact/RedactDialogs'
 import { OcrDialogs } from './ocr/OcrDialog'
+import { OptimizeDialogs } from './viewer/optimize/OptimizeDialogs'
+import { optimizeDialogs } from './viewer/optimize/optimize'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
@@ -177,6 +179,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'recognizeText':
           if (active && views.get(active)) ocrDialogs.open(active)
+          break
+        case 'optimizeDocument':
+          if (active && views.get(active)) optimizeDialogs.open(active)
           break
         case 'toggleEditContent':
           contentEdit.toggle()
@@ -462,6 +467,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <SignDialog saves={saves} />
       <RedactDialogs render={render} docs={docs} commands={commands} saves={saves} />
       <OcrDialogs host={render.host} docs={docs} commands={commands} />
+      <OptimizeDialogs render={render} docs={docs} commands={commands} saves={saves} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

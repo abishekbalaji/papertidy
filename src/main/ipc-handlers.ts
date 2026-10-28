@@ -208,13 +208,20 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('files:chooseSavePath', async (event, currentId, purpose, suggestedName) => {
     const copy = purpose === 'saveCopy'
     const redacted = purpose === 'saveRedacted'
+    const optimized = purpose === 'saveOptimized'
     const current = typeof currentId === 'string' ? grants.get(currentId) : undefined
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: SaveDialogOptions = {
-      title: copy ? 'Save a Copy' : redacted ? 'Save Redacted Document' : 'Save As',
+      title: copy
+        ? 'Save a Copy'
+        : redacted
+          ? 'Save Redacted Document'
+          : optimized
+            ? 'Save Optimized Document'
+            : 'Save As',
       defaultPath: suggestedSavePath(
         current?.path ?? null,
-        copy ? 'copy' : redacted ? 'redacted' : 'same',
+        copy ? 'copy' : redacted ? 'redacted' : optimized ? 'optimized' : 'same',
         typeof suggestedName === 'string' ? suggestedName : undefined
       ),
       filters: PDF_FILTERS

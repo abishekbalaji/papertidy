@@ -74,6 +74,8 @@ export interface FolioTestHooks {
    */
   /** Pauses Recognize Text before each page (ms; 0 = off), so a test can press Cancel mid-run. */
   setOcrPageDelay(ms: number): void
+  /** Pauses Optimize before its job starts (ms; 0 = off), for the same reason. */
+  setOptimizeDelay(ms: number): void
   ocrPngs(
     pngs: readonly ArrayBuffer[],
     workers: number
