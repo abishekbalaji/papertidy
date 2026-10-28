@@ -106,7 +106,15 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.properties(docId))
   }
 
-  fonts(docId: string, from: number, to: number): Promise<EngineResult<(FontInfo & { readonly id: number })[]>> {
+  authenticate(docId: string, password: string): Promise<EngineResult<DocInfo>> {
+    return this.withSlot(docId, (slot) => slot.api.authenticate(docId, password))
+  }
+
+  fonts(
+    docId: string,
+    from: number,
+    to: number
+  ): Promise<EngineResult<(FontInfo & { readonly id: number })[]>> {
     return this.withSlot(docId, (slot) => slot.api.fonts(docId, from, to))
   }
 

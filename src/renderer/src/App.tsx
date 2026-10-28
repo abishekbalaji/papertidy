@@ -58,6 +58,8 @@ import { OcrDialogs } from './ocr/OcrDialog'
 import { OptimizeDialogs } from './viewer/optimize/OptimizeDialogs'
 import { optimizeDialogs } from './viewer/optimize/optimize'
 import { PropertiesDialogs, propertiesDialog } from './viewer/properties/PropertiesDialog'
+import { SecurityDialogs } from './viewer/properties/SecurityDialog'
+import { securityDialog } from './viewer/properties/security'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
@@ -186,6 +188,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'documentProperties':
           if (active && views.get(active)) propertiesDialog.open(active)
+          break
+        case 'documentSecurity':
+          if (active && views.get(active)) securityDialog.open(active)
           break
         case 'toggleEditContent':
           contentEdit.toggle()
@@ -473,6 +478,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <OcrDialogs host={render.host} docs={docs} commands={commands} />
       <OptimizeDialogs render={render} docs={docs} commands={commands} saves={saves} />
       <PropertiesDialogs render={render} docs={docs} commands={commands} />
+      <SecurityDialogs render={render} docs={docs} commands={commands} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

@@ -14,6 +14,7 @@ import {
   type Assembled
 } from '@engine/assemble'
 import { saveOutput } from '@engine/output'
+import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
 import { LOSSLESS_WRITE } from '@engine/optimize/lossless'
 import { optimizeDocument } from '@engine/optimize/optimize'
@@ -312,6 +313,18 @@ const api: JobWorkerApi = {
       const out = r.bytes.buffer as ArrayBuffer
       return Comlink.transfer({ ok: true, value: { bytes: out, report: r.report } }, [out])
     } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  setSecurity(bytes, password, spec) {
+    try {
+      const out = applySecurity(new Uint8Array(bytes), password, spec)
+      return Comlink.transfer({ ok: true as const, value: out.buffer as ArrayBuffer }, [
+        out.buffer as ArrayBuffer
+      ])
+    } catch (err) {
+      if (err instanceof SecurityError) return { ok: false, error: engineError(err.code) }
       return { ok: false, error: classifyError(err, 'other') }
     }
   },

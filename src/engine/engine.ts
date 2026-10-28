@@ -206,6 +206,23 @@ export class Engine {
   }
 
   /** Every page's size, for laying out the scroll view. ~17 ms for 1500 pages. */
+  /**
+   * Unlocks an open document with its permissions password (M13): the
+   * restrictions are lifted for this session. Another password (or the
+   * open password) is refused as WRONG_PASSWORD; nothing changes then.
+   */
+  authenticate(docId: string, password: string): EngineResult<DocInfo> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if ((d.doc.authenticatePassword(password) & 4) === 0) return fail('WRONG_PASSWORD')
+    const permissions = Object.fromEntries(PERMISSIONS.map((p) => [p, d.doc.hasPermission(p)])) as Record<
+      DocumentPermission,
+      boolean
+    >
+    d.info = { ...d.info, authenticatedAs: 'owner', permissions }
+    return { ok: true, value: d.info }
+  }
+
   /** File > Document Properties… (M13): Info, dates, version, tagging, security. */
   properties(docId: string): EngineResult<DocumentProperties> {
     const d = this.docs.get(docId)

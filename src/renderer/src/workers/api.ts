@@ -1,3 +1,4 @@
+import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
@@ -56,6 +57,7 @@ export interface ViewWorkerApi {
   pageSize(docId: string, pageIndex: number): EngineResult<PageSize>
   pageSizes(docId: string): EngineResult<PageSize[]>
   properties(docId: string): EngineResult<DocumentProperties>
+  authenticate(docId: string, password: string): EngineResult<DocInfo>
   fonts(docId: string, from: number, to: number): EngineResult<(FontInfo & { readonly id: number })[]>
   pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>
   outline(docId: string): EngineResult<OutlineNode[]>
@@ -229,6 +231,8 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (stage: 'images' | 'writing', done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: OptimizeReport }>
+  /** M13: the document rewritten with new security (or none); `password` must give owner rights if anything is restricted. */
+  setSecurity(bytes: ArrayBuffer, password: string | undefined, spec: SecuritySpec): EngineResult<ArrayBuffer>
   /** M12: the lossless rewrite alone, for saving an optimized document. */
   rewriteLossless(bytes: ArrayBuffer, password: string | undefined): EngineResult<ArrayBuffer>
   /**

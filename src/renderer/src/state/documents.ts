@@ -54,6 +54,12 @@ export class DocumentController {
   private readonly bytes = new Map<string, ArrayBuffer>()
   /** Kept in memory only, so a restarted worker can reopen the document (D-011). */
   private readonly passwords = new Map<string, string>()
+  /**
+   * Every password the tab has used, newest first (M13): after a security
+   * change, reload and undo reopen either version of the document. Kept in
+   * memory only.
+   */
+  private readonly known = new Map<string, string[]>()
   private readonly releaseListeners = new Set<(docId: string) => void>()
   private readonly closingListeners = new Set<(docId: string) => void>()
   /** Tabs opened from crash recovery: unsaved once loaded (maybe after a password). */
@@ -94,7 +100,7 @@ export class DocumentController {
     if (!bytes) return
     this.host.close(id)
     const version = views.get(id)?.version ?? 1
-    const r = await this.host.open(id, bytes, this.passwords.get(id), version)
+    const r = await this.openKnown(id, bytes, version)
     if (!r.ok) {
       patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
       return
@@ -180,6 +186,7 @@ export class DocumentController {
     this.emitReleased(id)
     this.bytes.delete(id)
     this.passwords.delete(id)
+    this.known.delete(id)
     views.remove(id)
     useDocuments.setState((s) => {
       const idx = s.tabs.findIndex((t) => t.id === id)
@@ -199,10 +206,52 @@ export class DocumentController {
    * undo) as `version`. The bytes on disk stay what they were.
    */
   async reload(id: string, bytes: ArrayBuffer, version: number): Promise<EngineResult<DocInfo>> {
-    const r = await this.host.open(id, bytes, this.passwords.get(id), version)
+    const r = await this.openKnown(id, bytes, version)
     if (r.ok) patchTab(id, { status: { kind: 'ready', info: r.value } })
     else patchTab(id, { status: { kind: 'error', error: r.error, canReopen: true } })
     return r
+  }
+
+  /**
+   * Opens `bytes` with the passwords the tab knows, best first: the current
+   * one, then the others (a permissions password before an open password,
+   * as they were learned), then none. The one that worked becomes current.
+   */
+  private async openKnown(id: string, bytes: ArrayBuffer, version: number): Promise<EngineResult<DocInfo>> {
+    const current = this.passwords.get(id)
+    const tries = [...new Set([current, ...(this.known.get(id) ?? []), undefined])]
+    let last: EngineResult<DocInfo> | null = null
+    for (const pw of tries) {
+      const r = await this.host.open(id, bytes, pw, version)
+      if (r.ok || (r.error.code !== 'PASSWORD_REQUIRED' && r.error.code !== 'WRONG_PASSWORD')) {
+        if (r.ok) {
+          if (pw === undefined) this.passwords.delete(id)
+          else this.passwords.set(id, pw)
+        }
+        return r
+      }
+      last = r
+    }
+    return last ?? (await this.host.open(id, bytes, current, version))
+  }
+
+  /** Remembers `password` for the tab (newest first) and makes it current (M13). */
+  addPassword(id: string, password: string): void {
+    this.known.set(id, [password, ...(this.known.get(id) ?? []).filter((p) => p !== password)])
+    this.passwords.set(id, password)
+  }
+
+  /**
+   * Unlocks the open document with its permissions password (M13): its
+   * restrictions are lifted for this session. False if that isn't the
+   * permissions password.
+   */
+  async unlock(id: string, password: string): Promise<boolean> {
+    const r = await this.host.authenticate(id, password)
+    if (!r.ok) return false
+    this.addPassword(id, password)
+    patchTab(id, { status: { kind: 'ready', info: r.value } })
+    return true
   }
 
   /** The password the document was opened with, if any (jobs reopen its bytes). */
@@ -266,7 +315,7 @@ export class DocumentController {
       return
     }
     if (r.ok) {
-      if (password !== undefined) this.passwords.set(id, password)
+      if (password !== undefined) this.addPassword(id, password)
       const sizes = await this.host.pageSizes(id)
       if (!sizes.ok) {
         patchTab(id, { status: { kind: 'error', error: sizes.error, canReopen: true } })

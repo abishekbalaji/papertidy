@@ -21,6 +21,7 @@ import type { DocumentController } from '../../state/documents'
 import { edits } from '../../state/edits'
 import type { RenderService } from '../render-service'
 import { views } from '../view-store'
+import { securityDialog } from './security'
 
 export type PropertiesTab = 'description' | 'document' | 'fonts' | 'security'
 
@@ -340,10 +341,14 @@ function PropertiesDialog({
 }): React.JSX.Element {
   const [props, setProps] = useState<DocumentProperties | null | 'failed'>(null)
   const [version, setVersion] = useState(0)
+  // Counts completed loads: the description form starts over from each one.
+  const [loaded, setLoaded] = useState(0)
   useEffect(() => {
     const state = { live: true }
     void render.host.properties(docId).then((r) => {
-      if (state.live) setProps(r.ok ? r.value : 'failed')
+      if (!state.live) return
+      setProps(r.ok ? r.value : 'failed')
+      setLoaded((n) => n + 1)
     })
     return () => {
       state.live = false
@@ -390,7 +395,7 @@ function PropertiesDialog({
         )}
         {props && props !== 'failed' && tab === 'description' && (
           <DescriptionPanel
-            key={version}
+            key={loaded}
             props={props}
             canEdit={info?.permissions.edit ?? false}
             onApply={async (fields) => {
@@ -445,7 +450,21 @@ function PropertiesDialog({
           <FontsPanel render={render} docId={docId} pages={sizes.length} />
         )}
         {props && props !== 'failed' && tab === 'security' && (
-          <SecurityPanel s={props.security} authenticatedAs={info?.authenticatedAs ?? 'none'} />
+          <>
+            <SecurityPanel s={props.security} authenticatedAs={info?.authenticatedAs ?? 'none'} />
+            <div>
+              <Button
+                variant="outline"
+                data-testid="properties-change-security"
+                onClick={() => {
+                  propertiesDialog.close()
+                  securityDialog.open(docId)
+                }}
+              >
+                Change Security…
+              </Button>
+            </div>
+          </>
         )}
         <div className="flex justify-end">
           <Button

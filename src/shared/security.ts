@@ -166,3 +166,9 @@ export interface SecurityInfo {
   /** Opened with the permissions password (or nothing is restricted): security may be changed. */
   readonly canChange: boolean
 }
+
+/** The password to reopen the document with after `spec`: the permissions password gives full rights. */
+export function reopenPassword(spec: SecuritySpec): string | undefined {
+  if (spec.kind === 'none') return undefined
+  return spec.permissionsPassword ?? spec.openPassword ?? undefined
+}
