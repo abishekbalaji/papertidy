@@ -146,7 +146,10 @@ export function securityWriteOptions(spec: SecuritySpec): string {
   const parts = [`encrypt=${spec.method}`]
   // Commas end an option in MuPDF's option strings: passwords with commas are refused by the dialog.
   if (spec.openPassword !== null) parts.push(`user-password=${spec.openPassword}`)
-  if (spec.permissionsPassword !== null) parts.push(`owner-password=${spec.permissionsPassword}`)
+  // Without a permissions password the owner password would be empty, and an empty owner password
+  // opens the file in any reader that tries it (pypdf does): the open password stands in for it.
+  const owner = spec.permissionsPassword ?? spec.openPassword
+  if (owner !== null) parts.push(`owner-password=${owner}`)
   parts.push(
     `permissions=${permissionsValue(spec.permissionsPassword === null ? ALL_PERMISSIONS : spec.permissions)}`
   )

@@ -15,7 +15,7 @@ import {
   type EditableMetadata,
   type FontInfo
 } from '@shared/properties'
-import type { Permissions, SecurityInfo } from '@shared/security'
+import { restricts, type Permissions, type SecurityInfo } from '@shared/security'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import { edits } from '../../state/edits'
@@ -118,7 +118,8 @@ function SecurityPanel({
             <Row
               label="Opened with"
               value={
-                authenticatedAs === 'owner'
+                // An open-password-only file has the open password as its owner password too.
+                authenticatedAs === 'owner' && !(s.hasOpenPassword && !restricts(p))
                   ? 'The permissions password: everything is allowed'
                   : authenticatedAs === 'user'
                     ? 'The open password'

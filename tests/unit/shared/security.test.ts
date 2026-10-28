@@ -94,6 +94,6 @@ describe('security rules (M13)', () => {
         ...restricted,
         permissionsPassword: null
       })
-    ).toBe('encrypt=aes-256,user-password=open,permissions=-4')
+    ).toBe('encrypt=aes-256,user-password=open,owner-password=open,permissions=-4')
   })
 })

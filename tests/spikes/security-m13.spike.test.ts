@@ -110,6 +110,8 @@ describe('M13 spikes', () => {
         ok: true,
         value: { encrypted: true, permissions: { copy: true, edit: true } }
       })
+      // The empty password opens nothing (Folio uses the open password as the owner password too).
+      expect(openPdf(mupdf, openOnly).authenticatePassword(''), `${method} open only`).toBe(0)
       expect(r.ownerOnly.none).toMatchObject({
         ok: true,
         value: { encrypted: true, authenticatedAs: 'none', permissions: { edit: false } }

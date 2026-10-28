@@ -62,6 +62,9 @@ describe('changing security (M13)', () => {
     const e = new Engine(mupdf)
     expect(e.open('a', open)).toMatchObject({ ok: false, error: { code: 'PASSWORD_REQUIRED' } })
     expect(e.open('b', open, 'folio-open')).toMatchObject({ ok: true, value: { encrypted: true } })
+    // Nothing else opens it: not the empty password as user or as owner (MuPDF would leave
+    // the owner password empty without one; pypdf found that opening the file).
+    expect(openPdf(mupdf, open).authenticatePassword('')).toBe(0)
 
     const restricted = applySecurity(fixture('properties').bytes(), undefined, RESTRICTED)
     saveForInterop('m13-restricted.pdf', restricted)
