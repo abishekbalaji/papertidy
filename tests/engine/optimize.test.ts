@@ -162,6 +162,7 @@ describe('lossless (M12)', () => {
     expect(page.get('Font', 'F1').isNull()).toBe(false)
     expect(page.get('ExtGState', 'GS1').isNull()).toBe(false)
     const out = save(doc, LOSSLESS_WRITE)
+    saveForInterop('m12-lossless.pdf', out)
     const b = analyzeSize(openPdf(mupdf, out), out.length)
     // 12 images: the unused one is gone and the duplicate photo merged.
     expect(b.images).toBe(10)

@@ -359,25 +359,25 @@ After apply + save:
 
 ---
 
-### M12: Optimize and compress
+### M12: Optimize and compress (done on Windows, 2026-10-28)
 **Analysis**
-- [ ] Size breakdown: images, fonts, content streams, metadata, other
+- [x] Size breakdown: images, fonts, content streams, metadata, other
 
 **Lossless**
-- [ ] Garbage collection and object deduplication
-- [ ] Stream compression and object streams
-- [ ] Remove unused resources
-- [ ] Linearize ("fast web view")
+- [x] Garbage collection and object deduplication
+- [x] Stream compression and object streams
+- [x] Remove unused resources
+- ~~Linearize ("fast web view")~~ cut: MuPDF no longer writes it, and Folio is offline (D-006)
 
 **Lossy**
-- [ ] Downsample images above a target DPI
-- [ ] JPEG recompression at a chosen quality
-- [ ] Optional grayscale conversion
-- [ ] Presets: High quality / Balanced / Smallest
+- [x] Downsample images above a target DPI
+- [x] JPEG recompression at a chosen quality
+- [x] Optional grayscale conversion
+- [x] Presets: High quality / Balanced / Smallest
 
 **Implementation and output**
-- [ ] Spike: can MuPDF.js recompress images natively? If not: extract → re-encode → replace, or use Ghostscript if installed (optional).
-- [ ] Before/after size report; never output a larger file; never overwrite unless I choose to
+- [x] Spike: can MuPDF.js recompress images natively? If not: extract → re-encode → replace, or use Ghostscript if installed (optional).
+- [x] Before/after size report; never output a larger file; never overwrite unless I choose to
 
 **Acceptance**
 - The scanned fixture shrinks substantially on Balanced and stays readable.

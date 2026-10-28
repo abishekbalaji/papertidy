@@ -667,6 +667,97 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### M12: Optimize and compress (done on Windows, 2026-10-28)
+
+**Built:**
+- **Spikes S59, S60, S62** (`tests/spikes/optimize-m12.spike.test.ts`):
+  - S59: write options across the corpus; renders stay pixel-identical, encryption is kept, and only `garbage=4` merges identical streams.
+  - S60: an image replaced by a downsampled JPEG (RGB, soft mask, Decode). CMYK stays CMYK, because MuPDF's JPEG encoder writes RGB.
+  - S62: Balanced on a realistic scan, and OCR still reads it.
+  - S61 (pruning) became the corpus-wide lossless acceptance test in `tests/engine/optimize.test.ts`.
+- **Fixtures** (version 16):
+  - `scan-photo.pdf`: three 300 dpi colour scans saved losslessly (paper texture, noise, a photo), 9.2 MB.
+  - `bloated.pdf`: duplicates, CMYK, Indexed, soft mask, Decode, 1-bit, a stencil, unused font, image and graphics state, a form image, a stamp image, XMP; 5.6 MB.
+- **Document > Optimize File Size…:**
+  - **Breakdown:** what the file is made of (images, fonts, page content, metadata, other).
+  - **Quality:** Lossless, High quality, Balanced or Smallest, or custom resolution and JPEG quality; plus Convert to grayscale. The last choice is remembered.
+  - **Running:** per-image progress, Cancel, one undo step.
+  - **Never larger:** if the result isn't smaller, nothing changes and the report says so.
+  - **Report:** before and after per category; images brought down, compressed or greyed; unused resources removed; what was left alone and why; Save As…
+- **Lossless:** unused resources removed, identical objects and images merged, streams and fonts compressed, object streams.
+- **Lossy:**
+  - **Downsampling:** to the preset's resolution, measured against the largest size each image is drawn at.
+  - **JPEG** only when it's smaller.
+  - **Soft masks** are scaled along.
+  - **Not JPEG'd:** 1-bit, stencil, colour-key, Indexed, spot-colour and CMYK images.
+- **Grayscale:** images, plus the text and shape colours in pages and their forms. Shadings, patterns, spot colours and comments keep their colour; the report counts them.
+- **Saving:** an optimized document saves as `name_optimized.pdf` by default, through the lossless rewrite, so the file keeps its size. Choosing the original's name overwrites it, with a `.bak`.
+- **Interop outputs** (`tests/fixtures/generated/spikes/`):
+  - `m12-balanced.pdf` (the acceptance run)
+  - `m12-lossless.pdf`, `m12-bloated-balanced.pdf`, `m12-smallest-gray.pdf`
+  - the spikes' `m12-spike-images.pdf` and `m12-spike-balanced.pdf`
+
+**Evidence:**
+- **"The scanned fixture shrinks substantially on Balanced and stays readable":**
+  - **Engine:** `tests/engine/optimize.test.ts` › "acceptance: the realistic scan shrinks by at least 70 % on Balanced and OCR still reads every page". `scan-photo.pdf` goes from 9.2 MB to 231 KB (2.5 %). Tesseract reads each page's first line, above 85 % confidence.
+  - **In the app:** `tests/e2e/optimize.spec.ts` › "acceptance in the app…" saves `scan-photo_optimized.pdf` at under 30 % of the original, with the original untouched and no `.bak`.
+  - **The older `scanned` fixture:** it's synthetic and already small (JPEG would grow it), so its images are kept and only the lossless rewrite applies ("never larger…" engine and E2E tests). This was agreed in the plan (answer 4).
+- **"Lossless mode passes a pixel-diff test against the original renders":** `optimize.test.ts` › "acceptance: unused resources removed and a lossless rewrite render every page of the corpus pixel for pixel". All 25 corpus files render identically after the lossless pass.
+- **Checked outside MuPDF:** pypdf 6.13.1 with Pillow 12.2.0 parses all four interop outputs strictly, extracts their text, and decodes every image (JPEG, Flate, CMYK, soft-masked, 1-bit).
+- **Roadmap items:**
+  - Breakdown: `optimize.test.ts` › "size breakdown" (adds up to the file size, object streams included).
+  - Lossless: `optimize.test.ts` › "lossless".
+  - Downsample, JPEG, grayscale, presets: `optimize.test.ts` › "lossy images" and "grayscale colours", plus `tests/unit/shared/optimize.test.ts`.
+  - Report, never larger, never overwrite: `optimize.spec.ts`.
+- **Totals:**
+  - **Unit and engine:** 677 tests (97 files), all passing.
+  - **E2E:** 260 tests. 252 pass on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+  - **The 8 that fail** are copy tests (find, selection, OCR copy) whose clipboard read comes back empty. On this machine, Electron itself can't write and then read the system clipboard right now (a direct probe, with no Folio code involved, returned empty), so the clipboard is probably held by something else. The same tests passed in M11's run. To recheck: `npx playwright test tests/e2e/selection.spec.ts` once the clipboard works again.
+
+**Fixed along the way (in shipped M10 and M11 code):**
+- **Sanitize Document and OCR Force redo were emptying page images.** MuPDF loses a stream's data when a stream that was `resolve()`d is saved with renumbering (D-003). Sanitize resolves every object; Force redo resolves each image a page draws. Sanitize turned `scan-photo.pdf` from 9.2 MB into 4 KB of empty pages.
+- **The fix:** every job now saves through `saveOutput` (written once without renumbering, then a fresh copy garbage-collected). Regression tests: `tests/engine/output.test.ts`; `redact.test.ts` › "sanitize leaves the pages of an image document exactly as they were"; `ocr.test.ts` › "force…" now checks the scan image pixel for pixel.
+- **Your files:** originals were never touched. A sanitized document always saved as a new `_redacted` file. A Force redo saved over the original kept a `.bak`. If you sanitized or force-redid a scanned file before today, check that its pages still show their images.
+
+**Found along the way (D-003):**
+- `garbage=deduplicate` doesn't merge streams; only `garbage=4` does.
+- `isStream()` works only on the indirect reference.
+- `resolve()` on a null object throws.
+- `asJPEG` writes RGB from CMYK.
+- `addImage` reuses identical images.
+
+**Known gaps:**
+- **CMYK images aren't JPEG-compressed** (MuPDF can't write CMYK JPEG). They are downsampled and Flate-compressed, or kept when they are JPEG already.
+- **1-bit scans aren't re-encoded** (no JBIG2 or CCITT encoder in MuPDF); they are only Flate-compressed better.
+- **Not optimized:**
+  - Images inside page content (inline) and images only in comments, patterns or Type 3 text.
+  - Font subsetting (not in the ROADMAP; it would break later typing in forms).
+  - Page thumbnails (not removed).
+- **Grayscale leaves colour** in shadings, patterns, spot colours, comments and form field appearances (counted in the report).
+- **Linearize ("fast web view") is cut** (D-006).
+- **Memory:** a very large image is decoded whole (an 8000 × 8000 RGB image is about 190 MB); `huge-images.pdf` works (82 MB to 0.4 MB in about 2 s).
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. Open a scanned PDF of yours (ideally a big one) and choose **Document > Optimize File Size…**. The breakdown shows mostly images.
+2. Keep **Balanced**, Optimize.
+   - Progress shows image by image; the report shows before and after.
+   - Zoom to 200 %: text is still easy to read.
+3. **Save As…** suggests `name_optimized.pdf`. Save, and check its size in Explorer; the original is unchanged.
+4. **Edit > Undo** after Optimize brings the original back; Redo re-applies it.
+5. Optimize again right away: it says "Already as small as Folio can make it" and nothing changes.
+6. On a document with colour photos:
+   - **Smallest** with **Convert to grayscale**: photos and text turn grey, comments keep their colour.
+   - **Lossless**: pages look exactly the same.
+7. **Custom:** try 20 dpi (refused), then 120 dpi and quality 60.
+8. **Cancel** during a long run (`tests/fixtures/generated/huge-images.pdf`): nothing changes.
+9. **A signed PDF** asks first.
+10. **The M10/M11 fix:** on a scanned PDF, run Document > Sanitize Document… and save. Then Recognize Text with Force redo and save. The page images are still there.
+11. **Interop check:** open `tests/fixtures/generated/spikes/m12-balanced.pdf`, `m12-lossless.pdf`, `m12-bloated-balanced.pdf` and `m12-smallest-gray.pdf`. Look closely at the CMYK gradient, the soft-edged circle and the small checkerboard.
+    - **Acrobat, Preview and Chrome:** every image shows, the circle has a soft edge, and the gray file is grey.
+    - **Acrobat:** File > Properties shows the smaller sizes.
+    - Acrobat ☐ Preview ☐ Chrome ☐
+
 ### M11: OCR (done on Windows, 2026-10-26)
 
 **Built:**

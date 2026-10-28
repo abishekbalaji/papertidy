@@ -67,7 +67,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | M9 Digital signatures | L     | `validateChangeHistory`, `countVersions`, PDFObject (signature field and placeholder dict), incremental save                                                                                                                                                    | No sign/verify APIs in the WASM build. `@signpdf/signpdf` and `@signpdf/signer-p12` (MIT, 3.3.0) sign. `pkijs` (BSD-3, 3.4.1) verifies CMS.                                                                                                                                                                          |
 | M10 Redaction         | W     | `createAnnotation("Redact")`, `applyRedactions(blackBoxes, REDACT_IMAGE_PIXELS, REDACT_LINE_ART_*, REDACT_TEXT_REMOVE)`, `search`, `saveToBuffer("garbage=…")`                                                                                                  | Regex presets run over structured text. Sanitize (hidden text, layers) needs our content-stream filter. Metadata, JS, actions and embedded files are removed through PDFObject and `deleteEmbeddedFile`. Line art is removed only when fully covered or merely touched; MuPDF does not clip partially covered paths. |
 | M11 OCR               | L     | `toPixmap` at 300 DPI, `Pixmap.warp` (deskew), `addFont`                                                                                                                                                                                                        | tesseract.js (Apache-2.0, 7.0.0) does recognition. The invisible text layer (`3 Tr`) is our own content-stream writer.                                                                                                                                                                                               |
-| M12 Optimize          | W + L | Write options `garbage=deduplicate`, `compress`, `compress-images`, `compress-fonts`, `compress-effort=N`, `objstms`; `loadImage`, `Image.toPixmap`, `Pixmap.asJPEG`, `convertToColorSpace`, `PDFObject.writeRawStream`                                         | Lossy image recompression: our own walk over image XObjects (extract, scale, encode, replace). The size breakdown comes from walking objects. **Linearize needs qpdf or should be cut** (see the gaps list). Ghostscript is optional.                                                                                |
+| M12 Optimize          | W + L | Write options `garbage=4` (D-003: `deduplicate` doesn't merge streams), `compress`, `compress-images`, `compress-fonts`, `objstms`; `loadImage`, `Image.toPixmap`, `DrawDevice.fillImage` (downsampling), `Pixmap.asJPEG`, `writeRawStream`/`writeStream` | Lossy image recompression is Folio's own walk over image XObjects (decode, scale, encode, replace; D-035). The size breakdown comes from walking objects. Linearize is cut (D-006). Ghostscript isn't needed. |
 | M13 Security          | N     | Write options `encrypt=aes-256`, `user-password=`, `owner-password=`, `permissions=`, `encrypt=none`; `hasPermission`, `getMetaData`, `setMetaData`, `getVersion`                                                                                               | XMP sync and the font list are our own PDFObject work. Changing encryption forces a full save.                                                                                                                                                                                                                       |
 | M14 Convert           | W + L | `openDocument(imageBytes, mime)`, `Image`, `addImage`, `addPage`, `asPNG`/`asJPEG`, `readRawStream` (original-format image extraction), `StructuredText.asText/asHTML/walk`                                                                                     | WebP export goes through OffscreenCanvas. HTML to PDF uses Electron `printToPDF`. Office to PDF uses `soffice` (optional). **PDF to DOCX needs another tool**, because the WASM docx writer is disabled.                                                                                                             |
 | M15 Compare           | W     | `toStructuredText`, `toPixmap`                                                                                                                                                                                                                                  | Text diff (`diff`/jsdiff, BSD-3, optional) and the pixel diff are ours                                                                                                                                                                                                                                               |
@@ -152,6 +152,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`Page.search(needle, max)`** needs its second argument (`null` for no limit).
 - **Text render mode (`Tr`) is graphics state: it outlasts `ET`** (found when a fixture went invisible after one `3 Tr` line).
 - **`Matrix.rotate(q)` in a render matrix turns the image clockwise on screen** (device space is y down). A page lying on its side with its top to the left is upright after `rotate(90)`; one lying top-right needs `rotate(270)` (S56).
+- **Garbage levels by name (M12):** `garbage=compact` is level 2 (renumbering only) and `garbage=deduplicate` is level 3 (merges duplicate objects, but not streams). Only `garbage=4` also merges identical streams such as duplicate images.
+- **A stream `resolve()`d earlier loses its data when its document is saved with renumbering** (`garbage=2` and up), even after the object is destroyed: the object is written without its stream. `get()` through the indirect reference, `loadImage` and `readRawStream` are safe, and so is `garbage=1`. Found in M12, where it meant Sanitize (M10) and OCR Force redo (M11) had been emptying page images. Every renumbering job save now goes through `engine/output.ts › saveOutput`, which writes once without renumbering and garbage-collects that untouched copy.
+- **`isStream()` and `readRawStream()` work only on the indirect reference;** the dictionary `resolve()` returns says `isStream()` false.
+- **`resolve()` on a missing (null) object throws,** like `get()` (check `isNull()` first).
+- **`Pixmap.asJPEG` writes RGB from a CMYK pixmap** (three components, whatever `invert_cmyk` says), so CMYK can't stay CMYK as a JPEG.
+- **`PDFDocument.addImage` reuses the object for an image it has already added** (identical pixels): write a duplicate as a raw stream when you need two objects.
 - **A widget's `update()` writes MuPDF's own appearance,** for a signature field with an embedded font (about 33 KB) that stays in the file even after Folio replaces the appearance. New signature fields are made without it.
 
 ### D-004: One view worker per open document
@@ -171,7 +177,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 ### D-006: Cut linearize ("fast web view")
 
-- **Status:** Proposed · 2026-10-18 · M12
+- **Status:** Accepted · 2026-10-28 · M12 (owner's answer 1 to the M12 plan)
 - **Context:** MuPDF removed linearized output. Folio is offline-only, so fast web view has no benefit.
 - **Decision:** Remove the linearize item from M12. Keep reporting "linearized: yes/no" in M13 properties.
 - **Alternatives:** Optional qpdf (Apache-2.0) `--linearize`, detected at runtime.
@@ -683,6 +689,49 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Confidence report:** the mean word confidence per page; pages under 70 % or with no words are flagged. It opens by itself when a page is flagged; otherwise it is a click away from the success notice.
 - **The no-text hint** (M2) has a Recognize Text… button.
 - **Dependencies:** tesseract.js and the language data (slice 1, in the table below); nothing new since.
+
+### D-035: Optimize and compress (M12)
+
+- **Status:** Accepted · 2026-10-28 · M12 (owner's answers to the plan's questions 1–5)
+- **No native image recompression** in mupdf 1.28.1: the write options are `garbage`, `compress`, `compress-images`, `compress-fonts`, `compression-effort`, `objstms` and `sanitize`. Lossy work is Folio's own: decode, scale, encode, replace. Ghostscript isn't needed; linearize is cut (D-006, answer 1).
+- **Size breakdown** (`engine/optimize/analyze.ts`): every object is sorted into images (with their ICC profiles), fonts (font dictionaries and what they point to), page content (page streams, forms, patterns), metadata (XMP, Info) and other. Stream data counts at its stored size. Dictionaries can sit in compressed object streams, so the file's remaining bytes are shared out in proportion to each dictionary's text, and the categories add up to the file size.
+- **Lossless** (`engine/optimize/lossless.ts`):
+  - **Unused resources:** each resource dictionary keeps only the names its content uses (`Do`, `Tf`, `gs`, `cs`/`CS`, `scn`/`SCN`, `sh`, `BDC`/`DP`, inline images).
+    - Usage is gathered over pages, forms, annotation appearances, Type 3 glyphs, tiling patterns and soft-mask groups.
+    - A category dictionary shared between resource dictionaries keeps what any of them uses.
+    - Content that doesn't parse keeps everything.
+  - **Writing:** `garbage=4,compress,compress-fonts,compress-images,objstms`.
+  - **Pixel-identical:** S59 and the engine acceptance render all 25 corpus files pixel for pixel. `compression-effort` saved only a few bytes, so it's not used. The `sanitize` option is not used either.
+- **Images** (`engine/optimize/images.ts`):
+  - **Resolution:** an image's pixels over the largest size it is drawn at, from `imagePlacements` (pages and forms). Identical images are merged first, so a duplicate counts once, at its larger size. An image also drawn where its size can't be seen (comment appearances, patterns, Type 3 glyphs, soft-mask groups) is left alone.
+  - **Downsampling:** MuPDF decodes the image (Decode arrays and 16-bit applied) and draws it into a smaller pixmap with its smooth scaler. A soft mask is scaled to the same size. A soft mask shared with an image of another size is left alone.
+  - **Encoding:**
+    - **JPEG** when it is smaller than the image's stored data. An image that is already JPEG and isn't scaled is re-encoded only for at least a 20 % gain (generation loss).
+    - **Otherwise** the scaled pixels, Flate-compressed when written.
+    - **CMYK** is never JPEG'd (`asJPEG` writes RGB, answer to S60): it stays CMYK.
+  - **Left alone:** 1-bit images and stencil masks (kept sharp), colour-key masks, Indexed images (JPEG would blur few colours), spot colours and Lab, and inline images.
+  - **Presets** (answer 5):
+    - High quality: above 450 dpi to 300 dpi, quality 85.
+    - Balanced: above 225 dpi to 150 dpi, quality 75.
+    - Smallest: above 150 dpi to 100 dpi, quality 55.
+    - Lossless: no image changes. Custom: 50–1200 dpi, quality 10–95.
+- **Grayscale** (answer 3):
+  - Images become grey; Indexed and spot-colour images too, losslessly.
+  - In pages and the forms they draw, `rg`/`RG`, `k`/`K`, and `sc`/`scn` in RGB or CMYK spaces (device, ICC, CalRGB) become grey by luminance (0.3 R + 0.59 G + 0.11 B).
+  - Shadings, patterns, spot colours, inline images and comments keep their colour; the report counts them.
+- **Pipeline** (`engine/optimize/optimize.ts`):
+  1. Breakdown on a copy.
+  2. `garbage=4` to merge duplicates.
+  3. Images, grey, unused resources, written without renumbering.
+  4. The lossless rewrite of that, freshly opened.
+  5. Breakdown of the result.
+  Each garbage-collecting save is of a copy nothing has touched (D-003). Encryption is kept.
+- **Never larger:** when the result isn't smaller, nothing changes (`NO_CHANGE`, shown as a notice) and the report says "Already as small as Folio can make it".
+  - **What it's compared against:** the file itself while the document is clean, or the last Optimize output while nothing has changed since. The viewer's own full save (`garbage=1`, no object streams) would show a gain on every rerun.
+- **In the app:** Document > Optimize File Size… shows the breakdown, then runs as an undoable destructive step (D-023) with per-image progress and Cancel. The report compares before and after per category and lists what was left and why. The last choice is kept in settings (`optimize`).
+- **Saving** (answer 2): an optimized document saves as Save As with `name_optimized.pdf` suggested, through the lossless rewrite, so the saved file keeps the size Optimize reached. The original is replaced only if chosen, and then keeps its `.bak` (rule 1). A signed document asks first, since Optimize rewrites the file (M9).
+- **Acceptance fixture** (answer 4): `scan-photo.pdf`, three 300 dpi colour scans saved losslessly. The older `scanned` fixture is clean, synthetic and already small: JPEG would grow it, so its images are kept and only the lossless rewrite applies.
+- **Dependencies:** none.
 
 ### Amendments to D-014 (viewer) from M2
 
