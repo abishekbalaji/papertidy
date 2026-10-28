@@ -23,6 +23,7 @@ import {
 import { sanitizeFixture } from './sanitize'
 import { scanFixtures } from './scans'
 import { optimizeFixtures } from './optimize'
+import { propertiesFixtures } from './properties'
 import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
@@ -838,6 +839,9 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
 
   // --- optimize and compress (M12) -------------------------------------------
   for (const f of optimizeFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
+
+  // --- security and properties (M13) ------------------------------------------
+  for (const f of propertiesFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
 
   // --- huge images -----------------------------------------------------------
   write(
