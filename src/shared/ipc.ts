@@ -356,6 +356,8 @@ export type MenuCommand =
   | 'sanitizeDocument'
   | 'recognizeText'
   | 'optimizeDocument'
+  | 'documentProperties'
+  | 'documentSecurity'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'

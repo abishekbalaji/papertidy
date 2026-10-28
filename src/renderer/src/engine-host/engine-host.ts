@@ -1,3 +1,4 @@
+import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { MarkInfo } from '@shared/engine-types'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
@@ -99,6 +100,14 @@ export class EngineHost {
 
   pageSize(docId: string, pageIndex: number): Promise<EngineResult<PageSize>> {
     return this.withSlot(docId, (slot) => slot.api.pageSize(docId, pageIndex))
+  }
+
+  properties(docId: string): Promise<EngineResult<DocumentProperties>> {
+    return this.withSlot(docId, (slot) => slot.api.properties(docId))
+  }
+
+  fonts(docId: string, from: number, to: number): Promise<EngineResult<(FontInfo & { readonly id: number })[]>> {
+    return this.withSlot(docId, (slot) => slot.api.fonts(docId, from, to))
   }
 
   pageSizes(docId: string): Promise<EngineResult<PageSize[]>> {

@@ -1,3 +1,4 @@
+import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
 import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
@@ -54,6 +55,8 @@ export interface ViewWorkerApi {
   open(docId: string, bytes: ArrayBuffer, password?: string, startVersion?: number): EngineResult<DocInfo>
   pageSize(docId: string, pageIndex: number): EngineResult<PageSize>
   pageSizes(docId: string): EngineResult<PageSize[]>
+  properties(docId: string): EngineResult<DocumentProperties>
+  fonts(docId: string, from: number, to: number): EngineResult<(FontInfo & { readonly id: number })[]>
   pageLinks(docId: string, pageIndex: number): EngineResult<PageLink[]>
   outline(docId: string): EngineResult<OutlineNode[]>
   pageText(docId: string, pageIndex: number): EngineResult<PageText>

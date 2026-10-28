@@ -142,6 +142,15 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'file-properties',
+          label: 'Document Properties…',
+          accelerator: 'CmdOrCtrl+D',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('documentProperties')
+          }
+        },
+        {
           id: 'file-close-tab',
           label: 'Close Tab',
           accelerator: 'CmdOrCtrl+W',
@@ -589,6 +598,13 @@ export function installMenu(
           label: 'Recognize Text (OCR)…',
           click: () => {
             actions.command('recognizeText')
+          }
+        },
+        {
+          id: 'doc-security',
+          label: 'Security…',
+          click: () => {
+            actions.command('documentSecurity')
           }
         },
         {

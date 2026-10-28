@@ -29,6 +29,8 @@ const api: ViewWorkerApi = {
 
   pageSize: (docId, pageIndex) => getEngine().pageSize(docId, pageIndex),
   pageSizes: (docId) => getEngine().pageSizes(docId),
+  properties: (docId) => getEngine().properties(docId),
+  fonts: (docId, from, to) => getEngine().fonts(docId, from, to),
   pageLinks: (docId, pageIndex) => getEngine().pageLinks(docId, pageIndex),
   outline: (docId) => getEngine().outline(docId),
   pageText: (docId, pageIndex) => getEngine().pageText(docId, pageIndex),

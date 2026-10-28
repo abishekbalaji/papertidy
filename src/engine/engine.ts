@@ -1,3 +1,5 @@
+import { documentProperties, fontsOnPages } from './properties'
+import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type * as Mupdf from 'mupdf'
 import type {
   AnnotInfo,
@@ -204,6 +206,28 @@ export class Engine {
   }
 
   /** Every page's size, for laying out the scroll view. ~17 ms for 1500 pages. */
+  /** File > Document Properties… (M13): Info, dates, version, tagging, security. */
+  properties(docId: string): EngineResult<DocumentProperties> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return { ok: true, value: documentProperties(d.doc, d.info.authenticatedAs) }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** The fonts pages [from, to) use (M13); the dialog asks in chunks, as search does (D-010). */
+  fonts(docId: string, from: number, to: number): EngineResult<(FontInfo & { readonly id: number })[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return { ok: true, value: fontsOnPages(d.doc, from, to) }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   pageSizes(docId: string): EngineResult<PageSize[]> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
