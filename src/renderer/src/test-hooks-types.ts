@@ -5,6 +5,7 @@ import type {
   EditState,
   EngineResult,
   FieldInfo,
+  OutlineNode,
   PageLink,
   ContentObjectInfo,
   PageSize,
@@ -30,6 +31,8 @@ export interface FolioTestHooks {
   pageFields(docId: string, page: number): Promise<EngineResult<FieldInfo[]>>
   /** The links of a page as the viewer reads them (M2). */
   pageLinks(docId: string, page: number): Promise<EngineResult<PageLink[]>>
+  /** The outline (bookmarks), as the panel reads it (M16). */
+  outline(docId: string): Promise<EngineResult<OutlineNode[]>>
   /** Content Folio added to a page (M8). */
   contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>

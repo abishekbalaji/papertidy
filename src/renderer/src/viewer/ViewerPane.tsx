@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import type { LayoutMode } from './core/layout'
 import type { RenderService } from './render-service'
 import { useViews, views } from './view-store'
-import type { OutlineActivate } from './OutlineTree'
+import type { OutlineActivate } from './structure/BookmarkPanel'
 import { PageNav } from './PageNav'
 import { Sidebar } from './Sidebar'
 import { ui, useUi } from './ui-store'
@@ -257,7 +257,7 @@ export function ViewerPane({
         }
       />
       <div className="flex min-h-0 flex-1">
-        <Sidebar docId={docId} view={view} render={render} onOutlineActivate={onOutlineActivate} />
+        <Sidebar docId={docId} view={view} render={render} commands={commands} onOutlineActivate={onOutlineActivate} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Viewer docId={docId} render={render} commands={commands} invert={night} />
         </div>

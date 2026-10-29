@@ -9,6 +9,8 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
+import { addBookmark, deleteBookmarks, exists, moveBookmark, renameBookmark, setBookmarks, within } from './outline-edit'
+import { cleanTitle, type NewBookmark } from '@shared/structure'
 import { addImagePage } from './create'
 import { MAX_METADATA_LENGTH, writeMetadata } from './metadata'
 import {
@@ -437,6 +439,59 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       writeLabelRanges(doc, cmd.ranges)
     },
     touches: () => ({ pages: [], text: false, labels: true })
+  },
+  addBookmark: {
+    label: 'Add Bookmark',
+    permission: 'edit',
+    check: (doc, cmd) =>
+      (cmd.parent.length > 0 && !exists(doc, cmd.parent)) || !Number.isInteger(cmd.index)
+        ? 'NOT_FOUND'
+        : validBookmarks(doc, [cmd.bookmark]),
+    run(doc, cmd) {
+      addBookmark(doc, cmd.parent, cmd.index, cleanBookmark(cmd.bookmark))
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  renameBookmark: {
+    label: 'Rename Bookmark',
+    permission: 'edit',
+    check: (doc, cmd) => (!exists(doc, cmd.path) ? 'NOT_FOUND' : cleanTitle(cmd.title) === '' ? 'BAD_VALUE' : null),
+    run(doc, cmd) {
+      renameBookmark(doc, cmd.path, cleanTitle(cmd.title))
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  moveBookmark: {
+    label: 'Move Bookmark',
+    permission: 'edit',
+    check: (doc, cmd) =>
+      !exists(doc, cmd.from) || (cmd.parent.length > 0 && !exists(doc, cmd.parent)) || !Number.isInteger(cmd.index)
+        ? 'NOT_FOUND'
+        : within(cmd.parent, cmd.from)
+          ? 'BAD_VALUE'
+          : null,
+    run(doc, cmd) {
+      moveBookmark(doc, cmd.from, cmd.parent, cmd.index)
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  deleteBookmarks: {
+    label: (cmd) => (cmd.paths.length === 1 ? 'Delete Bookmark' : 'Delete Bookmarks'),
+    permission: 'edit',
+    check: (doc, cmd) => (cmd.paths.length > 0 && cmd.paths.every((p) => exists(doc, p)) ? null : 'NOT_FOUND'),
+    run(doc, cmd) {
+      deleteBookmarks(doc, cmd.paths)
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  setBookmarks: {
+    label: 'Bookmarks from Headings',
+    permission: 'edit',
+    check: (doc, cmd) => validBookmarks(doc, cmd.items),
+    run(doc, cmd) {
+      setBookmarks(doc, cmd.items.map(cleanBookmark), cmd.mode)
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
   },
   insertPagesFrom: {
     label: (cmd) => plural(cmd.pages.length, 'Insert Page', 'Insert Pages'),
@@ -882,4 +937,31 @@ export function editState(doc: Mupdf.PDFDocument, t: EditTrack): EditState {
     position,
     dirty: t.forceDirty || position !== t.savedPosition
   }
+}
+
+/** New bookmarks: titles that aren't empty, pages that exist, finite points; at most 5000 and 32 deep. */
+function validBookmarks(doc: Mupdf.PDFDocument, items: readonly NewBookmark[]): EngineErrorCode | null {
+  const pages = doc.countPages()
+  let count = 0
+  const bad = (list: readonly NewBookmark[], depth: number): boolean =>
+    depth > 32 ||
+    list.some((b) => {
+      count++
+      const { page, x, y } = b.dest
+      return (
+        count > 5000 ||
+        cleanTitle(b.title) === '' ||
+        !Number.isInteger(page) ||
+        page < 0 ||
+        page >= pages ||
+        (x !== null && !Number.isFinite(x)) ||
+        (y !== null && !Number.isFinite(y)) ||
+        bad(b.children ?? [], depth + 1)
+      )
+    })
+  return bad(items, 0) ? 'BAD_VALUE' : null
+}
+
+function cleanBookmark(b: NewBookmark): NewBookmark {
+  return { ...b, title: cleanTitle(b.title), ...(b.children ? { children: b.children.map(cleanBookmark) } : {}) }
 }

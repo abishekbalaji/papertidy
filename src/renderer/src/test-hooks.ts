@@ -41,6 +41,7 @@ export function installTestHooks(
     pageFields: (docId, page) => host.pageFields(docId, page),
     contentObjects: (docId, page) => host.contentObjects(docId, page),
     pageLinks: (docId, page) => host.pageLinks(docId, page),
+    outline: (docId) => host.outline(docId),
     exhaustMemory: (docId) => host.exhaustMemory(docId),
     stats: () => host.stats(),
     crashes: () => [...crashed],

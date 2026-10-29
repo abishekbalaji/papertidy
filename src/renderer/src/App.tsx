@@ -72,6 +72,8 @@ import { CompareDialog } from './viewer/compare/CompareDialog'
 import { CompareView } from './viewer/compare/CompareView'
 import { compare } from './viewer/compare/compare-store'
 import { compareWithSaved } from './viewer/compare/run-compare'
+import { addBookmarkHere } from './viewer/structure/bookmark-actions'
+import { headingsDialog } from './viewer/structure/headings-store'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -214,6 +216,12 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'officeToPdf':
           void officeToPdf(docs)
+          break
+        case 'addBookmark':
+          if (active && views.get(active)) void addBookmarkHere(render, commands, active)
+          break
+        case 'bookmarksFromHeadings':
+          if (active && views.get(active)) headingsDialog.open(active)
           break
         case 'compareDocuments':
           compare.openDialog(active && views.get(active) ? active : null)

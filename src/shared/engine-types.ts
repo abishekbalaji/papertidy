@@ -4,6 +4,7 @@ import type { TextAlign } from './text-layout'
 import type { SignatureKind, SignaturePayload } from './signatures'
 import type { FormEntry } from './form-data'
 import type { LabelRange } from './page-labels'
+import type { NewBookmark, OutlinePath } from './structure'
 
 /** Types shared by the engine (workers), the renderer and tests. Plain data only. */
 
@@ -283,6 +284,28 @@ export type EditCommand =
       readonly ranges: readonly LabelRange[]
     }
   | {
+      /** Adds a bookmark (M16) as child `index` of `parent`. */
+      readonly kind: 'addBookmark'
+      readonly parent: OutlinePath
+      readonly index: number
+      readonly bookmark: NewBookmark
+    }
+  | { readonly kind: 'renameBookmark'; readonly path: OutlinePath; readonly title: string }
+  | {
+      /** Moves a bookmark (with its children) to be child `index` of `parent` (index without it). */
+      readonly kind: 'moveBookmark'
+      readonly from: OutlinePath
+      readonly parent: OutlinePath
+      readonly index: number
+    }
+  | { readonly kind: 'deleteBookmarks'; readonly paths: readonly OutlinePath[] }
+  | {
+      /** Bookmarks from headings (M16): replace the outline or add after it. */
+      readonly kind: 'setBookmarks'
+      readonly items: readonly NewBookmark[]
+      readonly mode: 'replace' | 'append'
+    }
+  | {
       /** Copies pages of another PDF (0-based, in this order) before page `at`. */
       readonly kind: 'insertPagesFrom'
       readonly at: number
@@ -498,6 +521,8 @@ export interface PageChange {
   readonly order?: readonly number[]
   /** Page labels changed (M5): the viewer reloads them. */
   readonly labels?: boolean
+  /** Bookmarks or attachments changed (M16): their panels reload; no page re-renders. */
+  readonly structure?: boolean
 }
 
 export interface EditResult {

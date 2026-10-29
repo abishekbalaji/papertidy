@@ -432,6 +432,24 @@ export function installMenu(
       label: '&Document',
       submenu: [
         {
+          id: 'doc-add-bookmark',
+          label: 'Add Bookmark',
+          accelerator: 'CmdOrCtrl+B',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('addBookmark')
+          }
+        },
+        {
+          id: 'doc-bookmarks-headings',
+          label: 'Bookmarks from Headings…',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('bookmarksFromHeadings')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-compare',
           label: 'Compare Documents…',
           click: () => {

@@ -386,6 +386,8 @@ export type MenuCommand =
   | 'officeToPdf'
   | 'compareDocuments'
   | 'compareWithSaved'
+  | 'addBookmark'
+  | 'bookmarksFromHeadings'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'
