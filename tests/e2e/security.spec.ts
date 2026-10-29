@@ -31,6 +31,7 @@ test('renderer has no Node access', async () => {
     bridge: [
       'clipboard',
       'content',
+      'convert',
       'dialog',
       'files',
       'fonts',

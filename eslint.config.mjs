@@ -11,6 +11,8 @@ export default tseslint.config(
       'release/**',
       'node_modules/**',
       'tests/fixtures/generated/**',
+      // A stand-in program (plain Node CommonJS), not part of the TypeScript project.
+      'tests/fixtures/fake-soffice.cjs',
       'test-results/**',
       'playwright-report/**'
     ]

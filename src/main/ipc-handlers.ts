@@ -1,3 +1,6 @@
+import { ConvertError, htmlToPdf } from './html-to-pdf'
+import { convertOffice, findSoffice, OFFICE_EXTENSIONS, OfficeError } from './office'
+import { sanitizeHtmlPdfOptions, webAddress } from '@shared/convert'
 import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
 import { basename, extname, isAbsolute } from 'node:path'
@@ -206,6 +209,85 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       return blob instanceof Blob ? await blob.arrayBuffer() : null
     }
     return null
+  })
+
+  /** Conversions running, by the renderer's job id (Cancel aborts them). */
+  const conversions = new Map<string, AbortController>()
+  const startConversion = (jobId: unknown): AbortController => {
+    const id = expectString(jobId).slice(0, 100)
+    const c = new AbortController()
+    conversions.set(id, c)
+    return c
+  }
+  handle('convert:cancel', (_e, jobId) => {
+    conversions.get(expectString(jobId))?.abort()
+    return undefined
+  })
+  handle('convert:htmlToPdf', async (event, jobId, source, options) => {
+    const opts = sanitizeHtmlPdfOptions(options)
+    const src = source !== null && typeof source === 'object' ? (source as Record<string, unknown>) : {}
+    let target: { kind: 'file'; path: string } | { kind: 'url'; url: string }
+    let name: string
+    if (src['kind'] === 'url') {
+      const url = webAddress(typeof src['url'] === 'string' ? src['url'] : '')
+      if (!url) return { ok: false, cancelled: false, message: 'That isn’t a web address (http or https).' }
+      target = { kind: 'url', url }
+      name = `${new URL(url).hostname}.pdf`
+    } else {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const dlg: OpenDialogOptions = {
+        title: 'Create PDF from HTML File',
+        properties: ['openFile'],
+        filters: [{ name: 'Web pages', extensions: ['html', 'htm', 'xhtml'] }]
+      }
+      const res = win ? await dialog.showOpenDialog(win, dlg) : await dialog.showOpenDialog(dlg)
+      const path = res.filePaths[0]
+      if (res.canceled || !path) return null
+      target = { kind: 'file', path }
+      name = `${basename(path, extname(path))}.pdf`
+    }
+    const c = startConversion(jobId)
+    try {
+      const bytes = await htmlToPdf(target, opts, c.signal)
+      return {
+        ok: true,
+        name,
+        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      }
+    } catch (err) {
+      const cancelled = c.signal.aborted || (err instanceof ConvertError && err.cancelled)
+      return { ok: false, cancelled, message: err instanceof Error ? err.message : String(err) }
+    } finally {
+      conversions.delete(expectString(jobId).slice(0, 100))
+    }
+  })
+  handle('convert:officeAvailable', async () => (await findSoffice()) !== null)
+  handle('convert:officeToPdf', async (event, jobId) => {
+    const soffice = await findSoffice()
+    if (!soffice) return { ok: false, cancelled: false, message: 'LibreOffice isn’t installed.' }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const dlg: OpenDialogOptions = {
+      title: 'Create PDF from Office File',
+      properties: ['openFile'],
+      filters: [{ name: 'Office documents', extensions: [...OFFICE_EXTENSIONS] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, dlg) : await dialog.showOpenDialog(dlg)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    const c = startConversion(jobId)
+    try {
+      const bytes = await convertOffice(soffice, path, c.signal)
+      return {
+        ok: true,
+        name: `${basename(path, extname(path))}.pdf`,
+        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      }
+    } catch (err) {
+      const cancelled = c.signal.aborted || (err instanceof OfficeError && err.cancelled)
+      return { ok: false, cancelled, message: err instanceof Error ? err.message : String(err) }
+    } finally {
+      conversions.delete(expectString(jobId).slice(0, 100))
+    }
   })
 
   handle('files:openRecent', async (_e, path) => {

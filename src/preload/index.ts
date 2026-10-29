@@ -140,6 +140,12 @@ const api: FolioApi = {
     remove: (id) => invoke('identities:remove', id),
     exportCertificate: (id) => invoke('identities:exportCertificate', id)
   },
+  convert: {
+    htmlToPdf: (jobId, source, options) => invoke('convert:htmlToPdf', jobId, source, options),
+    officeAvailable: () => invoke('convert:officeAvailable'),
+    officeToPdf: (jobId) => invoke('convert:officeToPdf', jobId),
+    cancel: (jobId) => invoke('convert:cancel', jobId)
+  },
   ocr: {
     listModels: () => invoke('ocr:listModels'),
     importModel: () => invoke('ocr:importModel'),

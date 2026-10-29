@@ -4,6 +4,7 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type { ConvertResult, HtmlPdfOptions } from './convert'
 import type { OcrModel } from './ocr'
 import type { OptimizeSettings } from './optimize'
 import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
@@ -167,6 +168,19 @@ export interface IpcContract {
   'files:chooseImages': { args: [title: string]; result: FileHandle[] }
   /** M14: the clipboard's image as PNG bytes, or null when it holds none. */
   'clipboard:readImage': { args: []; result: ArrayBuffer | null }
+  /**
+   * M14: an HTML file (main asks which) or a web page (an address the user
+   * typed) to PDF. Null when no file was chosen. `jobId` lets convert:cancel stop it.
+   */
+  'convert:htmlToPdf': {
+    args: [jobId: string, source: { kind: 'file' } | { kind: 'url'; url: string }, options: HtmlPdfOptions]
+    result: ConvertResult | null
+  }
+  /** M14: whether LibreOffice (soffice) is installed. */
+  'convert:officeAvailable': { args: []; result: boolean }
+  /** M14: an Office file (main asks which) to PDF through LibreOffice. Null when no file was chosen. */
+  'convert:officeToPdf': { args: [jobId: string]; result: ConvertResult | null }
+  'convert:cancel': { args: [jobId: string]; result: undefined }
   /** M5: pick PDFs to take pages from (insert, merge). Not added to recent files. */
   'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
@@ -367,6 +381,9 @@ export type MenuCommand =
   | 'newDocument'
   | 'imagesToPdf'
   | 'pasteImagePage'
+  | 'htmlToPdf'
+  | 'urlToPdf'
+  | 'officeToPdf'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

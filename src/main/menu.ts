@@ -55,11 +55,37 @@ export function installMenu(
           }
         },
         {
-          id: 'file-images-to-pdf',
-          label: 'Create PDF from Images…',
-          click: () => {
-            actions.command('imagesToPdf')
-          }
+          label: 'Create PDF',
+          submenu: [
+            {
+              id: 'file-images-to-pdf',
+              label: 'From Images…',
+              click: () => {
+                actions.command('imagesToPdf')
+              }
+            },
+            {
+              id: 'file-html-to-pdf',
+              label: 'From HTML File…',
+              click: () => {
+                actions.command('htmlToPdf')
+              }
+            },
+            {
+              id: 'file-url-to-pdf',
+              label: 'From Web Page…',
+              click: () => {
+                actions.command('urlToPdf')
+              }
+            },
+            {
+              id: 'file-office-to-pdf',
+              label: 'From Office File (LibreOffice)…',
+              click: () => {
+                actions.command('officeToPdf')
+              }
+            }
+          ]
         },
         {
           id: 'file-open',

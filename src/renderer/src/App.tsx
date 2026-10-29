@@ -64,6 +64,8 @@ import { CreateDialogs } from './viewer/convert/CreateDialogs'
 import { ExportImagesDialogs } from './viewer/convert/ExportImagesDialog'
 import { exportEmbeddedImages, exportImagesDialog } from './viewer/convert/export-images'
 import { exportDocument } from './viewer/convert/export-document'
+import { ConvertDialogs } from './viewer/convert/ConvertDialogs'
+import { convertDialog, officeToPdf } from './viewer/convert/html-office'
 import { chooseImages, createDialogs, pasteImagePage } from './viewer/convert/create'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
@@ -199,6 +201,15 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'exportEmbeddedImages':
           if (active && views.get(active)) void exportEmbeddedImages(render.host, docs, active)
+          break
+        case 'htmlToPdf':
+          convertDialog.open('file')
+          break
+        case 'urlToPdf':
+          convertDialog.open('url')
+          break
+        case 'officeToPdf':
+          void officeToPdf(docs)
           break
         case 'newDocument':
           createDialogs.openNewDocument()
@@ -511,6 +522,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <SecurityDialogs render={render} docs={docs} commands={commands} />
       <CreateDialogs host={render.host} docs={docs} />
       <ExportImagesDialogs host={render.host} docs={docs} />
+      <ConvertDialogs docs={docs} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

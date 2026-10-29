@@ -1,3 +1,4 @@
+import type { ConvertResult, HtmlPdfOptions } from './convert'
 import type { OcrModel } from './ocr'
 import type {
   ExternalChange,
@@ -135,6 +136,16 @@ export interface FolioApi {
     forget(id: string): Promise<undefined>
     remove(id: string): Promise<undefined>
     exportCertificate(id: string): Promise<string | null>
+  }
+  readonly convert: {
+    htmlToPdf(
+      jobId: string,
+      source: { kind: 'file' } | { kind: 'url'; url: string },
+      options: HtmlPdfOptions
+    ): Promise<ConvertResult | null>
+    officeAvailable(): Promise<boolean>
+    officeToPdf(jobId: string): Promise<ConvertResult | null>
+    cancel(jobId: string): Promise<undefined>
   }
   readonly ocr: {
     listModels(): Promise<OcrModel[]>

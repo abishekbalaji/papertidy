@@ -92,3 +92,49 @@ export function safeBase(name: string): string {
   const base = plain.replace(/[\\/:*?"<>|]+/g, '_').trim()
   return base === '' || base.startsWith('.') ? 'document' : base.slice(0, 120)
 }
+
+/** HTML to PDF (M14): the printed page. */
+export interface HtmlPdfOptions {
+  readonly pageSize: 'A4' | 'Letter' | 'Legal'
+  readonly landscape: boolean
+  /** The browser's default print margins, or none. */
+  readonly margins: 'default' | 'none'
+  /** Print background colours and images. */
+  readonly background: boolean
+}
+
+export const DEFAULT_HTML_PDF: HtmlPdfOptions = {
+  pageSize: 'A4',
+  landscape: false,
+  margins: 'default',
+  background: true
+}
+
+/** An address Folio may load for Create PDF from Web Page: http or https only. Null when it isn't one. */
+export function webAddress(input: string): string | null {
+  const t = input.trim()
+  if (t === '') return null
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`
+  try {
+    const u = new URL(withScheme)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname !== '' ? u.href : null
+  } catch {
+    return null
+  }
+}
+
+export type ConvertResult =
+  | { readonly ok: true; readonly name: string; readonly bytes: ArrayBuffer }
+  | { readonly ok: false; readonly cancelled: boolean; readonly message: string }
+
+/** HTML-to-PDF options from the renderer: only known values, else the defaults. */
+export function sanitizeHtmlPdfOptions(v: unknown): HtmlPdfOptions {
+  const r = v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  const size = r['pageSize']
+  return {
+    pageSize: size === 'A4' || size === 'Letter' || size === 'Legal' ? size : DEFAULT_HTML_PDF.pageSize,
+    landscape: r['landscape'] === true,
+    margins: r['margins'] === 'none' ? 'none' : 'default',
+    background: r['background'] !== false
+  }
+}

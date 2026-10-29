@@ -8,6 +8,8 @@ export interface LaunchOptions {
   /** Reuse a userData folder (e.g. to test persistence across restarts). */
   readonly userDataDir?: string
   readonly args?: readonly string[]
+  /** Extra environment variables for the app (e.g. FOLIO_SOFFICE). */
+  readonly env?: Readonly<Record<string, string>>
 }
 
 export function makeTempDir(prefix: string): string {
@@ -34,7 +36,7 @@ export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronAppli
   const args = [`--user-data-dir=${userData}`, '--folio-test-hooks', ...(opts.args ?? [])]
   const app = await electron.launch({
     ...(PACKAGED_APP ? { executablePath: PACKAGED_APP, args } : { args: ['.', ...args] }),
-    env: { ...process.env, NODE_ENV: 'test' }
+    env: { ...process.env, NODE_ENV: 'test', ...opts.env }
   })
   // Closing a test app with unsaved edits must never wait on a real dialog:
   // answer "Don't Save" unless a test stubs another answer.

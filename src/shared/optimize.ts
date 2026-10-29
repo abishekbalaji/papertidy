@@ -64,7 +64,8 @@ export function imageSettingsProblem(s: ImageSettings): string | null {
   const [lo, hi] = DPI_RANGE
   const [qlo, qhi] = QUALITY_RANGE
   const int = (n: number): boolean => Number.isInteger(n)
-  if (!int(s.targetDpi) || s.targetDpi < lo || s.targetDpi > hi) return `The resolution must be ${lo}–${hi} dpi.`
+  if (!int(s.targetDpi) || s.targetDpi < lo || s.targetDpi > hi)
+    return `The resolution must be ${lo}–${hi} dpi.`
   if (!int(s.downsampleAbove) || s.downsampleAbove < s.targetDpi || s.downsampleAbove > hi)
     return `Downsample images above at least ${s.targetDpi} dpi (and at most ${hi}).`
   if (!int(s.jpegQuality) || s.jpegQuality < qlo || s.jpegQuality > qhi)
@@ -74,14 +75,7 @@ export function imageSettingsProblem(s: ImageSettings): string | null {
 
 /** Why an image was left as it was. */
 export type ImageSkip =
-  | 'bilevel'
-  | 'mask'
-  | 'indexed'
-  | 'colorspace'
-  | 'elsewhere'
-  | 'inline'
-  | 'notSmaller'
-  | 'unreadable'
+  'bilevel' | 'mask' | 'indexed' | 'colorspace' | 'elsewhere' | 'inline' | 'notSmaller' | 'unreadable'
 
 export const IMAGE_SKIP_LABELS: Readonly<Record<ImageSkip, string>> = {
   bilevel: 'black-and-white images (kept sharp)',
@@ -125,14 +119,21 @@ export const DEFAULT_OPTIMIZE_SETTINGS: OptimizeSettings = {
   grayscale: false
 }
 
-const PRESET_NAMES: readonly (PresetName | 'custom')[] = ['lossless', 'high', 'balanced', 'smallest', 'custom']
+const PRESET_NAMES: readonly (PresetName | 'custom')[] = [
+  'lossless',
+  'high',
+  'balanced',
+  'smallest',
+  'custom'
+]
 
 /** Optimize settings from disk or the renderer; null if unusable. */
 export function sanitizeOptimizeSettings(v: unknown): OptimizeSettings | null {
   if (v === null || typeof v !== 'object') return null
   const r = v as Record<string, unknown>
   const preset = PRESET_NAMES.find((p) => p === r['preset'])
-  const c = r['custom'] !== null && typeof r['custom'] === 'object' ? (r['custom'] as Record<string, unknown>) : {}
+  const c =
+    r['custom'] !== null && typeof r['custom'] === 'object' ? (r['custom'] as Record<string, unknown>) : {}
   const custom: ImageSettings = {
     downsampleAbove: typeof c['downsampleAbove'] === 'number' ? c['downsampleAbove'] : NaN,
     targetDpi: typeof c['targetDpi'] === 'number' ? c['targetDpi'] : NaN,
