@@ -74,6 +74,7 @@ import { compare } from './viewer/compare/compare-store'
 import { compareWithSaved } from './viewer/compare/run-compare'
 import { addBookmarkHere } from './viewer/structure/bookmark-actions'
 import { headingsDialog } from './viewer/structure/headings-store'
+import { HeadingBookmarksDialog } from './viewer/structure/HeadingBookmarksDialog'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -559,6 +560,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       />
       <PresentationMode render={render} />
       <CompareDialog render={render} docs={docs} />
+      <HeadingBookmarksDialog render={render} docs={docs} commands={commands} />
       <CompareView render={render} docs={docs} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

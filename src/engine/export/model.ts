@@ -20,7 +20,14 @@ export interface Span {
 
 export type Block =
   | { readonly kind: 'page'; readonly number: number }
-  | { readonly kind: 'heading'; readonly level: 1 | 2 | 3; readonly text: string }
+  | {
+      readonly kind: 'heading'
+      readonly level: 1 | 2 | 3
+      readonly text: string
+      /** Top-left of its block on the page (MuPDF page space), for bookmarks (M16). */
+      readonly top?: number
+      readonly left?: number
+    }
   | { readonly kind: 'paragraph'; readonly spans: readonly Span[] }
   | { readonly kind: 'list'; readonly ordered: boolean; readonly items: readonly (readonly Span[])[] }
   | {
@@ -47,7 +54,8 @@ interface RawLine {
   runs: Run[]
 }
 type RawBlock =
-  { kind: 'text'; lines: RawLine[] } | { kind: 'image'; image: Mupdf.Image; width: number; height: number }
+  | { kind: 'text'; lines: RawLine[]; top: number; left: number }
+  | { kind: 'image'; image: Mupdf.Image; width: number; height: number }
 
 const BOLD = /bold|black|heavy|semibold|demi/i
 const ITALIC = /italic|oblique/i
@@ -63,12 +71,14 @@ const roundSize = (s: number): number => Math.round(s * 2) / 2
 function readPage(page: Mupdf.Page, images: boolean): RawBlock[] {
   const out: RawBlock[] = []
   let block: RawLine[] | null = null
+  let blockBox: Mupdf.Rect = [0, 0, 0, 0]
   let line: RawLine | null = null
   const st = page.toStructuredText(images ? 'preserve-images' : '')
   try {
     st.walk({
-      beginTextBlock() {
+      beginTextBlock(bbox) {
         block = []
+        blockBox = bbox
       },
       beginLine() {
         line = { runs: [] }
@@ -88,7 +98,7 @@ function readPage(page: Mupdf.Page, images: boolean): RawBlock[] {
         line = null
       },
       endTextBlock() {
-        if (block && block.length > 0) out.push({ kind: 'text', lines: block })
+        if (block && block.length > 0) out.push({ kind: 'text', lines: block, top: blockBox[1], left: blockBox[0] })
         block = null
       },
       onImageBlock(bbox, _transform, image) {
@@ -258,7 +268,7 @@ export function buildModel(
         continue
       }
       if (levels.includes(size) && text.length <= 200)
-        blocks.push({ kind: 'heading', level: levelOf(size), text })
+        blocks.push({ kind: 'heading', level: levelOf(size), text, top: b.top, left: b.left })
       else blocks.push(...listOrParagraph(b.lines))
     }
   })

@@ -139,3 +139,29 @@ test('rename by double click; drag to nest and reorder; Alt+Shift+arrows; Delete
   await win.getByTestId('outline-item').filter({ hasText: 'A.2' }).click()
   await expect(win.getByTestId('page-input')).toHaveValue('4')
 })
+
+test('Bookmarks from Headings: nested by level, replacing or added after; one undo step', async () => {
+  await open('exportStructure')
+  await menu('doc-bookmarks-headings')
+  const dlg = win.getByTestId('headings-dialog')
+  // No bookmarks yet: nothing to replace, so no choice.
+  await expect(dlg.getByTestId('headings-mode-replace')).toHaveCount(0)
+  await dlg.getByTestId('headings-go').click()
+  await expect.poll(outline).toEqual([['Introduction', ['Details']], 'Two columns'])
+  await expect(win.getByTestId('outline-item').filter({ hasText: 'Details' })).toBeVisible()
+
+  // Again from the panel: only level 1, page 2, added after.
+  await win.getByTestId('bookmark-headings').click()
+  await dlg.getByTestId('headings-mode-append').check()
+  await dlg.getByTestId('headings-from').fill('2')
+  await dlg.getByTestId('headings-depth').selectOption('1')
+  await dlg.getByTestId('headings-go').click()
+  await expect.poll(outline).toEqual([['Introduction', ['Details']], 'Two columns', 'Two columns'])
+  await win.keyboard.press('Control+Z')
+  await expect.poll(outline).toEqual([['Introduction', ['Details']], 'Two columns'])
+
+  // A bad range is refused before anything runs.
+  await menu('doc-bookmarks-headings')
+  await dlg.getByTestId('headings-to').fill('9')
+  await expect(dlg.getByTestId('headings-go')).toBeDisabled()
+})

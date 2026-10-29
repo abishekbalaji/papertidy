@@ -22,6 +22,7 @@ import { modelToHtml } from '@engine/export/html'
 import { modelToDocx } from '@engine/export/docx'
 import { compareDocuments } from '@engine/compare/compare'
 import { exportComparison } from '@engine/compare/export'
+import { headingBookmarks } from '@engine/headings'
 import { loadFont } from '@engine/fonts'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
@@ -440,6 +441,27 @@ const api: JobWorkerApi = {
       return Comlink.transfer({ ok: true as const, value: { bytes: out.bytes.buffer, summaryPages: out.summaryPages } }, [
         out.bytes.buffer
       ])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
+    }
+  },
+
+  headingBookmarks(bytes, password, options, progress) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const n = src.value.countPages()
+      const from = Math.min(Math.max(0, Math.floor(options.from)), n)
+      const to = Math.min(Math.max(from, Math.floor(options.to)), n)
+      const depth = options.depth === 1 || options.depth === 2 ? options.depth : 3
+      return {
+        ok: true,
+        value: headingBookmarks(src.value, { from, to, depth }, (done, total) => {
+          void progress(done, total)
+        })
+      }
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {

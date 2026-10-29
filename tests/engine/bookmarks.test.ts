@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
+import { headingBookmarks } from '../../src/engine/headings'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import type { EditCommand, EngineResult, OutlineNode } from '../../src/shared/engine-types'
 import { dropTarget, pathAfterMove } from '../../src/shared/structure'
@@ -146,5 +147,54 @@ describe('bookmark editing (M16)', () => {
     run(e, { kind: 'moveBookmark', from: [0], parent: [1], index: 2 })
     const at = pathAfterMove([0], [1], 2)
     expect(expectOk(e.outline('d'))[at[0] ?? -1]?.children[at[1] ?? -1]?.title).toBe('Intro')
+  })
+})
+
+describe('bookmarks from headings (M16)', () => {
+  const headings = (depth: 1 | 2 | 3, from = 0, to = 2) => {
+    const doc = mupdf.Document.openDocument(fixture('exportStructure').bytes(), 'application/pdf')
+    try {
+      return headingBookmarks(doc, { from, to, depth })
+    } finally {
+      doc.destroy()
+    }
+  }
+
+  it('nests headings by level, each pointing at its block; the title isn’t one', () => {
+    const all = headings(3)
+    expect(all.map((b) => [b.title, b.dest.page, (b.children ?? []).map((c) => c.title)])).toEqual([
+      ['Introduction', 0, ['Details']],
+      ['Two columns', 1, []]
+    ])
+    const intro = all[0]
+    // "Introduction": 18 pt with its baseline at 700 (user space) → its block's top near y 75.
+    expect(intro?.dest.y).toBeGreaterThan(65)
+    expect(intro?.dest.y).toBeLessThan(95)
+    expect(intro?.dest.x).toBeCloseTo(72, 0)
+    expect(headings(1).map((b) => [b.title, b.children])).toEqual([
+      ['Introduction', undefined],
+      ['Two columns', undefined]
+    ])
+    // A page range: page 2 only.
+    expect(headings(3, 1, 2).map((b) => b.title)).toEqual(['Two columns'])
+  })
+
+  it('replace or append, as one undo step', () => {
+    const e = opened('exportStructure')
+    const items = headings(3)
+    run(e, { kind: 'setBookmarks', items, mode: 'replace' })
+    expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns'])
+    run(e, { kind: 'setBookmarks', items: items.slice(1), mode: 'append' })
+    expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns', 'Two columns'])
+    run(e, { kind: 'setBookmarks', items, mode: 'replace' })
+    expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns'])
+    expectOk(e.undo('d'))
+    expectOk(e.undo('d'))
+    expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns'])
+    expectOk(e.undo('d'))
+    expect(tree(e)).toEqual([])
+    // Introduction is open (it has children); the saved /Count says so.
+    expectOk(e.redo('d'))
+    expect(saved(e).counts).toEqual([3, 1, null, null])
   })
 })

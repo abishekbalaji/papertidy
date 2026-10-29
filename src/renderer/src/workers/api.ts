@@ -1,6 +1,8 @@
 import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
+import type { NewBookmark } from '@shared/structure'
+import type { HeadingOptions } from '@engine/headings'
 import type { ExportComparisonOptions } from '@engine/compare/export'
 import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
@@ -267,6 +269,13 @@ export interface JobWorkerApi {
     options: ExportComparisonOptions,
     fonts: { readonly regular: Uint8Array; readonly bold: Uint8Array }
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly summaryPages: number }>
+  /** M16 Bookmarks from Headings: bookmarks for the document's headings; `progress` hears pages read. */
+  headingBookmarks(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    options: HeadingOptions,
+    progress: (done: number, total: number) => Promise<void> | void
+  ): EngineResult<NewBookmark[]>
   /** M14: a new PDF of blank pages. */
   blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
   /** M14: a new PDF of one page per image; `progress` hears images done. */
