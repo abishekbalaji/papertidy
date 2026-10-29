@@ -3,15 +3,16 @@ import { clampMove } from '@shared/annot-transform'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import type { EngineHost } from '../../engine-host/engine-host'
+import type { RenderService } from '../render-service'
 import { pageVersion, views } from '../view-store'
-import { annotSelection, peekAnnotations } from './annotation-store'
+import { annotSelection, latestAnnotations, loadAnnotations, peekAnnotations } from './annotation-store'
 
 /** Deletes the selected annotations of `docId` (Delete key, Edit > Delete). False if nothing was selected. */
 export function deleteSelectedAnnotations(commands: CommandBus, docId: string): boolean {
   const sel = annotSelection.get()
   const v = views.get(docId)
   if (sel.docId !== docId || sel.ids.length === 0 || !v) return false
-  const list = peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? []
+  const list = peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page) ?? []
   const chosen = list.filter((a) => sel.ids.includes(a.id))
   if (chosen.some((a) => !a.deletable)) {
     toast.error('Couldn’t delete', { description: 'A selected annotation is locked and can’t be changed.' })
@@ -22,12 +23,19 @@ export function deleteSelectedAnnotations(commands: CommandBus, docId: string): 
   return true
 }
 
+/** Each document's last queued nudge. */
+const nudging = new Map<string, Promise<void>>()
+
 /**
  * Arrow keys: moves the selected annotations by (sx, sy) on screen, in
  * points (the view may be rotated, so that's turned into page space).
  * False if nothing movable is selected.
+ *
+ * Presses come faster than edits land, so each nudge waits for the one
+ * before it and is clamped to the page against the positions that edit left.
  */
 export function nudgeSelectedAnnotations(
+  render: RenderService,
   commands: CommandBus,
   docId: string,
   sx: number,
@@ -36,29 +44,37 @@ export function nudgeSelectedAnnotations(
   const sel = annotSelection.get()
   const v = views.get(docId)
   if (sel.docId !== docId || sel.ids.length === 0 || !v) return false
-  const list = (peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? []).filter((a) =>
-    sel.ids.includes(a.id)
-  )
+  const known = peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page)
+  const list = (known ?? []).filter((a) => sel.ids.includes(a.id))
   if (list.length === 0 || list.some((a) => !a.movable)) return false
   // Undo the view rotation (clockwise): screen right is page +x only when unrotated.
   const r = v.layout.rotation
   const [dx, dy] = r === 90 ? [sy, -sx] : r === 180 ? [-sx, -sy] : r === 270 ? [-sy, sx] : [sx, sy]
-  const size = v.sizes[sel.page]
-  const [cx, cy] = size
-    ? clampMove(
-        list.map((a) => a.rect),
-        dx,
-        dy,
-        size
-      )
-    : [dx, dy]
-  if (cx === 0 && cy === 0) return true
-  void commands.run(docId, {
-    kind: 'moveAnnotations',
-    page: sel.page,
-    ids: list.map((a) => a.id),
-    dx: cx,
-    dy: cy
+  const { page } = sel
+  const ids = list.map((a) => a.id)
+  const nudge = async (): Promise<void> => {
+    const view = views.get(docId)
+    if (!view) return
+    const now = (await loadAnnotations(render, docId, page, pageVersion(view, page))).filter((a) =>
+      ids.includes(a.id)
+    )
+    if (now.length !== ids.length) return
+    const size = view.sizes[page]
+    const [cx, cy] = size
+      ? clampMove(
+          now.map((a) => a.rect),
+          dx,
+          dy,
+          size
+        )
+      : [dx, dy]
+    if (cx === 0 && cy === 0) return
+    await commands.run(docId, { kind: 'moveAnnotations', page, ids, dx: cx, dy: cy })
+  }
+  const next = (nudging.get(docId) ?? Promise.resolve()).then(nudge).catch(() => undefined)
+  nudging.set(docId, next)
+  void next.then(() => {
+    if (nudging.get(docId) === next) nudging.delete(docId)
   })
   return true
 }

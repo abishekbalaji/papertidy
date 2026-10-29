@@ -414,7 +414,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         }
         const arrow = arrows[e.key]
         const step = e.shiftKey ? 10 : 1
-        if (arrow && id && nudgeSelectedAnnotations(commands, id, arrow[0] * step, arrow[1] * step)) {
+        if (arrow && id && nudgeSelectedAnnotations(render, commands, id, arrow[0] * step, arrow[1] * step)) {
           e.preventDefault()
           return
         }

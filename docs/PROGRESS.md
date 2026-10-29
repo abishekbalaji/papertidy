@@ -724,7 +724,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Not supported:** HEIC images (neither MuPDF nor Chromium decodes them), and extracting inline images (they're counted).
 - **Web pages that depend on logins or cookies** come out as a visitor sees them (the session is new each time).
 - **Untested platforms:** macOS and Linux.
-- **A flaky E2E from before M14:** `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection" fails about half the time, at the M13 commit too.
+- **Fixed after M14: arrow-key nudges were lost.** The flaky `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection" (flaky at M13 too) was a real bug from M4. After each edit, the page's annotation list reloads. A press during that gap found nothing selected and went to the viewer, which scrolled instead (only 1–19 of 20 quick presses landed). Nudges now queue and are clamped against the positions the previous one left. Delete falls back to the newest known list the same way. The test now presses in bursts, including one into the page edge; it failed 4 of 4 runs before the fix and passed 20 of 20 after.
 
 **Manual QA checklist (owner):**
 1. **Ctrl+N:** a 3-page A4 landscape document; add text or a stamp; save it.

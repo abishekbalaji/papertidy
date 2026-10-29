@@ -171,9 +171,20 @@ test('a line end is dragged by its handle; arrow keys nudge the selection', asyn
     .toBeGreaterThanOrEqual(379)
   expect(Math.round((await byId(line.id))?.line?.[1]?.[1] ?? 0)).toBeLessThanOrEqual(381)
 
+  // Presses faster than edits land: none is lost (they used to be while the
+  // page's annotations reloaded), and a burst into the edge stops at it.
   const before = (await byId(line.id))?.rect ?? []
-  await win.keyboard.press('ArrowRight')
-  await win.keyboard.press('ArrowRight')
+  const scroll = (): Promise<[number, number] | undefined> =>
+    win.evaluate((id) => {
+      const v = window.__folioTest?.viewer(id)
+      return v ? [v.scrollLeft, v.scrollTop] : undefined
+    }, doc)
+  const scrolled = await scroll()
+  for (let i = 0; i < 12; i++) await win.keyboard.press('ArrowRight')
   await win.keyboard.press('Shift+ArrowDown')
-  await expect.poll(async () => shifted(before, (await byId(line.id))?.rect ?? [], 2, 10, 0.6)).toBe(true)
+  await expect.poll(async () => shifted(before, (await byId(line.id))?.rect ?? [], 12, 10, 0.6)).toBe(true)
+  for (let i = 0; i < 30; i++) await win.keyboard.press('Shift+ArrowLeft')
+  await expect.poll(async () => Math.abs((await byId(line.id))?.rect[0] ?? NaN)).toBeLessThan(0.6)
+  // No press reached the viewer (it would have scrolled).
+  expect(await scroll()).toEqual(scrolled)
 })

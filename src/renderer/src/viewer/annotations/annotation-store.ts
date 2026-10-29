@@ -19,6 +19,18 @@ export function peekAnnotations(
   return lists.get(key(docId, page, version))
 }
 
+/**
+ * The page's newest loaded list, whatever its version: right after an edit
+ * the new version's list may still be loading. Ids and what each annotation
+ * allows stay the same; positions may not.
+ */
+export function latestAnnotations(docId: string, page: number): readonly AnnotInfo[] | undefined {
+  const prefix = `${docId}|${page}|`
+  let found: readonly AnnotInfo[] | undefined
+  for (const [k, list] of lists) if (k.startsWith(prefix)) found = list
+  return found
+}
+
 export function loadAnnotations(
   render: RenderService,
   docId: string,
