@@ -69,7 +69,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | M11 OCR               | L     | `toPixmap` at 300 DPI, `Pixmap.warp` (deskew), `addFont`                                                                                                                                                                                                        | tesseract.js (Apache-2.0, 7.0.0) does recognition. The invisible text layer (`3 Tr`) is our own content-stream writer.                                                                                                                                                                                               |
 | M12 Optimize          | W + L | Write options `garbage=4` (D-003: `deduplicate` doesn't merge streams), `compress`, `compress-images`, `compress-fonts`, `objstms`; `loadImage`, `Image.toPixmap`, `DrawDevice.fillImage` (downsampling), `Pixmap.asJPEG`, `writeRawStream`/`writeStream` | Lossy image recompression is Folio's own walk over image XObjects (decode, scale, encode, replace; D-035). The size breakdown comes from walking objects. Linearize is cut (D-006). Ghostscript isn't needed. |
 | M13 Security          | N     | Write options `encrypt=aes-256`/`aes-128`/`none`, `user-password=`, `owner-password=`, `permissions=`; `authenticatePassword`, `hasPermission`, `getMetaData`, `setMetaData`, the trailer's `/Encrypt /P` | XMP sync and the font list are Folio's own PDFObject and text work (D-036). Changing encryption is a full rewrite (a destructive step). `hasPermission('form')` reads bit 9 only, so permissions come from /P. |
-| M14 Convert           | W + L | `openDocument(imageBytes, mime)`, `Image`, `addImage`, `addPage`, `asPNG`/`asJPEG`, `readRawStream` (original-format image extraction), `StructuredText.asText/asHTML/walk`                                                                                     | WebP export goes through OffscreenCanvas. HTML to PDF uses Electron `printToPDF`. Office to PDF uses `soffice` (optional). **PDF to DOCX needs another tool**, because the WASM docx writer is disabled.                                                                                                             |
+| M14 Convert           | W + L | `Image` (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF), `addImage`, `addPage`, `toPixmap`/`asPNG`/`asJPEG`, `readRawStream` (original-format extraction), `StructuredText.walk` (sizes, bold, italic, images) | WebP in and out through Chromium (OffscreenCanvas); EXIF orientation by Folio's placement matrix; HTML to PDF with Electron `printToPDF`; Office to PDF with `soffice` (optional); PDF to DOCX by Folio's own writer and zip (experimental; the WASM docx writer is disabled), fidelity is X2 (D-037). |
 | M15 Compare           | W     | `toStructuredText`, `toPixmap`                                                                                                                                                                                                                                  | Text diff (`diff`/jsdiff, BSD-3, optional) and the pixel diff are ours                                                                                                                                                                                                                                               |
 | M16 Structure         | N     | `OutlineIterator`, `getEmbeddedFiles`, `addEmbeddedFile`, `deleteEmbeddedFile`, layers (`countLayers`, `setLayerVisible`), `toPixmap(…, usage "View"\|"Print")`, `getLabel`                                                                                     |                                                                                                                                                                                                                                                                                                                      |
 | M17 Print             | L     | `toPixmap` at print DPI                                                                                                                                                                                                                                         | Electron `webContents.print` from a hidden window. Mixed page sizes are a known Chromium print weakness, so this needs a spike.                                                                                                                                                                                      |
@@ -152,6 +152,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **`Page.search(needle, max)`** needs its second argument (`null` for no limit).
 - **Text render mode (`Tr`) is graphics state: it outlasts `ET`** (found when a fixture went invisible after one `3 Tr` line).
 - **`Matrix.rotate(q)` in a render matrix turns the image clockwise on screen** (device space is y down). A page lying on its side with its top to the left is upright after `rotate(90)`; one lying top-right needs `rotate(270)` (S56).
+- **Images (M14):** MuPDF reads PNG, JPEG, JPEG 2000, TIFF, BMP and GIF, but not WebP ("unknown image file format"). It embeds JPEG and JPEG 2000 unchanged. It ignores EXIF orientation. It reports 96 dpi for an image that states no resolution.
+- **`StructuredText.asHTML` writes positioned HTML** (absolute `top`/`left` per line), not reflowed text (M14).
+- **Electron 44's clipboard is the W3C-style async API:** `read()` gives `ClipboardItem`s (`image/png` among their types), and there is no `readImage`/`writeImage`. `printToPDF` margins are in inches (no `marginType`) (M14).
 - **`hasPermission('form')` reads only bit 9** of /P, although bit 6 (comments) allows filling forms too (ISO 32000-2, table 22). Folio reports permissions from /P itself, and sets bit 9 whenever comments are allowed (M13).
 - **With no `owner-password`, MuPDF writes an empty owner password,** and the empty password then opens the file as owner in readers that try it (pypdf did, M13). Folio always writes one: the open password stands in when there is no permissions password.
 - **`authenticatePassword` returns 2 for the user password and 4 for the owner password** (not 6), and 0 for a wrong one; a restricted file with no open password opens without one (`needsPassword()` false).
@@ -765,6 +768,41 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Unlocking:** a restricted document asks for its permissions password before its security can change. `Engine.authenticate` then lifts the restrictions for the session; edits that were refused work.
 - **Passwords never leave memory:** not in settings, recovery entries, logs or the file system.
 - **Outside checks** (answer 5): pypdf 6.13.1 with cryptography 50.0.2, installed in a throwaway virtual environment outside the project, not a Folio dependency.
+- **Dependencies:** none.
+
+### D-037: Convert, export and create (M14)
+
+- **Status:** Accepted · 2026-10-29 · M14 (owner's answers to the plan's questions 1–5)
+- **Where results go** (answer 1): every PDF created (New Document, from images, HTML, a web page, an Office file, a pasted image with nothing open) opens as a new, unsaved tab. Exports write where the user chooses: a file, or a folder for images.
+- **New Document** (Ctrl+N): A4, Letter or Legal, portrait or landscape, 1–500 blank pages.
+- **Images into PDF** (`engine/create.ts`):
+  - **Formats:** sniffed from their bytes. MuPDF reads PNG, JPEG, JPEG 2000, TIFF, BMP and GIF directly; JPEG and JPEG 2000 are embedded unchanged. Chromium decodes WebP to RGBA, which becomes a lossless image with its alpha (premultiplied for MuPDF). HEIC isn't readable by either and is refused.
+  - **EXIF orientation:** read from the JPEG (`shared/exif.ts`) and applied by the placement matrix, so the JPEG itself stays untouched (MuPDF ignores the tag).
+  - **Page size:** the image's own size at its stated resolution, or 150 dpi when it states 96 dpi or less (MuPDF's default, and screenshots' meaningless 72). Or A4/Letter/Legal with margins, fitted and centred, turned to landscape for landscape images.
+- **Paste Image as New Page** (Ctrl+Alt+V, answer 2): the clipboard's PNG becomes a page after the current one, fitted to that page's size with ½ in margins (the `insertImagePage` edit command, one undo step). With nothing open, it becomes a new document.
+- **Pages as Images:** PNG or JPEG from MuPDF, WebP from OffscreenCanvas in the job worker. 72–600 dpi, a quality setting, all pages or ranges. Written into a chosen folder through M5's folder output (now also `png`, `jpg`, `webp`, `jp2`, `j2k` names), which asks before replacing files.
+- **Embedded images:** each image the pages draw (pages and their forms), once, in page order.
+  - **Unchanged:** a JPEG with no Decode array and a device or ICC colour space, unmasked, is written byte for byte as `.jpg`; JPEG 2000 as `.jp2` or `.j2k`.
+  - **As PNG:** everything else. A soft mask of the same size becomes transparency; a stencil mask becomes black on transparent.
+  - **Not extracted:** inline images (counted).
+- **Text out** (answer 4): one export model (`engine/export/model.ts`) from MuPDF's structured text, in its reading order:
+  - **Headings:** sizes 15 % or more above the most common (body) size rank as levels 1–3; a size used once, in the first block, is the title.
+  - **Paragraphs:** lines joined, with D-019's hyphen rule.
+  - **Lists:** bullet and numbered markers; unmarked lines continue an item.
+  - **Bold and italic:** from the font's flags or name.
+  - **Images:** PNG, or JPEG for large opaque photos.
+  - **Writers:**
+    - **Markdown** (replaces M2's page-by-page export): no images, which leave a mark.
+    - **HTML:** one file, images as data URLs.
+    - **Word (.docx), experimental:** Word's Title and Heading styles, bold and italic, lists as indented paragraphs with their markers, inline images (at most 6.5 in wide), page breaks. It uses Folio's own zip writer (`engine/export/zip.ts`, CRC-32, `CompressionStream('deflate-raw')`); there are no tables or columns, and X2 covers fidelity. Plain text is unchanged.
+- **HTML into PDF** (answer 3): a hidden, sandboxed window in a throwaway in-memory session, laid out and printed with `printToPDF` (A4/Letter/Legal, orientation, margins, background).
+  - **A local file:** scripts off, and only files from its own folder load (rule 7).
+  - **A web page:** only when the user types the address (http or https). Network and scripts are allowed there, local files aren't. Pop-ups, downloads and permission requests are refused, with a 60 s load timeout. The session is cleared afterwards.
+- **Office into PDF:**
+  - **Finding LibreOffice:** `soffice` on PATH, then the standard install folders. `FOLIO_SOFFICE` names a program instead (a `.js` stand-in runs with Electron's Node, which the tests use).
+  - **Running it:** headless with a throwaway profile (so an open LibreOffice doesn't take the request), into a temporary folder, with a 3-minute timeout and Cancel.
+  - **Without LibreOffice:** the menu item stays and explains what to install. Folio never downloads it.
+- **Outside checks** (answer 5): python-docx 1.2.0, pypdf 6.13.1 and Pillow, in a throwaway virtual environment outside the project.
 - **Dependencies:** none.
 
 ### Amendments to D-014 (viewer) from M2

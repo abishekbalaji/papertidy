@@ -148,6 +148,8 @@ describe('Markdown, HTML and Word (M14)', () => {
   it('Word: a package with the document, styles and the image', async () => {
     const docx = await modelToDocx(model(), 'x')
     saveForInterop('m14-structure.docx', docx)
+    saveForInterop('m14-structure.html', new TextEncoder().encode(modelToHtml(model(), 'x')))
+    saveForInterop('m14-structure.md', new TextEncoder().encode(modelToMarkdown(model(), 'x')))
     const text = new TextDecoder('latin1').decode(docx)
     expect(text.startsWith('PK')).toBe(true)
     for (const part of [

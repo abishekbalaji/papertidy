@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { GENERATED_DIR } from '../../scripts/fixtures/generate'
@@ -60,6 +60,8 @@ test('S66 a local HTML file to PDF: scripts donâ€™t run, remote resources arenâ€
     },
     join(dir, 'page.html')
   )
+  mkdirSync(join(GENERATED_DIR, 'spikes'), { recursive: true })
+  writeFileSync(join(GENERATED_DIR, 'spikes', 'm14-html.pdf'), new Uint8Array(r.bytes))
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
   const doc = mupdf.Document.openDocument(new Uint8Array(r.bytes), 'application/pdf').asPDF()

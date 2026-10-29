@@ -407,19 +407,19 @@ After apply + save:
 
 ---
 
-### M14: Convert, export and create
+### M14: Convert, export and create (done on Windows, 2026-10-29)
 **Into PDF**
-- [ ] Images → PDF: multi-select, reorder, page size (fit image / A4 / Letter), margins, auto-orientation
-- [ ] Paste an image from the clipboard as a new page
-- [ ] Create a new blank PDF
-- [ ] Local HTML file → PDF via Electron `printToPDF`. URL → PDF only as an explicit user action.
-- [ ] Office → PDF via LibreOffice headless, only if `soffice` is detected
+- [x] Images → PDF: multi-select, reorder, page size (fit image / A4 / Letter), margins, auto-orientation
+- [x] Paste an image from the clipboard as a new page
+- [x] Create a new blank PDF
+- [x] Local HTML file → PDF via Electron `printToPDF`. URL → PDF only as an explicit user action.
+- [x] Office → PDF via LibreOffice headless, only if `soffice` is detected
 
 **Out of PDF**
-- [ ] PDF → images (PNG/JPG/WebP, DPI, page range)
-- [ ] Extract all embedded images, in their original format where possible
-- [ ] PDF → text / Markdown (heading heuristics) / HTML
-- [ ] PDF → DOCX: **experimental**, labeled as low fidelity
+- [x] PDF → images (PNG/JPG/WebP, DPI, page range)
+- [x] Extract all embedded images, in their original format where possible
+- [x] PDF → text / Markdown (heading heuristics) / HTML
+- [x] PDF → DOCX: **experimental**, labeled as low fidelity
 
 **Acceptance**
 - Each conversion produces the expected output on fixtures.

@@ -43,7 +43,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M11 OCR | done (Windows) | tesseract.js pool, invisible text layer as a marked form, auto-rotate and deskew, confidence report, added languages; D-034 |
 | M12 Optimize | done (Windows) | Size breakdown, lossless rewrite and unused resources, downsampling and JPEG, grayscale, presets, never larger; linearize cut (D-006); D-035 |
 | M13 Security & properties | done (Windows) | Document Properties (Ctrl+D), metadata in Info and XMP, Security… (AES, passwords, permissions, unlock); D-036 |
-| M14 Convert | todo | |
+| M14 Convert | done (Windows) | New document, images/HTML/web page/Office into PDF, paste image as page, pages and embedded images out, Markdown/HTML/Word (experimental) export; D-037 |
 | M15 Compare | todo | |
 | M16 Document structure | todo | |
 | M17 Print | todo | |
@@ -666,6 +666,85 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M14: Convert, export and create (done on Windows, 2026-10-29)
+
+**Built:**
+- **Spikes:**
+  - S65: image intake, in `tests/engine/create.test.ts`.
+  - S66: `printToPDF` from a locked-down window.
+  - S67: WebP decoded and encoded by Chromium.
+  - S68: a Word package that python-docx reads.
+  - S69: the export model's headings and lists.
+  - Files: `tests/spikes/convert-m14.spike.test.ts`, `tests/e2e/convert-spike.spec.ts`.
+- **Fixtures** (version 18):
+  - sample images: PNG, JPEG, BMP, and JPEG with each EXIF orientation 1–8
+  - `export-structure.pdf`
+  - committed TIFF, GIF, JPEG 2000 and WebP samples (`tests/fixtures/images/`)
+- **File > New Document… (Ctrl+N):** blank pages, A4/Letter/Legal, portrait or landscape.
+- **File > Create PDF:**
+  - **From Images…:** thumbnails, reorder, remove, add or drop; each image's own size, or A4/Letter/Legal with margins and landscape pages for landscape images. Phone photos come out upright (EXIF), and JPEGs aren't re-encoded.
+  - **From HTML File…:** laid out offline, without the file's scripts.
+  - **From Web Page…:** an address you type; the page loads in a separate, isolated window that's discarded afterwards.
+  - **From Office File (LibreOffice)…:** when LibreOffice is installed; otherwise a note on what to install.
+- **Edit > Paste Image as New Page (Ctrl+Alt+V):** after the current page, fitted to it (undoable), or a new document.
+- **File > Export:**
+  - Plain text (unchanged).
+  - **Markdown:** now with headings, bold and italic, and lists.
+  - **HTML:** one file with images.
+  - **Word (.docx), experimental.**
+  - **Pages as Images…:** PNG, JPEG or WebP; resolution; quality; ranges.
+  - **Embedded Images…:** original format where possible.
+- **Interop outputs** (`tests/fixtures/generated/spikes/`): `m14-images.pdf`, `m14-html.pdf`, `m14-structure.docx`, `m14-structure.html`, `m14-structure.md`.
+
+**Evidence:**
+- **"Each conversion produces the expected output on fixtures":**
+  - **Images → PDF:** `create.test.ts` checks every format, all eight EXIF orientations upright, JPEG and JPEG 2000 byte for byte, sizes, margins and auto-orientation, and transparency. `tests/e2e/create.spec.ts` › "Create PDF from Images…" does it with five formats, including WebP.
+  - **Paste and New Document:** `create.spec.ts`.
+  - **HTML / web page / Office → PDF:** `tests/e2e/html-office.spec.ts`. The local file's script doesn't run; a page served by the test runs its script and can't reach a local file; Office goes through the stand-in. Plus `tests/unit/main/office.test.ts`.
+  - **PDF → images:** `tests/engine/export.test.ts` (resolutions; JPEG and JPEG 2000 extracted byte for byte; every image kind in `bloated.pdf`), and `tests/e2e/export-images.spec.ts` (WebP, PNG, the replace prompt, embedded images).
+  - **PDF → Markdown / HTML / Word:** `export.test.ts` › "Markdown, HTML and Word", and `tests/e2e/export-document.spec.ts`.
+  - **Outside Folio:** python-docx reads `m14-structure.docx` (Title and Heading styles, bold and italic, the image at its size, the title). pypdf reads `m14-images.pdf` (five pages, the photo's JPEG as stored) and `m14-html.pdf` (text and the local image).
+- **"Features that need a missing external tool are hidden or explain what to install":** `html-office.spec.ts` › "…without it, Folio says what to install". Detection is in `office.test.ts`.
+- **Totals:**
+  - **Unit and engine:** 106 files, 730 tests, all passing (`pnpm check`).
+  - **Built E2E:** 274 of 277 passed. Two of the failures were the find and OCR copy tests (this machine's clipboard); they pass with `FOLIO_E2E_FAKE_CLIPBOARD=1`. The third was `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection", which is flaky at the M13 commit too (2 of 4 runs failed there).
+  - **Packaged E2E** (`build:win`, fake clipboard): 274 of 277 passed. The three failures were hover tests in `annotations.spec.ts`; that file then passed 8 of 8 (`--repeat-each=2`), so the failures were transient.
+
+**Found along the way:**
+- **MuPDF** (D-003): reads no WebP, ignores EXIF orientation, reports 96 dpi for images without a resolution, and `asHTML` is positioned.
+- **Electron 44** (D-003): the clipboard API is async (`read()` with `ClipboardItem`, no `readImage`), and `printToPDF` margins are in inches.
+- **The test machine's clipboard** was unavailable to Electron again (as in M12). The paste test stubs the main-process clipboard; the existing opt-in `FOLIO_E2E_FAKE_CLIPBOARD=1` covers the copy tests on such machines.
+
+**Known gaps:**
+- **Office → PDF was tested with a stand-in only:** LibreOffice isn't installed on the build machine.
+- **Word export is low fidelity** (experimental): no tables, columns, exact layout, fonts or numbering definitions (lists are indented paragraphs). X2 is about fidelity.
+- **Headings are guessed from font size;** a document in one size gets paragraphs only.
+- **Markdown carries no images** (marks show where they were).
+- **Not supported:** HEIC images (neither MuPDF nor Chromium decodes them), and extracting inline images (they're counted).
+- **Web pages that depend on logins or cookies** come out as a visitor sees them (the session is new each time).
+- **Untested platforms:** macOS and Linux.
+- **A flaky E2E from before M14:** `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection" fails about half the time, at the M13 commit too.
+
+**Manual QA checklist (owner):**
+1. **Ctrl+N:** a 3-page A4 landscape document; add text or a stamp; save it.
+2. **File > Create PDF > From Images…:**
+   - pick a few phone photos (portrait and landscape) and a screenshot; reorder; A4 with Normal margins
+   - photos come out upright and landscape pages hold landscape photos
+3. **Copy a screenshot,** open a PDF, and **Edit > Paste Image as New Page:** it lands after the current page; undo works.
+4. **From HTML File…:** a saved web page (.html with its _files folder) comes out laid out and readable.
+5. **From Web Page…:** an article address; the PDF matches the page reasonably.
+6. **File > Export:**
+   - Pages as Images… (WebP, 150 dpi) and Embedded Images…: look at the folders
+   - export the same again: Folio asks before replacing
+7. **Export as Word** of a report-like PDF, and open it in Word: headings show in the navigation pane, bold and italic are kept, images are in place. Then Markdown and HTML.
+8. **From Office File…:**
+   - without LibreOffice: the note appears
+   - with LibreOffice installed: convert a .docx and an .xlsx
+9. **Interop check:**
+   - **`m14-images.pdf` and `m14-html.pdf`:** they look right in Acrobat, Preview and Chrome.
+   - **`m14-structure.docx`:** opens in Word.
+   - Acrobat ☐ Preview ☐ Chrome ☐ Word ☐
 
 ### M13: Security and properties (done on Windows, 2026-10-28)
 

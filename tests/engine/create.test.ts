@@ -8,7 +8,7 @@ import type { MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import type { ImageInput, ImagePageOptions } from '../../src/shared/convert'
 import { jpegOrientation } from '../../src/shared/exif'
-import { openPdf } from '../spikes/helpers'
+import { openPdf, saveForInterop } from '../spikes/helpers'
 
 let mupdf: MupdfModule
 
@@ -67,6 +67,21 @@ describe('images to PDF (M14, S65)', () => {
       expect(isRed(colorAt(out, 0, 0.08, 0.1)), `orientation ${o} red`).toBe(true)
       expect(isBlue(colorAt(out, 0, 0.92, 0.9)), `orientation ${o} blue`).toBe(true)
     }
+  })
+
+  it('interop file: a phone photo (EXIF 6), PNG, TIFF, GIF and JPEG 2000 on A4 with margins', () => {
+    const out = imagesToPdf(
+      [
+        { kind: 'encoded', bytes: GEN('exif-6.jpg') },
+        { kind: 'encoded', bytes: GEN('sample.png') },
+        { kind: 'encoded', bytes: STATIC('sample.tif') },
+        { kind: 'encoded', bytes: STATIC('sample.gif') },
+        { kind: 'encoded', bytes: STATIC('sample.jp2') }
+      ],
+      { size: 'a4', margin: 36, autoOrient: true }
+    )
+    saveForInterop('m14-images.pdf', out)
+    expect(openPdf(mupdf, out).countPages()).toBe(5)
   })
 
   it('JPEG and JPEG 2000 go in as they are', () => {
