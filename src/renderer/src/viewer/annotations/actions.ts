@@ -12,7 +12,8 @@ export function deleteSelectedAnnotations(commands: CommandBus, docId: string): 
   const sel = annotSelection.get()
   const v = views.get(docId)
   if (sel.docId !== docId || sel.ids.length === 0 || !v) return false
-  const list = peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page) ?? []
+  const list =
+    peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page) ?? []
   const chosen = list.filter((a) => sel.ids.includes(a.id))
   if (chosen.some((a) => !a.deletable)) {
     toast.error('Couldn’t delete', { description: 'A selected annotation is locked and can’t be changed.' })
@@ -44,7 +45,8 @@ export function nudgeSelectedAnnotations(
   const sel = annotSelection.get()
   const v = views.get(docId)
   if (sel.docId !== docId || sel.ids.length === 0 || !v) return false
-  const known = peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page)
+  const known =
+    peekAnnotations(docId, sel.page, pageVersion(v, sel.page)) ?? latestAnnotations(docId, sel.page)
   const list = (known ?? []).filter((a) => sel.ids.includes(a.id))
   if (list.length === 0 || list.some((a) => !a.movable)) return false
   // Undo the view rotation (clockwise): screen right is page +x only when unrotated.

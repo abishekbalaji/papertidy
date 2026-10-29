@@ -98,7 +98,8 @@ function readPage(page: Mupdf.Page, images: boolean): RawBlock[] {
         line = null
       },
       endTextBlock() {
-        if (block && block.length > 0) out.push({ kind: 'text', lines: block, top: blockBox[1], left: blockBox[0] })
+        if (block && block.length > 0)
+          out.push({ kind: 'text', lines: block, top: blockBox[1], left: blockBox[0] })
         block = null
       },
       onImageBlock(bbox, _transform, image) {

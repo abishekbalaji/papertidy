@@ -70,7 +70,7 @@ export function stretch(px: Uint8Array | Uint8ClampedArray): void {
   let lo = 0
   for (let acc = 0; lo < 255 && acc + (hist[lo] ?? 0) <= cut; lo++) acc += hist[lo] ?? 0
   let hi = 0
-  for (let acc = hist[0] ?? 0; hi < 255 && acc < px.length / 2; ) acc += hist[++hi] ?? 0
+  for (let acc = hist[0] ?? 0; hi < 255 && acc < px.length / 2;) acc += hist[++hi] ?? 0
   if (hi - lo < 8) return
   const k = 255 / (hi - lo)
   for (let i = 0; i < px.length; i++) px[i] = Math.max(0, Math.min(255, Math.round(((px[i] ?? 0) - lo) * k)))

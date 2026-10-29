@@ -9,7 +9,12 @@ const { basename, extname, join } = require('node:path')
 const args = process.argv.slice(2)
 const outdir = args[args.indexOf('--outdir') + 1]
 const input = args[args.length - 1]
-if (!outdir || !input || !args.includes('--headless') || !args.some((a) => a.startsWith('-env:UserInstallation=')))
+if (
+  !outdir ||
+  !input ||
+  !args.includes('--headless') ||
+  !args.some((a) => a.startsWith('-env:UserInstallation='))
+)
   process.exit(3)
 const name = basename(input)
 if (name.includes('fail')) process.exit(2)

@@ -17,7 +17,9 @@ describe('suggestedSavePath', () => {
     expect(suggestedSavePath(null, 'same', '../up/Merged.pdf')).toBe('.._up_Merged.pdf')
   })
   it('suggests name_redacted.pdf for a redacted document (M10)', () => {
-    expect(suggestedSavePath(join('docs', 'report.pdf'), 'redacted')).toBe(join('docs', 'report_redacted.pdf'))
+    expect(suggestedSavePath(join('docs', 'report.pdf'), 'redacted')).toBe(
+      join('docs', 'report_redacted.pdf')
+    )
     expect(suggestedSavePath(null, 'redacted', 'Merged.pdf')).toBe('Merged_redacted.pdf')
   })
 })

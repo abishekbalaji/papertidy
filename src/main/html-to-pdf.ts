@@ -28,7 +28,6 @@ export class ConvertError extends Error {
   }
 }
 
-
 export async function htmlToPdf(
   source: { readonly kind: 'file'; readonly path: string } | { readonly kind: 'url'; readonly url: string },
   options: HtmlPdfOptions,
