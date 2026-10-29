@@ -73,8 +73,10 @@ function textMarks(r: CompareResult): { old: Map<number, Mark[]>; new: Map<numbe
     else m.set(page, [mark])
   }
   r.text.forEach((c, change) => {
-    for (const w of c.old) for (const q of w.quads) add(old, w.page, { rect: quadRect(q), kind: c.kind, change, caret: false })
-    for (const w of c.new) for (const q of w.quads) add(neu, w.page, { rect: quadRect(q), kind: c.kind, change, caret: false })
+    for (const w of c.old)
+      for (const q of w.quads) add(old, w.page, { rect: quadRect(q), kind: c.kind, change, caret: false })
+    for (const w of c.new)
+      for (const q of w.quads) add(neu, w.page, { rect: quadRect(q), kind: c.kind, change, caret: false })
     if (c.oldAt) {
       const { page, x, y, height } = c.oldAt
       add(old, page, { rect: [x - 1, y, x + 1, y + height], kind: c.kind, change, caret: true })
@@ -159,7 +161,9 @@ function CompareBody({
       visible.flatMap(({ b }) => {
         const page = side === 'old' ? ('a' in b.row ? b.row.a : -1) : 'b' in b.row ? b.row.b : -1
         if (page < 0) return []
-        return [{ docId: session[side].docId, version: 1, page, scale: b.scale * dpr, rotation: 0, priority: 0 }]
+        return [
+          { docId: session[side].docId, version: 1, page, scale: b.scale * dpr, rotation: 0, priority: 0 }
+        ]
       })
     render.scheduler.setWanted(session.old.docId, want('old'), 'compare')
     render.scheduler.setWanted(session.new.docId, want('new'), 'compare')
@@ -209,12 +213,19 @@ function CompareBody({
 
   const currentItem = items[current]
   const currentChange = currentItem?.text ?? -1
-  const none = r.text.length === 0 && r.rows.every((x) => x.kind === 'pair') && r.visual.every((v) => v.max === 0)
+  const none =
+    r.text.length === 0 && r.rows.every((x) => x.kind === 'pair') && r.visual.every((v) => v.max === 0)
 
   return (
     <div data-testid="compare-view" className="fixed inset-0 z-40 flex flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3 text-sm">
-        <Button variant="ghost" size="icon" aria-label="Close comparison" data-testid="compare-close" onClick={close}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Close comparison"
+          data-testid="compare-close"
+          onClick={close}
+        >
           <X />
         </Button>
         <span className="min-w-0 truncate font-medium" title={`${session.old.name} → ${session.new.name}`}>
@@ -255,13 +266,29 @@ function CompareBody({
           </label>
         )}
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Previous change" data-testid="compare-prev" onClick={() => { step(-1); }}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Previous change"
+            data-testid="compare-prev"
+            onClick={() => {
+              step(-1)
+            }}
+          >
             <ChevronUp />
           </Button>
           <span className="w-20 text-center tabular-nums" data-testid="compare-position">
             {items.length === 0 ? 'No changes' : `${current < 0 ? '–' : current + 1} of ${items.length}`}
           </span>
-          <Button variant="ghost" size="icon" aria-label="Next change" data-testid="compare-next" onClick={() => { step(1); }}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Next change"
+            data-testid="compare-next"
+            onClick={() => {
+              step(1)
+            }}
+          >
             <ChevronDown />
           </Button>
         </div>
@@ -321,7 +348,8 @@ function CompareBody({
             )}
             {(summary.pagesInserted > 0 || summary.pagesDeleted > 0 || summary.pagesMoved > 0) && (
               <p data-testid="compare-summary-pages">
-                Pages: {summary.pagesInserted} inserted · {summary.pagesDeleted} deleted · {summary.pagesMoved} moved
+                Pages: {summary.pagesInserted} inserted · {summary.pagesDeleted} deleted ·{' '}
+                {summary.pagesMoved} moved
               </p>
             )}
             {summary.pagesResized > 0 && (
@@ -441,7 +469,12 @@ function RowView(props: {
         <span className="absolute text-xs text-muted-foreground" style={{ left, top: 2 }}>
           {label(side)}
         </span>
-        <div className="absolute" style={{ left, top: LABEL, width: w, height: h }} data-testid={`compare-page-${side}`} data-page={page}>
+        <div
+          className="absolute"
+          style={{ left, top: LABEL, width: w, height: h }}
+          data-testid={`compare-page-${side}`}
+          data-page={page}
+        >
           <ThumbCanvas
             render={render}
             docId={session[side].docId}
@@ -527,7 +560,8 @@ function VisualOverlay({
         if ((diff.cells[y * diff.cols + x] ?? 0) > threshold) ctx.fillRect(x * c, y * c, c, c)
     ctx.strokeStyle = 'rgb(220, 38, 38)'
     ctx.lineWidth = 2
-    for (const [x0, y0, x1, y1] of boxes) ctx.strokeRect(x0 * scale - 2, y0 * scale - 2, (x1 - x0) * scale + 4, (y1 - y0) * scale + 4)
+    for (const [x0, y0, x1, y1] of boxes)
+      ctx.strokeRect(x0 * scale - 2, y0 * scale - 2, (x1 - x0) * scale + 4, (y1 - y0) * scale + 4)
   }, [diff, threshold, scale, width, height, boxes])
   return (
     <canvas

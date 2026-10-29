@@ -41,7 +41,8 @@ function textAnnots(doc: Mupdf.PDFDocument, c: TextChange): void {
         color: c.kind === 'insert' ? GREEN : AMBER,
         opacity: 1,
         author: AUTHOR,
-        contents: c.kind === 'insert' ? `Inserted: ${c.newText}` : `Replaced “${c.oldText}” with “${c.newText}”`
+        contents:
+          c.kind === 'insert' ? `Inserted: ${c.newText}` : `Replaced “${c.oldText}” with “${c.newText}”`
       })
     return
   }
@@ -173,7 +174,12 @@ function summaryLines(r: CompareResult, o: ExportComparisonOptions): Line[] {
     line(`Old: ${o.oldName}`, false, 10, 8),
     line(`New: ${o.newName}`),
     line('Summary', true, 13, 14),
-    line(`Text: ${s.replaced} replaced, ${s.inserted} inserted, ${s.deleted} deleted (${s.wordsInserted} words in, ${s.wordsDeleted} words out)`, false, 10, 4),
+    line(
+      `Text: ${s.replaced} replaced, ${s.inserted} inserted, ${s.deleted} deleted (${s.wordsInserted} words in, ${s.wordsDeleted} words out)`,
+      false,
+      10,
+      4
+    ),
     line(`Pages: ${s.pagesInserted} inserted, ${s.pagesDeleted} deleted, ${s.pagesMoved} moved`),
     line(`Pages that look different: ${s.pagesVisual}; pages that changed size: ${s.pagesResized}`)
   ]
@@ -189,7 +195,9 @@ function summaryLines(r: CompareResult, o: ExportComparisonOptions): Line[] {
   section('Text changes', text, true)
   section('Page changes', pages, false)
   section('Looks different', looks, false)
-  out.push(line('The changes are marked on the pages that follow, as annotations by “Folio Compare”.', false, 9, 14))
+  out.push(
+    line('The changes are marked on the pages that follow, as annotations by “Folio Compare”.', false, 9, 14)
+  )
   return out
 }
 
@@ -221,7 +229,9 @@ function addSummary(
         y = PAGE.height - MARGIN
       }
       y -= step
-      pages[pages.length - 1]?.push(`BT /${l.bold ? 'F1' : 'F0'} ${num(l.size)} Tf 1 0 0 1 ${num(MARGIN + ll.x)} ${num(y)} Tm ${font.encode(ll.text)} Tj ET`)
+      pages[pages.length - 1]?.push(
+        `BT /${l.bold ? 'F1' : 'F0'} ${num(l.size)} Tf 1 0 0 1 ${num(MARGIN + ll.x)} ${num(y)} Tm ${font.encode(ll.text)} Tj ET`
+      )
     })
     y -= (LINE_HEIGHT - FIRST_BASELINE) * l.size
   }

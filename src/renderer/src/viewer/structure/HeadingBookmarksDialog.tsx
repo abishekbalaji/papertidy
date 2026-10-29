@@ -83,16 +83,22 @@ function HeadingsForm({
       )
     )
     if (!r.ok) {
-      if (r.error.code !== 'CANCELLED') toast.error('Couldn’t find headings', { description: r.error.message })
+      if (r.error.code !== 'CANCELLED')
+        toast.error('Couldn’t find headings', { description: r.error.message })
       return
     }
     if (r.value.length === 0) {
       toast.message('No headings found', {
-        description: 'Headings are found by size: lines clearly larger than the body text. This document has none.'
+        description:
+          'Headings are found by size: lines clearly larger than the body text. This document has none.'
       })
       return
     }
-    const done = await commands.run(docId, { kind: 'setBookmarks', items: r.value, mode: hasOutline ? mode : 'append' })
+    const done = await commands.run(docId, {
+      kind: 'setBookmarks',
+      items: r.value,
+      mode: hasOutline ? mode : 'append'
+    })
     if (done.ok) ui.setSidebarTab('outline')
   }
 
@@ -168,7 +174,13 @@ function HeadingsForm({
         </label>
         {!rangeOk && <p className="text-sm text-destructive">Pages must be between 1 and {pages}.</p>}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => { headingsDialog.close(); }}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              headingsDialog.close()
+            }}
+          >
             Cancel
           </Button>
           <Button type="button" data-testid="headings-go" disabled={!rangeOk} onClick={() => void run()}>

@@ -65,9 +65,18 @@ test('add from the view (renamed in place) and from selected text; undo removes 
   await win.getByTestId('page-input').press('Enter')
   const at = async (char: number, edge: 'start' | 'end') => {
     await expect
-      .poll(() => win.evaluate(({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge) ?? null, { id: doc, char, edge }))
+      .poll(() =>
+        win.evaluate(({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge) ?? null, {
+          id: doc,
+          char,
+          edge
+        })
+      )
       .not.toBeNull()
-    const p = await win.evaluate(({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge), { id: doc, char, edge })
+    const p = await win.evaluate(
+      ({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge),
+      { id: doc, char, edge }
+    )
     if (!p) throw new Error('no point')
     return p
   }
@@ -79,9 +88,14 @@ test('add from the view (renamed in place) and from selected text; undo removes 
   await win.mouse.up()
   // (The menu item: Ctrl+B is its accelerator, which synthetic keys don't reach.)
   await menu('doc-add-bookmark')
-  await expect.poll(outline).toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web', 'My place', 'Styled'])
+  await expect
+    .poll(outline)
+    .toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web', 'My place', 'Styled'])
   await expect(row('5')).toHaveAttribute('data-path', '5')
-  await expect(win.locator('[data-testid="bookmark-row"][data-path="5"]').locator('..')).toHaveAttribute('aria-selected', 'true')
+  await expect(win.locator('[data-testid="bookmark-row"][data-path="5"]').locator('..')).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
 
   await win.keyboard.press('Control+Z')
   await expect.poll(outline).toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web', 'My place'])

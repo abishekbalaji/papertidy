@@ -32,8 +32,14 @@ const REPORT = [
 ]
 
 /** Old page 1: thirty numbered lines, so one pushed off the end is easy to spot. */
-const SECTION = Array.from({ length: 30 }, (_, i) => `Section line ${i + 1} describes milestone ${i + 101} in detail.`)
-const FOLLOW = Array.from({ length: 6 }, (_, i) => `Follow up item ${i + 1} covers vendor ${i + 201} contracts.`)
+const SECTION = Array.from(
+  { length: 30 },
+  (_, i) => `Section line ${i + 1} describes milestone ${i + 101} in detail.`
+)
+const FOLLOW = Array.from(
+  { length: 6 },
+  (_, i) => `Follow up item ${i + 1} covers vendor ${i + 201} contracts.`
+)
 const APPENDIX = [
   'Appendix with archived tables',
   'Archived figures from the previous decade.',
@@ -76,7 +82,12 @@ function scanPage(b: DocBuilder): void {
     }
   const ref = b.doc.addImage(new mupdf.Image(pm))
   const res = b.doc.addObject({ XObject: { Im0: ref } })
-  b.addRawPage([0, 0, LETTER.width, LETTER.height], `q ${LETTER.width} 0 0 ${LETTER.height} 0 0 cm /Im0 Do Q`, 0, res)
+  b.addRawPage(
+    [0, 0, LETTER.width, LETTER.height],
+    `q ${LETTER.width} 0 0 ${LETTER.height} 0 0 cm /Im0 Do Q`,
+    0,
+    res
+  )
 }
 
 function build(mupdf: MupdfModule, add: (b: DocBuilder) => void): Uint8Array {

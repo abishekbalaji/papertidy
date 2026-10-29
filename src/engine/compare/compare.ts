@@ -56,10 +56,21 @@ function render(doc: Mupdf.Document, i: number, dpi: number): Mupdf.Pixmap {
  * render made garbage collection the slowest part). Take it only after the
  * last allocation: a growing WASM memory detaches earlier views.
  */
-const view = (pm: Mupdf.Pixmap): Rgb => ({ width: pm.getWidth(), height: pm.getHeight(), pixels: pm.getPixels() })
+const view = (pm: Mupdf.Pixmap): Rgb => ({
+  width: pm.getWidth(),
+  height: pm.getHeight(),
+  pixels: pm.getPixels()
+})
 
 /** Runs `fn` over renders of a page on each side, then frees them. */
-function withRenders<T>(a: Mupdf.Document, ia: number, b: Mupdf.Document, ib: number, dpi: number, fn: (a: Rgb, b: Rgb) => T): T {
+function withRenders<T>(
+  a: Mupdf.Document,
+  ia: number,
+  b: Mupdf.Document,
+  ib: number,
+  dpi: number,
+  fn: (a: Rgb, b: Rgb) => T
+): T {
   const pa = render(a, ia, dpi)
   try {
     const pb = render(b, ib, dpi)
@@ -140,7 +151,11 @@ function changes(a: readonly Word[], b: readonly Word[], pairs: Pairs): TextChan
  * reading order across the whole document (so text that only flowed onto the
  * next page isn't a change), and diffs each paired page's pixels.
  */
-export function compareDocuments(a: Mupdf.Document, b: Mupdf.Document, progress: CompareProgress): CompareResult {
+export function compareDocuments(
+  a: Mupdf.Document,
+  b: Mupdf.Document,
+  progress: CompareProgress
+): CompareResult {
   const total = a.countPages() + b.countPages()
   let done = 0
   const tick = (): void => {
@@ -167,8 +182,12 @@ export function compareDocuments(a: Mupdf.Document, b: Mupdf.Document, progress:
     else if (r.kind === 'inserted') inserted.add(r.b)
   }
   const pairs = {
-    toOld: new Map(rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.b, r.a] as const] : []))),
-    toNew: new Map(rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.a, r.b] as const] : [])))
+    toOld: new Map(
+      rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.b, r.a] as const] : []))
+    ),
+    toNew: new Map(
+      rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.a, r.b] as const] : []))
+    )
   }
   const stream = (s: Side, skip: Set<number>): Word[] => s.words.filter((_, i) => !skip.has(i)).flat()
   const text = changes(stream(sa, movedA), stream(sb, movedB), pairs)

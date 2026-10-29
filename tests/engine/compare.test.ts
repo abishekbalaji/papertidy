@@ -48,8 +48,12 @@ function compare(a: Uint8Array, b: Uint8Array): CompareResult {
 describe('token diff (M15)', () => {
   it('finds the edits, and replacements as one', () => {
     expect(diffTokens(words('a b c d'), words('a b c d'))).toEqual([])
-    expect(diffTokens(words('a b c d'), words('a x c d'))).toEqual([{ kind: 'replace', a0: 1, a1: 2, b0: 1, b1: 2 }])
-    expect(diffTokens(words('a b c'), words('a b y c'))).toEqual([{ kind: 'insert', a0: 2, a1: 2, b0: 2, b1: 3 }])
+    expect(diffTokens(words('a b c d'), words('a x c d'))).toEqual([
+      { kind: 'replace', a0: 1, a1: 2, b0: 1, b1: 2 }
+    ])
+    expect(diffTokens(words('a b c'), words('a b y c'))).toEqual([
+      { kind: 'insert', a0: 2, a1: 2, b0: 2, b1: 3 }
+    ])
     expect(diffTokens(words('a b c'), words('a c'))).toEqual([{ kind: 'delete', a0: 1, a1: 2, b0: 1, b1: 1 }])
     expect(diffTokens([], words('a b'))).toEqual([{ kind: 'insert', a0: 0, a1: 0, b0: 0, b1: 2 }])
     expect(diffTokens(words('a b'), [])).toEqual([{ kind: 'delete', a0: 0, a1: 2, b0: 0, b1: 0 }])
@@ -155,7 +159,8 @@ describe('visual diff (M15)', () => {
     const a = white(40, 40)
     const b = white(40, 40)
     // A grey block at pixels 8–15, and one faint pixel far away.
-    for (let y = 8; y < 16; y++) for (let x = 8; x < 16; x++) b.pixels.fill(100, (y * 40 + x) * 3, (y * 40 + x) * 3 + 3)
+    for (let y = 8; y < 16; y++)
+      for (let x = 8; x < 16; x++) b.pixels.fill(100, (y * 40 + x) * 3, (y * 40 + x) * 3 + 3)
     b.pixels[(36 * 40 + 36) * 3] = 250
     const d = cellDiff(a, b)
     expect(d.max).toBe(155)
@@ -246,7 +251,9 @@ describe('the comparison fixtures (M15 acceptance)', () => {
     const sensitive = regions(fig, thresholdFor(100))
     expect(sensitive).toHaveLength(2)
     const patch = sensitive.find((b) => b[0] > FIGURE_BLOCK[2]) ?? [0, 0, 0, 0]
-    patch.forEach((v, i) => { expect(Math.abs(v - (FAINT_PATCH[i] ?? 0))).toBeLessThanOrEqual(CELL_PT); })
+    patch.forEach((v, i) => {
+      expect(Math.abs(v - (FAINT_PATCH[i] ?? 0))).toBeLessThanOrEqual(CELL_PT)
+    })
     expect(r.visual.find((v) => v.row === rowOf(6))?.max).toBe(0)
     expect(r.visual.find((v) => v.row === rowOf(5))?.max).toBe(0)
     // Letter → A4: the size change is flagged, nothing else.
@@ -313,7 +320,11 @@ describe('Export Annotated PDF (M15)', () => {
       return exportComparison(
         doc,
         r,
-        { oldName: 'compare-old.pdf', newName: 'compare-new.pdf', threshold: thresholdFor(DEFAULT_SENSITIVITY) },
+        {
+          oldName: 'compare-old.pdf',
+          newName: 'compare-new.pdf',
+          threshold: thresholdFor(DEFAULT_SENSITIVITY)
+        },
         loadFont({ kind: 'bundled', id: 'noto-sans' }, font('400Regular/NotoSans_400Regular.ttf')),
         loadFont({ kind: 'bundled', id: 'noto-sans-bold' }, font('700Bold/NotoSans_700Bold.ttf')),
         password
@@ -383,7 +394,9 @@ describe('Export Annotated PDF (M15)', () => {
       ])
       // Visual boxes only where the change isn't text: none on the shifted text pages.
       expect(at(3)).toEqual([])
-      expect(at(5).map((a) => [a.type, a.contents])).toEqual([['Square', 'Looks different from the old version']])
+      expect(at(5).map((a) => [a.type, a.contents])).toEqual([
+        ['Square', 'Looks different from the old version']
+      ])
       expect(at(6)).toEqual([])
       expect(at(7).map((a) => [a.type, a.contents])).toEqual([
         ['Text', 'Page size changed: 612 × 792 pt to 595 × 842 pt']
@@ -396,7 +409,10 @@ describe('Export Annotated PDF (M15)', () => {
   it('a password-protected new version: the comparison is written without its password', () => {
     const src = open(fixture('compareNew').bytes()).asPDF()
     if (!src) throw new Error('pdf')
-    const locked = src.saveToBuffer('encrypt=aes-256,user-password=open,owner-password=owner').asUint8Array().slice()
+    const locked = src
+      .saveToBuffer('encrypt=aes-256,user-password=open,owner-password=owner')
+      .asUint8Array()
+      .slice()
     src.destroy()
     const { bytes } = exported(locked, 'owner')
     const doc = open(bytes)

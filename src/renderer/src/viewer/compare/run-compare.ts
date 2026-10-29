@@ -51,7 +51,8 @@ export async function runCompare(
     )
   })
   if (!r.ok) {
-    if (r.error.code !== 'CANCELLED') toast.error('Couldn’t compare the documents', { description: r.error.message })
+    if (r.error.code !== 'CANCELLED')
+      toast.error('Couldn’t compare the documents', { description: r.error.message })
     return
   }
   const n = next++

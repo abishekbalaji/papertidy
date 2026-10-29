@@ -7,7 +7,8 @@ export interface ChangeItem {
   readonly side: 'old' | 'new'
   readonly y: number
   readonly label: string
-  readonly kind: 'insert' | 'delete' | 'replace' | 'page-inserted' | 'page-deleted' | 'page-moved' | 'visual' | 'size'
+  readonly kind:
+    'insert' | 'delete' | 'replace' | 'page-inserted' | 'page-deleted' | 'page-moved' | 'visual' | 'size'
   /** Index into result.text for text changes. */
   readonly text?: number
 }
@@ -39,7 +40,13 @@ export function changeList(r: CompareResult, mode: 'text' | 'visual', threshold:
     if (row.kind === 'deleted')
       items.push({ row: i, side: 'old', y: 0, kind: 'page-deleted', label: `Old page ${row.a + 1} deleted` })
     else if (row.kind === 'inserted')
-      items.push({ row: i, side: 'new', y: 0, kind: 'page-inserted', label: `New page ${row.b + 1} inserted` })
+      items.push({
+        row: i,
+        side: 'new',
+        y: 0,
+        kind: 'page-inserted',
+        label: `New page ${row.b + 1} inserted`
+      })
     else if (row.kind === 'moved')
       items.push({
         row: i,
@@ -65,7 +72,8 @@ export function changeList(r: CompareResult, mode: 'text' | 'visual', threshold:
       if (v.sizeChanged) {
         const a = row && 'a' in row ? r.old.sizes[row.a] : undefined
         const b = row && 'b' in row ? r.new.sizes[row.b] : undefined
-        const size = (s: typeof a): string => (s ? `${Math.round(s.width)} × ${Math.round(s.height)} pt` : '?')
+        const size = (s: typeof a): string =>
+          s ? `${Math.round(s.width)} × ${Math.round(s.height)} pt` : '?'
         items.push({
           row: v.row,
           side: 'new',
@@ -86,6 +94,9 @@ export function changeList(r: CompareResult, mode: 'text' | 'visual', threshold:
       })
     }
   }
-  const order = { 'page-deleted': 0, 'page-inserted': 0, 'page-moved': 0, size: 1 } as Record<string, number | undefined>
+  const order = { 'page-deleted': 0, 'page-inserted': 0, 'page-moved': 0, size: 1 } as Record<
+    string,
+    number | undefined
+  >
   return items.sort((p, q) => p.row - q.row || (order[p.kind] ?? 2) - (order[q.kind] ?? 2) || p.y - q.y)
 }

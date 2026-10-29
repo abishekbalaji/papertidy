@@ -131,7 +131,8 @@ export function structureFixtures(mupdf: MupdfModule): Fixture[] {
       file: 'layers.pdf',
       bytes: layers(mupdf),
       entry: {
-        description: 'Four layers: Base (on), Notes (off), Print only (print usage), Locked (on, locked) (M16)',
+        description:
+          'Four layers: Base (on), Notes (off), Print only (print usage), Locked (on, locked) (M16)',
         pageCount: 1,
         expect: { layers: ['Base', 'Notes', 'Print only', 'Locked'] }
       }

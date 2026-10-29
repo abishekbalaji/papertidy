@@ -134,7 +134,10 @@ export interface CompareSummary {
 
 const wordCount = (s: string): number => (s.trim() ? s.trim().split(/\s+/).length : 0)
 
-export function summarize(r: Pick<CompareResult, 'rows' | 'text' | 'visual'>, threshold: number): CompareSummary {
+export function summarize(
+  r: Pick<CompareResult, 'rows' | 'text' | 'visual'>,
+  threshold: number
+): CompareSummary {
   let inserted = 0
   let deleted = 0
   let replaced = 0

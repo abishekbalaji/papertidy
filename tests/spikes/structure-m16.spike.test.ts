@@ -56,7 +56,8 @@ function relink(parent: Mupdf.PDFObject, children: Mupdf.PDFObject[]): void {
 /** Visible descendants when open; sets /Count as the spec says (negative when closed). */
 function recount(o: Mupdf.PDFObject, isRoot: boolean): number {
   let visible = 0
-  for (const k of kids(o)) visible += 1 + (k.get('Count').asNumber() > 0 ? recount(k, false) : (recount(k, false), 0))
+  for (const k of kids(o))
+    visible += 1 + (k.get('Count').asNumber() > 0 ? recount(k, false) : (recount(k, false), 0))
   const n = kids(o).length
   if (n === 0) o.delete('Count')
   else if (isRoot) o.put('Count', visible)
@@ -110,7 +111,10 @@ describe('M16 spikes', () => {
       if (item) it.insert(item)
       doc.endOperation()
       const first = kids(root)[0]
-      log('iterator round trip keeps', { colour: first?.get('C').toString(), flags: first?.get('F').toString() })
+      log('iterator round trip keeps', {
+        colour: first?.get('C').toString(),
+        flags: first?.get('F').toString()
+      })
     } finally {
       doc.destroy()
     }
@@ -141,7 +145,9 @@ describe('M16 spikes', () => {
         return out
       }
       const shown = (usage: string): Record<string, boolean> =>
-        Object.fromEntries(Object.keys(LAYER_BLOCKS).map((k) => [k, colourAt(usage, k).join() !== '255,255,255']))
+        Object.fromEntries(
+          Object.keys(LAYER_BLOCKS).map((k) => [k, colourAt(usage, k).join() !== '255,255,255'])
+        )
       log('view', shown('View'), 'print', shown('Print'))
       expect(shown('View')).toEqual({ Base: true, Notes: false, 'Print only': false, Locked: true })
       expect(shown('Print')).toMatchObject({ Base: true, Notes: false, 'Print only': true, Locked: true })
@@ -160,13 +166,25 @@ describe('M16 spikes', () => {
       } catch (e) {
         journal = String(e)
       }
-      log('toggle outside an operation', threw || 'ok', 'unsaved', doc.hasUnsavedChanges(), 'journal', journal)
+      log(
+        'toggle outside an operation',
+        threw || 'ok',
+        'unsaved',
+        doc.hasUnsavedChanges(),
+        'journal',
+        journal
+      )
       expect(shown('View').Notes).toBe(true)
       // Turning a layer off that the print event turns on: print still shows it?
       doc.setLayerVisible(index('Print only'), false)
       log('print only, toggled off: view', shown('View')['Print only'], 'print', shown('Print')['Print only'])
       const saved = openPdf(mupdf, save(doc, 'garbage'))
-      log('saved file has Notes', saved.isLayerVisible(index('Notes')) ? 'on' : 'off', 'D/OFF', saved.getTrailer().get('Root').get('OCProperties').get('D').get('OFF').toString())
+      log(
+        'saved file has Notes',
+        saved.isLayerVisible(index('Notes')) ? 'on' : 'off',
+        'D/OFF',
+        saved.getTrailer().get('Root').get('OCProperties').get('D').get('OFF').toString()
+      )
       saved.destroy()
       page.destroy()
     } finally {

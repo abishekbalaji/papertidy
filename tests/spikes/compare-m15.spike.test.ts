@@ -81,7 +81,9 @@ describe('M15 spikes', () => {
       const want = FIGURE_BLOCK.map((v) => v * SCALE)
       log('figure diff px', box, 'block px', want)
       // Within a pixel of the block (anti-aliased edges).
-      box?.forEach((v, i) => { expect(Math.abs(v - (want[i] ?? 0))).toBeLessThanOrEqual(1); })
+      box?.forEach((v, i) => {
+        expect(Math.abs(v - (want[i] ?? 0))).toBeLessThanOrEqual(1)
+      })
       // The scan pages match exactly, and carry no text.
       const s = render(one, 6)
       const t = render(neu, 6)
@@ -134,7 +136,12 @@ describe('M15 spikes', () => {
         b.destroy()
       }
       const visualMs = performance.now() - t
-      log('100 pages', { words, textMs: Math.round(textMs), visualMs: Math.round(visualMs), cellsPerPage: cells / 100 })
+      log('100 pages', {
+        words,
+        textMs: Math.round(textMs),
+        visualMs: Math.round(visualMs),
+        cellsPerPage: cells / 100
+      })
       expect(words).toBeGreaterThan(30_000)
     } finally {
       doc.destroy()

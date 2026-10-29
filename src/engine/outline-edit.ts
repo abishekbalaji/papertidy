@@ -136,7 +136,12 @@ export function exists(doc: Mupdf.PDFDocument, path: OutlinePath): boolean {
   return path.length > 0 && itemAt(doc, path) !== null
 }
 
-export function addBookmark(doc: Mupdf.PDFDocument, parent: OutlinePath, index: number, b: NewBookmark): void {
+export function addBookmark(
+  doc: Mupdf.PDFDocument,
+  parent: OutlinePath,
+  index: number,
+  b: NewBookmark
+): void {
   const p = parent.length === 0 ? root(doc, true) : itemAt(doc, parent)
   if (!p) throw new Error('NOT_FOUND')
   const kids = children(p)
@@ -160,7 +165,9 @@ export function deleteBookmarks(doc: Mupdf.PDFDocument, paths: readonly OutlineP
     if (!parent.isDictionary()) continue
     relink(
       parent,
-      children(parent).filter((k) => !k.isIndirect() || !item.isIndirect() || k.asIndirect() !== item.asIndirect())
+      children(parent).filter(
+        (k) => !k.isIndirect() || !item.isIndirect() || k.asIndirect() !== item.asIndirect()
+      )
     )
   }
   finish(doc)
@@ -174,14 +181,24 @@ export const within = (inner: OutlinePath, outer: OutlinePath): boolean =>
  * Moves the item at `from` to be child `index` of `parent` (index among the
  * parent's children without the moved item). Not into itself.
  */
-export function moveBookmark(doc: Mupdf.PDFDocument, from: OutlinePath, parent: OutlinePath, index: number): void {
+export function moveBookmark(
+  doc: Mupdf.PDFDocument,
+  from: OutlinePath,
+  parent: OutlinePath,
+  index: number
+): void {
   if (within(parent, from)) throw new Error('BAD_VALUE')
   const item = itemAt(doc, from)
   const target = parent.length === 0 ? root(doc, false) : itemAt(doc, parent)
   if (!item || !target || from.length === 0) throw new Error('NOT_FOUND')
-  const same = (k: Mupdf.PDFObject): boolean => k.isIndirect() && item.isIndirect() && k.asIndirect() === item.asIndirect()
+  const same = (k: Mupdf.PDFObject): boolean =>
+    k.isIndirect() && item.isIndirect() && k.asIndirect() === item.asIndirect()
   const oldParent = item.get('Parent')
-  if (oldParent.isDictionary()) relink(oldParent, children(oldParent).filter((k) => !same(k)))
+  if (oldParent.isDictionary())
+    relink(
+      oldParent,
+      children(oldParent).filter((k) => !same(k))
+    )
   const kids = children(target).filter((k) => !same(k))
   kids.splice(Math.min(Math.max(0, index), kids.length), 0, item)
   relink(target, kids)
@@ -190,7 +207,11 @@ export function moveBookmark(doc: Mupdf.PDFDocument, from: OutlinePath, parent: 
 }
 
 /** Bookmarks from headings (M16): replaces the outline, or adds after it. */
-export function setBookmarks(doc: Mupdf.PDFDocument, items: readonly NewBookmark[], mode: 'replace' | 'append'): void {
+export function setBookmarks(
+  doc: Mupdf.PDFDocument,
+  items: readonly NewBookmark[],
+  mode: 'replace' | 'append'
+): void {
   const r = root(doc, true)
   if (!r) return
   const kept = mode === 'append' ? children(r) : []

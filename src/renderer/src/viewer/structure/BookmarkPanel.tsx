@@ -97,7 +97,13 @@ export function BookmarkPanel({
         setExpanded((x) => ({ ...x, [key(into)]: true }))
         void moveBookmark(commands, docId, selected, into, nodeAt(outline, into)?.children.length ?? 0)
       } else if (e.key === 'ArrowLeft' && parent.length > 0)
-        void moveBookmark(commands, docId, selected, parent.slice(0, -1), (parent[parent.length - 1] ?? 0) + 1)
+        void moveBookmark(
+          commands,
+          docId,
+          selected,
+          parent.slice(0, -1),
+          (parent[parent.length - 1] ?? 0) + 1
+        )
       else return
       e.preventDefault()
       return
@@ -110,7 +116,8 @@ export function BookmarkPanel({
       setExpanded((x) => ({ ...x, [key(selected)]: false }))
     else if (e.key === 'Enter' && node) onActivate(node)
     else if (e.key === 'F2' && selected) bookmarkUi.edit(docId, selected)
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) void deleteBookmark(commands, docId, selected)
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && selected)
+      void deleteBookmark(commands, docId, selected)
     else return
     e.preventDefault()
     // Keep the panel's own keys away from the document (arrows nudge, Delete deletes annotations).
@@ -329,7 +336,10 @@ function Item({ node, path, ctx }: { node: OutlineNode; path: OutlinePath; ctx: 
             type="button"
             tabIndex={-1}
             data-testid="outline-item"
-            className={cn('min-w-0 flex-1 truncate py-1 pr-2 text-left', node.target === null && 'text-muted-foreground')}
+            className={cn(
+              'min-w-0 flex-1 truncate py-1 pr-2 text-left',
+              node.target === null && 'text-muted-foreground'
+            )}
             title={node.title}
             onClick={() => {
               ctx.activate(path, node)
@@ -354,7 +364,13 @@ function Item({ node, path, ctx }: { node: OutlineNode; path: OutlinePath; ctx: 
 }
 
 /** Rename in place: Enter or leaving the box keeps it, Esc doesn't. */
-function RenameBox({ title, onDone }: { title: string; onDone: (title: string | null) => void }): React.JSX.Element {
+function RenameBox({
+  title,
+  onDone
+}: {
+  title: string
+  onDone: (title: string | null) => void
+}): React.JSX.Element {
   const [value, setValue] = useState(title)
   const done = useRef(false)
   const finish = (v: string | null): void => {

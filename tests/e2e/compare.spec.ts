@@ -50,9 +50,14 @@ test('compare a file with the open document: summary, highlights on both sides, 
   await expect(view.getByTestId('compare-old-name')).toHaveText('compare-old.pdf')
   await expect(view.getByTestId('compare-new-name')).toHaveText('compare-new.pdf')
   await expect(view.getByTestId('compare-summary-text')).toHaveText('1 replaced · 2 inserted · 1 deleted')
-  await expect(view.getByTestId('compare-summary-pages')).toHaveText('Pages: 1 inserted · 1 deleted · 1 moved')
+  await expect(view.getByTestId('compare-summary-pages')).toHaveText(
+    'Pages: 1 inserted · 1 deleted · 1 moved'
+  )
   // Rows: the moved glossary first, then the pairs; the deleted page sits opposite a placeholder.
-  await expect(view.locator('[data-testid="compare-row"][data-row="0"]')).toHaveAttribute('data-kind', 'moved')
+  await expect(view.locator('[data-testid="compare-row"][data-row="0"]')).toHaveAttribute(
+    'data-kind',
+    'moved'
+  )
   const changes = view.getByTestId('compare-change')
   await expect(changes).toHaveCount(7)
   await expect(changes.nth(0)).toHaveText('Old page 6 moved to page 1')
@@ -61,8 +66,12 @@ test('compare a file with the open document: summary, highlights on both sides, 
   const row1 = view.locator('[data-testid="compare-row"][data-row="1"]')
   await expect(row1.locator('[data-testid="compare-page-old"] [data-kind="replace"]')).toHaveCount(1)
   await expect(row1.locator('[data-testid="compare-page-new"] [data-kind="replace"]')).toHaveCount(1)
-  await expect(row1.locator('[data-testid="compare-page-old"] [data-caret][data-kind="insert"]')).toHaveCount(1)
-  await expect(row1.locator('[data-testid="compare-page-new"] [data-caret][data-kind="delete"]')).toHaveCount(1)
+  await expect(row1.locator('[data-testid="compare-page-old"] [data-caret][data-kind="insert"]')).toHaveCount(
+    1
+  )
+  await expect(row1.locator('[data-testid="compare-page-new"] [data-caret][data-kind="delete"]')).toHaveCount(
+    1
+  )
   // Both pages drawn.
   await expect(row1.locator('canvas[data-drawn="true"]')).toHaveCount(2)
 
@@ -151,7 +160,9 @@ test('visual view: changed areas boxed; the sensitivity slider brings in a faint
 
   await view.getByTestId('compare-mode-visual').click()
   await expect(view.getByTestId('compare-summary-visual')).toHaveText('4 pages look different')
-  await expect(view.getByTestId('compare-change').filter({ hasText: 'Page 8: size 612 × 792 pt to 595 × 842 pt' })).toHaveCount(1)
+  await expect(
+    view.getByTestId('compare-change').filter({ hasText: 'Page 8: size 612 × 792 pt to 595 × 842 pt' })
+  ).toHaveCount(1)
   await view.getByText('Page 6: 1 area looks different').click()
   const figure = view.locator('[data-testid="compare-row"]').filter({ hasText: 'New page 6' })
   const overlay = figure.locator('[data-testid="compare-page-new"] [data-testid="compare-visual"]')
@@ -221,5 +232,7 @@ test('a password-protected file: locked until its password is given, then compar
   const view = win.getByTestId('compare-view')
   await expect(view).toBeVisible({ timeout: 30_000 })
   await expect(view.getByTestId('compare-old-name')).toHaveText('encrypted-user.pdf')
-  await expect(view.locator('[data-testid="compare-page-old"] canvas[data-drawn="true"]').first()).toBeVisible()
+  await expect(
+    view.locator('[data-testid="compare-page-old"] canvas[data-drawn="true"]').first()
+  ).toBeVisible()
 })

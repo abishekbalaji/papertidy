@@ -66,7 +66,12 @@ describe('bookmark editing (M16)', () => {
     })
     expect(r.state.undoLabel).toBe('Add Bookmark')
     expect(r.change).toMatchObject({ pages: [], structure: true })
-    expect(tree(e)).toEqual(['Intro', ['Chapter A', ['A.1', 'Between A.1 and A.2', 'A.2']], 'Next page', 'Web'])
+    expect(tree(e)).toEqual([
+      'Intro',
+      ['Chapter A', ['A.1', 'Between A.1 and A.2', 'A.2']],
+      'Next page',
+      'Web'
+    ])
     // An XYZ destination on page 3 at the point (page space y 100 → user space 692).
     const added = expectOk(e.outline('d'))[1]?.children[1]
     expect(added?.target).toMatchObject({ kind: 'page', page: 2 })
@@ -98,7 +103,12 @@ describe('bookmark editing (M16)', () => {
     for (let i = 0; i < 5; i++) expectOk(e.undo('d'))
     expect(tree(e)).toEqual(start)
     expectOk(e.redo('d'))
-    expect(tree(e)).toEqual(['Intro', ['Chapter A', ['A.1', 'Between A.1 and A.2', 'A.2']], 'Next page', 'Web'])
+    expect(tree(e)).toEqual([
+      'Intro',
+      ['Chapter A', ['A.1', 'Between A.1 and A.2', 'A.2']],
+      'Next page',
+      'Web'
+    ])
   })
 
   it('refuses moves into itself, missing paths, empty titles and pages that don’t exist', () => {
@@ -112,7 +122,12 @@ describe('bookmark editing (M16)', () => {
     expect(bad({ kind: 'renameBookmark', path: [0], title: ' \n ' })).toBe('BAD_VALUE')
     expect(bad({ kind: 'deleteBookmarks', paths: [] })).toBe('NOT_FOUND')
     expect(
-      bad({ kind: 'addBookmark', parent: [], index: 0, bookmark: { title: 'x', dest: { page: 99, x: null, y: null } } })
+      bad({
+        kind: 'addBookmark',
+        parent: [],
+        index: 0,
+        bookmark: { title: 'x', dest: { page: 99, x: null, y: null } }
+      })
     ).toBe('BAD_VALUE')
     expect(tree(e)).toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web'])
   })
@@ -120,7 +135,12 @@ describe('bookmark editing (M16)', () => {
   it('a document without bookmarks gets its first one', () => {
     const e = opened('simple')
     expect(tree(e)).toEqual([])
-    run(e, { kind: 'addBookmark', parent: [], index: 0, bookmark: { title: 'Start', dest: { page: 0, x: null, y: 0 } } })
+    run(e, {
+      kind: 'addBookmark',
+      parent: [],
+      index: 0,
+      bookmark: { title: 'Start', dest: { page: 0, x: null, y: 0 } }
+    })
     expect(tree(e)).toEqual(['Start'])
     expect(saved(e)).toEqual({ titles: ['Start'], counts: [1, null] })
   })

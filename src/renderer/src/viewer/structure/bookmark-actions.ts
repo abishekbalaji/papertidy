@@ -46,7 +46,10 @@ export function nodeAt(outline: readonly OutlineNode[], path: OutlinePath): Outl
 }
 
 /** Where a new bookmark goes: after the selected one, or at the end. */
-function insertionPoint(docId: string, outline: readonly OutlineNode[]): { parent: OutlinePath; index: number } {
+function insertionPoint(
+  docId: string,
+  outline: readonly OutlineNode[]
+): { parent: OutlinePath; index: number } {
   const sel = bookmarkUi.selected(docId)
   if (sel && nodeAt(outline, sel)) return { parent: sel.slice(0, -1), index: (sel[sel.length - 1] ?? 0) + 1 }
   return { parent: [], index: outline.length }
@@ -84,7 +87,11 @@ function fromView(docId: string): { title: string; dest: BookmarkDest } | null {
  * or at the top of the current view, then renamed in place. It goes after
  * the selected bookmark, or at the end.
  */
-export async function addBookmarkHere(render: RenderService, commands: CommandBus, docId: string): Promise<void> {
+export async function addBookmarkHere(
+  render: RenderService,
+  commands: CommandBus,
+  docId: string
+): Promise<void> {
   const what = (await fromSelection(render, docId)) ?? fromView(docId)
   if (!what) return
   const outline = await render.host.outline(docId)

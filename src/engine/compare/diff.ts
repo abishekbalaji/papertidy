@@ -24,7 +24,11 @@ export function diffTokens(a: readonly string[], b: readonly string[], cap = DEF
   const push = (op: Op, ai: number, bi: number, n: number): void => {
     if (n <= 0) return
     const last = runs[runs.length - 1]
-    if (last?.op === op && last.a + (op === 'insert' ? 0 : last.n) === ai && last.b + (op === 'delete' ? 0 : last.n) === bi)
+    if (
+      last?.op === op &&
+      last.a + (op === 'insert' ? 0 : last.n) === ai &&
+      last.b + (op === 'delete' ? 0 : last.n) === bi
+    )
       last.n += n
     else runs.push({ op, a: ai, b: bi, n })
   }
@@ -178,7 +182,9 @@ function myers(
     const sx = down ? px : px + 1
     const sy = down ? py + 1 : py
     if (x > sx) back.push({ op: 'equal', a: a0 + sx, b: b0 + sy, n: x - sx })
-    back.push(down ? { op: 'insert', a: a0 + px, b: b0 + py, n: 1 } : { op: 'delete', a: a0 + px, b: b0 + py, n: 1 })
+    back.push(
+      down ? { op: 'insert', a: a0 + px, b: b0 + py, n: 1 } : { op: 'delete', a: a0 + px, b: b0 + py, n: 1 }
+    )
     x = px
     y = py
   }

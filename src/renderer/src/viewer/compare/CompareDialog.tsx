@@ -62,7 +62,9 @@ function CompareForm({
   const probe = async (
     bytes: Uint8Array,
     password?: string
-  ): Promise<{ readonly ok: true; readonly locked: boolean } | { readonly ok: false; readonly message: string }> => {
+  ): Promise<
+    { readonly ok: true; readonly locked: boolean } | { readonly ok: false; readonly message: string }
+  > => {
     const r = await host.runJob(async (api) => ({
       ok: true as const,
       value: await api.probeFiles([{ bytes, ...(password ? { password } : {}) }])
@@ -70,7 +72,9 @@ function CompareForm({
     const p = r.ok ? r.value[0] : r
     if (!p) return { ok: false, message: 'Couldn’t read the file.' }
     if (p.ok) return { ok: true, locked: false }
-    return p.error.code === 'PASSWORD_REQUIRED' ? { ok: true, locked: true } : { ok: false, message: p.error.message }
+    return p.error.code === 'PASSWORD_REQUIRED'
+      ? { ok: true, locked: true }
+      : { ok: false, message: p.error.message }
   }
 
   const chooseFile = async (set: (p: Pick) => void): Promise<void> => {
@@ -83,7 +87,9 @@ function CompareForm({
       if (r.ok) set({ kind: 'file', name: h.name, bytes, locked: r.locked, password: '', error: null })
       else toast.error(`Can’t compare “${h.name}”`, { description: r.message })
     } catch (err) {
-      toast.error(`Couldn’t read “${h.name}”`, { description: err instanceof Error ? err.message : String(err) })
+      toast.error(`Couldn’t read “${h.name}”`, {
+        description: err instanceof Error ? err.message : String(err)
+      })
     } finally {
       setBusy(false)
     }
@@ -94,11 +100,16 @@ function CompareForm({
     setBusy(true)
     const r = await probe(p.bytes, p.password)
     setBusy(false)
-    set(r.ok && !r.locked ? { ...p, locked: false, error: null } : { ...p, error: 'That password is not correct.' })
+    set(
+      r.ok && !r.locked
+        ? { ...p, locked: false, error: null }
+        : { ...p, error: 'That password is not correct.' }
+    )
   }
 
   const input = async (p: Pick): Promise<CompareInput | string> => {
-    if (p.kind === 'file') return { name: p.name, bytes: p.bytes, ...(p.password ? { password: p.password } : {}) }
+    if (p.kind === 'file')
+      return { name: p.name, bytes: p.bytes, ...(p.password ? { password: p.password } : {}) }
     if (p.kind !== 'tab') return 'Choose both documents.'
     const now = await host.currentBytes(p.tabId)
     if (!now.ok) return now.error.message
@@ -111,14 +122,20 @@ function CompareForm({
   }
 
   const ready =
-    !busy && old.kind !== 'none' && neu.kind !== 'none' && !(old.kind === 'file' && old.locked) && !(neu.kind === 'file' && neu.locked)
+    !busy &&
+    old.kind !== 'none' &&
+    neu.kind !== 'none' &&
+    !(old.kind === 'file' && old.locked) &&
+    !(neu.kind === 'file' && neu.locked)
 
   const run = async (): Promise<void> => {
     setBusy(true)
     const [a, b] = await Promise.all([input(old), input(neu)])
     setBusy(false)
     if (typeof a === 'string' || typeof b === 'string') {
-      toast.error('Couldn’t compare the documents', { description: typeof a === 'string' ? a : typeof b === 'string' ? b : '' })
+      toast.error('Couldn’t compare the documents', {
+        description: typeof a === 'string' ? a : typeof b === 'string' ? b : ''
+      })
       return
     }
     compare.closeDialog()
@@ -207,7 +224,13 @@ function CompareForm({
         </div>
         {side('New version', 'new', neu, setNeu)}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => { compare.closeDialog(); }}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              compare.closeDialog()
+            }}
+          >
             Cancel
           </Button>
           <Button type="button" data-testid="compare-go" disabled={!ready} onClick={() => void run()}>
