@@ -68,6 +68,10 @@ import { ConvertDialogs } from './viewer/convert/ConvertDialogs'
 import { convertDialog, officeToPdf } from './viewer/convert/html-office'
 import { chooseImages, createDialogs, pasteImagePage } from './viewer/convert/create'
 import { ocrDialogs } from './ocr/run-ocr'
+import { CompareDialog } from './viewer/compare/CompareDialog'
+import { CompareView } from './viewer/compare/CompareView'
+import { compare } from './viewer/compare/compare-store'
+import { compareWithSaved } from './viewer/compare/run-compare'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -210,6 +214,12 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'officeToPdf':
           void officeToPdf(docs)
+          break
+        case 'compareDocuments':
+          compare.openDialog(active && views.get(active) ? active : null)
+          break
+        case 'compareWithSaved':
+          if (active && views.get(active)) void compareWithSaved(render.host, render, docs, active)
           break
         case 'newDocument':
           createDialogs.openNewDocument()
@@ -385,6 +395,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     // Windows/Linux: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z come here (the menu only
     // displays them), so text fields keep their native undo. macOS uses the menu.
     const onKeyDown = (e: KeyboardEvent): void => {
+      // The comparison (M15) covers the document: its keys aren't the document's.
+      if (compare.isOpen()) return
       const target = e.target instanceof Element ? e.target : null
       // Tab while a field's page re-renders (the focus is briefly nowhere): go on from that field (M6).
       const field = useFormUi.getState().focus
@@ -538,6 +550,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         activeId={active?.status.kind === 'ready' ? active.id : null}
       />
       <PresentationMode render={render} />
+      <CompareDialog render={render} docs={docs} />
+      <CompareView render={render} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>
   )

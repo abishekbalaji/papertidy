@@ -213,6 +213,8 @@ describe('the comparison fixtures (M15 acceptance)', () => {
     expect(insert?.new[0]?.page).toBe(1)
     expect(del?.newAt?.page).toBe(1)
     expect(line?.new.every((w) => w.page === 2)).toBe(true)
+    // At a page break the caret goes on the paired page: before old page 2's first word.
+    expect(line?.oldAt?.page).toBe(1)
     // The word's quad covers the word: "seven" sits on the report's second line.
     const q = replace?.old[0]?.quads[0] ?? []
     expect(q[0]).toBeGreaterThan(72)

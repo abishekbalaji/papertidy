@@ -432,6 +432,22 @@ export function installMenu(
       label: '&Document',
       submenu: [
         {
+          id: 'doc-compare',
+          label: 'Compare Documents…',
+          click: () => {
+            actions.command('compareDocuments')
+          }
+        },
+        {
+          id: 'doc-compare-saved',
+          label: 'Compare with Saved Version',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('compareWithSaved')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-organize',
           label: 'Organize Pages',
           accelerator: 'CmdOrCtrl+Shift+O',

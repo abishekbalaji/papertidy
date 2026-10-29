@@ -384,6 +384,8 @@ export type MenuCommand =
   | 'htmlToPdf'
   | 'urlToPdf'
   | 'officeToPdf'
+  | 'compareDocuments'
+  | 'compareWithSaved'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

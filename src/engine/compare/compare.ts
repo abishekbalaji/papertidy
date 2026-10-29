@@ -97,15 +97,26 @@ const before = (w: Word): Anchor | null => {
   return q ? { page: w.page, x: q[0] ?? 0, y: q[1] ?? 0, height: (q[5] ?? 0) - (q[1] ?? 0) } : null
 }
 
-/** Where an edit lands on a side it has no words on: after the word before it, or before the one after. */
-function anchor(words: readonly Word[], at: number): Anchor | null {
+/**
+ * Where an edit lands on a side it has no words on: between the word before
+ * it and the one after. At a page break, the one on `page` (the page paired
+ * with where the change is) wins, so a caret shows next to its change.
+ */
+function anchor(words: readonly Word[], at: number, page: number | undefined): Anchor | null {
   const prev = words[at - 1]
-  if (prev) return after(prev)
   const next = words[at]
+  if (next && next.page === page) return before(next)
+  if (prev) return after(prev)
   return next ? before(next) : null
 }
 
-function changes(a: readonly Word[], b: readonly Word[]): TextChange[] {
+/** Page pairs both ways (pairs and moved pages). */
+interface Pairs {
+  readonly toOld: ReadonlyMap<number, number>
+  readonly toNew: ReadonlyMap<number, number>
+}
+
+function changes(a: readonly Word[], b: readonly Word[], pairs: Pairs): TextChange[] {
   return diffTokens(
     a.map((w) => w.text),
     b.map((w) => w.text)
@@ -118,8 +129,8 @@ function changes(a: readonly Word[], b: readonly Word[]): TextChange[] {
       newText: neu.map((w) => w.text).join(' '),
       old: old.map(({ page, quads }) => ({ page, quads })),
       new: neu.map(({ page, quads }) => ({ page, quads })),
-      oldAt: old.length ? null : anchor(a, e.a0),
-      newAt: neu.length ? null : anchor(b, e.b0)
+      oldAt: old.length ? null : anchor(a, e.a0, pairs.toOld.get(neu[0]?.page ?? -1)),
+      newAt: neu.length ? null : anchor(b, e.b0, pairs.toNew.get(old[0]?.page ?? -1))
     }
   })
 }
@@ -155,12 +166,16 @@ export function compareDocuments(a: Mupdf.Document, b: Mupdf.Document, progress:
     } else if (r.kind === 'deleted') deleted.add(r.a)
     else if (r.kind === 'inserted') inserted.add(r.b)
   }
+  const pairs = {
+    toOld: new Map(rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.b, r.a] as const] : []))),
+    toNew: new Map(rows.flatMap((r) => (r.kind === 'pair' || r.kind === 'moved' ? [[r.a, r.b] as const] : [])))
+  }
   const stream = (s: Side, skip: Set<number>): Word[] => s.words.filter((_, i) => !skip.has(i)).flat()
-  const text = changes(stream(sa, movedA), stream(sb, movedB))
+  const text = changes(stream(sa, movedA), stream(sb, movedB), pairs)
     // A deleted or inserted page is reported as that; its words aren't listed again.
     .filter((c) => !(c.old.every((w) => deleted.has(w.page)) && c.new.every((w) => inserted.has(w.page))))
   for (const r of rows)
-    if (r.kind === 'moved') text.push(...changes(sa.words[r.a] ?? [], sb.words[r.b] ?? []))
+    if (r.kind === 'moved') text.push(...changes(sa.words[r.a] ?? [], sb.words[r.b] ?? [], pairs))
 
   // Pixels, pair by pair.
   const visual: VisualDiff[] = []
