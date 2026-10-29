@@ -20,6 +20,7 @@ import { buildModel } from '@engine/export/model'
 import { modelToMarkdown } from '@engine/export/markdown'
 import { modelToHtml } from '@engine/export/html'
 import { modelToDocx } from '@engine/export/docx'
+import { compareDocuments } from '@engine/compare/compare'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
@@ -387,6 +388,30 @@ const api: JobWorkerApi = {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {
       src.value.destroy()
+    }
+  },
+
+  compareDocuments(old, oldPassword, neu, newPassword, progress) {
+    const a = openJobDoc(old, oldPassword)
+    if (!a.ok) return a
+    const b = openJobDoc(neu, newPassword)
+    if (!b.ok) {
+      a.value.destroy()
+      return b
+    }
+    try {
+      const result = compareDocuments(a.value, b.value, (stage, done, total) => {
+        void progress(stage, done, total)
+      })
+      return Comlink.transfer(
+        { ok: true as const, value: result },
+        result.visual.map((v) => v.cells.buffer as ArrayBuffer)
+      )
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      a.value.destroy()
+      b.value.destroy()
     }
   },
 
