@@ -220,6 +220,14 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
+  /** M14: the document as Markdown, HTML or Word (from the export model); `progress` hears pages read. */
+  exportDocument(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    format: 'md' | 'html' | 'docx',
+    fallbackTitle: string,
+    progress: (done: number, total: number) => Promise<void> | void
+  ): Promise<EngineResult<ArrayBuffer>>
   /** M14 Pages as Images: open the document once in this job worker; the page count. */
   rasterOpen(bytes: ArrayBuffer, password: string | undefined): EngineResult<number>
   /** M14: one page as PNG, JPEG or WebP (WebP encoded here with OffscreenCanvas). */

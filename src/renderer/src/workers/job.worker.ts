@@ -16,6 +16,10 @@ import {
 import { saveOutput } from '@engine/output'
 import { addImagePage, blankPdf } from '@engine/create'
 import { extractImages, pageImage, pagePixels } from '@engine/export/images'
+import { buildModel } from '@engine/export/model'
+import { modelToMarkdown } from '@engine/export/markdown'
+import { modelToHtml } from '@engine/export/html'
+import { modelToDocx } from '@engine/export/docx'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
@@ -302,6 +306,29 @@ const api: JobWorkerApi = {
           }
         }
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  async exportDocument(bytes, password, format, fallbackTitle, progress) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const model = buildModel(src.value, { images: format !== 'md' }, (done, total) => {
+        void progress(done, total)
+      })
+      const enc = new TextEncoder()
+      const out =
+        format === 'md'
+          ? enc.encode(modelToMarkdown(model, fallbackTitle))
+          : format === 'html'
+            ? enc.encode(modelToHtml(model, fallbackTitle))
+            : await modelToDocx(model, fallbackTitle)
+      const buf = out.buffer as ArrayBuffer
+      return Comlink.transfer({ ok: true as const, value: buf }, [buf])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

@@ -39,15 +39,17 @@ test('Export Text as .txt: page separators, copy-style text, a note for image-on
   expect(text).toContain('--- Page 5 ---\n\n[No text on this page. It may be a scanned image.]')
 })
 
-test('Export Text as Markdown: title and page headings', async () => {
+test('Export as Markdown: the title, then each page’s text with a rule between pages (M14 format)', async () => {
   await open('simple')
   const out = join(makeTempDir('folio-export-'), 'out.md')
   await stubDialogs(app, { save: out })
   await menu('file-export-md')
-  await expect(win.getByText('Exported text to out.md')).toBeVisible()
+  await expect(win.getByText('Exported to out.md')).toBeVisible()
   const md = readFileSync(out, 'utf8')
-  expect(md.startsWith('# Simple text fixture\n\n## Page 1\n\nHello Folio\n')).toBe(true)
-  expect(md).toContain('## Page 2\n\nSecond page')
+  expect(md.startsWith('# Simple text fixture\n\n')).toBe(true)
+  expect(md).toContain('Hello Folio')
+  expect(md).toContain('\n\n---\n\n')
+  expect(md.indexOf('Hello Folio')).toBeLessThan(md.indexOf('Second page'))
 })
 
 test('a long export can be cancelled; nothing is written', async () => {

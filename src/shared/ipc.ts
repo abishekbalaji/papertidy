@@ -178,7 +178,7 @@ export interface IpcContract {
    * (the renderer never names paths) or null if cancelled.
    */
   'files:chooseTextPath': {
-    args: [suggestedName: string, kind: 'txt' | 'md' | 'xfdf' | 'formdata']
+    args: [suggestedName: string, kind: 'txt' | 'md' | 'html' | 'docx' | 'xfdf' | 'formdata']
     result: { readonly id: string; readonly name: string } | null
   }
   /** File > Import Form Data (M6): a JSON, FDF or XFDF file's bytes (at most 20 MB), or null. */
@@ -193,6 +193,8 @@ export interface IpcContract {
   }
   /** Step 2: write UTF-8 text atomically to the chosen path. */
   'files:writeTextTo': { args: [id: string, text: string]; result: TextSaveResult }
+  /** M14: bytes (a Word file) to a path chosen with files:chooseTextPath. */
+  'files:writeBytesTo': { args: [id: string, bytes: ArrayBuffer]; result: TextSaveResult }
   /**
    * Save As / Save a Copy, step 1: ask where (defaulting next to `currentId`'s
    * file). Returns a grant for the chosen path, or null if cancelled. Step 2

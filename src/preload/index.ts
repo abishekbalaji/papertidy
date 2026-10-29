@@ -45,6 +45,7 @@ const api: FolioApi = {
     },
     chooseTextPath: (name, kind) => invoke('files:chooseTextPath', name, kind),
     writeTextTo: (id, text) => invoke('files:writeTextTo', id, text),
+    writeBytesTo: (id, bytes) => invoke('files:writeBytesTo', id, bytes),
     openXfdf: () => invoke('files:openXfdf'),
     openFormData: () => invoke('files:openFormData'),
     onOpenRequested: (listener) => {

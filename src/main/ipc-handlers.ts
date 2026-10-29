@@ -187,7 +187,10 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       title: expectString(title).slice(0, 100),
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'jp2', 'jpx', 'j2k', 'tif', 'tiff', 'bmp', 'gif', 'webp'] }
+        {
+          name: 'Images',
+          extensions: ['png', 'jpg', 'jpeg', 'jp2', 'jpx', 'j2k', 'tif', 'tiff', 'bmp', 'gif', 'webp']
+        }
       ]
     }
     const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
@@ -598,10 +601,15 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   // Export Text targets: only paths the user picked in a save dialog.
   const textTargets = new Map<string, string>()
   handle('files:chooseTextPath', async (event, suggestedName, kind) => {
-    const k = kind === 'md' ? 'md' : kind === 'xfdf' ? 'xfdf' : kind === 'formdata' ? 'formdata' : 'txt'
+    const k =
+      kind === 'md' || kind === 'html' || kind === 'docx' || kind === 'xfdf' || kind === 'formdata'
+        ? kind
+        : 'txt'
     const win = BrowserWindow.fromWebContents(event.sender)
     const filters = {
       md: [{ name: 'Markdown', extensions: ['md'] }],
+      html: [{ name: 'HTML', extensions: ['html', 'htm'] }],
+      docx: [{ name: 'Word document', extensions: ['docx'] }],
       xfdf: [{ name: 'XFDF', extensions: ['xfdf'] }],
       formdata: [
         { name: 'FDF form data', extensions: ['fdf'] },
@@ -666,6 +674,20 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     textTargets.delete(id as string)
     try {
       await writeFileAtomic(path, Buffer.from(text, 'utf8'), { keepBackup: false })
+      return { ok: true, path }
+    } catch (err) {
+      return { ok: false, ...describeSaveError(err) }
+    }
+  })
+
+  handle('files:writeBytesTo', async (_e, id, bytes) => {
+    const path = textTargets.get(expectString(id))
+    if (!path || !(bytes instanceof ArrayBuffer)) {
+      return { ok: false, code: 'NOT_GRANTED', message: 'No export location was chosen.' }
+    }
+    textTargets.delete(id as string)
+    try {
+      await writeFileAtomic(path, new Uint8Array(bytes), { keepBackup: false })
       return { ok: true, path }
     } catch (err) {
       return { ok: false, ...describeSaveError(err) }

@@ -63,6 +63,7 @@ import { securityDialog } from './viewer/properties/security'
 import { CreateDialogs } from './viewer/convert/CreateDialogs'
 import { ExportImagesDialogs } from './viewer/convert/ExportImagesDialog'
 import { exportEmbeddedImages, exportImagesDialog } from './viewer/convert/export-images'
+import { exportDocument } from './viewer/convert/export-document'
 import { chooseImages, createDialogs, pasteImagePage } from './viewer/convert/create'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
@@ -334,8 +335,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'duplicatePages':
           if (active && views.get(active)) void pageActions.duplicatePages(commands, active)
           break
-        case 'exportTxt':
-        case 'exportMd': {
+        case 'exportTxt': {
           const tab = useDocuments.getState().tabs.find((t) => t.id === active)
           if (tab?.status.kind === 'ready') {
             void exportText(
@@ -344,11 +344,22 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
               tab.handle.name,
               tab.status.info.title,
               views.get(tab.id)?.sizes.length ?? tab.status.info.pageCount,
-              cmd === 'exportMd' ? 'md' : 'txt'
+              'txt'
             )
           }
           break
         }
+        case 'exportMd':
+        case 'exportHtml':
+        case 'exportDocx':
+          if (active && views.get(active))
+            void exportDocument(
+              render.host,
+              docs,
+              active,
+              cmd === 'exportMd' ? 'md' : cmd === 'exportHtml' ? 'html' : 'docx'
+            )
+          break
       }
     })
     void window.folio.files.takePending().then((files) => docs.open(files))

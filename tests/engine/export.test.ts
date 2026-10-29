@@ -5,11 +5,15 @@ import { GENERATED_DIR } from '../../scripts/fixtures/generate'
 import { provideMupdf } from '../../src/engine/annotations'
 import { imagesToPdf } from '../../src/engine/create'
 import type { MupdfModule } from '../../src/engine/engine'
+import { modelToDocx } from '../../src/engine/export/docx'
+import { modelToHtml } from '../../src/engine/export/html'
 import { extractImages, pageImage, pagePixels } from '../../src/engine/export/images'
+import { modelToMarkdown, NO_TEXT_PAGE } from '../../src/engine/export/markdown'
+import { buildModel } from '../../src/engine/export/model'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { extractedNames, pageImageName, safeBase } from '../../src/shared/convert'
 import { fixture } from '../support/fixtures'
-import { openPdf } from '../spikes/helpers'
+import { openPdf, saveForInterop } from '../spikes/helpers'
 
 let mupdf: MupdfModule
 
@@ -91,5 +95,67 @@ describe('embedded images (M14)', () => {
 
   it('a document without images extracts nothing', () => {
     expect(extractImages(openPdf(mupdf, fixture('simple').bytes())).images).toEqual([])
+  })
+})
+
+describe('Markdown, HTML and Word (M14)', () => {
+  const model = (): ReturnType<typeof buildModel> =>
+    buildModel(openPdf(mupdf, fixture('exportStructure').bytes()), { images: true })
+
+  it('Markdown: title, heading levels, bold and italic, lists, a rule between pages, image marks', () => {
+    const md = modelToMarkdown(
+      buildModel(openPdf(mupdf, fixture('exportStructure').bytes()), { images: false }),
+      'x'
+    )
+    for (const line of [
+      '# Folio Export Test',
+      '## Introduction',
+      '### Details',
+      '## Two columns',
+      '- First item',
+      '1. Numbered one',
+      '2. Numbered two',
+      '---'
+    ])
+      expect(md.split('\n'), line).toContain(line)
+    expect(md).toContain('This example shows a hyphenated word')
+    expect(md).toContain('**bold**')
+    expect(md).toContain('*italic*')
+    // A scan has no text: each page says so.
+    const scan = modelToMarkdown(
+      buildModel(openPdf(mupdf, fixture('scanned').bytes()), { images: false }),
+      'Scan'
+    )
+    expect(scan.split(NO_TEXT_PAGE).length - 1).toBe(2)
+  })
+
+  it('HTML: one file, semantic, the image embedded, text escaped', () => {
+    const html = modelToHtml(model(), 'x')
+    expect(html).toContain('<title>Folio Export Test</title>')
+    expect(html).toContain('<h2>Introduction</h2>')
+    expect(html).toContain('<h3>Details</h3>')
+    expect(html).toContain('<strong>bold</strong>')
+    expect(html).toContain('<em>italic</em>')
+    expect(html).toContain('<ul><li>First item</li><li>Second item</li></ul>')
+    expect(html).toContain('<ol><li>Numbered one</li><li>Numbered two</li></ol>')
+    expect(html).toMatch(/<img src="data:image\/png;base64,[A-Za-z0-9+/=]+" width="160"/)
+    expect(html).toContain('<hr class="page" data-page="2">')
+    expect(modelToHtml({ title: 'a < b & "c"', blocks: [] }, 'x')).toContain(
+      '<h1>a &lt; b &amp; &quot;c&quot;</h1>'
+    )
+  })
+
+  it('Word: a package with the document, styles and the image', async () => {
+    const docx = await modelToDocx(model(), 'x')
+    saveForInterop('m14-structure.docx', docx)
+    const text = new TextDecoder('latin1').decode(docx)
+    expect(text.startsWith('PK')).toBe(true)
+    for (const part of [
+      '[Content_Types].xml',
+      'word/document.xml',
+      'word/styles.xml',
+      'word/media/image1.png'
+    ])
+      expect(text, part).toContain(part)
   })
 })
