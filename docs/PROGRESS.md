@@ -44,7 +44,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M12 Optimize | done (Windows) | Size breakdown, lossless rewrite and unused resources, downsampling and JPEG, grayscale, presets, never larger; linearize cut (D-006); D-035 |
 | M13 Security & properties | done (Windows) | Document Properties (Ctrl+D), metadata in Info and XMP, Security… (AES, passwords, permissions, unlock); D-036 |
 | M14 Convert | done (Windows) | New document, images/HTML/web page/Office into PDF, paste image as page, pages and embedded images out, Markdown/HTML/Word (experimental) export; D-037 |
-| M15 Compare | todo | |
+| M15 Compare | done (Windows) | Compare two PDFs or with the saved version; page alignment (moved pages too), word diff across pages, visual diff with sensitivity, side-by-side view, change list, annotated PDF export; D-038 |
 | M16 Document structure | todo | |
 | M17 Print | todo | |
 | M18 Batch & CLI | todo | |
@@ -665,6 +665,82 @@ Add a section per module when it finishes (or pauses), using this template:
    - Both show the typed name, the date, the check, the cross and the dot.
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M15: Compare (done on Windows, 2026-10-29)
+
+**Built:**
+- **Spike S70** (`tests/spikes/compare-m15.spike.test.ts`): rendering is deterministic (the same page from two openings matches pixel for pixel); the fixture's figure pages differ only in the figure; 100 pages cost about 0.2 s of text and 0.6 s of renders plus the cell diff.
+- **Fixtures** (version 19): `compare-old.pdf` and `compare-new.pdf`, with:
+  - a replaced, an inserted and a deleted word
+  - a line inserted at the top of a page, pushing its last line onto the next page
+  - a deleted, an inserted and a moved page
+  - a recoloured figure, plus a faint grey patch
+  - an unchanged scan
+  - a page that changes from Letter to A4
+- **Engine** (`src/engine/compare/`):
+  - **Page alignment:** MinHash of 3-word runs, or a grey thumbnail for pages without text; in order; moved pages found among the leftovers.
+  - **Word diff:** across the whole document (patience anchors plus Myers, capped).
+  - **Visual diff:** 96 dpi renders in 4 px cells.
+  - One job with progress and Cancel.
+- **Document > Compare Documents…:** old and new versions, each an open tab or a file (password prompt for locked files), Swap.
+- **Document > Compare with Saved Version:** the file as last saved against the document now.
+- **The Compare view** (full window, Esc to leave):
+  - **Rows:** one scroller of old | new page rows, with a placeholder opposite deleted and inserted pages, and labels on moved pages.
+  - **Text view:** red, green and amber word highlights, and carets where a change has no words on one side.
+  - **Visual view:** changed areas tinted and boxed, with a sensitivity slider.
+  - **Summary and change list**, with previous and next (n / p / F8) and zoom 50–400 %.
+- **Export Annotated PDF:** summary pages, then the new version with Highlight, Caret, Square, FreeText and note annotations by "Folio Compare". It opens as a new unsaved tab.
+- **Interop output** (`tests/fixtures/generated/spikes/`): `m15-comparison.pdf`.
+
+**Evidence:**
+- **"Fixtures with known edits produce exactly those differences":** `tests/engine/compare.test.ts` › "the comparison fixtures (M15 acceptance)".
+  - **Pages:** exactly the known pairs, the deleted, inserted and moved pages, in display order.
+  - **Text:** exactly four changes ("seven" → "eight", "very" inserted, "really" deleted, the inserted line), each on the right page. The line that flowed onto the next page isn't reported.
+  - **Visual:** the figure differs in one region around the block. The scan and the moved page are identical, and the size change is flagged once. The faint patch appears only at high sensitivity.
+  - **Controls:** a document against itself gives no changes. A 500-page document with one changed line gives exactly that change, on that page.
+- **Compare two PDFs, or with the saved version:** `tests/e2e/compare.spec.ts` (five tests: two files, with the saved version, the visual view and slider, export, a locked file).
+- **Text diff, side by side with one scroll and highlights:** `compare.spec.ts` › "compare a file with the open document…". It checks highlights and carets on both sides, that the old and new pages of a row sit level after scrolling, the change list, previous and next, and Esc.
+- **Visual diff and sensitivity slider:** `compare.spec.ts` › "visual view…", and `compare.test.ts` (cells, regions, threshold).
+- **Change summary and annotated PDF:**
+  - The summary counts in the view: `compare.spec.ts`.
+  - **Export:** `compare.test.ts` › "Export Annotated PDF" (summary text; every annotation's type, note and author; the highlight covers its word; a password-protected new version is written without its password), and `compare.spec.ts` › "Export Annotated PDF…".
+  - **Outside Folio:** pypdf 6.13.1 reads `m15-comparison.pdf`: 9 pages, not encrypted, the summary’s text, and each "Folio Compare" annotation with its appearance stream (the notes’ pop-ups need none).
+- **Change list:** `tests/unit/shared/compare-change-list.test.ts`.
+- **Totals:**
+  - **Unit and engine:** 109 files, 748 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron):
+    - **Built:** 281 of 282 passed; the failure was `ink.spec.ts` › "the pen draws smoothed ink…".
+    - **Packaged** (`build:win`): 281 of 282 passed; the failure was `shapes.spec.ts` › "drawing on a /Rotate 90 page…".
+    - Both are mouse-drawing tests M15 doesn't touch, and both files then passed 18 of 18 on the packaged app (`--repeat-each=3`): transient.
+
+**Found along the way:**
+- **MuPDF** (D-003):
+  - A pixmap's pixel view can be detached by a later render (WASM memory growth).
+  - Copying every render made garbage collection the slowest part of a comparison, so the cell diff reads MuPDF's buffers directly: 500 pages went from about 20 s to 7 s.
+  - Embedded fonts' ToUnicode maps write non-BMP targets as 5 hex digits. pypdf warns; the problem predates M15 (M8's output has it too).
+- **Fixed after M14:** arrow-key nudges were lost while a page's annotations reloaded (`483cd07`, see M14).
+
+**Known gaps:**
+- **Reading order:** MuPDF's reading order decides the text diff, so layouts that look the same but read differently (columns, floating boxes) show text changes.
+- **Rewritten pages:** a page rewritten below 30 % similarity shows as deleted plus inserted, not as a changed page.
+- **Visual diff is exact by design:** content shifted by an edit higher up lights up the rest of the page. The export leaves boxes over text to the highlights.
+- **Not compared:** annotation contents, form values and metadata.
+- **Summary page fonts:** characters Noto Sans lacks (CJK, for example) show as "?".
+- **Memory:** a comparison keeps both versions open twice while it runs (the job, and the hidden documents for the view).
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. **Document > Compare Documents…:**
+   - two drafts of a real report or contract (old from a file, new from an open tab)
+   - check the summary, then step through the changes with n/p; old and new stay level as you scroll
+2. **Visual:** a pair of scans, or a document whose figure changed. Move the slider and watch faint changes come and go.
+3. **Compare with Saved Version:** edit a document (add text or a stamp), compare, and press Esc. The document is still open and unsaved.
+4. **A password-protected file:** the dialog asks for its password, and a wrong password says so.
+5. **Export Annotated PDF:** a new tab named "…-comparison.pdf". Read the summary page, and hover the highlights and the caret for their notes. Save it.
+6. **Interop check:** open the saved comparison and `tests/fixtures/generated/spikes/m15-comparison.pdf`:
+   - the summary page is readable
+   - highlights, the caret, the box, the labels and the notes show, and their pop-ups hold the text
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M14: Convert, export and create (done on Windows, 2026-10-29)

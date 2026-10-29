@@ -427,12 +427,12 @@ After apply + save:
 
 ---
 
-### M15: Compare
-- [ ] Compare two PDFs, or the current vs last-saved version
-- [ ] Page alignment by text similarity, so inserted/deleted pages are handled
-- [ ] Text diff: word-level, side-by-side with synchronized scrolling and highlights
-- [ ] Visual diff: pixel-diff overlay with changed regions boxed; sensitivity slider
-- [ ] Change summary; export the comparison as an annotated PDF
+### M15: Compare (done on Windows, 2026-10-29)
+- [x] Compare two PDFs, or the current vs last-saved version
+- [x] Page alignment by text similarity, so inserted/deleted pages are handled
+- [x] Text diff: word-level, side-by-side with synchronized scrolling and highlights
+- [x] Visual diff: pixel-diff overlay with changed regions boxed; sensitivity slider
+- [x] Change summary; export the comparison as an annotated PDF
 
 **Acceptance**
 Fixtures with known edits produce exactly those differences.
