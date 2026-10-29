@@ -4,6 +4,8 @@ import type { EngineHost } from '../../engine-host/engine-host'
 import { edits } from '../../state/edits'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'
+import { thresholdFor } from '@shared/compare'
+import { fontBytes } from '../content/font-source'
 import type { RenderService } from '../render-service'
 import { compare } from './compare-store'
 
@@ -120,4 +122,46 @@ export async function compareWithSaved(
     { name: `${name} (saved)`, bytes: new Uint8Array(saved), ...(password ? { password } : {}) },
     { name: `${name} (now)`, bytes: now.value, ...(password ? { password } : {}) }
   )
+}
+
+/**
+ * Export Annotated PDF (M15): the new version with the changes marked, after
+ * a summary, opened as a new unsaved tab; the comparison closes.
+ */
+export async function exportComparison(
+  host: EngineHost,
+  render: RenderService,
+  docs: DocumentController
+): Promise<void> {
+  const { session: s, sensitivity } = compare.get()
+  if (!s) return
+  const [regular, bold] = await Promise.all([
+    fontBytes({ kind: 'bundled', id: 'noto-sans' }),
+    fontBytes({ kind: 'bundled', id: 'noto-sans-bold' })
+  ])
+  if (!regular || !bold) {
+    toast.error('Couldn’t export the comparison', { description: 'Folio’s own font couldn’t be loaded.' })
+    return
+  }
+  const r = await withProgress('Marking the changes…', (signal) =>
+    host.runJob(
+      (api) =>
+        api.exportComparison(
+          copy(s.newBytes),
+          s.newPassword,
+          s.result,
+          { oldName: s.old.name, newName: s.new.name, threshold: thresholdFor(sensitivity) },
+          { regular, bold }
+        ),
+      signal
+    )
+  )
+  if (!r.ok) {
+    if (r.error.code !== 'CANCELLED')
+      toast.error('Couldn’t export the comparison', { description: r.error.message })
+    return
+  }
+  const base = s.new.name.replace(/ \((now|saved)\)$/, '').replace(/\.pdf$/i, '')
+  closeCompare(host, render)
+  await docs.openNew(`${base}-comparison.pdf`, r.value.bytes)
 }

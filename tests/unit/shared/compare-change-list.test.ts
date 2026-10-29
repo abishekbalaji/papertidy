@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeList } from '../../../src/renderer/src/viewer/core/compare-changes'
+import { changeList } from '../../../src/shared/compare-changes'
 import type { CompareResult } from '../../../src/shared/compare'
 
 const LETTER = { width: 612, height: 792 }
@@ -71,7 +71,7 @@ describe('compare change list (M15)', () => {
       [0, 'visual', 'Page 1: 1 area looks different'],
       [1, 'page-deleted', 'Old page 2 deleted'],
       [2, 'page-inserted', 'New page 2 inserted'],
-      [3, 'size', 'Page 3: size 612 × 792 pt → 595 × 842 pt']
+      [3, 'size', 'Page 3: size 612 × 792 pt to 595 × 842 pt']
     ])
     // More sensitive: the faint change on page 3 shows too.
     expect(changeList(result, 'visual', 10).filter((i) => i.kind === 'visual')).toHaveLength(2)

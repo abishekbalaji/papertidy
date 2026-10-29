@@ -21,6 +21,8 @@ import { modelToMarkdown } from '@engine/export/markdown'
 import { modelToHtml } from '@engine/export/html'
 import { modelToDocx } from '@engine/export/docx'
 import { compareDocuments } from '@engine/compare/compare'
+import { exportComparison } from '@engine/compare/export'
+import { loadFont } from '@engine/fonts'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
@@ -412,6 +414,36 @@ const api: JobWorkerApi = {
     } finally {
       a.value.destroy()
       b.value.destroy()
+    }
+  },
+
+  exportComparison(neu, newPassword, result, options, fonts) {
+    const src = openJobDoc(neu, newPassword)
+    if (!src.ok) return src
+    try {
+      if (!src.value.hasPermission('annotate'))
+        return {
+          ok: false,
+          error: {
+            code: 'PERMISSION_DENIED',
+            message: 'The new version’s security settings don’t allow annotations, so the changes can’t be marked on it.'
+          }
+        }
+      const out = exportComparison(
+        src.value,
+        result,
+        options,
+        loadFont({ kind: 'bundled', id: 'noto-sans' }, fonts.regular),
+        loadFont({ kind: 'bundled', id: 'noto-sans-bold' }, fonts.bold),
+        newPassword
+      )
+      return Comlink.transfer({ ok: true as const, value: { bytes: out.bytes.buffer, summaryPages: out.summaryPages } }, [
+        out.bytes.buffer
+      ])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

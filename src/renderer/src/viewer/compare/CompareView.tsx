@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronDown, ChevronUp, FileDown, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -15,9 +15,10 @@ import {
 import type { RenderJob } from '../core/scheduler'
 import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'
-import { changeList, type ChangeItem } from '../core/compare-changes'
+import { changeList, type ChangeItem } from '@shared/compare-changes'
 import { compare, useCompare, type CompareSession } from './compare-store'
-import { closeCompare } from './run-compare'
+import type { DocumentController } from '../../state/documents'
+import { closeCompare, exportComparison } from './run-compare'
 
 const GAP = 16
 const LABEL = 22
@@ -94,13 +95,27 @@ const MARK_CLASS = {
 const CARET_CLASS = { insert: 'bg-green-600', delete: 'bg-red-600', replace: 'bg-amber-500' } as const
 
 /** The side-by-side comparison (M15): a full-window view over the tabs. */
-export function CompareView({ render }: { render: RenderService }): React.JSX.Element | null {
+export function CompareView({
+  render,
+  docs
+}: {
+  render: RenderService
+  docs: DocumentController
+}): React.JSX.Element | null {
   const session = useCompare((s) => s.session)
   if (!session) return null
-  return <CompareBody render={render} session={session} />
+  return <CompareBody render={render} docs={docs} session={session} />
 }
 
-function CompareBody({ render, session }: { render: RenderService; session: CompareSession }): React.JSX.Element {
+function CompareBody({
+  render,
+  docs,
+  session
+}: {
+  render: RenderService
+  docs: DocumentController
+  session: CompareSession
+}): React.JSX.Element {
   const mode = useCompare((s) => s.mode)
   const sensitivity = useCompare((s) => s.sensitivity)
   const current = useCompare((s) => s.current)
@@ -275,6 +290,15 @@ function CompareBody({ render, session }: { render: RenderService; session: Comp
             <ZoomIn />
           </Button>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="compare-export"
+          title="The new version with the changes marked as annotations, after a summary"
+          onClick={() => void exportComparison(render.host, render, docs)}
+        >
+          <FileDown /> Export Annotated PDF
+        </Button>
       </header>
       <div className="flex min-h-0 flex-1">
         <aside className="flex w-72 shrink-0 flex-col border-r" aria-label="Changes">

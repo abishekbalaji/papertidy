@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { FAINT_PATCH, FIGURE_BLOCK } from '../../scripts/fixtures/compare'
@@ -5,6 +7,8 @@ import { provideMupdf } from '../../src/engine/annotations'
 import { alignPages, textHashes } from '../../src/engine/compare/align'
 import { compareDocuments } from '../../src/engine/compare/compare'
 import { diffTokens } from '../../src/engine/compare/diff'
+import { exportComparison } from '../../src/engine/compare/export'
+import { loadFont } from '../../src/engine/fonts'
 import { cellDiff } from '../../src/engine/compare/visual'
 import type { MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
@@ -16,6 +20,7 @@ import {
   thresholdFor,
   type CompareResult
 } from '../../src/shared/compare'
+import { saveForInterop } from '../spikes/helpers'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule
@@ -293,4 +298,110 @@ describe('the comparison fixtures (M15 acceptance)', () => {
     expect(res.visual.filter((v) => v.max > 0).map((v) => v.row)).toEqual([250])
     expect(calls).toBeGreaterThan(1000)
   }, 120_000)
+})
+
+describe('Export Annotated PDF (M15)', () => {
+  const font = (file: string): Uint8Array =>
+    new Uint8Array(readFileSync(join(__dirname, '../../node_modules/@expo-google-fonts/noto-sans', file)))
+
+  function exported(newBytes: Uint8Array, password?: string): { bytes: Uint8Array; summaryPages: number } {
+    const r = compare(fixture('compareOld').bytes(), fixture('compareNew').bytes())
+    const doc = open(newBytes).asPDF()
+    if (!doc) throw new Error('pdf')
+    if (password) doc.authenticatePassword(password)
+    try {
+      return exportComparison(
+        doc,
+        r,
+        { oldName: 'compare-old.pdf', newName: 'compare-new.pdf', threshold: thresholdFor(DEFAULT_SENSITIVITY) },
+        loadFont({ kind: 'bundled', id: 'noto-sans' }, font('400Regular/NotoSans_400Regular.ttf')),
+        loadFont({ kind: 'bundled', id: 'noto-sans-bold' }, font('700Bold/NotoSans_700Bold.ttf')),
+        password
+      )
+    } finally {
+      doc.destroy()
+    }
+  }
+
+  type Found = { type: string; contents: string; author: string; bounds: number[] }
+  function annots(doc: Mupdf.PDFDocument, page: number): Found[] {
+    const p = doc.loadPage(page)
+    try {
+      return p.getAnnotations().map((a) => ({
+        type: a.getType(),
+        contents: a.getContents(),
+        author: a.getAuthor(),
+        bounds: [...a.getBounds()]
+      }))
+    } finally {
+      p.destroy()
+    }
+  }
+
+  it('summary pages first, then the new version with the changes as standard annotations', () => {
+    const { bytes, summaryPages } = exported(fixture('compareNew').bytes())
+    saveForInterop('m15-comparison.pdf', bytes)
+    const doc = open(bytes).asPDF()
+    if (!doc) throw new Error('pdf')
+    try {
+      expect(summaryPages).toBe(1)
+      expect(doc.countPages()).toBe(9)
+      const summary = doc.loadPage(0).toStructuredText('preserve-whitespace').asText()
+      for (const s of [
+        'Comparison',
+        'Old: compare-old.pdf',
+        'New: compare-new.pdf',
+        'Text: 1 replaced, 2 inserted, 1 deleted',
+        'Pages: 1 inserted, 1 deleted, 1 moved',
+        'New p. 2: Replaced “seven” with “eight”',
+        'Old p. 1: Deleted “really”',
+        'Old page 4 deleted',
+        'Page 8: size 612 × 792 pt to 595 × 842 pt',
+        'Page 6: 1 area looks different'
+      ])
+        expect(summary).toContain(s)
+      const at = (b: number): Found[] => annots(doc, summaryPages + b)
+      expect(at(0).map((a) => [a.type, a.contents])).toEqual([['FreeText', 'Moved: this was old page 6']])
+      const report = at(1)
+      expect(report.every((a) => a.author === 'Folio Compare')).toBe(true)
+      expect(report.map((a) => [a.type, a.contents])).toEqual([
+        ['Highlight', 'Replaced “seven” with “eight”'],
+        ['Highlight', 'Inserted: very'],
+        ['Caret', 'Deleted: really']
+      ])
+      // The highlight covers the word.
+      const hit = doc.loadPage(summaryPages + 1).search('eight', '')[0]?.[0] ?? []
+      const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = report[0]?.bounds ?? []
+      expect(x0).toBeLessThanOrEqual((hit[0] ?? 0) + 0.5)
+      expect(y0).toBeLessThanOrEqual((hit[1] ?? 0) + 0.5)
+      expect(x1).toBeGreaterThanOrEqual((hit[6] ?? 0) - 0.5)
+      expect(y1).toBeGreaterThanOrEqual((hit[7] ?? 0) - 0.5)
+      expect(at(2).map((a) => a.contents)).toEqual(['Inserted: An extra line was added here at the top.'])
+      expect(at(4).map((a) => [a.type, a.contents])).toEqual([
+        ['Text', 'Old page 4 was deleted before this page.'],
+        ['FreeText', 'Inserted page: not in the old version']
+      ])
+      // Visual boxes only where the change isn't text: none on the shifted text pages.
+      expect(at(3)).toEqual([])
+      expect(at(5).map((a) => [a.type, a.contents])).toEqual([['Square', 'Looks different from the old version']])
+      expect(at(6)).toEqual([])
+      expect(at(7).map((a) => [a.type, a.contents])).toEqual([
+        ['Text', 'Page size changed: 612 × 792 pt to 595 × 842 pt']
+      ])
+    } finally {
+      doc.destroy()
+    }
+  })
+
+  it('a password-protected new version: the comparison is written without its password', () => {
+    const src = open(fixture('compareNew').bytes()).asPDF()
+    if (!src) throw new Error('pdf')
+    const locked = src.saveToBuffer('encrypt=aes-256,user-password=open,owner-password=owner').asUint8Array().slice()
+    src.destroy()
+    const { bytes } = exported(locked, 'owner')
+    const doc = open(bytes)
+    expect(doc.needsPassword()).toBe(false)
+    expect(doc.countPages()).toBe(9)
+    doc.destroy()
+  })
 })

@@ -1,6 +1,7 @@
 import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
+import type { ExportComparisonOptions } from '@engine/compare/export'
 import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
@@ -254,6 +255,18 @@ export interface JobWorkerApi {
     newPassword: string | undefined,
     progress: (stage: 'read' | 'text' | 'visual', done: number, total: number) => Promise<void> | void
   ): EngineResult<CompareResult>
+  /**
+   * M15 Export Annotated PDF: the new version with the changes as
+   * annotations, after summary pages (written with the given Noto Sans
+   * regular and bold). Refused when the new version doesn't allow annotating.
+   */
+  exportComparison(
+    neu: ArrayBuffer,
+    newPassword: string | undefined,
+    result: CompareResult,
+    options: ExportComparisonOptions,
+    fonts: { readonly regular: Uint8Array; readonly bold: Uint8Array }
+  ): EngineResult<{ readonly bytes: ArrayBuffer; readonly summaryPages: number }>
   /** M14: a new PDF of blank pages. */
   blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
   /** M14: a new PDF of one page per image; `progress` hears images done. */

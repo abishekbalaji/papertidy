@@ -551,7 +551,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       />
       <PresentationMode render={render} />
       <CompareDialog render={render} docs={docs} />
-      <CompareView render={render} />
+      <CompareView render={render} docs={docs} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>
   )

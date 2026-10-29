@@ -151,7 +151,7 @@ test('visual view: changed areas boxed; the sensitivity slider brings in a faint
 
   await view.getByTestId('compare-mode-visual').click()
   await expect(view.getByTestId('compare-summary-visual')).toHaveText('4 pages look different')
-  await expect(view.getByTestId('compare-change').filter({ hasText: 'Page 8: size 612 × 792 pt → 595 × 842 pt' })).toHaveCount(1)
+  await expect(view.getByTestId('compare-change').filter({ hasText: 'Page 8: size 612 × 792 pt to 595 × 842 pt' })).toHaveCount(1)
   await view.getByText('Page 6: 1 area looks different').click()
   const figure = view.locator('[data-testid="compare-row"]').filter({ hasText: 'New page 6' })
   const overlay = figure.locator('[data-testid="compare-page-new"] [data-testid="compare-visual"]')
@@ -168,4 +168,36 @@ test('visual view: changed areas boxed; the sensitivity slider brings in a faint
   await view.getByTestId('compare-mode-text').click()
   await expect(view.getByTestId('compare-summary-text')).toHaveText('1 replaced · 2 inserted · 1 deleted')
   await expect(view.getByTestId('compare-change')).toHaveCount(7)
+})
+
+test('Export Annotated PDF: a new unsaved tab with a summary page and the changes as annotations', async () => {
+  await start('compareNew')
+  await menu('doc-compare')
+  const dlg = win.getByTestId('compare-dialog')
+  await openDialogAnswers(fixture('compareOld').path)
+  await dlg.getByTestId('compare-old-pick').selectOption('choose')
+  await expect(dlg.getByTestId('compare-old-pick')).toHaveValue('file')
+  await dlg.getByTestId('compare-go').click()
+  const view = win.getByTestId('compare-view')
+  await expect(view).toBeVisible({ timeout: 30_000 })
+  await view.getByTestId('compare-export').click()
+  await expect(view).toHaveCount(0, { timeout: 30_000 })
+  await expect(win.getByRole('tab', { name: /compare-new-comparison\.pdf/ })).toBeVisible()
+  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+  const sizes = await win.evaluate(async (id) => {
+    const r = await window.__folioTest?.pageSizes(id)
+    return r?.ok ? r.value.length : -1
+  }, doc)
+  expect(sizes).toBe(9)
+  const found = await win.evaluate(async (id) => {
+    const r = await window.__folioTest?.search(id, 'Replaced “seven” with “eight”', 0, 1)
+    return r?.ok ? r.value.length : -1
+  }, doc)
+  expect(found).toBe(1)
+  const annots = await win.evaluate(async (id) => {
+    const r = await window.__folioTest?.pageAnnotations(id, 2)
+    return r?.ok ? r.value.map((a) => a.type) : []
+  }, doc)
+  expect(annots).toEqual(['Highlight', 'Highlight', 'Caret'])
 })

@@ -1,4 +1,4 @@
-import { regions, type CompareResult, type Rect4, type TextChange } from '@shared/compare'
+import { regions, type CompareResult, type Rect4, type TextChange } from './compare'
 
 /** One entry of the comparison's change list, in reading order of the rows. */
 export interface ChangeItem {
@@ -71,7 +71,7 @@ export function changeList(r: CompareResult, mode: 'text' | 'visual', threshold:
           side: 'new',
           y: 0,
           kind: 'size',
-          label: `Page ${page}: size ${size(a)} → ${size(b)}`
+          label: `Page ${page}: size ${size(a)} to ${size(b)}`
         })
       }
       if (v.max <= threshold) continue
