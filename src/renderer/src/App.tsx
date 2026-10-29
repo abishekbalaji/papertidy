@@ -61,6 +61,8 @@ import { PropertiesDialogs, propertiesDialog } from './viewer/properties/Propert
 import { SecurityDialogs } from './viewer/properties/SecurityDialog'
 import { securityDialog } from './viewer/properties/security'
 import { CreateDialogs } from './viewer/convert/CreateDialogs'
+import { ExportImagesDialogs } from './viewer/convert/ExportImagesDialog'
+import { exportEmbeddedImages, exportImagesDialog } from './viewer/convert/export-images'
 import { chooseImages, createDialogs, pasteImagePage } from './viewer/convert/create'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
@@ -190,6 +192,12 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'documentProperties':
           if (active && views.get(active)) propertiesDialog.open(active)
+          break
+        case 'exportPageImages':
+          if (active && views.get(active)) exportImagesDialog.open(active)
+          break
+        case 'exportEmbeddedImages':
+          if (active && views.get(active)) void exportEmbeddedImages(render.host, docs, active)
           break
         case 'newDocument':
           createDialogs.openNewDocument()
@@ -491,6 +499,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <PropertiesDialogs render={render} docs={docs} commands={commands} />
       <SecurityDialogs render={render} docs={docs} commands={commands} />
       <CreateDialogs host={render.host} docs={docs} />
+      <ExportImagesDialogs host={render.host} docs={docs} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

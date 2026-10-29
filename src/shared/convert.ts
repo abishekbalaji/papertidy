@@ -66,3 +66,29 @@ export function sniffImage(b: Uint8Array): 'mupdf' | 'browser' | null {
   if (ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'browser'
   return null
 }
+
+/** File names for extracted images: "name-p3-2.jpg" (page 3, its second image). */
+export function extractedNames(
+  base: string,
+  images: readonly { readonly page: number; readonly ext: string }[]
+): string[] {
+  const perPage = new Map<number, number>()
+  return images.map((im) => {
+    const k = (perPage.get(im.page) ?? 0) + 1
+    perPage.set(im.page, k)
+    return `${base}-p${im.page}-${k}.${im.ext}`
+  })
+}
+
+/** File names for page images: "name-page-007.png" (padded to the page count's digits). */
+export function pageImageName(base: string, page: number, pageCount: number, ext: string): string {
+  return `${base}-page-${String(page + 1).padStart(String(pageCount).length, '0')}.${ext}`
+}
+
+/** A file name's base: no extension, and only characters safe in file names. */
+export function safeBase(name: string): string {
+  // Control characters and those Windows forbids become underscores.
+  const plain = Array.from(name.replace(/\.[^.]+$/, ''), (c) => (c < ' ' ? '_' : c)).join('')
+  const base = plain.replace(/[\\/:*?"<>|]+/g, '_').trim()
+  return base === '' || base.startsWith('.') ? 'document' : base.slice(0, 120)
+}

@@ -1,3 +1,4 @@
+import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
@@ -219,6 +220,20 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
+  /** M14 Pages as Images: open the document once in this job worker; the page count. */
+  rasterOpen(bytes: ArrayBuffer, password: string | undefined): EngineResult<number>
+  /** M14: one page as PNG, JPEG or WebP (WebP encoded here with OffscreenCanvas). */
+  rasterPage(page: number, format: RasterFormat, options: RasterOptions): Promise<EngineResult<ArrayBuffer>>
+  /** M14 Embedded Images: every image the pages draw, once, original format where possible. */
+  extractImages(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    progress: (done: number, total: number) => Promise<void> | void
+  ): EngineResult<{
+    readonly images: { readonly page: number; readonly ext: string; readonly bytes: ArrayBuffer }[]
+    readonly inline: number
+    readonly failed: number
+  }>
   /** M14: a new PDF of blank pages. */
   blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
   /** M14: a new PDF of one page per image; `progress` hears images done. */

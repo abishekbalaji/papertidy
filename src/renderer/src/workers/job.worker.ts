@@ -15,6 +15,7 @@ import {
 } from '@engine/assemble'
 import { saveOutput } from '@engine/output'
 import { addImagePage, blankPdf } from '@engine/create'
+import { extractImages, pageImage, pagePixels } from '@engine/export/images'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
@@ -41,6 +42,8 @@ let mupdf: MupdfModule | undefined
 /** The document an OCR job works on (one job per worker). */
 let ocrDoc: Mupdf.PDFDocument | null = null
 let ocrPassword: string | undefined
+/** The document a Pages as Images job renders (one job per worker). */
+let rasterDoc: Mupdf.PDFDocument | null = null
 
 /** Which image (0-based) couldn't be read. */
 class ImageError extends Error {
@@ -299,6 +302,64 @@ const api: JobWorkerApi = {
           }
         }
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  rasterOpen(bytes, password) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    rasterDoc?.destroy()
+    rasterDoc = src.value
+    return { ok: true, value: rasterDoc.countPages() }
+  },
+
+  async rasterPage(page, format, options) {
+    if (!rasterDoc) return { ok: false, error: engineError('NO_SUCH_DOCUMENT') }
+    if (!Number.isInteger(page) || page < 0 || page >= rasterDoc.countPages())
+      return { ok: false, error: engineError('NO_SUCH_PAGE') }
+    const dpi = Math.min(1200, Math.max(36, Math.round(options.dpi)))
+    const quality = Math.min(100, Math.max(10, Math.round(options.quality)))
+    const p = rasterDoc.loadPage(page)
+    try {
+      let out: Uint8Array
+      if (format === 'webp') {
+        const { width, height, rgba } = pagePixels(p, dpi)
+        const canvas = new OffscreenCanvas(width, height)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return { ok: false, error: engineError('UNSUPPORTED') }
+        ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0)
+        const blob = await canvas.convertToBlob({ type: 'image/webp', quality: quality / 100 })
+        out = new Uint8Array(await blob.arrayBuffer())
+      } else out = pageImage(p, format, { dpi, quality })
+      const buf = out.buffer as ArrayBuffer
+      return Comlink.transfer({ ok: true as const, value: buf }, [buf])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      p.destroy()
+    }
+  },
+
+  extractImages(bytes, password, progress) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    try {
+      const r = extractImages(src.value, (done, total) => {
+        void progress(done, total)
+      })
+      const images = r.images.map((im) => ({
+        page: im.page,
+        ext: im.ext,
+        bytes: im.bytes.buffer as ArrayBuffer
+      }))
+      return Comlink.transfer(
+        { ok: true as const, value: { images, inline: r.inline, failed: r.failed } },
+        images.map((im) => im.bytes)
+      )
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      src.value.destroy()
     }
   },
 

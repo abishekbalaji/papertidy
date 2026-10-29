@@ -100,7 +100,7 @@ export function installMenu(
         { type: 'separator' },
         {
           id: 'file-export-text',
-          label: 'Export Text',
+          label: 'Export',
           submenu: [
             {
               id: 'file-export-txt',
@@ -114,6 +114,35 @@ export function installMenu(
               label: 'As Markdown (.md)…',
               click: () => {
                 actions.command('exportMd')
+              }
+            },
+            {
+              id: 'file-export-html',
+              label: 'As HTML (.html)…',
+              click: () => {
+                actions.command('exportHtml')
+              }
+            },
+            {
+              id: 'file-export-docx',
+              label: 'As Word Document (.docx, experimental)…',
+              click: () => {
+                actions.command('exportDocx')
+              }
+            },
+            { type: 'separator' },
+            {
+              id: 'file-export-page-images',
+              label: 'Pages as Images…',
+              click: () => {
+                actions.command('exportPageImages')
+              }
+            },
+            {
+              id: 'file-export-embedded-images',
+              label: 'Embedded Images…',
+              click: () => {
+                actions.command('exportEmbeddedImages')
               }
             }
           ]
