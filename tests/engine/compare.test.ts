@@ -241,7 +241,7 @@ describe('the comparison fixtures (M15 acceptance)', () => {
     const sensitive = regions(fig, thresholdFor(100))
     expect(sensitive).toHaveLength(2)
     const patch = sensitive.find((b) => b[0] > FIGURE_BLOCK[2]) ?? [0, 0, 0, 0]
-    patch.forEach((v, i) => expect(Math.abs(v - (FAINT_PATCH[i] ?? 0))).toBeLessThanOrEqual(CELL_PT))
+    patch.forEach((v, i) => { expect(Math.abs(v - (FAINT_PATCH[i] ?? 0))).toBeLessThanOrEqual(CELL_PT); })
     expect(r.visual.find((v) => v.row === rowOf(6))?.max).toBe(0)
     expect(r.visual.find((v) => v.row === rowOf(5))?.max).toBe(0)
     // Letter → A4: the size change is flagged, nothing else.
