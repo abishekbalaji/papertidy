@@ -25,6 +25,7 @@ import { scanFixtures } from './scans'
 import { optimizeFixtures } from './optimize'
 import { propertiesFixtures } from './properties'
 import { convertFixtures } from './convert'
+import { compareFixtures } from './compare'
 import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
@@ -846,6 +847,9 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
 
   // --- convert and export (M14) -----------------------------------------------
   for (const f of convertFixtures(mupdf, GENERATED_DIR)) write(f.name, f.file, f.bytes, f.entry, out)
+
+  // --- compare (M15) ----------------------------------------------------------
+  for (const f of compareFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
 
   // --- huge images -----------------------------------------------------------
   write(
