@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { FIGURE_BLOCK } from '../../scripts/fixtures/compare'
+import { FAINT_PATCH, FIGURE_BLOCK } from '../../scripts/fixtures/compare'
 import { provideMupdf } from '../../src/engine/annotations'
 import { alignPages, textHashes } from '../../src/engine/compare/align'
 import { compareDocuments } from '../../src/engine/compare/compare'
@@ -235,6 +235,13 @@ describe('the comparison fixtures (M15 acceptance)', () => {
     expect(x1).toBeGreaterThanOrEqual(FIGURE_BLOCK[2])
     expect(y1).toBeGreaterThanOrEqual(FIGURE_BLOCK[3])
     expect(x1 - x0).toBeLessThan(FIGURE_BLOCK[2] - FIGURE_BLOCK[0] + 2 * CELL_PT + 1)
+    // The sensitivity slider: the faint patch (a difference of 13) shows only when very sensitive.
+    if (!fig) throw new Error('figure row')
+    expect(regions(fig, thresholdFor(95))).toHaveLength(1)
+    const sensitive = regions(fig, thresholdFor(100))
+    expect(sensitive).toHaveLength(2)
+    const patch = sensitive.find((b) => b[0] > FIGURE_BLOCK[2]) ?? [0, 0, 0, 0]
+    patch.forEach((v, i) => expect(Math.abs(v - (FAINT_PATCH[i] ?? 0))).toBeLessThanOrEqual(CELL_PT))
     expect(r.visual.find((v) => v.row === rowOf(6))?.max).toBe(0)
     expect(r.visual.find((v) => v.row === rowOf(5))?.max).toBe(0)
     // Letter → A4: the size change is flagged, nothing else.

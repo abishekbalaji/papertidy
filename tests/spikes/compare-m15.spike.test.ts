@@ -34,8 +34,8 @@ function render(doc: Mupdf.Document, i: number): Mupdf.Pixmap {
   }
 }
 
-/** The bounding box (pixels) of where two same-size renders differ, or null. */
-function diffBox(a: Mupdf.Pixmap, b: Mupdf.Pixmap): [number, number, number, number] | null {
+/** The bounding box (pixels) of where two same-size renders differ by more than `min`, or null. */
+function diffBox(a: Mupdf.Pixmap, b: Mupdf.Pixmap, min = 0): [number, number, number, number] | null {
   const w = a.getWidth()
   const h = a.getHeight()
   const pa = a.getPixels()
@@ -44,7 +44,12 @@ function diffBox(a: Mupdf.Pixmap, b: Mupdf.Pixmap): [number, number, number, num
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 3
-      if (pa[i] === pb[i] && pa[i + 1] === pb[i + 1] && pa[i + 2] === pb[i + 2]) continue
+      const d = Math.max(
+        Math.abs((pa[i] ?? 0) - (pb[i] ?? 0)),
+        Math.abs((pa[i + 1] ?? 0) - (pb[i + 1] ?? 0)),
+        Math.abs((pa[i + 2] ?? 0) - (pb[i + 2] ?? 0))
+      )
+      if (d <= min) continue
       box = box
         ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + 1), Math.max(box[3], y + 1)]
         : [x, y, x + 1, y + 1]
@@ -68,7 +73,8 @@ describe('M15 spikes', () => {
       }
       const a = render(one, 4)
       const b = render(neu, 5)
-      const box = diffBox(a, b)
+      // Strong differences only: the new page also has a faint patch (M15 slider test).
+      const box = diffBox(a, b, 64)
       a.destroy()
       b.destroy()
       expect(box).not.toBeNull()

@@ -13,7 +13,8 @@ import type { FixtureEntry } from './manifest'
  * | 2        | 3        | … onto the next page (that's not a text change)   |
  * | 3        | –        | the appendix page is deleted                      |
  * | –        | 4        | a new page about budgets is inserted              |
- * | 4        | 5        | the figure's block turns from red to blue         |
+ * | 4        | 5        | the figure's block turns from red to blue, and a  |
+ * |          |          | faint grey patch appears (seen only when sensitive)|
  * | 5        | 0        | the glossary moves to the front                   |
  * | 6        | 6        | a scan (no text), unchanged                       |
  * | 7        | 7        | Letter becomes A4, same text                      |
@@ -51,11 +52,13 @@ const LETTER = { width: 612, height: 792 }
 const A4 = { width: 595, height: 842 }
 
 /** A text page with a 200 × 100 block of `rgb` under its caption. */
-function figurePage(b: DocBuilder, rgb: string): void {
+function figurePage(b: DocBuilder, rgb: string, faint = false): void {
   const h = LETTER.height
   let content = `BT /F1 12 Tf 16.8 TL 72 ${h - 72} Td\n`
   for (const line of FIGURE) content += `${pdfString(line)} Tj T*\n`
   content += `ET\n${rgb} rg 72 ${h - 260} 200 100 re f\n`
+  // FAINT_PATCH: grey 0.95, a difference of 13 from white paper.
+  if (faint) content += `0.95 g 360 ${h - 560} 120 60 re f\n`
   b.addRawPage([0, 0, LETTER.width, h], content)
 }
 
@@ -113,7 +116,7 @@ function newVersion(mupdf: MupdfModule): Uint8Array {
     b.addTextPage(['An extra line was added here at the top.', ...SECTION.slice(0, 29)])
     b.addTextPage([SECTION[29] ?? '', ...FOLLOW])
     b.addTextPage(BUDGETS)
-    figurePage(b, '0 0 1')
+    figurePage(b, '0 0 1', true)
     scanPage(b)
     b.addTextPage(SIZED, A4)
   })
@@ -155,5 +158,7 @@ export function compareFixtures(mupdf: MupdfModule): Fixture[] {
   ]
 }
 
-/** For the spike: the page's figure block, in MuPDF page space. */
+/** The page's figure block, in MuPDF page space. */
 export const FIGURE_BLOCK: Mupdf.Rect = [72, 160, 272, 260]
+/** The new figure page's faint patch (grey 0.95 on white: a difference of 13). */
+export const FAINT_PATCH: Mupdf.Rect = [360, 500, 480, 560]
