@@ -6,3 +6,10 @@
 *.p12 binary
 *.pfx binary
 *.cer binary
+*.tif binary
+*.gif binary
+*.jp2 binary
+*.webp binary
+*.jpg binary
+*.bmp binary
+*.docx binary

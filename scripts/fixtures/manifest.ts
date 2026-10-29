@@ -1,6 +1,6 @@
 /** Describes every generated fixture so tests can assert against known facts. */
 
-export const FIXTURE_VERSION = 17
+export const FIXTURE_VERSION = 18
 
 export type Rect = [number, number, number, number]
 

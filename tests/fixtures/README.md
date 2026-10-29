@@ -28,6 +28,8 @@
 | scanFaint | scan-faint.pdf | Faint ink on grey paper with noise (contrast boost, confidence report) |
 | scanWithLayer | scan-with-layer.pdf | With another program's invisible (`3 Tr`) text layer of wrong words (force redo) |
 | scanPhoto | scan-photo.pdf | Three 300 dpi colour scans saved losslessly (paper texture, noise, a photo): M12 Balanced acceptance |
+| exportStructure | export-structure.pdf | Title, two heading levels, bold/italic, lists, a hyphenated line, an image, two columns: M14 export |
+| (images) | images/*.png, .jpg, .bmp, exif-1…8.jpg | Sample images, upright a red block top-left; the EXIF ones stored turned: M14 |
 | properties | properties.pdf | Full Info and XMP, tagged, embedded/subset/non-embedded fonts, mixed page sizes: M13 |
 | linearizedFlag | linearized-flag.pdf | First object is a /Linearized dictionary (detection): M13 |
 | bloated | bloated.pdf | Every image kind and waste Optimize meets (duplicates, CMYK, Indexed, soft mask, Decode, 1-bit, stencil, unused resources, form and stamp images, XMP): M12 |
@@ -72,3 +74,14 @@ Still needed. MuPDF's WASM build has no CJK or RTL fonts, so these can't be gene
 | A real corrupted/truncated file | missing (generated stand-in exists) | | |
 | Non-Latin: CJK and RTL (Arabic/Hebrew) with embedded fonts | missing (Cyrillic/Greek generated) | | |
 | A PDF with XFA (pure and hybrid) | missing | | |
+
+## Committed images (`images/`)
+
+Tiny samples in formats MuPDF reads but can't write, and WebP (which Chromium decodes for Folio), each 80 × 40, white with a red block top-left. Made with Pillow 12.2 by Folio's developer for these tests (M14); no third-party content.
+
+| File | Format |
+|---|---|
+| sample.tif | TIFF, LZW |
+| sample.gif | GIF |
+| sample.jp2 | JPEG 2000 |
+| sample.webp | WebP, lossless |

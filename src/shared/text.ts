@@ -112,7 +112,7 @@ export function wordRange(text: string, char: number): [number, number] {
   return [s, e]
 }
 
-const LIGATURES: Readonly<Record<string, string>> = {
+export const LIGATURES: Readonly<Record<string, string>> = {
   ﬀ: 'ff',
   ﬁ: 'fi',
   ﬂ: 'fl',
