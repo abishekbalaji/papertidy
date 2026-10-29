@@ -9,8 +9,17 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
-import { addBookmark, deleteBookmarks, exists, moveBookmark, renameBookmark, setBookmarks, within } from './outline-edit'
+import {
+  addBookmark,
+  deleteBookmarks,
+  exists,
+  moveBookmark,
+  renameBookmark,
+  setBookmarks,
+  within
+} from './outline-edit'
 import { cleanTitle, type NewBookmark } from '@shared/structure'
+import { addAttachment, embeddedFiles, removeAttachment } from './attachments'
 import { addImagePage } from './create'
 import { MAX_METADATA_LENGTH, writeMetadata } from './metadata'
 import {
@@ -455,7 +464,8 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
   renameBookmark: {
     label: 'Rename Bookmark',
     permission: 'edit',
-    check: (doc, cmd) => (!exists(doc, cmd.path) ? 'NOT_FOUND' : cleanTitle(cmd.title) === '' ? 'BAD_VALUE' : null),
+    check: (doc, cmd) =>
+      !exists(doc, cmd.path) ? 'NOT_FOUND' : cleanTitle(cmd.title) === '' ? 'BAD_VALUE' : null,
     run(doc, cmd) {
       renameBookmark(doc, cmd.path, cleanTitle(cmd.title))
     },
@@ -465,7 +475,9 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     label: 'Move Bookmark',
     permission: 'edit',
     check: (doc, cmd) =>
-      !exists(doc, cmd.from) || (cmd.parent.length > 0 && !exists(doc, cmd.parent)) || !Number.isInteger(cmd.index)
+      !exists(doc, cmd.from) ||
+      (cmd.parent.length > 0 && !exists(doc, cmd.parent)) ||
+      !Number.isInteger(cmd.index)
         ? 'NOT_FOUND'
         : within(cmd.parent, cmd.from)
           ? 'BAD_VALUE'
@@ -478,9 +490,34 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
   deleteBookmarks: {
     label: (cmd) => (cmd.paths.length === 1 ? 'Delete Bookmark' : 'Delete Bookmarks'),
     permission: 'edit',
-    check: (doc, cmd) => (cmd.paths.length > 0 && cmd.paths.every((p) => exists(doc, p)) ? null : 'NOT_FOUND'),
+    check: (doc, cmd) =>
+      cmd.paths.length > 0 && cmd.paths.every((p) => exists(doc, p)) ? null : 'NOT_FOUND',
     run(doc, cmd) {
       deleteBookmarks(doc, cmd.paths)
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  addAttachment: {
+    label: 'Add Attachment',
+    permission: 'edit',
+    check: (_doc, cmd) =>
+      cmd.name.trim() === '' ||
+      cmd.name.length > 255 ||
+      !Number.isFinite(cmd.modified) ||
+      !Number.isFinite(cmd.at)
+        ? 'BAD_VALUE'
+        : null,
+    run(doc, cmd) {
+      addAttachment(doc, cmd, new Date(cmd.at))
+    },
+    touches: () => ({ pages: [], text: false, structure: true })
+  },
+  removeAttachment: {
+    label: 'Remove Attachment',
+    permission: 'edit',
+    check: (doc, cmd) => (embeddedFiles(doc)[cmd.key] ? null : 'NOT_FOUND'),
+    run(doc, cmd) {
+      removeAttachment(doc, cmd.key)
     },
     touches: () => ({ pages: [], text: false, structure: true })
   },
@@ -963,5 +1000,9 @@ function validBookmarks(doc: Mupdf.PDFDocument, items: readonly NewBookmark[]): 
 }
 
 function cleanBookmark(b: NewBookmark): NewBookmark {
-  return { ...b, title: cleanTitle(b.title), ...(b.children ? { children: b.children.map(cleanBookmark) } : {}) }
+  return {
+    ...b,
+    title: cleanTitle(b.title),
+    ...(b.children ? { children: b.children.map(cleanBookmark) } : {})
+  }
 }

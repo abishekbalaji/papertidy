@@ -405,6 +405,8 @@ export const SIGNATURE_BREAKING: ReadonlyMap<EditCommand['kind'], 'change' | 're
   ['moveBookmark', 'change'],
   ['deleteBookmarks', 'change'],
   ['setBookmarks', 'change'],
+  ['addAttachment', 'change'],
+  ['removeAttachment', 'change'],
   ['addTextBox', 'change'],
   ['editTextBox', 'change'],
   ['moveContent', 'change'],

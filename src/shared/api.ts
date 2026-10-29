@@ -48,6 +48,14 @@ export interface FolioApi {
     /** Pick PDFs to take pages from (insert, merge); they don't become recent files. */
     choosePdfs(title: string, multiple: boolean): Promise<FileHandle[]>
     chooseImages(title: string): Promise<FileHandle[]>
+    /** M16: files to attach, with their size and modification time. */
+    chooseAttachments(title: string): Promise<IpcContract['files:chooseAttachments']['result']>
+    /** M16: a file dropped on the attachments panel. */
+    grantDroppedAttachment(file: File): Promise<IpcContract['files:grantDroppedAttachment']['result']>
+    /** M16: where to save an attachment; then writeBytesTo. */
+    chooseAttachmentPath(name: string): Promise<{ id: string; name: string } | null>
+    /** M16: opens an attachment with its default app (never programs or scripts). */
+    openAttachment(name: string, bytes: ArrayBuffer): Promise<IpcContract['files:openAttachment']['result']>
     openRecent(path: string): Promise<FileHandle | null>
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer, opts?: { backup: boolean }): Promise<SaveResult>

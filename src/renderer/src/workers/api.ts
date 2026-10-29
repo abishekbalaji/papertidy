@@ -1,7 +1,7 @@
 import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
-import type { NewBookmark } from '@shared/structure'
+import type { AttachmentInfo, AttachmentRef, NewBookmark } from '@shared/structure'
 import type { HeadingOptions } from '@engine/headings'
 import type { ExportComparisonOptions } from '@engine/compare/export'
 import type { SecuritySpec } from '@shared/security'
@@ -115,6 +115,8 @@ export interface ViewWorkerApi {
   ): EngineResult<Uint8Array>
   formValues(docId: string): EngineResult<FormEntry[]>
   pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
+  attachments(docId: string): EngineResult<AttachmentInfo[]>
+  attachmentBytes(docId: string, ref: AttachmentRef): EngineResult<Uint8Array>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>
   markSaved(docId: string, position: number): EngineResult<EditState>

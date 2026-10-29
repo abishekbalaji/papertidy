@@ -60,6 +60,11 @@ const api: ViewWorkerApi = {
   exportXfdf: (docId, href) => getEngine().exportXfdf(docId, href),
   probe: (bytes, password) => getEngine().probe(bytes, password),
   pageLabels: (docId) => getEngine().pageLabels(docId),
+  attachments: (docId) => getEngine().attachments(docId),
+  attachmentBytes: (docId, ref) => {
+    const r = getEngine().attachmentBytes(docId, ref)
+    return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r
+  },
   pageFields: (docId, page) => getEngine().pageFields(docId, page),
   contentObjects: (docId, page) => getEngine().contentObjects(docId, page),
   editableLinks: (docId, page) => getEngine().editableLinks(docId, page),

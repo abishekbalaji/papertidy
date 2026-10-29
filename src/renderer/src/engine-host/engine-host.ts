@@ -5,6 +5,7 @@ import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
+import type { AttachmentInfo, AttachmentRef } from '@shared/structure'
 import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
@@ -250,6 +251,14 @@ export class EngineHost {
 
   pageLabels(docId: string): Promise<EngineResult<{ ranges: LabelRange[]; labels: string[] }>> {
     return this.withSlot(docId, (slot) => slot.api.pageLabels(docId))
+  }
+
+  attachments(docId: string): Promise<EngineResult<AttachmentInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.attachments(docId))
+  }
+
+  attachmentBytes(docId: string, ref: AttachmentRef): Promise<EngineResult<Uint8Array>> {
+    return this.withSlot(docId, (slot) => slot.api.attachmentBytes(docId, ref))
   }
 
   /** The document as it is now (unsaved changes included), for jobs that read it. Changes nothing. */

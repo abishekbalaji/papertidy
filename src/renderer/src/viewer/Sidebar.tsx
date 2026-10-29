@@ -4,6 +4,8 @@ import { AnnotationsPanel } from './annotations/AnnotationsPanel'
 import { SignaturesPanel } from './certsign/SignaturesPanel'
 import { BookmarkPanel, type OutlineActivate } from './structure/BookmarkPanel'
 import type { CommandBus } from '../state/commands'
+import type { DocumentController } from '../state/documents'
+import { AttachmentsPanel } from './structure/AttachmentsPanel'
 import type { RenderService } from './render-service'
 import { SearchPanel } from './search/SearchPanel'
 import { Thumbnails } from './Thumbnails'
@@ -16,12 +18,14 @@ export function Sidebar({
   view,
   render,
   commands,
+  docs,
   onOutlineActivate
 }: {
   docId: string
   view: TabView
   render: RenderService
   commands: CommandBus
+  docs: DocumentController
   onOutlineActivate: OutlineActivate
 }): React.JSX.Element | null {
   const { sidebarOpen, sidebarWidth, sidebarTab } = useUi()
@@ -33,7 +37,8 @@ export function Sidebar({
     ['outline', 'Bookmarks'],
     ['search', 'Search'],
     ['annotations', 'Comments'],
-    ['signatures', 'Signatures']
+    ['signatures', 'Signatures'],
+    ['attachments', 'Attachments']
   ]
   return (
     <aside
@@ -68,6 +73,8 @@ export function Sidebar({
           <BookmarkPanel docId={docId} render={render} commands={commands} onActivate={onOutlineActivate} />
         ) : sidebarTab === 'annotations' ? (
           <AnnotationsPanel docId={docId} render={render} />
+        ) : sidebarTab === 'attachments' ? (
+          <AttachmentsPanel docId={docId} render={render} commands={commands} docs={docs} />
         ) : sidebarTab === 'signatures' ? (
           <SignaturesPanel docId={docId} render={render} />
         ) : (

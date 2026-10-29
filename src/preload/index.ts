@@ -26,6 +26,13 @@ const api: FolioApi = {
     },
     choosePdfs: (title, multiple) => invoke('files:choosePdfs', title, multiple),
     chooseImages: (title) => invoke('files:chooseImages', title),
+    chooseAttachments: (title) => invoke('files:chooseAttachments', title),
+    chooseAttachmentPath: (name) => invoke('files:chooseAttachmentPath', name),
+    grantDroppedAttachment: (file) => {
+      const path = webUtils.getPathForFile(file)
+      return path ? invoke('files:grantDroppedAttachment', path) : Promise.resolve(null)
+    },
+    openAttachment: (name, bytes) => invoke('files:openAttachment', name, bytes),
     chooseFolder: (title) => invoke('files:chooseFolder', title),
     writeParts: (folderId, files) => invoke('files:writeParts', folderId, files),
     openRecent: (path) => invoke('files:openRecent', path),

@@ -29,6 +29,8 @@ import type {
   UnsavedChoice
 } from '@shared/ipc'
 import { openableExternalUrl } from '@shared/constants'
+import { mayOpen } from '@shared/structure'
+import { attachmentTemp, safeFileName } from './attachment-files'
 import { writeFileAtomic } from './atomic-write'
 import { existingNames, parseOutputFiles, writeOutputs } from './folder-output'
 import type { CloseGuard } from './close-guard'
@@ -182,6 +184,30 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     if (res.canceled) return []
     return res.filePaths.map((p) => grants.grant(p))
+  })
+
+  handle('files:chooseAttachments', async (event, title) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: expectString(title).slice(0, 100),
+      properties: ['openFile', 'multiSelections']
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled) return []
+    const out: { handle: FileHandle; size: number; modified: number }[] = []
+    for (const p of res.filePaths) {
+      const st = await fsp.stat(p)
+      if (st.isFile()) out.push({ handle: grants.grant(p), size: st.size, modified: st.mtimeMs })
+    }
+    return out
+  })
+
+  handle('files:grantDroppedAttachment', async (_e, path) => {
+    const p = expectString(path)
+    if (!isAbsolute(p)) return null
+    const st = await fsp.stat(p).catch(() => null)
+    if (!st?.isFile()) return null
+    return { handle: grants.grant(p), size: st.size, modified: st.mtimeMs }
   })
 
   handle('files:chooseImages', async (event, title) => {
@@ -760,6 +786,26 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     } catch (err) {
       return { ok: false, ...describeSaveError(err) }
     }
+  })
+
+  handle('files:chooseAttachmentPath', async (event, name) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: SaveDialogOptions = { defaultPath: safeFileName(expectString(name)) }
+    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return null
+    const id = randomUUID()
+    textTargets.set(id, res.filePath)
+    return { id, name: basename(res.filePath) }
+  })
+
+  handle('files:openAttachment', async (_e, name, bytes) => {
+    const safe = safeFileName(expectString(name))
+    // Checked again here: the renderer's word isn't enough to run something.
+    if (!mayOpen(safe))
+      return { ok: false, message: 'Folio doesn’t open programs or scripts. Save it instead.' }
+    const path = await attachmentTemp.write(safe, new Uint8Array(expectArrayBuffer(bytes)))
+    const err = await shell.openPath(path)
+    return err ? { ok: false, message: err } : { ok: true }
   })
 
   handle('files:writeBytesTo', async (_e, id, bytes) => {

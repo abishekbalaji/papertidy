@@ -427,7 +427,8 @@ const api: JobWorkerApi = {
           ok: false,
           error: {
             code: 'PERMISSION_DENIED',
-            message: 'The new version’s security settings don’t allow annotations, so the changes can’t be marked on it.'
+            message:
+              'The new version’s security settings don’t allow annotations, so the changes can’t be marked on it.'
           }
         }
       const out = exportComparison(
@@ -438,9 +439,10 @@ const api: JobWorkerApi = {
         loadFont({ kind: 'bundled', id: 'noto-sans-bold' }, fonts.bold),
         newPassword
       )
-      return Comlink.transfer({ ok: true as const, value: { bytes: out.bytes.buffer, summaryPages: out.summaryPages } }, [
-        out.bytes.buffer
-      ])
+      return Comlink.transfer(
+        { ok: true as const, value: { bytes: out.bytes.buffer, summaryPages: out.summaryPages } },
+        [out.bytes.buffer]
+      )
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {

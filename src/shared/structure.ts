@@ -23,12 +23,16 @@ export const MAX_TITLE = 500
 
 export function cleanTitle(title: string): string {
   // Line breaks and other control characters don't belong in a title.
-  // eslint-disable-next-line no-control-regex -- that's the point
-  const t = title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const t = title
+    // eslint-disable-next-line no-control-regex -- that's the point
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   return Array.from(t).slice(0, MAX_TITLE).join('')
 }
 
-const samePath = (a: OutlinePath, b: OutlinePath): boolean => a.length === b.length && a.every((v, i) => b[i] === v)
+const samePath = (a: OutlinePath, b: OutlinePath): boolean =>
+  a.length === b.length && a.every((v, i) => b[i] === v)
 
 /**
  * Where a dragged bookmark lands relative to another: before it, after it
@@ -61,6 +65,99 @@ export function pathAfterMove(from: OutlinePath, parent: OutlinePath, index: num
   const p = [...parent]
   const k = fromParent.length
   // Taking the item out shifts a later sibling the new parent sits under.
-  if (k < p.length && fromParent.every((v, i) => p[i] === v) && (p[k] ?? 0) > fromIndex) p[k] = (p[k] ?? 0) - 1
+  if (k < p.length && fromParent.every((v, i) => p[i] === v) && (p[k] ?? 0) > fromIndex)
+    p[k] = (p[k] ?? 0) - 1
   return [...p, index]
+}
+
+/** An attachment: a document attachment by its name-tree key, or a file attachment annotation. */
+export type AttachmentRef =
+  | { readonly kind: 'document'; readonly key: string }
+  | { readonly kind: 'annotation'; readonly page: number; readonly id: number }
+
+export interface AttachmentInfo {
+  readonly ref: AttachmentRef
+  /** The annotation's page; null for a document attachment. */
+  readonly page: number | null
+  readonly name: string
+  readonly description: string | null
+  /** Bytes, as the file states it (null when it doesn't). */
+  readonly size: number | null
+  readonly mime: string | null
+  /** ISO dates, when the file states them. */
+  readonly created: string | null
+  readonly modified: string | null
+  /** False for a reference to an outside file (nothing to open or save). */
+  readonly embedded: boolean
+}
+
+/** Adding a file over this size asks first. */
+export const LARGE_ATTACHMENT = 100 * 1024 * 1024
+
+/**
+ * File types Folio never opens (answer 2): programs and scripts, which the
+ * system would run rather than show. They can still be saved.
+ */
+export const NEVER_OPEN: ReadonlySet<string> = new Set([
+  'exe',
+  'com',
+  'bat',
+  'cmd',
+  'msi',
+  'msp',
+  'scr',
+  'pif',
+  'cpl',
+  'dll',
+  'sys',
+  'lnk',
+  'url',
+  'reg',
+  'inf',
+  'ps1',
+  'psm1',
+  'vbs',
+  'vbe',
+  'js',
+  'jse',
+  'mjs',
+  'wsf',
+  'wsh',
+  'hta',
+  'jar',
+  'appref-ms',
+  'application',
+  'sh',
+  'bash',
+  'zsh',
+  'csh',
+  'command',
+  'app',
+  'pkg',
+  'dmg',
+  'run',
+  'bin',
+  'deb',
+  'rpm',
+  'appimage',
+  'py',
+  'pyw',
+  'pl',
+  'rb',
+  'php',
+  'scpt',
+  'workflow',
+  'action',
+  'desktop',
+  'iso',
+  'img',
+  'vhd',
+  'vhdx'
+])
+
+/** Whether Folio may open a file of this name with its default app. */
+export function mayOpen(name: string): boolean {
+  const dot = name.lastIndexOf('.')
+  if (dot <= 0 || dot === name.length - 1) return false
+  return !NEVER_OPEN.has(name.slice(dot + 1).toLowerCase())
 }

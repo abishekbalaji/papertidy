@@ -1,4 +1,5 @@
 import { userInfo } from 'node:os'
+import { attachmentTemp } from './attachment-files'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
@@ -234,6 +235,8 @@ function start(): void {
   // Snapshots are copies of the user's documents: never leave them behind.
   app.on('will-quit', () => {
     snapshots?.clearSync()
+    // Attachments opened with their default app (M16).
+    attachmentTemp.clean()
     // A clean quit: the user saved or chose Don't Save for everything.
     if (!rendererLost) recovery?.clearOwnSync()
   })

@@ -86,6 +86,8 @@ const BREAKING_ACTION: Partial<Record<EditCommand['kind'], string>> = {
   moveBookmark: 'Moving bookmarks',
   deleteBookmarks: 'Deleting bookmarks',
   setBookmarks: 'Adding bookmarks',
+  addAttachment: 'Adding attachments',
+  removeAttachment: 'Removing attachments',
   addTextBox: 'Adding text',
   editTextBox: 'Editing text',
   moveContent: 'Moving page content',

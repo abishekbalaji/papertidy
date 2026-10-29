@@ -166,6 +166,26 @@ export interface IpcContract {
   }
   /** M14: pick images for a new PDF (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF, WebP). Not added to recent files. */
   'files:chooseImages': { args: [title: string]; result: FileHandle[] }
+  /** M16: any files to attach (granted), with their size and modification time (ms). */
+  'files:chooseAttachments': {
+    args: [title: string]
+    result: { readonly handle: FileHandle; readonly size: number; readonly modified: number }[]
+  }
+  /** M16: a file dropped on the attachments panel (any type), with its size and modification time. */
+  'files:grantDroppedAttachment': {
+    args: [path: string]
+    result: { readonly handle: FileHandle; readonly size: number; readonly modified: number } | null
+  }
+  /** M16: where to save an attachment (then files:writeBytesTo). */
+  'files:chooseAttachmentPath': { args: [name: string]; result: { id: string; name: string } | null }
+  /**
+   * M16: opens an attachment with the system's default app, from a private
+   * temporary copy. Programs and scripts are refused (shared/structure NEVER_OPEN).
+   */
+  'files:openAttachment': {
+    args: [name: string, bytes: ArrayBuffer]
+    result: { readonly ok: true } | { readonly ok: false; readonly message: string }
+  }
   /** M14: the clipboard's image as PNG bytes, or null when it holds none. */
   'clipboard:readImage': { args: []; result: ArrayBuffer | null }
   /**
@@ -388,6 +408,7 @@ export type MenuCommand =
   | 'compareWithSaved'
   | 'addBookmark'
   | 'bookmarksFromHeadings'
+  | 'addAttachment'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

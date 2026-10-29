@@ -37,6 +37,8 @@ import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
+import { attachmentBytes, listAttachments } from './attachments'
+import type { AttachmentInfo, AttachmentRef } from '@shared/structure'
 import { formIndex, formInfo, pageFields } from './forms'
 import { countSignatures } from './flatten'
 import { listContentObjects, missingGlyphs } from './content-objects'
@@ -640,6 +642,29 @@ export class Engine {
     if (!d) return fail('NO_SUCH_DOCUMENT')
     try {
       return ok(formInfo(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Attachments (M16): document attachments and file attachment annotations. */
+  attachments(docId: string): EngineResult<AttachmentInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(listAttachments(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** An attachment's bytes (M16). */
+  attachmentBytes(docId: string, ref: AttachmentRef): EngineResult<Uint8Array> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const bytes = attachmentBytes(d.doc, ref)
+      return bytes ? ok(bytes) : fail('NOT_FOUND')
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

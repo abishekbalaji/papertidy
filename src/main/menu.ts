@@ -450,6 +450,15 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'doc-add-attachment',
+          label: 'Add Attachment…',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('addAttachment')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'doc-compare',
           label: 'Compare Documents…',
           click: () => {

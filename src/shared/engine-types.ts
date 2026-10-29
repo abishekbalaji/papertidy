@@ -300,6 +300,16 @@ export type EditCommand =
     }
   | { readonly kind: 'deleteBookmarks'; readonly paths: readonly OutlinePath[] }
   | {
+      /** Attaches a file to the document (M16); `at` is the time it was added (ms). */
+      readonly kind: 'addAttachment'
+      readonly name: string
+      readonly mime: string
+      readonly bytes: Uint8Array
+      readonly modified: number
+      readonly at: number
+    }
+  | { readonly kind: 'removeAttachment'; readonly key: string }
+  | {
       /** Bookmarks from headings (M16): replace the outline or add after it. */
       readonly kind: 'setBookmarks'
       readonly items: readonly NewBookmark[]

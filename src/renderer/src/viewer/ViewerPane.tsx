@@ -257,7 +257,14 @@ export function ViewerPane({
         }
       />
       <div className="flex min-h-0 flex-1">
-        <Sidebar docId={docId} view={view} render={render} commands={commands} onOutlineActivate={onOutlineActivate} />
+        <Sidebar
+          docId={docId}
+          view={view}
+          render={render}
+          commands={commands}
+          docs={docs}
+          onOutlineActivate={onOutlineActivate}
+        />
         <div className="flex min-w-0 flex-1 flex-col">
           <Viewer docId={docId} render={render} commands={commands} invert={night} />
         </div>
