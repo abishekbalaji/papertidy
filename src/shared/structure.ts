@@ -161,3 +161,20 @@ export function mayOpen(name: string): boolean {
   if (dot <= 0 || dot === name.length - 1) return false
   return !NEVER_OPEN.has(name.slice(dot + 1).toLowerCase())
 }
+
+/** A layer (optional content group) as the layers panel lists it (M16). */
+export interface LayerInfo {
+  /** MuPDF's layer number; -1 for a group label (not a layer). */
+  readonly index: number
+  readonly name: string
+  /** Nesting in the document's own order. */
+  readonly depth: number
+  /** The document locks it: shown, not toggled. */
+  readonly locked: boolean
+  /** Shown on screen now. */
+  readonly visible: boolean
+  /** The document's view usage decides (it can't be toggled for the screen). */
+  readonly byUsage: boolean
+  /** Printed unless the Print toggle says otherwise: the document's own print setting. */
+  readonly printDefault: boolean
+}

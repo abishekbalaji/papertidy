@@ -6,6 +6,7 @@ import { BookmarkPanel, type OutlineActivate } from './structure/BookmarkPanel'
 import type { CommandBus } from '../state/commands'
 import type { DocumentController } from '../state/documents'
 import { AttachmentsPanel } from './structure/AttachmentsPanel'
+import { LayersPanel } from './structure/LayersPanel'
 import type { RenderService } from './render-service'
 import { SearchPanel } from './search/SearchPanel'
 import { Thumbnails } from './Thumbnails'
@@ -38,7 +39,8 @@ export function Sidebar({
     ['search', 'Search'],
     ['annotations', 'Comments'],
     ['signatures', 'Signatures'],
-    ['attachments', 'Attachments']
+    ['attachments', 'Attachments'],
+    ['layers', 'Layers']
   ]
   return (
     <aside
@@ -73,6 +75,8 @@ export function Sidebar({
           <BookmarkPanel docId={docId} render={render} commands={commands} onActivate={onOutlineActivate} />
         ) : sidebarTab === 'annotations' ? (
           <AnnotationsPanel docId={docId} render={render} />
+        ) : sidebarTab === 'layers' ? (
+          <LayersPanel docId={docId} render={render} commands={commands} />
         ) : sidebarTab === 'attachments' ? (
           <AttachmentsPanel docId={docId} render={render} commands={commands} docs={docs} />
         ) : sidebarTab === 'signatures' ? (

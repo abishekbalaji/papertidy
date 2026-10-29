@@ -38,7 +38,8 @@ import { exportXfdf } from './xfdf'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
 import { attachmentBytes, listAttachments } from './attachments'
-import type { AttachmentInfo, AttachmentRef } from '@shared/structure'
+import { readLayers, showLayer } from './layers'
+import type { AttachmentInfo, AttachmentRef, LayerInfo } from '@shared/structure'
 import { formIndex, formInfo, pageFields } from './forms'
 import { countSignatures } from './flatten'
 import { listContentObjects, missingGlyphs } from './content-objects'
@@ -642,6 +643,37 @@ export class Engine {
     if (!d) return fail('NO_SUCH_DOCUMENT')
     try {
       return ok(formInfo(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /** Layers (M16), in the document's own order. */
+  layers(docId: string): EngineResult<LayerInfo[]> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      return ok(readLayers(d.doc))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
+  /**
+   * Shows or hides a layer on screen (M16). View state: not journalled and
+   * not saved, so it isn't an undo step and doesn't make the document
+   * unsaved, but every page re-renders (a new version), text included.
+   */
+  setLayerVisible(docId: string, index: number, visible: boolean): EngineResult<EditResult> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    try {
+      const layer = readLayers(d.doc).find((l) => l.index === index)
+      if (!layer) return fail('NOT_FOUND')
+      if (layer.locked) return fail('READ_ONLY')
+      if (layer.byUsage) return fail('UNSUPPORTED')
+      showLayer(d.doc, index, visible)
+      return ok(this.changed(docId, d, { pages: 'all', text: true }))
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
     }

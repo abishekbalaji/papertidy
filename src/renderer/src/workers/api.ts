@@ -1,7 +1,7 @@
 import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
-import type { AttachmentInfo, AttachmentRef, NewBookmark } from '@shared/structure'
+import type { AttachmentInfo, AttachmentRef, LayerInfo, NewBookmark } from '@shared/structure'
 import type { HeadingOptions } from '@engine/headings'
 import type { ExportComparisonOptions } from '@engine/compare/export'
 import type { SecuritySpec } from '@shared/security'
@@ -116,6 +116,8 @@ export interface ViewWorkerApi {
   formValues(docId: string): EngineResult<FormEntry[]>
   pageLabels(docId: string): EngineResult<{ ranges: LabelRange[]; labels: string[] }>
   attachments(docId: string): EngineResult<AttachmentInfo[]>
+  layers(docId: string): EngineResult<LayerInfo[]>
+  setLayerVisible(docId: string, index: number, visible: boolean): EngineResult<EditResult>
   attachmentBytes(docId: string, ref: AttachmentRef): EngineResult<Uint8Array>
   /** Bytes are transferred. The document is clean only after markSaved. */
   save(docId: string, mode: SavedBytes['mode']): EngineResult<SavedBytes>

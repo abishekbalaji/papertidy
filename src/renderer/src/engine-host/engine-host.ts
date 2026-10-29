@@ -5,7 +5,7 @@ import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/
 import type { FontRef } from '@shared/fonts'
 import * as Comlink from 'comlink'
 import type { FormEntry } from '@shared/form-data'
-import type { AttachmentInfo, AttachmentRef } from '@shared/structure'
+import type { AttachmentInfo, AttachmentRef, LayerInfo } from '@shared/structure'
 import type { LabelRange } from '@shared/page-labels'
 import type {
   AnnotInfo,
@@ -251,6 +251,14 @@ export class EngineHost {
 
   pageLabels(docId: string): Promise<EngineResult<{ ranges: LabelRange[]; labels: string[] }>> {
     return this.withSlot(docId, (slot) => slot.api.pageLabels(docId))
+  }
+
+  layers(docId: string): Promise<EngineResult<LayerInfo[]>> {
+    return this.withSlot(docId, (slot) => slot.api.layers(docId))
+  }
+
+  setLayerVisible(docId: string, index: number, visible: boolean): Promise<EngineResult<EditResult>> {
+    return this.withSlot(docId, (slot) => slot.api.setLayerVisible(docId, index, visible))
   }
 
   attachments(docId: string): Promise<EngineResult<AttachmentInfo[]>> {

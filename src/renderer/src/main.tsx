@@ -1,3 +1,4 @@
+import { layerPrint } from './viewer/structure/LayersPanel'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { toast } from 'sonner'
@@ -72,6 +73,7 @@ documents.onReleased((docId) => {
   annotSelection.forgetDoc(docId)
   organizer.forgetDoc(docId)
   forgetLabels(docId)
+  layerPrint.forget(docId)
   formUi.forgetDoc(docId)
   forgetTabIndex(docId)
   designer.forgetDoc(docId)

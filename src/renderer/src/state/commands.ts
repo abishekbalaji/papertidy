@@ -156,6 +156,16 @@ export class CommandBus {
     })
   }
 
+  /**
+   * Shows or hides a layer (M16): pages refresh like after an edit, but it's
+   * view state, so there's no undo step and the document stays as saved.
+   */
+  setLayerVisible(docId: string, index: number, visible: boolean): Promise<EngineResult<EditState>> {
+    return this.after(docId, async () =>
+      this.finishEdit(docId, await this.host.setLayerVisible(docId, index, visible))
+    )
+  }
+
   undo(docId: string): Promise<EngineResult<EditState>> {
     return this.after(docId, async () => {
       const raw = await this.host.editState(docId)

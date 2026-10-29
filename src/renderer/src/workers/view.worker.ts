@@ -61,6 +61,8 @@ const api: ViewWorkerApi = {
   probe: (bytes, password) => getEngine().probe(bytes, password),
   pageLabels: (docId) => getEngine().pageLabels(docId),
   attachments: (docId) => getEngine().attachments(docId),
+  layers: (docId) => getEngine().layers(docId),
+  setLayerVisible: (docId, index, visible) => getEngine().setLayerVisible(docId, index, visible),
   attachmentBytes: (docId, ref) => {
     const r = getEngine().attachmentBytes(docId, ref)
     return r.ok ? Comlink.transfer(r, [r.value.buffer]) : r
