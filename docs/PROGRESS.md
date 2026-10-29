@@ -45,7 +45,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M13 Security & properties | done (Windows) | Document Properties (Ctrl+D), metadata in Info and XMP, Security… (AES, passwords, permissions, unlock); D-036 |
 | M14 Convert | done (Windows) | New document, images/HTML/web page/Office into PDF, paste image as page, pages and embedded images out, Markdown/HTML/Word (experimental) export; D-037 |
 | M15 Compare | done (Windows) | Compare two PDFs or with the saved version; page alignment (moved pages too), word diff across pages, visual diff with sensitivity, side-by-side view, change list, annotated PDF export; D-038 |
-| M16 Document structure | todo | |
+| M16 Document structure | done (Windows) | Bookmark editing (add, rename, drag, keyboard, delete) and from headings, attachments panel (open safely, save, add, remove), layers panel (show, print), page labels in tooltips; D-039 |
 | M17 Print | todo | |
 | M18 Batch & CLI | todo | |
 | M19 UX polish | todo | |
@@ -665,6 +665,101 @@ Add a section per module when it finishes (or pauses), using this template:
    - Both show the typed name, the date, the check, the cross and the dot.
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
+   - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M16: Document structure (done on Windows, 2026-10-29)
+
+**Built:**
+- **Spikes** (`tests/spikes/structure-m16.spike.test.ts`):
+  - **S71:** relinking `/Outlines` keeps a moved bookmark's colour, style and action; undo restores it.
+  - **S72:** layer toggles change renders but aren't journalled, unsaved or saved. MuPDF numbers layers in reverse. View and Print usage both render as the document says.
+  - **S73:** attachments can be listed, read, added and removed with undo, through hand-built filespecs.
+- **Fixtures** (version 20):
+  - `layers.pdf`: Base on, Notes off, a print-only layer, a locked layer.
+  - `outline-styled.pdf`: colour and style, nesting, a named action, a web link.
+- **Bookmarks panel** (replaces the read-only tree):
+  - click to go there
+  - **Add Bookmark (Ctrl+B):** from the selected text, or the top of the view, renamed in place
+  - rename by double click, F2 or the context menu
+  - delete with the Delete key, the toolbar or the context menu
+  - drag to reorder or nest (before, after or inside)
+  - Alt+Shift+arrows to move, indent and outdent
+  - Each change is one undo step, and a moved bookmark keeps its styling.
+- **Document > Bookmarks from Headings…:** a job with progress and Cancel; Replace or Add after; a page range; up to three levels.
+- **Attachments panel** (and Document > Add Attachment…):
+  - **The list:** files attached to the document, and file attachment annotations with their page.
+  - **Actions:** Save…, Add… or drop files on the panel, and Remove, with undo.
+  - **Open:** a PDF opens in Folio. Other files open with their app after you confirm. Programs and scripts never open.
+- **Layers panel:**
+  - Show and Print per layer, in the document's order. These are view settings, so nothing becomes unsaved.
+  - Locked layers, and layers whose visibility the document controls, can't be toggled.
+- **Page labels:** in the page box's tooltip and in bookmark tooltips, as well as M5's page box, thumbnails and organizer.
+- **Interop outputs** (`tests/fixtures/generated/spikes/`): `m16-bookmarks.pdf`, `m16-headings.pdf`, `m16-attachments.pdf`.
+
+**Evidence:**
+- **"Bookmarks: add (from current view or selected text), rename, drag to nest/reorder, delete":**
+  - **Engine:** `tests/engine/bookmarks.test.ts` › "add, rename, move into and out of a parent, delete…". It checks undo for every step and that colour and style are kept. It also checks the saved `/Count`s, and that MuPDF reads the saved file the same way. Plus refusals, a first bookmark, drop targets and paths after a move.
+  - **App:** `tests/e2e/bookmarks.spec.ts`:
+    - add from the view (renamed in place) and from selected text
+    - rename by double click and the context menu
+    - drag inside and before
+    - Alt+Shift+arrows
+    - Delete and undo
+    - a click navigates
+- **"Auto-generate bookmarks from headings":** `bookmarks.test.ts` › "bookmarks from headings" (levels, positions, depth, page range; replace and append as one undo step) and `bookmarks.spec.ts` › "Bookmarks from Headings…".
+- **"Attachments panel: list, open, save, add, remove":**
+  - **Engine:** `tests/engine/attachments.test.ts`: list with sizes and dates; bytes byte for byte; annotation attachments; adding under a taken name; remove; undo; survives a page move; which types may open.
+  - **App:** `tests/e2e/attachments.spec.ts`:
+    - save to a file
+    - add and undo; remove and undo
+    - open a text file after confirming (a temporary copy, through a stubbed `shell.openPath`)
+    - a program refused
+    - a PDF opened as a tab
+- **"Layers: list and toggle visibility for view and print":**
+  - **Engine:** `tests/engine/layers.test.ts`: order, states, locks and print defaults; a toggle is a new version but not an undo step, unsaved or saved; print states rendered with `"Print"` usage and the view restored.
+  - **App:** `tests/e2e/layers.spec.ts`: the page's pixels change with Show, Print leaves them, nothing becomes unsaved, and locked and usage-controlled layers are disabled.
+- **"Page labels shown in navigation and the page number input":**
+  - From M5: `tests/e2e/labels.spec.ts` › "the page box shows labels and goes to a page by label or number" (the box and thumbnails).
+  - New: "labels in the page box's tooltip and in each bookmark's page".
+- **Outside Folio:** pypdf 6.13.1 reads all three outputs.
+  - `m16-bookmarks.pdf`: the edited tree, with the moved bookmark's `/C` and `/F`, and each bookmark's target page.
+  - `m16-headings.pdf`: the nested headings.
+  - `m16-attachments.pdf`: both attachments with their sizes.
+- **Totals:**
+  - **Unit and engine:** 113 files, 766 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron): 290 of 290, built and packaged (`build:win`).
+
+**Found along the way** (D-003):
+- `get()` on a PDF null object throws.
+- `addEmbeddedFile` leaves a journal operation open.
+- `getFilespecParams().size` is a pointer.
+- Layers are numbered in reverse `/OCGs` order, and `setLayerVisible` isn't journalled or saved.
+- The outline iterator drops styling.
+- `pnpm check` doesn't run Prettier, so the M15 and M16 files went in unformatted; they were formatted in `b13272b`.
+
+**Known gaps:**
+- **Layers:** a document reloaded after a destructive step (OCR, Optimize, flatten…) shows its default layer visibility again. Layers whose screen visibility the document's usage settings decide can't be shown on screen. Only the default layer configuration is used.
+- **Bookmarks:** colour and style can't be edited (not on the roadmap). Expand and collapse state isn't saved into the file, except that a parent you drop into opens.
+- **Headings:** found by size only, so a document in one font size gets none, and the dialog says so.
+- **Attachments:** their descriptions can't be edited. Associated files (PDF 2.0 `/AF`) aren't listed. An opened attachment's temporary copy stays until Folio quits.
+- **Untested platforms:** macOS and Linux.
+
+**Manual QA checklist (owner):**
+1. **Bookmarks:** in a real manual or report:
+   - select a heading's text and press Ctrl+B; scroll somewhere and press Ctrl+B, then type a name
+   - drag bookmarks to reorder and nest them; try Alt+Shift+arrows; delete one; undo
+   - save, reopen, and check the tree
+2. **Bookmarks from Headings…:** on a document without bookmarks, then again with Add after and Levels 1.
+3. **Attachments:**
+   - add a few files (also by dropping them on the panel), save one back out, remove one, undo
+   - open a .txt and a .docx (Folio asks first); open an attached PDF (a new tab)
+   - check that an .exe attachment won't open
+4. **Layers:** a map or CAD export with layers. Toggle Show and watch the page; Print checkboxes stay as set; the document doesn't become unsaved.
+5. **Page labels:** a document with roman-numbered front matter. Hover the page box and the bookmarks.
+6. **Interop check:**
+   - save a document with edited bookmarks and attachments, and open it with `m16-*.pdf`
+   - the bookmark tree and order, and the attachments in Acrobat's attachments pane
+   - layers of your test file in Acrobat's layers pane, unchanged by Folio
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M15: Compare (done on Windows, 2026-10-29)

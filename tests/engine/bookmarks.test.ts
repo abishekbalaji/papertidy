@@ -204,6 +204,7 @@ describe('bookmarks from headings (M16)', () => {
     const items = headings(3)
     run(e, { kind: 'setBookmarks', items, mode: 'replace' })
     expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns'])
+    saveForInterop('m16-headings.pdf', expectOk(e.save('d', 'full')).bytes)
     run(e, { kind: 'setBookmarks', items: items.slice(1), mode: 'append' })
     expect(tree(e)).toEqual([['Introduction', ['Details']], 'Two columns', 'Two columns'])
     run(e, { kind: 'setBookmarks', items, mode: 'replace' })

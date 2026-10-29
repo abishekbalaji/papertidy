@@ -441,15 +441,15 @@ Fixtures with known edits produce exactly those differences.
 
 ## Phase 4: Polish and shipping
 
-### M16: Document structure
+### M16: Document structure (done on Windows, 2026-10-29)
 **Bookmarks**
-- [ ] Add (from current view or selected text), rename, drag to nest/reorder, delete
-- [ ] Auto-generate bookmarks from headings (font-size heuristic)
+- [x] Add (from current view or selected text), rename, drag to nest/reorder, delete
+- [x] Auto-generate bookmarks from headings (font-size heuristic)
 
 **Other structure**
-- [ ] Attachments panel: list, open, save, add, remove
-- [ ] Layers (optional content groups): list and toggle visibility for view and print
-- [ ] Page labels shown in navigation and the page number input
+- [x] Attachments panel: list, open, save, add, remove
+- [x] Layers (optional content groups): list and toggle visibility for view and print
+- [x] Page labels shown in navigation and the page number input
 
 ---
 

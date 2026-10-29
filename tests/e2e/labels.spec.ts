@@ -88,3 +88,27 @@ test('a document without labels keeps plain page numbers; labels can be added', 
   await go('II')
   await expect(win.getByTestId('page-indicator')).toHaveText('2 / 2')
 })
+
+test('labels in the page box’s tooltip and in each bookmark’s page (M16)', async () => {
+  await open('organizer')
+  await expect(input()).toHaveAttribute('title', 'Page i (1 of 6)')
+  await go('2')
+  await expect(input()).toHaveAttribute('title', 'Page 2 (4 of 6)')
+  await win.getByRole('tab', { name: 'Bookmarks', exact: true }).click()
+  // Each bookmark names its page by label: compare with the outline and the labels.
+  const expected = await win.evaluate(async () => {
+    const id = window.__folioTest?.activeDoc() ?? ''
+    const r = await window.__folioTest?.outline(id)
+    const labels = ['i', 'ii', '1', '2', '3', '4']
+    return r?.ok
+      ? r.value.map((n) =>
+          n.target?.kind === 'page' ? `${n.title} (page ${labels[n.target.page]})` : n.title
+        )
+      : []
+  })
+  expect(expected.some((t) => t.includes('(page '))).toBe(true)
+  const titles = await win
+    .getByTestId('outline-item')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('title')))
+  expect(titles.slice(0, expected.length)).toEqual(expected)
+})

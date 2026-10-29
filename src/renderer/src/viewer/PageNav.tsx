@@ -85,6 +85,11 @@ export function PageNav({ docId, view }: { docId: string; view: TabView }): Reac
       <input
         data-testid="page-input"
         aria-label={labels ? 'Page label or number' : 'Page number'}
+        title={
+          labels
+            ? `Page ${shown} (${view.page + 1} of ${pageCount})`
+            : `Page ${view.page + 1} of ${pageCount}`
+        }
         inputMode={labels ? 'text' : 'numeric'}
         className={cn(
           'h-7 rounded-md border bg-background px-1 text-center text-sm tabular-nums',

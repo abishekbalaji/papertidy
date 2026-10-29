@@ -102,7 +102,7 @@ function specOf(doc: Mupdf.PDFDocument, ref: AttachmentRef): Mupdf.PDFObject | n
 export function attachmentBytes(doc: Mupdf.PDFDocument, ref: AttachmentRef): Uint8Array | null {
   const spec = specOf(doc, ref)
   const s = spec?.isDictionary() ? stream(spec) : null
-  // The stream itself: MuPDF's getEmbeddedFileContents fails on a direct filespec (an annotation's /FS).
+  // Read the embedded stream itself, the same way for document attachments and an annotation's /FS.
   return s ? s.readStream().asUint8Array().slice() : null
 }
 

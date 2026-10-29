@@ -6,6 +6,7 @@ import type { OutlineNode } from '@shared/engine-types'
 import { dropTarget, type OutlinePath } from '@shared/structure'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
+import { useLabels } from '../labels-store'
 import { useViews } from '../view-store'
 import {
   addBookmarkHere,
@@ -47,6 +48,10 @@ export function BookmarkPanel({
   const [menu, setMenu] = useState<{ x: number; y: number; path: OutlinePath } | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const structure = useViews((s) => s.views[docId]?.structure ?? 0)
+  const labels = useLabels((s) => {
+    const l = s.byDoc[docId]
+    return l?.custom ? l.labels : null
+  })
   const ui = useBookmarkUi()
   const selected = ui.docId === docId ? ui.selected : null
   const editing = ui.docId === docId ? ui.editing : null
@@ -198,6 +203,7 @@ export function BookmarkPanel({
               ctx={{
                 docId,
                 commands,
+                labelOf: (page) => labels?.[page] ?? String(page + 1),
                 selected,
                 editing,
                 isOpen,
@@ -238,6 +244,8 @@ export function BookmarkPanel({
 interface Ctx {
   readonly docId: string
   readonly commands: CommandBus
+  /** The page's label (M5), for the tooltip. */
+  readonly labelOf: (page: number) => string
   readonly selected: OutlinePath | null
   readonly editing: OutlinePath | null
   readonly isOpen: (p: OutlinePath, n: OutlineNode) => boolean
@@ -340,7 +348,11 @@ function Item({ node, path, ctx }: { node: OutlineNode; path: OutlinePath; ctx: 
               'min-w-0 flex-1 truncate py-1 pr-2 text-left',
               node.target === null && 'text-muted-foreground'
             )}
-            title={node.title}
+            title={
+              node.target?.kind === 'page'
+                ? `${node.title} (page ${ctx.labelOf(node.target.page)})`
+                : node.title
+            }
             onClick={() => {
               ctx.activate(path, node)
             }}
