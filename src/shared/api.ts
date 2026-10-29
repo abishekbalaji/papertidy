@@ -46,6 +46,7 @@ export interface FolioApi {
     ): Promise<IpcContract['files:writeParts']['result']>
     /** Pick PDFs to take pages from (insert, merge); they don't become recent files. */
     choosePdfs(title: string, multiple: boolean): Promise<FileHandle[]>
+    chooseImages(title: string): Promise<FileHandle[]>
     openRecent(path: string): Promise<FileHandle | null>
     read(id: string): Promise<ArrayBuffer>
     save(id: string, bytes: ArrayBuffer, opts?: { backup: boolean }): Promise<SaveResult>
@@ -74,6 +75,8 @@ export interface FolioApi {
   /** Menu items handled by the renderer. Returns an unsubscribe function. */
   onMenuCommand(listener: (cmd: MenuCommand) => void): () => void
   readonly clipboard: {
+    /** The clipboard's image as PNG bytes, or null (M14). */
+    readImage(): Promise<ArrayBuffer | null>
     writeText(text: string): Promise<undefined>
   }
   readonly shell: {

@@ -9,6 +9,7 @@ import { openSource } from './source'
 import { cropPage, validCrop } from './crop'
 import { resizePage } from './resize'
 import { writeLabelRanges } from './labels'
+import { addImagePage } from './create'
 import { MAX_METADATA_LENGTH, writeMetadata } from './metadata'
 import {
   buttonAction,
@@ -239,6 +240,21 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
       insertBlankPages(doc, cmd.at, cmd.count, cmd.width, cmd.height)
     },
     touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, cmd.count) })
+  },
+  insertImagePage: {
+    label: 'Paste Image as Page',
+    permission: 'assemble',
+    check(doc, cmd) {
+      if (!Number.isInteger(cmd.at) || cmd.at < 0 || cmd.at > doc.countPages()) return 'NO_SUCH_PAGE'
+      if (!(cmd.image instanceof Uint8Array) || cmd.image.length === 0 || cmd.image.length > 100_000_000)
+        return 'BAD_IMAGE'
+      const m = cmd.options.margin
+      return Number.isFinite(m) && m >= 0 && m <= 300 ? null : 'BAD_VALUE'
+    },
+    run(doc, cmd) {
+      addImagePage(doc, { kind: 'encoded', bytes: cmd.image }, cmd.options, cmd.at)
+    },
+    touches: (cmd, n) => ({ pages: [], text: true, order: insertOrder(n, cmd.at, 1) })
   },
   cropPages: {
     label: (cmd) =>

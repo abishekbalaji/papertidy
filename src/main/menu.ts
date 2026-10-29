@@ -47,6 +47,21 @@ export function installMenu(
       label: '&File',
       submenu: [
         {
+          id: 'file-new',
+          label: 'New Document…',
+          accelerator: 'CmdOrCtrl+N',
+          click: () => {
+            actions.command('newDocument')
+          }
+        },
+        {
+          id: 'file-images-to-pdf',
+          label: 'Create PDF from Images…',
+          click: () => {
+            actions.command('imagesToPdf')
+          }
+        },
+        {
           id: 'file-open',
           label: 'Open…',
           accelerator: 'CmdOrCtrl+O',
@@ -170,6 +185,14 @@ export function installMenu(
         // Copy fires a DOM "copy" event; the viewer copies its own selection from it.
         { id: 'edit-copy', role: 'copy' },
         { role: 'paste' },
+        {
+          id: 'edit-paste-image-page',
+          label: 'Paste Image as New Page',
+          accelerator: 'CmdOrCtrl+Alt+V',
+          click: () => {
+            actions.command('pasteImagePage')
+          }
+        },
         {
           // Selected annotations (M4). The key goes to the renderer, so text fields keep it.
           id: 'edit-delete',

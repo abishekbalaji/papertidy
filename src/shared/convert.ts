@@ -23,8 +23,8 @@ export type ImageInput =
   | { readonly kind: 'pixels'; readonly width: number; readonly height: number; readonly rgba: Uint8Array }
 
 export interface ImagePageOptions {
-  /** The image's own size (at its resolution), or a paper size it is fitted into. */
-  readonly size: 'fit' | PaperName
+  /** The image's own size (at its resolution), or a paper size (or a page's size, in points) it is fitted into. */
+  readonly size: 'fit' | PaperName | { readonly width: number; readonly height: number }
   /** Points on every side. */
   readonly margin: number
   /** Turn the paper to landscape for landscape images. */
@@ -48,3 +48,21 @@ export const MUPDF_IMAGE_TYPES = [
 export const BROWSER_IMAGE_TYPES = ['webp'] as const
 
 export const MAX_BLANK_PAGES = 500
+
+/**
+ * What reads an image, by its first bytes: MuPDF (PNG, JPEG, JPEG 2000,
+ * TIFF, BMP, GIF), the browser (WebP), or nothing Folio knows (null).
+ */
+export function sniffImage(b: Uint8Array): 'mupdf' | 'browser' | null {
+  const at = (i: number): number => b[i] ?? -1
+  const ascii = (from: number, s: string): boolean =>
+    [...Array(s.length).keys()].every((k) => at(from + k) === s.charCodeAt(k))
+  if (at(0) === 0x89 && ascii(1, 'PNG')) return 'mupdf'
+  if (at(0) === 0xff && at(1) === 0xd8) return 'mupdf'
+  if (at(0) === 0xff && at(1) === 0x4f && at(2) === 0xff && at(3) === 0x51) return 'mupdf' // JPEG 2000 codestream
+  if (ascii(4, 'jP  ')) return 'mupdf' // JPEG 2000 file
+  if (ascii(0, 'II*\0') || ascii(0, 'MM\0*')) return 'mupdf'
+  if (ascii(0, 'BM') || ascii(0, 'GIF8')) return 'mupdf'
+  if (ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'browser'
+  return null
+}

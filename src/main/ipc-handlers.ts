@@ -181,6 +181,30 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return res.filePaths.map((p) => grants.grant(p))
   })
 
+  handle('files:chooseImages', async (event, title) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: expectString(title).slice(0, 100),
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'jp2', 'jpx', 'j2k', 'tif', 'tiff', 'bmp', 'gif', 'webp'] }
+      ]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled) return []
+    return res.filePaths.map((p) => grants.grant(p))
+  })
+
+  // Electron 44's clipboard is the W3C-style async API (no readImage): images come as image/png items.
+  handle('clipboard:readImage', async () => {
+    for (const item of await clipboard.read()) {
+      if (!item.types.includes('image/png')) continue
+      const blob = await item.getType('image/png')
+      return blob instanceof Blob ? await blob.arrayBuffer() : null
+    }
+    return null
+  })
+
   handle('files:openRecent', async (_e, path) => {
     const p = expectString(path)
     if (!recent.has(p) || !(await isFile(p))) return null

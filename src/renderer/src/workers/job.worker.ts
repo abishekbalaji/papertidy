@@ -14,6 +14,8 @@ import {
   type Assembled
 } from '@engine/assemble'
 import { saveOutput } from '@engine/output'
+import { addImagePage, blankPdf } from '@engine/create'
+import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
 import { analyzeSize } from '@engine/optimize/analyze'
 import { LOSSLESS_WRITE } from '@engine/optimize/lossless'
@@ -26,7 +28,7 @@ import { redactDocument } from '@engine/verify-redaction'
 import { pagesWithoutText, renderForOcr, writeOcrResults } from '@engine/ocr'
 import { extractLines } from '@engine/text'
 import { MAX_HITS, type PatternHit } from '@shared/redact-patterns'
-import { provideMupdf } from '@engine/annotations'
+import { mupdfModule, provideMupdf } from '@engine/annotations'
 import { addBackground, addPageText, addWatermark, removeDecorations } from '@engine/decorations'
 import type { MupdfModule } from '@engine/engine'
 import type { JobWorkerApi } from './api'
@@ -39,6 +41,13 @@ let mupdf: MupdfModule | undefined
 /** The document an OCR job works on (one job per worker). */
 let ocrDoc: Mupdf.PDFDocument | null = null
 let ocrPassword: string | undefined
+
+/** Which image (0-based) couldn't be read. */
+class ImageError extends Error {
+  constructor(readonly index: number) {
+    super('image')
+  }
+}
 
 const api: JobWorkerApi = {
   async init(wasmModule) {
@@ -290,6 +299,42 @@ const api: JobWorkerApi = {
           }
         }
       return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  blankPdf(size, landscape, count) {
+    if (!(size in PAPER) || !Number.isInteger(count) || count < 1 || count > MAX_BLANK_PAGES)
+      return { ok: false, error: engineError('BAD_VALUE') }
+    try {
+      const out = blankPdf(size, landscape, count)
+      return Comlink.transfer({ ok: true as const, value: out.buffer as ArrayBuffer }, [
+        out.buffer as ArrayBuffer
+      ])
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  imagesToPdf(inputs, options, progress) {
+    const M = mupdfModule()
+    const doc = new M.PDFDocument()
+    try {
+      inputs.forEach((input, i) => {
+        try {
+          addImagePage(doc, input, options)
+        } catch {
+          throw new ImageError(i)
+        }
+        void progress(i + 1, inputs.length)
+      })
+      const out = doc.saveToBuffer('compress').asUint8Array().slice()
+      return Comlink.transfer({ ok: true as const, value: out.buffer }, [out.buffer])
+    } catch (err) {
+      if (err instanceof ImageError)
+        return { ok: false, error: { code: 'BAD_IMAGE', message: `Image ${err.index + 1} can’t be read.` } }
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      doc.destroy()
     }
   },
 

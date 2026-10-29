@@ -395,6 +395,7 @@ export const SIGNATURE_BREAKING: ReadonlyMap<EditCommand['kind'], 'change' | 're
   ['deletePages', 'rewrite'],
   ['duplicatePages', 'change'],
   ['insertBlankPages', 'change'],
+  ['insertImagePage', 'change'],
   ['insertPagesFrom', 'change'],
   ['cropPages', 'change'],
   ['resizePages', 'change'],

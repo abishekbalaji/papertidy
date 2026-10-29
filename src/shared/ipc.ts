@@ -163,6 +163,10 @@ export interface IpcContract {
       | { readonly ok: true; readonly written: number }
       | { readonly ok: false; readonly cancelled: boolean; readonly message: string }
   }
+  /** M14: pick images for a new PDF (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF, WebP). Not added to recent files. */
+  'files:chooseImages': { args: [title: string]; result: FileHandle[] }
+  /** M14: the clipboard's image as PNG bytes, or null when it holds none. */
+  'clipboard:readImage': { args: []; result: ArrayBuffer | null }
   /** M5: pick PDFs to take pages from (insert, merge). Not added to recent files. */
   'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }
@@ -358,6 +362,9 @@ export type MenuCommand =
   | 'optimizeDocument'
   | 'documentProperties'
   | 'documentSecurity'
+  | 'newDocument'
+  | 'imagesToPdf'
+  | 'pasteImagePage'
   | 'addWatermark'
   | 'removeWatermarks'
   | 'addHeaderFooter'

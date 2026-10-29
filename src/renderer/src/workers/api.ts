@@ -1,3 +1,4 @@
+import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
@@ -218,6 +219,14 @@ export interface JobWorkerApi {
     // A Comlink proxy: a promise on the worker side.
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<{ readonly bytes: ArrayBuffer; readonly report: RedactionReport }>
+  /** M14: a new PDF of blank pages. */
+  blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
+  /** M14: a new PDF of one page per image; `progress` hears images done. */
+  imagesToPdf(
+    inputs: readonly ImageInput[],
+    options: ImagePageOptions,
+    progress: (done: number, total: number) => Promise<void> | void
+  ): EngineResult<ArrayBuffer>
   /** M12: what the file is made of (images, fonts, content, metadata, other). */
   analyzeSize(bytes: ArrayBuffer, password: string | undefined): EngineResult<SizeBreakdown>
   /**

@@ -60,6 +60,8 @@ import { optimizeDialogs } from './viewer/optimize/optimize'
 import { PropertiesDialogs, propertiesDialog } from './viewer/properties/PropertiesDialog'
 import { SecurityDialogs } from './viewer/properties/SecurityDialog'
 import { securityDialog } from './viewer/properties/security'
+import { CreateDialogs } from './viewer/convert/CreateDialogs'
+import { chooseImages, createDialogs, pasteImagePage } from './viewer/convert/create'
 import { ocrDialogs } from './ocr/run-ocr'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
@@ -188,6 +190,15 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'documentProperties':
           if (active && views.get(active)) propertiesDialog.open(active)
+          break
+        case 'newDocument':
+          createDialogs.openNewDocument()
+          break
+        case 'imagesToPdf':
+          void chooseImages()
+          break
+        case 'pasteImagePage':
+          void pasteImagePage(render.host, docs, commands, active && views.get(active) ? active : null)
           break
         case 'documentSecurity':
           if (active && views.get(active)) securityDialog.open(active)
@@ -479,6 +490,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <OptimizeDialogs render={render} docs={docs} commands={commands} saves={saves} />
       <PropertiesDialogs render={render} docs={docs} commands={commands} />
       <SecurityDialogs render={render} docs={docs} commands={commands} />
+      <CreateDialogs host={render.host} docs={docs} />
       {prefsOpen && settings && (
         <PreferencesDialog
           settings={settings}

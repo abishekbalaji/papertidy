@@ -1,3 +1,4 @@
+import type { ImagePageOptions } from './convert'
 import type { FontRef } from './fonts'
 import type { TextAlign } from './text-layout'
 import type { SignatureKind, SignaturePayload } from './signatures'
@@ -267,6 +268,14 @@ export type EditCommand =
       readonly keywords: string
       readonly at: number
       readonly offset: number
+    }
+  | {
+      /** A page holding one image (M14, Paste Image as New Page), inserted before page `at`. */
+      readonly kind: 'insertImagePage'
+      readonly at: number
+      /** An image file MuPDF reads (the clipboard gives PNG). */
+      readonly image: Uint8Array
+      readonly options: ImagePageOptions
     }
   | {
       /** Replaces the page labels (M5); no ranges: plain page numbers. */

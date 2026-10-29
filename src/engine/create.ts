@@ -72,7 +72,7 @@ export function layoutImagePage(
   const [iw, ih] = natural
   const m = Math.max(0, opts.margin)
   if (opts.size === 'fit') return { page: [iw + 2 * m, ih + 2 * m], box: [m, m, iw, ih] }
-  let [pw, ph] = PAPER[opts.size]
+  let [pw, ph] = typeof opts.size === 'string' ? PAPER[opts.size] : [opts.size.width, opts.size.height]
   if (opts.autoOrient && iw > ih !== pw > ph) [pw, ph] = [ph, pw]
   const aw = Math.max(1, pw - 2 * m)
   const ah = Math.max(1, ph - 2 * m)

@@ -25,6 +25,7 @@ const api: FolioApi = {
       return path ? invoke('files:grantDropped', path, asSource) : Promise.resolve(null)
     },
     choosePdfs: (title, multiple) => invoke('files:choosePdfs', title, multiple),
+    chooseImages: (title) => invoke('files:chooseImages', title),
     chooseFolder: (title) => invoke('files:chooseFolder', title),
     writeParts: (folderId, files) => invoke('files:writeParts', folderId, files),
     openRecent: (path) => invoke('files:openRecent', path),
@@ -66,7 +67,8 @@ const api: FolioApi = {
     }
   },
   clipboard: {
-    writeText: (text) => invoke('clipboard:writeText', text)
+    writeText: (text) => invoke('clipboard:writeText', text),
+    readImage: () => invoke('clipboard:readImage')
   },
   shell: {
     openExternal: (url) => invoke('shell:openExternal', url)
