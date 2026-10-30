@@ -1,0 +1,188 @@
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { runCli, type Io } from '../../src/cli/commands'
+import type { MupdfModule } from '../../src/engine/engine'
+import { loadMupdf } from '../../src/engine/load-mupdf'
+import { actionFileText, newStep } from '../../src/shared/actions'
+import { fixture } from '../support/fixtures'
+import { buildCli, CLI, ELECTRON } from './cli-helpers'
+
+// `folio <command>` (M18). Most run from source through runCli; the
+// acceptance batch runs the built CLI under node. Spikes S77 and S78: the
+// built bundle runs under node and on Folio's own runtime (Electron's,
+// ELECTRON_RUN_AS_NODE=1), OCR included, from the files beside it.
+
+let mupdf: MupdfModule
+beforeAll(async () => {
+  mupdf = await loadMupdf()
+  mupdf.setLog(null)
+})
+
+const temp = (): string => mkdtempSync(join(tmpdir(), 'folio-cli-'))
+
+async function folio(...argv: string[]): Promise<{ code: number; out: string; err: string }> {
+  let out = ''
+  let err = ''
+  const io: Io = {
+    out: (t) => (out += t),
+    err: (t) => (err += t)
+  }
+  const code = await runCli(argv, io)
+  return { code, out, err }
+}
+
+function doc(path: string, password?: string): { pages: number; text: string; locked: boolean } {
+  const d = mupdf.Document.openDocument(readFileSync(path), 'application/pdf')
+  const locked = d.needsPassword()
+  if (password) d.authenticatePassword(password)
+  let text = ''
+  if (!locked || password)
+    for (let i = 0; i < d.countPages(); i++) text += d.loadPage(i).toStructuredText('').asText()
+  const pages = d.countPages()
+  d.destroy()
+  return { pages, text, locked }
+}
+
+describe('folio <command> (M18)', () => {
+  it('help and usage errors', async () => {
+    expect((await folio()).code).toBe(2)
+    const help = await folio('--help')
+    expect(help.code).toBe(0)
+    expect(help.out).toContain('run-action <action>')
+    const bad = await folio('shred', 'x.pdf', '-o', 'y.pdf')
+    expect(bad.code).toBe(2)
+    expect(bad.err).toContain('Unknown command')
+    expect((await folio('compress', fixture('simple').path)).code).toBe(2)
+  })
+
+  it('merge; never over an input; never over a file without --overwrite', async () => {
+    const dir = temp()
+    const out = join(dir, 'merged.pdf')
+    const r = await folio('merge', fixture('printMix').path, fixture('simple').path, '-o', out, '--quiet')
+    expect(r.code).toBe(0)
+    expect(doc(out).pages).toBe(3 + doc(fixture('simple').path).pages)
+    expect((await folio('merge', fixture('printMix').path, fixture('simple').path, '-o', out)).code).toBe(2)
+    const copy = join(dir, 'a.pdf')
+    copyFileSync(fixture('simple').path, copy)
+    const over = await folio('merge', copy, fixture('printMix').path, '-o', copy, '--overwrite')
+    expect(over.code).toBe(2)
+    expect(over.err).toContain('replace an input')
+  })
+
+  it('split every N, by ranges, at bookmarks', async () => {
+    const dir = temp()
+    expect((await folio('split', fixture('printMix').path, '-o', dir, '--every', '2', '-q')).code).toBe(0)
+    expect(readdirSync(dir).sort()).toEqual(['print-mix-01.pdf', 'print-mix-02.pdf'])
+    const d2 = temp()
+    expect((await folio('split', fixture('printMix').path, '-o', d2, '--ranges', '1,2-3', '-q')).code).toBe(0)
+    expect(readdirSync(d2).map((f) => doc(join(d2, f)).pages)).toEqual([1, 2])
+    const d3 = temp()
+    expect((await folio('split', fixture('outline').path, '-o', d3, '--bookmarks', '-q')).code).toBe(0)
+    expect(readdirSync(d3).length).toBeGreaterThanOrEqual(2)
+    expect(
+      (await folio('split', fixture('printMix').path, '-o', d3, '--every', '2', '--bookmarks')).code
+    ).toBe(2)
+  })
+
+  it('compress, encrypt, watermark; several inputs into a folder', async () => {
+    const dir = temp()
+    const small = join(dir, 'small.pdf')
+    expect(
+      (await folio('compress', fixture('bloated').path, '-o', small, '--preset', 'smallest', '-q')).code
+    ).toBe(0)
+    expect(readFileSync(small).length).toBeLessThan(readFileSync(fixture('bloated').path).length)
+    const locked = join(dir, 'locked.pdf')
+    expect(
+      (await folio('encrypt', fixture('simple').path, '-o', locked, '--open-password', 'open', '-q')).code
+    ).toBe(0)
+    expect(doc(locked).locked).toBe(true)
+    expect(doc(locked, 'open').pages).toBeGreaterThan(0)
+    const marked = temp()
+    const r = await folio(
+      'watermark',
+      fixture('simple').path,
+      fixture('printMix').path,
+      '-o',
+      marked,
+      '--text',
+      'CONFIDENTIAL',
+      '-q'
+    )
+    expect(r.code).toBe(0)
+    expect(readdirSync(marked).sort()).toEqual(['folio-batch-log.txt', 'print-mix.pdf', 'simple.pdf'])
+    expect(doc(join(marked, 'print-mix.pdf')).text).toContain('CONFIDENTIAL')
+    // A protected input without --password fails; with it, works.
+    const enc = await folio('watermark', locked, '-o', join(dir, 'wm.pdf'), '--text', 'X', '-q')
+    expect(enc.code).toBe(1)
+    expect(enc.err).toContain('needs a password')
+    expect(
+      (await folio('watermark', locked, '-o', join(dir, 'wm.pdf'), '--text', 'X', '--password', 'open', '-q'))
+        .code
+    ).toBe(0)
+  })
+
+  it('ocr makes a scan searchable', async () => {
+    const out = join(temp(), 'ocr.pdf')
+    const r = await folio('ocr', fixture('scan300').path, '-o', out, '--lang', 'eng', '-q')
+    expect(r.code).toBe(0)
+    expect(doc(out).text).toContain('Quarterly report')
+    expect(
+      (await folio('ocr', fixture('scan300').path, '-o', join(temp(), 'x.pdf'), '--lang', 'klingon')).code
+    ).toBe(1)
+  }, 120_000)
+
+  it('run-action with the built CLI: 20 files with one damaged, 19 done, the failure reported, exit 1', () => {
+    buildCli()
+    const input = temp()
+    for (let i = 1; i <= 20; i++) {
+      if (i === 7) writeFileSync(join(input, 'file-07.pdf'), '%PDF-1.4\nnot really a pdf')
+      else copyFileSync(fixture('simple').path, join(input, `file-${String(i).padStart(2, '0')}.pdf`))
+    }
+    const actionFile = join(temp(), 'stamp.folio-action.json')
+    writeFileSync(
+      actionFile,
+      actionFileText({ id: 'stamp', name: 'Stamp', steps: [newStep('watermark'), newStep('headerFooter')] })
+    )
+    const out = temp()
+    const r = spawnSync(process.execPath, [CLI, 'run-action', actionFile, input, '-o', out, '-q'], {
+      encoding: 'utf8',
+      timeout: 120_000
+    })
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('FAILED')
+    expect(r.stderr).toContain('file-07.pdf')
+    const written = readdirSync(out).filter((f) => f.endsWith('.pdf'))
+    expect(written).toHaveLength(19)
+    expect(written).toContain('file-20-Stamp.pdf')
+    const log = readFileSync(join(out, 'folio-batch-log.txt'), 'utf8')
+    expect(log).toContain('done: 19; failed: 1')
+    expect(existsSync(join(out, 'file-07-Stamp.pdf'))).toBe(false)
+  }, 180_000)
+
+  for (const [name, exe, env] of [
+    ['node', process.execPath, {}],
+    ['Folio’s runtime', ELECTRON, { ELECTRON_RUN_AS_NODE: '1' }]
+  ] as const)
+    it(`the built CLI runs on ${name}, OCR from the files beside it (S77, S78)`, () => {
+      buildCli()
+      for (const f of [
+        'tesseract-worker.cjs',
+        'mupdf-wasm.wasm',
+        'tesseract-core-simd-lstm.wasm',
+        'lang/eng.traineddata.gz',
+        'fonts/NotoSans-Regular.ttf'
+      ])
+        expect(existsSync(join(CLI, '..', f)), f).toBe(true)
+      const out = join(temp(), 'ocr.pdf')
+      const r = spawnSync(exe, [CLI, 'ocr', fixture('scan300').path, '-o', out, '-q'], {
+        env: { ...process.env, ...env },
+        encoding: 'utf8',
+        timeout: 120_000
+      })
+      expect(r.status, r.stderr).toBe(0)
+      expect(doc(out).text).toContain('Quarterly report')
+    }, 180_000)
+})

@@ -395,3 +395,23 @@ export function outputName(
     .replace(/\{action\}/g, t.action)
   return `${safeName(filled.replace(/\.pdf$/i, ''))}.pdf`
 }
+
+// --- Action files (export from the app, run from the CLI) -------------------
+
+export const ACTION_FILE_EXTENSION = '.folio-action.json'
+
+export function actionFileText(a: Action): string {
+  return `${JSON.stringify({ format: 'folio-action', version: 1, action: a }, null, 2)}\n`
+}
+
+/** An Action from a file's text (Folio's export, or a bare Action), or null. */
+export function readActionFile(text: string): Action | null {
+  let v: unknown
+  try {
+    v = JSON.parse(text)
+  } catch {
+    return null
+  }
+  const o = obj(v)
+  return sanitizeAction(o?.format === 'folio-action' ? o.action : v)
+}

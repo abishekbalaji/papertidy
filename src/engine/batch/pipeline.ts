@@ -41,7 +41,7 @@ export interface StepContext {
   /** For {date}. */
   readonly date: string
   /** The Security step's passwords (asked when the Action runs). */
-  readonly passwords: { readonly open?: string; readonly permissions?: string }
+  readonly passwords: { readonly open?: string | undefined; readonly permissions?: string | undefined }
   /** The next Bates number (counting on from file to file); updated as files are numbered. */
   bates: number | null
   fontBytes(ref: FontRef): Promise<Uint8Array | undefined>
