@@ -166,6 +166,33 @@ export interface IpcContract {
   }
   /** M14: pick images for a new PDF (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF, WebP). Not added to recent files. */
   'files:chooseImages': { args: [title: string]; result: FileHandle[] }
+  /** M17: the printers, the system default marked. */
+  'print:printers': {
+    args: []
+    result: { readonly name: string; readonly displayName: string; readonly isDefault: boolean }[]
+  }
+  /** M17: starts a print job (a private folder for its pages); its id. */
+  'print:begin': { args: []; result: string }
+  /** M17: one page of the job: SVG text or PNG bytes, and its size in points. */
+  'print:page': {
+    args: [
+      job: string,
+      index: number,
+      kind: 'svg' | 'png',
+      data: string | ArrayBuffer,
+      width: number,
+      height: number
+    ]
+    result: undefined
+  }
+  /** M17: lays the sheets out and prints them (`system`: with the system's print dialog). */
+  'print:run': {
+    args: [job: string, options: unknown, system: boolean]
+    result:
+      { readonly ok: true } | { readonly ok: false; readonly cancelled: boolean; readonly message: string }
+  }
+  /** M17: stops a job before it reaches the printer. */
+  'print:cancel': { args: [job: string]; result: undefined }
   /** M16: any files to attach (granted), with their size and modification time (ms). */
   'files:chooseAttachments': {
     args: [title: string]

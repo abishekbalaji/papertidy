@@ -4,6 +4,7 @@ import {
   FIT_MARGIN,
   defaultPaper,
   placePage,
+  printHtml,
   sanitizePrintOptions,
   sheetSize
 } from '../../../src/shared/print'
@@ -81,5 +82,29 @@ describe('print layout (M17)', () => {
     expect(defaultPaper({ width: 288, height: 180 }, 'en-US')).toBe('Letter')
     expect(defaultPaper({ width: 288, height: 180 }, 'en-GB')).toBe('A4')
     expect(defaultPaper(null, 'fr')).toBe('A4')
+  })
+})
+
+describe('the print window’s document (M17)', () => {
+  it('one paper-sized sheet per page, each placed; no scripts; file names encoded', () => {
+    const html = printHtml(
+      [
+        { file: 'p0.svg', width: 612, height: 792 },
+        { file: 'p 1.svg', width: 842, height: 595 }
+      ],
+      { ...DEFAULT_PRINT, paper: 'Letter' }
+    )
+    expect(html).toContain('@page { size: 612pt 792pt; margin: 0 }')
+    expect(html.match(/class="sheet"/g)).toHaveLength(2)
+    expect(html).toContain('src="p%201.svg"')
+    expect(html).toContain('rotate(90deg)')
+    expect(html).not.toMatch(/<script/i)
+    expect(html).toContain("default-src 'none'")
+    const landscape = printHtml([{ file: 'p0.svg', width: 612, height: 792 }], {
+      ...DEFAULT_PRINT,
+      paper: 'A4',
+      landscape: true
+    })
+    expect(landscape).toContain('@page { size: 842pt 595pt; margin: 0 }')
   })
 })

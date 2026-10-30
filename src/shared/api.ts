@@ -1,4 +1,5 @@
 import type { ConvertResult, HtmlPdfOptions } from './convert'
+import type { PrintOptions } from './print'
 import type { OcrModel } from './ocr'
 import type {
   ExternalChange,
@@ -154,6 +155,21 @@ export interface FolioApi {
     officeAvailable(): Promise<boolean>
     officeToPdf(jobId: string): Promise<ConvertResult | null>
     cancel(jobId: string): Promise<undefined>
+  }
+  /** M17: printing (pages are made in a job worker, laid out and printed by main). */
+  readonly print: {
+    printers(): Promise<IpcContract['print:printers']['result']>
+    begin(): Promise<string>
+    page(
+      job: string,
+      index: number,
+      kind: 'svg' | 'png',
+      data: string | ArrayBuffer,
+      width: number,
+      height: number
+    ): Promise<undefined>
+    run(job: string, options: PrintOptions, system: boolean): Promise<IpcContract['print:run']['result']>
+    cancel(job: string): Promise<undefined>
   }
   readonly ocr: {
     listModels(): Promise<OcrModel[]>

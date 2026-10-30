@@ -1,5 +1,6 @@
 import { userInfo } from 'node:os'
 import { attachmentTemp } from './attachment-files'
+import { printJobs } from './print'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
@@ -237,6 +238,8 @@ function start(): void {
     snapshots?.clearSync()
     // Attachments opened with their default app (M16).
     attachmentTemp.clean()
+    // Print jobs' page files (M17).
+    printJobs.clean()
     // A clean quit: the user saved or chose Don't Save for everything.
     if (!rendererLost) recovery?.clearOwnSync()
   })

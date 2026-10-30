@@ -153,6 +153,14 @@ const api: FolioApi = {
     officeToPdf: (jobId) => invoke('convert:officeToPdf', jobId),
     cancel: (jobId) => invoke('convert:cancel', jobId)
   },
+  print: {
+    printers: () => invoke('print:printers'),
+    begin: () => invoke('print:begin'),
+    page: (job, index, kind, data, width, height) =>
+      invoke('print:page', job, index, kind, data, width, height),
+    run: (job, options, system) => invoke('print:run', job, options, system),
+    cancel: (job) => invoke('print:cancel', job)
+  },
   ocr: {
     listModels: () => invoke('ocr:listModels'),
     importModel: () => invoke('ocr:importModel'),

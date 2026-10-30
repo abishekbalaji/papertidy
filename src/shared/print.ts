@@ -158,3 +158,39 @@ export function defaultPaper(first: { width: number; height: number } | null, lo
 export type PrintedPage =
   | { readonly kind: 'svg'; readonly svg: string; readonly width: number; readonly height: number }
   | { readonly kind: 'png'; readonly png: Uint8Array; readonly width: number; readonly height: number }
+
+/** A page file the print window shows: its name in the job's folder and its size in points. */
+export interface SheetPage {
+  readonly file: string
+  readonly width: number
+  readonly height: number
+}
+
+const num = (n: number): string => String(Math.round(n * 1000) / 1000)
+
+/**
+ * The print window's document: one CSS page per sheet, exactly the paper's
+ * size with no margin, each page placed by `placePage` (S75: Chromium keeps
+ * SVG pages vector). No scripts; only the job's own files.
+ */
+export function printHtml(pages: readonly SheetPage[], o: PrintOptions): string {
+  const sheet = sheetSize(o)
+  const body = pages.map((p) => {
+    const at = placePage(p, sheet, o)
+    const t =
+      at.rotate === 90
+        ? `translate(${num(at.x + p.height * at.scale)}pt, ${num(at.y)}pt) rotate(90deg) scale(${num(at.scale)})`
+        : `translate(${num(at.x)}pt, ${num(at.y)}pt) scale(${num(at.scale)})`
+    const file = encodeURIComponent(p.file)
+    return `<div class="sheet"><img src="${file}" alt="" style="width:${num(p.width)}pt;height:${num(p.height)}pt;transform:${t}"></div>`
+  })
+  return `<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'">
+<style>
+@page { size: ${num(sheet.width)}pt ${num(sheet.height)}pt; margin: 0 }
+html, body { margin: 0; padding: 0; background: #fff }
+.sheet { position: relative; width: ${num(sheet.width)}pt; height: ${num(sheet.height)}pt; overflow: hidden; break-after: page }
+.sheet:last-child { break-after: auto }
+.sheet img { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+</style></head><body>${body.join('')}</body></html>`
+}

@@ -40,6 +40,7 @@ test('renderer has no Node access', async () => {
       'ocr',
       'onMenuCommand',
       'platform',
+      'print',
       'recent',
       'recovery',
       'settings',
