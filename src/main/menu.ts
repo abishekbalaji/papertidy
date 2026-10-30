@@ -9,6 +9,10 @@ export interface MenuActions {
   command(cmd: MenuCommand): void
   /** Undo/redo in the focused text field, if any (no-op otherwise). */
   textEdit(kind: 'undo' | 'redo'): void
+  /** Help > Reveal Logs (M19). */
+  revealLogs(): void
+  /** Help > About Folio (M19). */
+  about(): void
 }
 
 /** Builds and installs the application menu. Call again when recent files change. */
@@ -788,7 +792,28 @@ export function installMenu(
         }
       ]
     },
-    { role: 'windowMenu' }
+    { role: 'windowMenu' },
+    {
+      role: 'help',
+      label: '&Help',
+      submenu: [
+        {
+          id: 'help-reveal-logs',
+          label: 'Reveal Logs',
+          click: () => {
+            actions.revealLogs()
+          }
+        },
+        { type: 'separator' },
+        {
+          id: 'help-about',
+          label: 'About Folio',
+          click: () => {
+            actions.about()
+          }
+        }
+      ]
+    }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }

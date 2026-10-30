@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FolderWatch } from '../../src/main/folder-watch'
+import { FolderWatch } from '../../../src/main/folder-watch'
 
 /** A folder in memory: path → [size, mtime]. */
 function fake(): {

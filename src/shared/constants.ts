@@ -25,3 +25,6 @@ export function openableExternalUrl(raw: string): string | null {
   if (url.protocol === 'mailto:' && url.pathname === '') return null
   return url.href
 }
+
+/** For Help > About Folio (M19); a unit test keeps them equal to the installed packages. */
+export const LIBRARY_VERSIONS = { mupdf: '1.28.1', tesseract: '7.0.0' } as const

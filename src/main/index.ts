@@ -3,8 +3,9 @@ import { attachmentTemp } from './attachment-files'
 import { printJobs } from './print'
 import { ActionStore } from './action-store'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOptions } from 'electron'
-import { TEST_HOOKS_FLAG } from '@shared/constants'
+import { app, BrowserWindow, dialog, nativeTheme, safeStorage, shell, type OpenDialogOptions } from 'electron'
+import { LIBRARY_VERSIONS, TEST_HOOKS_FLAG } from '@shared/constants'
+import { describeError, Logger } from './logger'
 import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
 import { OcrModelStore } from './ocr-models'
@@ -45,6 +46,7 @@ if (!app.requestSingleInstanceLock()) {
 function start(): void {
   registerAppScheme()
   installSecurity(devOrigin)
+  const log = startLog()
 
   let mainWindow: BrowserWindow | null = null
   let intake: FileIntake | null = null
@@ -54,8 +56,13 @@ function start(): void {
   /** A renderer died: keep recovery entries for the next start even on a normal quit. */
   let rendererLost = false
   let watcher: FileWatcher | null = null
-  app.on('render-process-gone', () => {
+  app.on('render-process-gone', (_e, _wc, details) => {
     rendererLost = true
+    log.error('main', `Renderer process gone: ${details.reason} (exit code ${details.exitCode})`)
+  })
+  app.on('child-process-gone', (_e, details) => {
+    if (details.reason === 'clean-exit') return
+    log.warn('main', `${details.type} process gone: ${details.reason} (exit code ${details.exitCode})`)
   })
   // Command-line files, plus macOS open-file events that arrive before ready.
   const earlyPaths: string[] = extractPdfPaths(process.argv, process.cwd(), app.isPackaged)
@@ -93,6 +100,15 @@ function start(): void {
     })
     intake?.attach(win)
     closeGuard.attach(win)
+    // The renderer's (and its workers') warnings and errors go to the log.
+    win.webContents.on('console-message', (e) => {
+      if (e.level === 'warning' || e.level === 'error')
+        log.write(
+          e.level === 'error' ? 'error' : 'warn',
+          'renderer',
+          `${e.message} (${e.sourceId}:${e.lineNumber})`
+        )
+    })
     win.on('focus', () => void watcher?.check())
     void win.loadURL(devOrigin ?? `${APP_ORIGIN}/index.html`)
     mainWindow = win
@@ -146,6 +162,26 @@ function start(): void {
               if (!mainWindow || mainWindow.isDestroyed()) return
               if (kind === 'undo') mainWindow.webContents.undo()
               else mainWindow.webContents.redo()
+            },
+            revealLogs: () => {
+              log.info('main', 'Logs revealed')
+              shell.showItemInFolder(log.file)
+            },
+            about: () => {
+              const opts = {
+                type: 'info' as const,
+                title: 'About Folio',
+                message: `Folio ${app.getVersion()}`,
+                detail: [
+                  'A personal PDF editor. Works offline; files never leave this computer.',
+                  '',
+                  `MuPDF ${LIBRARY_VERSIONS.mupdf} (AGPL-3.0) · Tesseract.js ${LIBRARY_VERSIONS.tesseract} (Apache-2.0)`,
+                  `Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · Node ${process.versions.node}`
+                ].join('\n'),
+                buttons: ['OK'],
+                noLink: true
+              }
+              void (mainWindow ? dialog.showMessageBox(mainWindow, opts) : dialog.showMessageBox(opts))
             }
           },
           !app.isPackaged,
@@ -233,6 +269,7 @@ function start(): void {
       })
     })
     .catch((err: unknown) => {
+      log.error('main', `Fatal error during startup: ${describeError(err)}`)
       console.error('Fatal error during startup:', err)
       app.exit(1)
     })
@@ -251,6 +288,26 @@ function start(): void {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
+}
+
+/**
+ * The log (M19, D-042), started before anything else so startup errors land
+ * in it. Uncaught errors are logged without changing what Electron does
+ * with them.
+ */
+function startLog(): Logger {
+  const log = new Logger(join(app.getPath('userData'), 'logs'))
+  log.info(
+    'main',
+    `Folio ${app.getVersion()} started (${process.platform} ${process.arch}, Electron ${process.versions.electron}${app.isPackaged ? '' : ', development'})`
+  )
+  process.on('uncaughtExceptionMonitor', (err) => {
+    log.error('main', `Uncaught: ${describeError(err)}`)
+  })
+  process.on('unhandledRejection', (reason) => {
+    log.error('main', `Unhandled rejection: ${describeError(reason)}`)
+  })
+  return log
 }
 
 /** The OS account name: the default author of new annotations (M4). */
