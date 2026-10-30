@@ -159,6 +159,10 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.renderPage(docId, pageIndex, scale, rotation, clip))
   }
 
+  pagePng(docId: string, pageIndex: number, scale: number): Promise<EngineResult<ArrayBuffer>> {
+    return this.withSlot(docId, (slot) => slot.api.pagePng(docId, pageIndex, scale))
+  }
+
   searchPages(
     docId: string,
     needle: string,

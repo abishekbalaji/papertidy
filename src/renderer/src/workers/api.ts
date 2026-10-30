@@ -87,6 +87,8 @@ export interface ViewWorkerApi {
     rotation: ViewRotation,
     clip?: PixelRect
   ): Promise<EngineResult<RenderedBitmap>>
+  /** M19: a page as PNG bytes (on a white background), made in the worker. */
+  pagePng(docId: string, pageIndex: number, scale: number): Promise<EngineResult<ArrayBuffer>>
   searchPages(
     docId: string,
     needle: string,

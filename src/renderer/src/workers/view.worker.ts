@@ -48,6 +48,23 @@ const api: ViewWorkerApi = {
     return Comlink.transfer({ ok: true, value: { width, height, bitmap, renderMs } }, [bitmap])
   },
 
+  async pagePng(docId, pageIndex, scale) {
+    const r = getEngine().renderPage(docId, pageIndex, scale, 0)
+    if (!r.ok) return r
+    const { width, height, pixels } = r.value
+    // Drawn and encoded here, so the window's thread never waits on it (M19 perf pass).
+    const canvas = new OffscreenCanvas(width, height)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return { ok: false, error: { code: 'UNSUPPORTED', message: 'No 2D canvas in the worker.' } }
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, width, height)
+    const page = new OffscreenCanvas(width, height)
+    page.getContext('2d')?.putImageData(new ImageData(pixels, width, height), 0, 0)
+    ctx.drawImage(page, 0, 0)
+    const png = await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()
+    return Comlink.transfer({ ok: true, value: png }, [png])
+  },
+
   searchPages: (docId, needle, from, to, options) =>
     getEngine().searchPages(docId, needle, from, to, options),
 

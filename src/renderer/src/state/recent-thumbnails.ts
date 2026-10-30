@@ -5,6 +5,9 @@ import { useDocuments, type Tab } from './documents'
 /** The welcome screen's thumbnails: about this big on the longer side, in pixels. */
 const THUMB_PX = 240
 
+/** How long after a document opens its thumbnail is made. */
+const DELAY_MS = 2000
+
 /**
  * Page 1 of each file opened, kept by main as the file's thumbnail on the
  * welcome screen (M19, D-042). Once per file per run; a file Folio has no
@@ -16,28 +19,24 @@ export function startRecentThumbnails(host: EngineHost): () => void {
     const size = views.get(tab.id)?.sizes[0]
     if (!size) return
     const scale = THUMB_PX / Math.max(size.width, size.height, 1)
-    const r = await host.renderPage(tab.id, 0, scale, 0)
-    if (!r.ok) return
-    const bitmap = r.value.bitmap
-    try {
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(0, 0, bitmap.width, bitmap.height)
-      ctx.drawImage(bitmap, 0, 0)
-      const png = await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()
-      await window.folio.recent.setThumbnail(tab.handle.id, png)
-    } finally {
-      bitmap.close()
-    }
+    // The view worker draws and encodes it (doing it here cost the window ~130 ms).
+    const r = await host.pagePng(tab.id, 0, scale)
+    if (r.ok) await window.folio.recent.setThumbnail(tab.handle.id, r.value)
   }
   const check = (tabs: readonly Tab[]): void => {
     for (const t of tabs) {
       if (t.status.kind !== 'ready' || t.untitled || done.has(t.handle.path)) continue
       if (!views.get(t.id)) continue
       done.add(t.handle.path)
-      void make(t).catch(() => undefined)
+      // After the first pages: the thumbnail shares the document's worker with them.
+      setTimeout(() => {
+        requestIdleCallback(
+          () => {
+            void make(t).catch(() => undefined)
+          },
+          { timeout: 5000 }
+        )
+      }, DELAY_MS)
     }
   }
   // A tab is ready a moment before its view: look whenever either changes.
