@@ -2,10 +2,6 @@ import {
   BookOpen,
   Columns2,
   File,
-  MessageSquare,
-  Signature,
-  EyeOff,
-  FilePen,
   Moon,
   PanelLeft,
   Presentation,
@@ -31,7 +27,9 @@ import { FindBar } from './search/FindBar'
 import type { CommandBus } from '../state/commands'
 import { CommentToolbar } from './annotations/CommentToolbar'
 import { PropertiesPanel } from './annotations/PropertiesPanel'
-import { tools, useTools } from './annotations/tool-store'
+import { useTools } from './annotations/tool-store'
+import { ModeActions, ModeBar, ToolsPanel } from './ModeBar'
+import { useToolsPanelOpen } from './mode-store'
 import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
 import { usePageLabels } from './labels-store'
@@ -44,8 +42,7 @@ import { EditContentToolbar } from './content/EditContentToolbar'
 import { RedactToolbar } from './redact/RedactToolbar'
 import { RedactPanel } from './redact/RedactPanel'
 import type { DocumentController } from '../state/documents'
-import { redact, useRedact } from './redact/redact-store'
-import { contentEdit, useContentEdit } from './content/content-store'
+import { useRedact } from './redact/redact-store'
 
 interface Props {
   readonly docId: string
@@ -65,15 +62,22 @@ export function ViewerPane({
 }: Props): React.JSX.Element | null {
   const view = useViews((s) => s.views[docId])
   const commentToolbar = useTools((s) => s.toolbarOpen)
-  const fillSign = useTools((s) => s.fillSignOpen)
-  const editContent = useContentEdit((s) => s.on)
   const redacting = useRedact((s) => s.on)
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const night = useUi((s) => s.night)
   const organizing = useOrganizer((s) => s.open[docId] === true)
+  const toolsPanel = useToolsPanelOpen()
   usePageLabels(docId, render.host, view?.structure ?? 0)
   if (!view) return <p className="p-8 text-sm text-muted-foreground">Preparing pages…</p>
-  if (organizing) return <Organizer docId={docId} view={view} render={render} commands={commands} />
+  if (organizing)
+    return (
+      <div className="flex h-full flex-col">
+        <ModeBar docId={docId} />
+        <div className="min-h-0 flex-1">
+          <Organizer docId={docId} view={view} render={render} commands={commands} />
+        </div>
+      </div>
+    )
   const { mode, coverPage, rotation } = view.layout
   const onOutlineActivate: OutlineActivate = (node) => {
     if (node.target) activateTarget(docId, node.target)
@@ -90,6 +94,7 @@ export function ViewerPane({
 
   return (
     <div className="flex h-full flex-col">
+      <ModeBar docId={docId} />
       <div
         className="flex h-10 shrink-0 items-center gap-1 border-b px-2 text-sm"
         role="toolbar"
@@ -195,44 +200,8 @@ export function ViewerPane({
         >
           <RotateCw />
         </Button>
-        <div className="mx-2 h-5 w-px bg-border" />
-        <ToggleButton
-          label="Comment toolbar"
-          active={commentToolbar}
-          onClick={() => {
-            tools.toggleToolbar()
-          }}
-        >
-          <MessageSquare />
-        </ToggleButton>
-        <ToggleButton
-          label="Fill & Sign"
-          active={fillSign}
-          onClick={() => {
-            tools.toggleFillSign()
-          }}
-        >
-          <Signature />
-        </ToggleButton>
-        <ToggleButton
-          label="Edit content"
-          active={editContent}
-          onClick={() => {
-            contentEdit.toggle()
-          }}
-        >
-          <FilePen />
-        </ToggleButton>
-        <ToggleButton
-          label="Redact"
-          active={redacting}
-          onClick={() => {
-            redact.toggle()
-          }}
-        >
-          <EyeOff />
-        </ToggleButton>
       </div>
+      <ModeActions docId={docId} />
       <CommentToolbar docId={docId} render={render} commands={commands} />
       <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
       <EditContentToolbar docId={docId} render={render} commands={commands} />
@@ -272,6 +241,7 @@ export function ViewerPane({
         {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
         <FieldProperties docId={docId} render={render} commands={commands} />
         {redacting && <RedactPanel docId={docId} render={render} docs={docs} commands={commands} />}
+        {toolsPanel && <ToolsPanel docId={docId} />}
       </div>
     </div>
   )

@@ -12,6 +12,7 @@ import { useSettings } from '../state/settings'
 import { tools, type ToolId } from '../viewer/annotations/tool-store'
 import { FILL_SIGN_TOOLS } from '../viewer/sign/FillSignToolbar'
 import { views } from '../viewer/view-store'
+import { currentMode, MODES, modes } from '../viewer/mode-store'
 
 /** One thing the palette can run. */
 export interface PaletteEntry {
@@ -30,15 +31,25 @@ const usePalette = create<{ open: boolean; entries: readonly PaletteEntry[] }>((
   entries: []
 }))
 
-/** The comment and Fill & Sign tools: not in the menu, so the palette adds them. */
-function toolEntries(ready: boolean): PaletteEntry[] {
-  const pick = (id: ToolId, toolbar: 'comment' | 'fill'): void => {
-    const s = tools.get()
-    if (toolbar === 'comment' && !s.toolbarOpen) tools.toggleToolbar()
-    if (toolbar === 'fill' && !s.fillSignOpen) tools.toggleFillSign()
+/** The tool modes and the comment and Fill & Sign tools: not in the menu, so the palette adds them. */
+function toolEntries(active: string | null, ready: boolean): PaletteEntry[] {
+  const pick = (id: ToolId, mode: 'comment' | 'fill'): void => {
+    if (!active) return
+    if (currentMode(active) !== mode) modes.set(active, mode)
     tools.setTool(id)
   }
   return [
+    ...MODES.map((m) => ({
+      key: `mode:${m.id}`,
+      label: m.label,
+      path: ['Tool modes'],
+      shortcut: null,
+      enabled: ready,
+      checked: active !== null && ready ? currentMode(active) === m.id : null,
+      run: () => {
+        if (active) modes.set(active, m.id, views.get(active)?.page ?? 0)
+      }
+    })),
     ...COMMENT_TOOLS.filter((t) => t.id !== 'select').map((t) => ({
       key: `tool:${t.id}`,
       label: t.label,
@@ -86,7 +97,7 @@ export const commandPalette = {
     const menu = await window.folio.menu.snapshot()
     const active = useDocuments.getState().activeId
     const ready = active !== null && views.get(active) !== undefined
-    usePalette.setState({ open: true, entries: [...menu.map(fromMenu), ...toolEntries(ready)] })
+    usePalette.setState({ open: true, entries: [...menu.map(fromMenu), ...toolEntries(active, ready)] })
   },
   close(): void {
     usePalette.setState({ open: false })

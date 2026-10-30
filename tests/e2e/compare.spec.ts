@@ -193,9 +193,11 @@ test('Export Annotated PDF: a new unsaved tab with a summary page and the change
   await expect(view).toBeVisible({ timeout: 30_000 })
   await view.getByTestId('compare-export').click()
   await expect(view).toHaveCount(0, { timeout: 30_000 })
-  await expect(win.getByRole('tab', { name: /compare-new-comparison\.pdf/ })).toBeVisible()
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+  const tab = win.getByRole('tab', { name: /compare-new-comparison\.pdf/ })
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  // The new tab's own id: it becomes active (and unsaved) a moment after it appears.
+  const doc = (await tab.getAttribute('data-doc-id')) ?? ''
+  await expect.poll(() => win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
   const sizes = await win.evaluate(async (id) => {
     const r = await window.__folioTest?.pageSizes(id)
     return r?.ok ? r.value.length : -1

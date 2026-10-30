@@ -14,7 +14,6 @@ import { PageDialogs } from './viewer/organizer/PageDialogs'
 import { MergeDialog, mergeDialog } from './viewer/organizer/MergeDialog'
 import { formUi, useFormUi } from './viewer/forms/form-store'
 import { tabFrom } from './viewer/forms/navigation'
-import { designer } from './viewer/forms/designer'
 import {
   exportFormData,
   flattenForm,
@@ -42,7 +41,6 @@ import {
 } from './viewer/annotations/actions'
 import { annotSelection } from './viewer/annotations/annotation-store'
 import { flattenSignatures } from './viewer/sign/flatten'
-import { contentEdit } from './viewer/content/content-store'
 import { DecorationDialogs } from './viewer/decorations/DecorationDialogs'
 import { decorationDialog, removeDecorations } from './viewer/decorations/decoration-actions'
 import { toolForKey } from './viewer/annotations/CommentToolbar'
@@ -51,7 +49,6 @@ import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
 import { certSign } from './viewer/certsign/cert-sign'
 import { SignDialog } from './viewer/certsign/SignDialog'
-import { redact } from './viewer/redact/redact-store'
 import { redactDialogs } from './viewer/redact/apply'
 import { RedactDialogs } from './viewer/redact/RedactDialogs'
 import { OcrDialogs } from './ocr/OcrDialog'
@@ -81,6 +78,7 @@ import { PrintDialog } from './viewer/print/PrintDialog'
 import { ActionsDialog, actionsDialog } from './viewer/batch/ActionsDialog'
 import { RunActionDialog } from './viewer/batch/RunActionDialog'
 import { CommandPalette, commandPalette } from './components/CommandPalette'
+import { installEscapeToView, modes } from './viewer/mode-store'
 import { ShortcutsDialog, shortcutsDialog } from './components/ShortcutsDialog'
 import { runDialog } from './viewer/batch/run-batch'
 import { WatchFolderDialog } from './viewer/batch/WatchFolderDialog'
@@ -192,13 +190,13 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           setPrefsOpen(true)
           break
         case 'toggleCommentToolbar':
-          tools.toggleToolbar()
+          if (active && views.get(active)) modes.toggle(active, 'comment')
           break
         case 'toggleFillSign':
-          tools.toggleFillSign()
+          if (active && views.get(active)) modes.toggle(active, 'fill')
           break
         case 'toggleRedact':
-          redact.toggle()
+          if (active && views.get(active)) modes.toggle(active, 'protect')
           break
         case 'applyRedactions':
         case 'sanitizeDocument':
@@ -275,7 +273,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (active && views.get(active)) securityDialog.open(active)
           break
         case 'toggleEditContent':
-          contentEdit.toggle()
+          if (active && views.get(active)) modes.toggle(active, 'edit')
           break
         case 'addWatermark':
           if (active && views.get(active)) decorationDialog.open('watermark', active)
@@ -332,11 +330,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
             void pageActions.rotatePages(commands, active, cmd === 'rotatePageRight' ? 90 : -90)
           break
         case 'organizePages':
-          if (active && views.get(active)) {
-            // In the organizer, Delete means pages, not annotations.
-            annotSelection.forgetDoc(active)
-            organizer.toggle(active, views.get(active)?.page ?? 0)
-          }
+          if (active && views.get(active)) modes.toggle(active, 'organize', views.get(active)?.page ?? 0)
           break
         case 'insertBlankPages':
         case 'movePages':
@@ -344,8 +338,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
             organizer.openDialog(cmd === 'movePages' ? 'move' : 'insertBlank', active)
           break
         case 'prepareForm':
-          formUi.stopEditing()
-          designer.toggle()
+          if (active && views.get(active)) modes.prepareForm(active)
           break
         case 'importFormData':
           if (active && views.get(active)) void importFormData(render.host, commands, active)
@@ -496,7 +489,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       if (id) void (redo ? commands.redo(id) : commands.undo(id))
     }
     window.addEventListener('keydown', onKeyDown)
+    const offEscape = installEscapeToView(() => useDocuments.getState().activeId)
     return () => {
+      offEscape()
       offOpen()
       offMenu()
       document.removeEventListener('copy', onCopy)

@@ -64,7 +64,7 @@ test('no Digital ID yet: create one in the Sign dialog, draw a box, sign over th
   const original = readFileSync(path)
   await open(path)
   await menu('doc-sign-certificate')
-  await drag(0.15, 0.7, 260, 70)
+  await drag(0.15, 0.55, 260, 70)
   const dlg = win.getByTestId('sign-dialog')
   await expect(dlg).toBeVisible()
   await expect(dlg.getByTestId('sign-no-ids')).toBeVisible()
@@ -158,7 +158,7 @@ test('Esc cancels drawing; cancelling the Save As writes nothing', async () => {
   // The menu command reaches the renderer asynchronously: wait until drawing is on.
   await expect(win.getByText('Drag a box where the signature goes')).toBeVisible()
   await win.keyboard.press('Escape')
-  await drag(0.15, 0.7, 200, 60)
+  await drag(0.15, 0.55, 200, 60)
   await expect(win.getByTestId('sign-dialog')).toHaveCount(0)
   await win.evaluate(() =>
     window.folio.identities.create({
@@ -171,7 +171,7 @@ test('Esc cancels drawing; cancelling the Save As writes nothing', async () => {
     })
   )
   await menu('doc-sign-certificate')
-  await drag(0.15, 0.7, 200, 60)
+  await drag(0.15, 0.55, 200, 60)
   await app.evaluate(({ dialog }) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: true, filePath: '' })
   })
