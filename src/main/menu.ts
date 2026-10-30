@@ -778,6 +778,13 @@ export function installMenu(
           click: () => {
             actions.command('runAction')
           }
+        },
+        {
+          id: 'tools-watch-folder',
+          label: 'Watch Folder…',
+          click: () => {
+            actions.command('watchFolder')
+          }
         }
       ]
     },

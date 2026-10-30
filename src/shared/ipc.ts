@@ -195,9 +195,19 @@ export interface IpcContract {
     result: { readonly ok: true; readonly name: string } | { readonly ok: false; readonly message: string }
   }
   /** M18: folio-batch-log.txt in a chosen folder. */
-  'batch:writeLog': { args: [folderId: string, text: string]; result: undefined }
+  'batch:writeLog': { args: [folderId: string, text: string, which?: 'batch' | 'watch']; result: undefined }
   /** M18: shows a chosen folder in the system's file manager. */
   'batch:openFolder': { args: [folderId: string]; result: undefined }
+  /**
+   * M18: watches a chosen folder (every 3 s, while Folio is open; one watch
+   * at a time). Each PDF that has stopped changing arrives as watch:file.
+   * Refused when the output folder is the watched folder.
+   */
+  'watch:start': {
+    args: [folderId: string, outputFolderId: string, includeExisting: boolean]
+    result: { readonly ok: true } | { readonly ok: false; readonly message: string }
+  }
+  'watch:stop': { args: []; result: undefined }
   /** M17: the printers, the system default marked. */
   'print:printers': {
     args: []
@@ -421,6 +431,8 @@ export interface IpcEvents {
   'files:changedOnDisk': { readonly fileId: string; readonly change: ExternalChange }
   /** Settings changed outside the renderer (e.g. Theme in the View menu). */
   'settings:changed': Settings
+  /** M18: a file in the watched folder is ready (granted). */
+  'watch:file': { readonly handle: FileHandle; readonly where: string }
 }
 
 /** Menu items handled in the renderer. */
@@ -471,6 +483,7 @@ export type MenuCommand =
   | 'print'
   | 'actions'
   | 'runAction'
+  | 'watchFolder'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

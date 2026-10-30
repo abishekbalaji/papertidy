@@ -169,8 +169,20 @@ export interface FolioApi {
       bytes: ArrayBuffer,
       replace: boolean
     ): Promise<IpcContract['batch:write']['result']>
-    writeLog(folderId: string, text: string): Promise<undefined>
+    /** folio-batch-log.txt, or folio-watch-log.txt for `watch`. */
+    writeLog(folderId: string, text: string, which?: 'batch' | 'watch'): Promise<undefined>
     openFolder(folderId: string): Promise<undefined>
+  }
+  /** M18: the watch folder. */
+  readonly watch: {
+    start(
+      folderId: string,
+      outputFolderId: string,
+      includeExisting: boolean
+    ): Promise<IpcContract['watch:start']['result']>
+    stop(): Promise<undefined>
+    /** Returns an unsubscribe function. */
+    onFile(listener: (file: { readonly handle: FileHandle; readonly where: string }) => void): () => void
   }
   /** M18: saved Actions. */
   readonly actions: {

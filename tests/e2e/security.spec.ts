@@ -53,6 +53,7 @@ test('renderer has no Node access', async () => {
       'stamps',
       'testHooks',
       'viewState',
+      'watch',
       'window'
     ]
   })

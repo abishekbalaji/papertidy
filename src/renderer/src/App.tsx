@@ -81,6 +81,8 @@ import { PrintDialog } from './viewer/print/PrintDialog'
 import { ActionsDialog, actionsDialog } from './viewer/batch/ActionsDialog'
 import { RunActionDialog } from './viewer/batch/RunActionDialog'
 import { runDialog } from './viewer/batch/run-batch'
+import { WatchFolderDialog } from './viewer/batch/WatchFolderDialog'
+import { watchFolder } from './viewer/batch/watch'
 import { printDialog } from './viewer/print/run-print'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
@@ -233,6 +235,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'runAction':
           runDialog.open()
+          break
+        case 'watchFolder':
+          watchFolder.open()
           break
         case 'print':
           if (active && views.get(active)) printDialog.open(active)
@@ -583,6 +588,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <ConfirmDialog />
       <PrintDialog render={render} docs={docs} />
       <RunActionDialog host={render.host} />
+      <WatchFolderDialog host={render.host} />
       <ActionsDialog />
       <CompareView render={render} docs={docs} />
       <Toaster richColors closeButton position="bottom-right" />

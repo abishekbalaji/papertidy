@@ -53,9 +53,12 @@ export function today(d = new Date()): string {
 }
 
 /** "{name} (2).pdf" when "{name}.pdf" is taken in this batch. */
+/** "a.pdf" → "a (2).pdf". */
+export const numberedName = (name: string, k: number): string => name.replace(/\.pdf$/i, ` (${k}).pdf`)
+
 function unique(name: string, taken: Set<string>): string {
   let out = name
-  for (let k = 2; taken.has(out.toLowerCase()); k++) out = name.replace(/\.pdf$/i, ` (${k}).pdf`)
+  for (let k = 2; taken.has(out.toLowerCase()); k++) out = numberedName(name, k)
   taken.add(out.toLowerCase())
   return out
 }

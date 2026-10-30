@@ -38,6 +38,8 @@ import { sanitizePrintOptions } from '@shared/print'
 import { writeFileAtomic } from './atomic-write'
 import { existingNames, isPlainPdfName, parseOutputFiles, writeOutputs } from './folder-output'
 import { pdfsIn } from './batch-files'
+import { FolderWatch } from './folder-watch'
+import { samePath } from './recent-files'
 import type { CloseGuard } from './close-guard'
 import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
@@ -181,12 +183,46 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       return { ok: false, message: err instanceof Error ? err.message : String(err) }
     }
   })
-  handle('batch:writeLog', async (_e, folderId, text) => {
+  handle('batch:writeLog', async (_e, folderId, text, which) => {
     const dir = folders.get(expectString(folderId))
     if (!dir) return undefined
-    await writeFileAtomic(join(dir, 'folio-batch-log.txt'), new TextEncoder().encode(expectString(text)), {
+    const name = which === 'watch' ? 'folio-watch-log.txt' : 'folio-batch-log.txt'
+    await writeFileAtomic(join(dir, name), new TextEncoder().encode(expectString(text)), {
       keepBackup: false
     })
+    return undefined
+  })
+  let watching: { readonly watch: FolderWatch; readonly timer: NodeJS.Timeout } | null = null
+  const stopWatch = (): void => {
+    if (watching) clearInterval(watching.timer)
+    watching = null
+  }
+  handle('watch:start', async (event, folderId, outputFolderId, includeExisting) => {
+    const dir = folders.get(expectString(folderId))
+    const out = folders.get(expectString(outputFolderId))
+    if (!dir || !out) return { ok: false, message: 'Choose the folders again.' }
+    if (samePath(dir, out)) return { ok: false, message: 'The output folder can’t be the watched folder.' }
+    stopWatch()
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const watch = new FolderWatch(
+      dir,
+      (p) => {
+        if (win && !win.isDestroyed())
+          sendToRenderer(win, 'watch:file', { handle: grants.grant(p), where: p })
+      },
+      includeExisting === true
+    )
+    await watch.poll()
+    const timer = setInterval(() => {
+      watch.poll().catch(() => undefined)
+    }, 3000)
+    timer.unref()
+    win?.once('closed', stopWatch)
+    watching = { watch, timer }
+    return { ok: true }
+  })
+  handle('watch:stop', () => {
+    stopWatch()
     return undefined
   })
   handle('batch:openFolder', async (_e, folderId) => {

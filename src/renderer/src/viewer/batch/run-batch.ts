@@ -64,6 +64,62 @@ export interface RunPlan {
   readonly passwords: { readonly open?: string | undefined; readonly permissions?: string | undefined }
 }
 
+export interface FileInfo {
+  readonly fileName: string
+  readonly date: string
+  readonly passwords: RunPlan['passwords']
+  /** The next Bates number (carried from file to file), or null to start from the step's own. */
+  readonly bates: number | null
+  readonly inputPassword: string | undefined
+}
+
+/**
+ * One file through an Action's steps, in a fresh job worker; text
+ * recognition goes through the renderer's Tesseract pool. Throws with a
+ * readable message when the file fails.
+ */
+export async function processFile(
+  host: EngineHost,
+  action: Action,
+  bytes: Uint8Array,
+  info: FileInfo,
+  progress: (text: string) => void
+): Promise<{ bytes: Uint8Array; notes: readonly string[]; bates: number | null }> {
+  let pool: OcrPool | null = null
+  const hooks = {
+    ocrStart: async (langs: readonly string[], pages: number) => {
+      pool = await createOcrPool(langs, Math.max(1, Math.min(poolSize(), pages)))
+      return pool.size
+    },
+    recognize: async (png: ArrayBuffer, deskew: boolean) => {
+      if (!pool) throw new Error('Text recognition isn’t ready.')
+      const r = await pool.recognize(new Uint8Array(png), { deskew })
+      return { words: r.words, confidence: r.confidence, pdf: r.pdf.slice().buffer, skew: r.skew }
+    },
+    ocrEnd: async () => {
+      await pool?.terminate()
+      pool = null
+    },
+    fontBytes: async (ref: Parameters<typeof fontBytes>[0]) => (await fontBytes(ref))?.slice().buffer,
+    progress
+  }
+  try {
+    const r = await host.runJob((api) =>
+      api.runSteps(
+        bytes.slice().buffer,
+        info.inputPassword,
+        action.steps,
+        { fileName: info.fileName, date: info.date, passwords: info.passwords, bates: info.bates },
+        Comlink.proxy(hooks)
+      )
+    )
+    if (!r.ok) throw new Error(r.error.message)
+    return { bytes: new Uint8Array(r.value.bytes), notes: r.value.notes, bates: r.value.bates }
+  } finally {
+    await (pool as OcrPool | null)?.terminate()
+  }
+}
+
 /**
  * Runs an Action over files (M18, D-041): one file at a time, each in a
  * fresh job worker (text recognition through the renderer's Tesseract
@@ -97,42 +153,17 @@ export async function runAction(host: EngineHost, plan: RunPlan): Promise<readon
     {
       process: async (bytes, input, k) => {
         const row = order[k]?.i ?? k
-        let pool: OcrPool | null = null
-        const hooks = {
-          ocrStart: async (langs: readonly string[], pages: number) => {
-            pool = await createOcrPool(langs, Math.max(1, Math.min(poolSize(), pages)))
-            return pool.size
-          },
-          recognize: async (png: ArrayBuffer, deskew: boolean) => {
-            if (!pool) throw new Error('Text recognition isn’t ready.')
-            const r = await pool.recognize(new Uint8Array(png), { deskew })
-            return { words: r.words, confidence: r.confidence, pdf: r.pdf.slice().buffer, skew: r.skew }
-          },
-          ocrEnd: async () => {
-            await pool?.terminate()
-            pool = null
-          },
-          fontBytes: async (ref: Parameters<typeof fontBytes>[0]) => (await fontBytes(ref))?.slice().buffer,
-          progress: (text: string) => {
+        const r = await processFile(
+          host,
+          action,
+          bytes,
+          { fileName: input.name, date, passwords: plan.passwords, bates, inputPassword: plan.inputPassword },
+          (text) => {
             patch(row, { detail: text })
           }
-        }
-        try {
-          const r = await host.runJob((api) =>
-            api.runSteps(
-              bytes.slice().buffer,
-              plan.inputPassword,
-              action.steps,
-              { fileName: input.name, date, passwords: plan.passwords, bates },
-              Comlink.proxy(hooks)
-            )
-          )
-          if (!r.ok) throw new Error(r.error.message)
-          bates = r.value.bates
-          return { bytes: new Uint8Array(r.value.bytes), notes: r.value.notes }
-        } finally {
-          await (pool as OcrPool | null)?.terminate()
-        }
+        )
+        bates = r.bates
+        return { bytes: r.bytes, notes: [...r.notes] }
       },
       write: async (name, bytes) => {
         const w = await window.folio.batch.write(plan.folder.id, name, bytes.slice().buffer, plan.replace)

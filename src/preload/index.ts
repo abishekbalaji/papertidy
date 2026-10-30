@@ -157,8 +157,22 @@ const api: FolioApi = {
     chooseInputs: (kind, recursive) => invoke('batch:chooseInputs', kind, recursive),
     existing: (folderId, names) => invoke('batch:existing', folderId, names),
     write: (folderId, name, bytes, replace) => invoke('batch:write', folderId, name, bytes, replace),
-    writeLog: (folderId, text) => invoke('batch:writeLog', folderId, text),
+    writeLog: (folderId, text, which) => invoke('batch:writeLog', folderId, text, which),
     openFolder: (folderId) => invoke('batch:openFolder', folderId)
+  },
+  watch: {
+    start: (folderId, outputFolderId, includeExisting) =>
+      invoke('watch:start', folderId, outputFolderId, includeExisting),
+    stop: () => invoke('watch:stop'),
+    onFile: (listener) => {
+      const wrapped = (_e: IpcRendererEvent, f: { handle: FileHandle; where: string }): void => {
+        listener(f)
+      }
+      ipcRenderer.on('watch:file', wrapped)
+      return () => {
+        ipcRenderer.removeListener('watch:file', wrapped)
+      }
+    }
   },
   actions: {
     list: () => invoke('actions:list'),
