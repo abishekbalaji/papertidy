@@ -444,6 +444,8 @@ export interface IpcContract {
   'menu:run': { args: [key: string]; result: boolean }
   /** M19: the next key press goes to the shortcut editor (shortcuts:pressed), not the menu. */
   'shortcuts:record': { args: [on: boolean]; result: undefined }
+  /** M19: Preferences > Make Folio the Default PDF App (as far as the system allows). */
+  'app:makeDefault': { args: []; result: { readonly ok: boolean; readonly message: string } }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
   /** M19: pins or unpins a recent file (by its path, which must be in the list). */

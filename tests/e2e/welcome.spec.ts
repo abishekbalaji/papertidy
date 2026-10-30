@@ -99,3 +99,22 @@ test('UI size scales the controls, not the pages; it is remembered', async () =>
     .poll(() => win.evaluate(() => getComputedStyle(document.documentElement).fontSize))
     .toBe('16px')
 })
+
+test('Make Folio the default PDF app opens the system’s settings for it', async () => {
+  await start(makeTempDir('folio-e2e-welcome-'))
+  await app.evaluate(({ shell }) => {
+    const g = globalThis as { __opened?: string[] }
+    g.__opened = []
+    shell.openExternal = (url: string) => {
+      g.__opened?.push(url)
+      return Promise.resolve()
+    }
+  })
+  await menu('edit-preferences')
+  await win.getByTestId('pref-default-app').click()
+  await expect(win.getByTestId('pref-default-app-result')).toContainText('Default apps')
+  // A development build isn't registered, so the plain Default apps page.
+  expect(await app.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual([
+    'ms-settings:defaultapps'
+  ])
+})

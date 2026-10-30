@@ -100,6 +100,9 @@ const api: FolioApi = {
       }
     }
   },
+  app: {
+    makeDefault: () => invoke('app:makeDefault')
+  },
   settings: {
     get: () => invoke('settings:get'),
     update: (patch) => invoke('settings:update', patch),

@@ -2,10 +2,12 @@ import { ConvertError, htmlToPdf } from './html-to-pdf'
 import { convertOffice, findSoffice, OFFICE_EXTENSIONS, OfficeError } from './office'
 import { sanitizeHtmlPdfOptions, webAddress } from '@shared/convert'
 import { randomUUID } from 'node:crypto'
+import { execFile } from 'node:child_process'
 import { promises as fsp } from 'node:fs'
 import { basename, extname, isAbsolute, join } from 'node:path'
 import { rootCertificates } from 'node:tls'
 import {
+  app,
   BrowserWindow,
   clipboard,
   dialog,
@@ -42,6 +44,7 @@ import { pdfsIn } from './batch-files'
 import { findMenuItem, snapshotMenu } from './menu-snapshot'
 import { defaultAccelerators } from './menu'
 import { shortcutRecorder } from './shortcut-recorder'
+import { makeDefaultPdfApp } from './default-app'
 import { FolderWatch } from './folder-watch'
 import { samePath } from './recent-files'
 import type { CloseGuard } from './close-guard'
@@ -1013,6 +1016,20 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     click.call(item, undefined, win ?? undefined, win?.webContents)
     return true
   })
+  handle('app:makeDefault', () =>
+    makeDefaultPdfApp({
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      openExternal: (url) => shell.openExternal(url),
+      run: (file, args) =>
+        new Promise<void>((done, fail) => {
+          execFile(file, [...args], { timeout: 10_000 }, (err) => {
+            if (err) fail(new Error(err.message))
+            else done()
+          })
+        })
+    })
+  )
   handle('shortcuts:record', (event, on) => {
     if (on === true) shortcutRecorder.start(event.sender)
     else shortcutRecorder.stop()

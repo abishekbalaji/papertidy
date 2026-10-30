@@ -107,6 +107,10 @@ export interface FolioApi {
     onChanged(listener: () => void): () => void
     contextMenu(path: string): Promise<IpcContract['recent:contextMenu']['result']>
   }
+  /** M19: the default PDF app. */
+  readonly app: {
+    makeDefault(): Promise<IpcContract['app:makeDefault']['result']>
+  }
   readonly settings: {
     get(): Promise<Settings>
     update(patch: SettingsPatch): Promise<Settings>

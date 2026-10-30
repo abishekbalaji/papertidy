@@ -37,6 +37,7 @@ export function PreferencesDialog({
   const [library, setLibrary] = useState<SignatureLibrary | null>(null)
   const [ocrLangs, setOcrLangs] = useState<readonly string[]>(settings.ocrLanguages)
   const [uiScale, setUiScale] = useState(settings.uiScale)
+  const [defaultApp, setDefaultApp] = useState<{ ok: boolean; message: string } | null>(null)
   useEffect(() => {
     let live = true
     void window.folio.signatures.list().then((l) => {
@@ -97,6 +98,32 @@ export function PreferencesDialog({
               ))}
             </select>
             <span className="text-xs text-muted-foreground">Pages keep their zoom.</span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="pref-default-app"
+                onClick={() => void window.folio.app.makeDefault().then(setDefaultApp)}
+              >
+                Make Folio the Default PDF App…
+              </Button>
+            </div>
+            {defaultApp && (
+              <p
+                role="status"
+                data-testid="pref-default-app-result"
+                className={
+                  defaultApp.ok
+                    ? 'text-xs text-muted-foreground'
+                    : 'text-xs text-amber-700 dark:text-amber-400'
+                }
+              >
+                {defaultApp.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pref-author">Author name for comments and markup</Label>

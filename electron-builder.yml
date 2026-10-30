@@ -15,8 +15,10 @@ extraResources:
     to: cli
 asar: true
 fileAssociations:
+  # name is the Windows ProgID; scripts/installer.nsh registers it as Folio's capability (M19).
   - ext: pdf
-    name: PDF Document
+    name: Folio.Document
+    description: PDF Document
     role: Editor
     mimeType: application/pdf
 win:
@@ -24,6 +26,7 @@ win:
     - nsis
     - portable
 nsis:
+  include: scripts/installer.nsh
   oneClick: false
   allowToChangeInstallationDirectory: true
 mac:
