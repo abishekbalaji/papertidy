@@ -4,6 +4,7 @@
  * at runtime because the renderer is untrusted.
  */
 
+import type { Action } from './actions'
 import type { ConvertResult, HtmlPdfOptions } from './convert'
 import type { OcrModel } from './ocr'
 import type { OptimizeSettings } from './optimize'
@@ -166,6 +167,15 @@ export interface IpcContract {
   }
   /** M14: pick images for a new PDF (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF, WebP). Not added to recent files. */
   'files:chooseImages': { args: [title: string]; result: FileHandle[] }
+  /** M18: the saved Actions. */
+  'actions:list': { args: []; result: Action[] }
+  /** M18: saves (adds or replaces by id); returns it as saved (a taken name gets a number). */
+  'actions:save': { args: [action: unknown]; result: Action }
+  'actions:remove': { args: [id: string]; result: undefined }
+  /** M18: from a .folio-action.json the user picks; saved under a new id. */
+  'actions:import': { args: []; result: { readonly action: Action } | { readonly error: string } | null }
+  /** M18: to a file the user picks (message: its name, or why not; '' if cancelled). */
+  'actions:export': { args: [id: string]; result: { readonly ok: boolean; readonly message: string } }
   /** M17: the printers, the system default marked. */
   'print:printers': {
     args: []
@@ -437,6 +447,7 @@ export type MenuCommand =
   | 'bookmarksFromHeadings'
   | 'addAttachment'
   | 'print'
+  | 'actions'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

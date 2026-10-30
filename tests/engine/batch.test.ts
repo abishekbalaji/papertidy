@@ -81,6 +81,7 @@ describe('Actions (M18)', () => {
     const action = { id: 'a1', name: ' Scans ', steps: KINDS.map(newStep) }
     expect(sanitizeAction(action)).toMatchObject({ id: 'a1', name: 'Scans' })
     expect(sanitizeAction({ ...action, id: '../x' })).toBeNull()
+    expect(sanitizeAction({ ...action, steps: [] })).toBeNull()
     expect(passwordsNeeded({ steps: [newStep('security')] })).toEqual({ open: true, permissions: false })
     expect(stepLabel(newStep('watermark'))).toBe('Watermark “DRAFT”')
   })

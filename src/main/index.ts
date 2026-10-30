@@ -1,6 +1,7 @@
 import { userInfo } from 'node:os'
 import { attachmentTemp } from './attachment-files'
 import { printJobs } from './print'
+import { ActionStore } from './action-store'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, safeStorage, type OpenDialogOptions } from 'electron'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
@@ -195,7 +196,10 @@ function start(): void {
       const fileWatcher = watcher
       // Every 3 s, and when Folio's window gains focus (see createMainWindow).
       setInterval(() => void fileWatcher.check(), 3000).unref()
+      const actions = new ActionStore(userData)
+      await actions.load()
       registerIpcHandlers({
+        actions,
         stamps: new StampStore(join(userData, 'stamps')),
         signatures,
         identities,

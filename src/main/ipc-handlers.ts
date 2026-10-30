@@ -32,6 +32,8 @@ import { openableExternalUrl } from '@shared/constants'
 import { mayOpen } from '@shared/structure'
 import { attachmentTemp, safeFileName } from './attachment-files'
 import { printJobs } from './print'
+import type { ActionStore } from './action-store'
+import { ACTION_FILE_EXTENSION, actionFileText, readActionFile } from '@shared/actions'
 import { sanitizePrintOptions } from '@shared/print'
 import { writeFileAtomic } from './atomic-write'
 import { existingNames, parseOutputFiles, writeOutputs } from './folder-output'
@@ -61,6 +63,7 @@ import { isSignatureKind, isSignatureSource } from '@shared/signatures'
 import { sanitizeSavedView, type ViewStateStore } from './view-state-store'
 
 export interface IpcDeps {
+  readonly actions: ActionStore
   readonly viewState: ViewStateStore
   readonly onSettingsChanged: (s: Settings) => void
   readonly grants: FileGrants
@@ -247,6 +250,46 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     conversions.set(id, c)
     return c
   }
+  handle('actions:list', () => deps.actions.get())
+  handle('actions:save', (_e, action) => deps.actions.save(action))
+  handle('actions:remove', async (_e, id) => {
+    await deps.actions.remove(expectString(id))
+    return undefined
+  })
+  handle('actions:import', async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: OpenDialogOptions = {
+      title: 'Import an Action',
+      properties: ['openFile'],
+      filters: [{ name: 'Folio Actions', extensions: ['json'] }]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    const path = res.filePaths[0]
+    if (res.canceled || !path) return null
+    const st = await fsp.stat(path)
+    if (st.size > 20 * 1024 * 1024) return { error: 'That file is too large to be an Action.' }
+    const a = readActionFile(await fsp.readFile(path, 'utf8'))
+    if (!a) return { error: 'That file isn’t a Folio Action (or a step in it is out of range).' }
+    // A new id: importing never replaces an Action already here.
+    return {
+      action: await deps.actions.save({ ...a, id: `a${randomUUID().replace(/-/g, '').slice(0, 12)}` })
+    }
+  })
+  handle('actions:export', async (event, id) => {
+    const a = deps.actions.get().find((x) => x.id === expectString(id))
+    if (!a) return { ok: false, message: 'No such Action.' }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const opts: SaveDialogOptions = {
+      title: 'Export Action',
+      defaultPath: `${safeFileName(a.name)}${ACTION_FILE_EXTENSION}`,
+      filters: [{ name: 'Folio Actions', extensions: ['json'] }]
+    }
+    const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return { ok: false, message: '' }
+    await writeFileAtomic(res.filePath, new TextEncoder().encode(actionFileText(a)), { keepBackup: false })
+    return { ok: true, message: basename(res.filePath) }
+  })
+
   handle('print:printers', (event) => printJobs.printers(event.sender))
   handle('print:begin', () => printJobs.begin())
   handle('print:page', async (_e, job, index, kind, data, width, height) => {

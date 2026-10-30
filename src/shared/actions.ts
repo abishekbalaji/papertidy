@@ -329,7 +329,7 @@ export function sanitizeAction(v: unknown): Action | null {
   const id = str(a?.id, 100)
   const name = str(a?.name, 120)?.trim() ?? ''
   const raw = Array.isArray(a?.steps) ? (a.steps as unknown[]) : null
-  if (!id || !/^[\w-]+$/.test(id) || !name || !raw || raw.length > MAX_STEPS) return null
+  if (!id || !/^[\w-]+$/.test(id) || !name || !raw || raw.length === 0 || raw.length > MAX_STEPS) return null
   const steps = raw.map(sanitizeStep)
   if (steps.some((s) => s === null)) return null
   return { id, name, steps: steps as ActionStep[] }

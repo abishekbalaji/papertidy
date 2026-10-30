@@ -762,6 +762,18 @@ export function installMenu(
         }
       ]
     },
+    {
+      label: '&Tools',
+      submenu: [
+        {
+          id: 'tools-actions',
+          label: 'Actions…',
+          click: () => {
+            actions.command('actions')
+          }
+        }
+      ]
+    },
     { role: 'windowMenu' }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))

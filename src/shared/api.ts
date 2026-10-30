@@ -156,6 +156,14 @@ export interface FolioApi {
     officeToPdf(jobId: string): Promise<ConvertResult | null>
     cancel(jobId: string): Promise<undefined>
   }
+  /** M18: saved Actions. */
+  readonly actions: {
+    list(): Promise<IpcContract['actions:list']['result']>
+    save(action: unknown): Promise<IpcContract['actions:save']['result']>
+    remove(id: string): Promise<undefined>
+    import(): Promise<IpcContract['actions:import']['result']>
+    export(id: string): Promise<IpcContract['actions:export']['result']>
+  }
   /** M17: printing (pages are made in a job worker, laid out and printed by main). */
   readonly print: {
     printers(): Promise<IpcContract['print:printers']['result']>
