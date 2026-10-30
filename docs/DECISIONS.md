@@ -167,6 +167,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Layers:** an OCG's own `/Usage /View /ViewState OFF` hides it under View usage even when the configuration's `/AS` is gone; remove `/Usage` too. MuPDF reads the layer configuration when a document opens, so reopen after rewriting it.
   - **Colours:** gray rendered to RGB comes out a step off (`#4c4d4c`), from colour management.
 - **Chromium printing** (Electron 44, S75): SVG images print as vector, and a sheet per CSS `@page` gives each sheet the paper's size. A CSS `filter: grayscale()` rasterizes the page in print output. `PrinterInfo` has no `isDefault` in the typings.
+- **Node and tesseract.js** (M18, S76–S78):
+  - **tesseract.js in Node** starts its worker with worker_threads from `workerPath`, a file, and loads the core named by SIMD support. Bundled, its non-LSTM cores have to be aliased to the LSTM ones, and each core's `.wasm` has to sit beside the worker.
+  - **Models:** it reads `langPath` as a folder (`<lang>.traineddata.gz`). With `cacheMethod: 'none'` nothing is written.
+  - **`@types/node` doesn't declare `WebAssembly`:** reach it through `globalThis` with a cast.
+  - **tsx runs a `.ts` entry as CommonJS** when the package isn't `"type": "module"`, so top-level await fails there; wrap it in an async `main`.
 - **`hasPermission('form')` reads only bit 9** of /P, although bit 6 (comments) allows filling forms too (ISO 32000-2, table 22). Folio reports permissions from /P itself, and sets bit 9 whenever comments are allowed (M13).
 - **With no `owner-password`, MuPDF writes an empty owner password,** and the empty password then opens the file as owner in readers that try it (pypdf did, M13). Folio always writes one: the open password stands in when there is no permissions password.
 - **`authenticatePassword` returns 2 for the user password and 4 for the owner password** (not 6), and 0 for a wrong one; a restricted file with no open password opens without one (`needsPassword()` false).
@@ -890,6 +895,24 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Printing:** `webContents.print` with the printer, copies, collate, colour, paper, orientation and no margins. Cancel works until the job reaches the printer. Files go when it's done, and on quit.
 - **Testing:** `FOLIO_E2E_PRINT=<folder>` routes jobs to `printToPDF` (the same Chromium pipeline) and writes the options Folio gives the printer, and lists two test printers. Real printers are the owner's QA.
 - **Dependencies:** none.
+
+### D-041: Batch, watch folder and command line (M18)
+
+- **Status:** Accepted · 2026-10-30 · M18 (owner's answers to the plan's questions 1–5)
+- **Actions** (`shared/actions.ts`): a named list of 1–20 steps, run in order on each file. Steps: OCR, optimize, watermark (text or image), header & footer, Bates numbers, flatten, sanitize, security.
+  - **Stored** in `userData/actions.json` (`{version: 1, actions}`, written atomically by `main/action-store.ts`); the CLI reads the same file. Import and export as `.folio-action.json`.
+  - **Every step is re-checked** (`sanitizeStep`) wherever it arrives: from disk, from an imported file, over IPC, and again in the worker.
+  - **Passwords are never stored** (answer 3): the Security step's open and permissions passwords are asked when the Action runs. Batch inputs get one optional password; a file it doesn't open fails with "needs a password".
+- **The pipeline** (`engine/batch/pipeline.ts › runSteps`): one file's bytes through the steps. Each step opens the current bytes, changes them and saves through `saveOutput`. A damaged file fails before any step, and an error names its step. A Security step makes later steps open with its password. Bates numbers count on from file to file.
+- **Runs** (`shared/batch.ts › runBatch`): one file at a time; a failure is recorded and the rest go on; Cancel stops before the next file. Output names come from a pattern (`{name}`, `{n}`, `{date}`, `{action}`; default `{name}-{action}`), made safe; the same name twice gets " (2)". `folio-batch-log.txt` lists each file with its result.
+  - **In the app** (Tools > Run Action…): each file runs in a fresh job worker, with OCR through the renderer's Tesseract pool. Main writes outputs into the chosen folder and refuses any output that would replace a file Folio was given (an input or an open document; rule 1). Existing outputs: Ask, Skip or Replace.
+- **Watch folder** (answer 4; Tools > Watch Folder…): main polls the folder every 3 s while Folio is open (`main/folder-watch.ts`). A PDF is ready once its size and time are the same on two polls in a row, and is processed once per size and time (a replaced file again). Only the folder itself, not subfolders. Files already there are left alone unless asked. The output folder can't be the watched folder. One watch at a time; an existing output name gets a number. `folio-watch-log.txt` and an on-screen log record each file. Polling was chosen over `fs.watch`, which is unreliable on network drives and reports half-copied files.
+- **Command line** (answer 5; `src/cli/`): `folio merge | split | compress | ocr | encrypt | watermark | run-action`, built on `src/engine` with no Electron.
+  - **Bundle:** `pnpm build:cli` makes `out/cli/folio.mjs` (ESM, since mupdf.js uses top-level await, with a banner giving bundled CommonJS its `require`), `tesseract-worker.cjs` (tesseract.js starts its Node worker from a file), and beside them MuPDF's WASM, the three LSTM Tesseract cores, the bundled models and the Noto fonts. No network (rule 7).
+  - **Runtime:** plain Node 20+, or Folio's own executable with `ELECTRON_RUN_AS_NODE=1`. The packages carry it in `resources/cli/` (outside the asar, since worker_threads loads the worker from a file), with launchers `folio.cmd` and `folio` that start Folio's executable that way. Adding that folder to PATH is manual.
+  - **Behaviour:** exit codes 0 (done), 1 (some files failed, the rest finished) and 2 (usage). It never writes over an input, or over an existing file without `--overwrite`. Several inputs go into a folder, with `folio-batch-log.txt`. `run-action` takes a `.folio-action.json` file or a saved Action's name (`FOLIO_ACTIONS` overrides where they're read from).
+  - **Fonts:** the standard 14 plus Noto Sans regular and bold. A step using any other font (a system font, Noto Serif or Mono, a script font) fails on the command line with a message naming the fonts it has.
+- **Dependencies:** none new (tesseract.js, its data and the Noto fonts were already bundled).
 
 ### Amendments to D-014 (viewer) from M2
 

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = join(__dirname, '..', '..')
@@ -18,6 +19,17 @@ export const ELECTRON = join(
       ? 'Electron.app/Contents/MacOS/Electron'
       : 'electron'
 )
+
+const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }
+
+/** The packaged app's CLI launcher, when `pnpm build:<os>` has made one. */
+export const PACKAGED_LAUNCHER: string | null =
+  [
+    join(ROOT, 'release', version, 'win-unpacked', 'resources', 'cli', 'folio.cmd'),
+    join(ROOT, 'release', version, 'mac-arm64', 'Folio.app', 'Contents', 'Resources', 'cli', 'folio'),
+    join(ROOT, 'release', version, 'mac', 'Folio.app', 'Contents', 'Resources', 'cli', 'folio'),
+    join(ROOT, 'release', version, 'linux-unpacked', 'resources', 'cli', 'folio')
+  ].find((p) => existsSync(p) && p.endsWith('.cmd') === (process.platform === 'win32')) ?? null
 
 let built = false
 

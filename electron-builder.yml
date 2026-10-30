@@ -8,6 +8,11 @@ files:
   - package.json
   # Vite bundles every runtime dependency into out/; main needs only Electron.
   - '!node_modules/**'
+  # The CLI goes outside the asar (its Tesseract worker is a file worker_threads starts).
+  - '!out/cli/**'
+extraResources:
+  - from: out/cli
+    to: cli
 asar: true
 fileAssociations:
   - ext: pdf

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +8,7 @@ import type { MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { actionFileText, newStep } from '../../src/shared/actions'
 import { fixture } from '../support/fixtures'
-import { buildCli, CLI, ELECTRON } from './cli-helpers'
+import { buildCli, CLI, ELECTRON, PACKAGED_LAUNCHER } from './cli-helpers'
 
 // `folio <command>` (M18). Most run from source through runCli; the
 // acceptance batch runs the built CLI under node. Spikes S77 and S78: the
@@ -185,4 +185,23 @@ describe('folio <command> (M18)', () => {
       expect(r.status, r.stderr).toBe(0)
       expect(doc(out).text).toContain('Quarterly report')
     }, 180_000)
+
+  // After `pnpm build:<os>`: the launcher the package carries starts the CLI on Folio's executable.
+  it.runIf(PACKAGED_LAUNCHER !== null)(
+    'the packaged folio launcher',
+    () => {
+      const launcher = PACKAGED_LAUNCHER ?? ''
+      // A .cmd runs through cmd.exe.
+      const run = (args: string[]): SpawnSyncReturns<string> =>
+        process.platform === 'win32'
+          ? spawnSync('cmd.exe', ['/d', '/c', launcher, ...args], { encoding: 'utf8', timeout: 120_000 })
+          : spawnSync(launcher, args, { encoding: 'utf8', timeout: 120_000 })
+      const out = join(temp(), 'ocr.pdf')
+      const r = run(['ocr', fixture('scan300').path, '-o', out, '-q'])
+      expect(r.status, r.stderr).toBe(0)
+      expect(doc(out).text).toContain('Quarterly report')
+      expect(run(['--help']).stdout).toContain('run-action')
+    },
+    180_000
+  )
 })

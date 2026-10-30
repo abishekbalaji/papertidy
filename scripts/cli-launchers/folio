@@ -1,0 +1,19 @@
+#!/bin/sh
+# Folio's command line (M18): runs the CLI on Folio's own runtime.
+# macOS: Folio.app/Contents/Resources/cli/folio; Linux: <Folio>/resources/cli/folio.
+# Add that folder to PATH to type "folio" (or symlink this file: links are followed).
+self="$0"
+while [ -L "$self" ]; do
+  link="$(readlink "$self")"
+  case "$link" in
+    /*) self="$link" ;;
+    *) self="$(dirname "$self")/$link" ;;
+  esac
+done
+here="$(cd "$(dirname "$self")" && pwd)"
+if [ -x "$here/../../MacOS/Folio" ]; then
+  exe="$here/../../MacOS/Folio"
+else
+  exe="$here/../../folio"
+fi
+ELECTRON_RUN_AS_NODE=1 exec "$exe" "$here/folio.mjs" "$@"

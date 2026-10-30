@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -11,7 +11,10 @@ import { OCR_LANGUAGES } from './vite-tesseract'
  * - tesseract-worker.cjs: Tesseract's Node worker script with its LSTM
  *   cores, which tesseract.js starts with worker_threads from a file;
  * - beside them: MuPDF's WASM, the bundled OCR models (lang/) and the Noto
- *   fonts (fonts/).
+ *   fonts (fonts/);
+ * - the launchers folio.cmd and folio, which the packaged app carries in
+ *   resources/cli/ (electron-builder extraResources) and which start the
+ *   CLI on Folio's executable.
  * Runs with plain Node, or on Folio's own runtime (ELECTRON_RUN_AS_NODE=1).
  */
 
@@ -54,6 +57,9 @@ function main(): void {
     )
   mkdirSync(join(out, 'fonts'), { recursive: true })
   for (const [name, from] of Object.entries(CLI_FONTS)) copyFileSync(join(nm, from), join(out, 'fonts', name))
+  for (const launcher of ['folio.cmd', 'folio'])
+    copyFileSync(join(root, 'scripts', 'cli-launchers', launcher), join(out, launcher))
+  chmodSync(join(out, 'folio'), 0o755)
   process.stdout.write(`CLI built in ${out}\n`)
 }
 

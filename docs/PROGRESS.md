@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M10 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M10 QA checklist (in the M10 log below), then module 11.
+- **Current module:** M18 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M18 QA checklist (in the M18 log below), then module 19.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decision D-006 (D-008 was accepted for M8).
   3. The remaining roadmap changes from the pre-M0 review.
-  4. M0–M9 QA.
+  4. QA for M0–M18.
 
 ## Environment
 
@@ -47,7 +47,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M15 Compare | done (Windows) | Compare two PDFs or with the saved version; page alignment (moved pages too), word diff across pages, visual diff with sensitivity, side-by-side view, change list, annotated PDF export; D-038 |
 | M16 Document structure | done (Windows) | Bookmark editing (add, rename, drag, keyboard, delete) and from headings, attachments panel (open safely, save, add, remove), layers panel (show, print), page labels in tooltips; D-039 |
 | M17 Print | done (Windows) | Print dialog (printer, copies, range, paper, fit/actual/custom, auto-rotate, centre, comments, fields, grayscale, as image), vector SVG pages laid out on sheets and printed from a hidden window, print permissions; D-040 |
-| M18 Batch & CLI | todo | |
+| M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `folio` CLI with 7 commands in plain Node or Folio's runtime, packaged with launchers; D-041 |
 | M19 UX polish | todo | |
 | M20 Packaging | todo | Revisit D-012 (test hooks in release builds) |
 | X1 Edit text in place | todo | |
@@ -666,6 +666,69 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M18: Batch and automation (done on Windows, 2026-10-30)
+
+**Built:**
+- **Spikes:**
+  - **S76** (`tests/spikes/batch-m18.spike.test.ts`): tesseract.js in plain Node with the bundled models read from local files, no network.
+  - **S77, S78** (`tests/cli/cli-commands.test.ts`): the built CLI runs OCR under node and on Folio's own runtime (`ELECTRON_RUN_AS_NODE=1`), from the files beside it.
+- **Actions** (Tools > Actions…): name, steps (OCR, optimize, watermark, header & footer, Bates, flatten, sanitize, security) with compact editors, reorder, remove; New, Delete, Import…, Export… (`.folio-action.json`). Saved in `userData/actions.json` without passwords.
+- **Tools > Run Action…:**
+  - an Action; files or a folder (with subfolders); an output folder; a naming pattern with a preview
+  - existing outputs: Ask, Skip or Replace
+  - the Security step's passwords and one password for protected inputs, asked each run
+  - a per-file table (waiting, the step being done, done → name, failed: why), Cancel after the current file, a summary, Show Folder
+  - `folio-batch-log.txt` in the output folder
+  - an output that would replace an input or an open document is refused by main
+- **Tools > Watch Folder…:** while Folio is open, PDFs that land in the watched folder and stop changing run through an Action into the output folder, each once (a replaced file again). It keeps watching with the window closed. There's an on-screen log, and `folio-watch-log.txt`.
+- **Command line** (`src/cli/`, `pnpm build:cli`, `pnpm folio` from source):
+  - **Commands:**
+    - `merge`
+    - `split` (`--every`, `--ranges`, `--bookmarks`)
+    - `compress` (`--preset`, `--grayscale`)
+    - `ocr` (`--lang eng+deu`, `--redo`, `--no-deskew`, `--no-rotate`, `--contrast`)
+    - `encrypt`, `watermark`
+    - `run-action` (a file or a saved Action's name)
+  - **Common options:** `-o`, `--password`, `--overwrite`, `--recursive`, `--pattern`, `--quiet`.
+  - **Exit codes:** 0, 1 (some failed) and 2 (usage).
+  - **Packaged:** in `resources/cli/` with `folio.cmd` and `folio` launchers that run it on Folio's executable.
+
+**Evidence:**
+- **"Action builder … save them as named Actions":** `tests/engine/batch.test.ts` (each step's check, the pipeline with watermark, header & footer, flatten, Bates across files, security, optimize, sanitize, OCR) and `tests/e2e/actions.spec.ts` (make, reorder, save, reopen, export, import, delete; no passwords on disk).
+- **"Run on multiple files or a folder: output folder, naming pattern, per-file progress, error log, continue on failure":** `tests/e2e/run-action.spec.ts`. It covers the 20-file folder, the pattern preview, the per-row status, the log, Ask, Skip and Replace, the refusal to replace an input, and Cancel.
+- **"Watch folder":** `tests/unit/folder-watch.test.ts` (steady files only, never twice, a replaced file again, existing files left alone) and `tests/e2e/watch-folder.spec.ts` (new files done, a damaged one logged, existing ones left, keeps watching with the window closed, Stop, the same folder refused).
+- **"`folio <command>` … in plain Node, no Electron" and the seven commands:** `tests/cli/cli-commands.test.ts`. Every command, from source, then the built bundle under node, on Electron's runtime and through the packaged launcher (`release/0.0.1/win-unpacked/resources/cli/folio.cmd`).
+- **Acceptance, "a batch of 20 files that includes one corrupted file finishes the other 19 and reports the failure":**
+  - **Engine:** `batch.test.ts` › "20 files with one damaged…".
+  - **CLI:** `cli-commands.test.ts` › "run-action with the built CLI…" (19 outputs, exit 1, the log says `done: 19; failed: 1`).
+  - **App:** `run-action.spec.ts` › "20 files, one damaged…" (19 done rows and outputs, file-07 failed with its reason, the log names it, inputs unchanged).
+- **Totals:**
+  - **Unit and engine:** 120 files, 802 tests, all passing (`pnpm check`). The packaged-launcher test runs when a `build:<os>` package exists.
+  - **E2E:** 303 of 303 on the built app and 303 of 303 on the packaged one (`release/0.0.1/win-unpacked/Folio.exe`).
+
+**Found along the way** (D-003): tesseract.js in Node needs its worker as a file and each core's `.wasm` beside it. `@types/node` has no `WebAssembly`. tsx runs a `.ts` entry as CommonJS.
+
+**Known gaps:**
+- **CLI fonts:** only the standard 14 and Noto Sans regular and bold. A step using another font (a system font, Noto Serif or Mono) fails on the command line, with a message.
+- **CLI on PATH:** adding `resources/cli` to PATH is manual (M20 may add it to the installer). The portable Windows build unpacks to a temporary folder, so its launcher isn't useful; use the installed one.
+- **Watch folder:** only while Folio is open, one at a time, and the folder itself (not subfolders). Its settings aren't remembered across restarts. Polling every 3 s means a file waits 3–6 s.
+- **Step editors** are compact: a watermark image, a header and footer's look and the optimize settings have fewer controls than the full dialogs (the defaults are the dialogs').
+- **macOS and Linux:** the `folio` launcher is untested here.
+
+**Manual QA checklist (owner):**
+1. **Tools > Actions…:** make "Scan prep" (OCR → Optimize → Watermark → Header & footer `{page}` → Security with an open password). Save it, close and reopen it, export it, and import it back.
+2. **Tools > Run Action…** on a folder of about 20 PDFs that includes a damaged one (rename a .txt to .pdf). Watch the table: 19 done, one failed with a reason. Open `folio-batch-log.txt`. The Security step asks for its password, and the outputs need it.
+3. **Run it again into the same folder:** Ask offers Replace; Skip leaves those files out. Choose the input folder as output with pattern `{name}`: every file is refused, and nothing is changed.
+4. **Cancel** an OCR batch midway: the current file finishes and the rest are "Not run (cancelled)".
+5. **Tools > Watch Folder…:** watch a folder, then copy a large PDF into it (it waits until the copy finishes) and a damaged one. Close the window, drop another file, then Stop.
+6. **CLI from the installed app:** open a terminal in `<Folio>\resources\cli` and try:
+   - `folio --help`
+   - `folio merge a.pdf b.pdf -o ab.pdf`
+   - `folio ocr scan.pdf -o scan-ocr.pdf --lang eng+deu`
+   - `folio run-action "Scan prep" <folder> -o <out> --password x`
+   - Check `echo %ERRORLEVEL%` after a batch with a damaged file (1).
+7. **Interop check:** outputs of steps 2 and 6 open in Acrobat, Preview and Chrome (the encrypted ones with their password). Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M17: Print (done on Windows, 2026-10-30)
 

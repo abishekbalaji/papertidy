@@ -470,13 +470,13 @@ Text prints sharp on macOS and Windows; ranges and scaling are correct.
 
 ### M18: Batch and automation
 **Actions**
-- [ ] Action builder: chain steps (e.g. OCR → compress → watermark → page numbers → encrypt) and save them as named Actions
-- [ ] Run on multiple files or a folder: output folder, naming pattern, per-file progress, error log, continue on failure
-- [ ] Watch folder (optional)
+- [x] Action builder: chain steps (e.g. OCR → compress → watermark → page numbers → encrypt) and save them as named Actions
+- [x] Run on multiple files or a folder: output folder, naming pattern, per-file progress, error log, continue on failure
+- [x] Watch folder (optional)
 
 **CLI**
-- [ ] `folio <command>` built on `src/engine` in plain Node, no Electron
-- [ ] Commands: `merge`, `split`, `compress`, `ocr`, `encrypt`, `watermark`, `run-action`
+- [x] `folio <command>` built on `src/engine` in plain Node, no Electron
+- [x] Commands: `merge`, `split`, `compress`, `ocr`, `encrypt`, `watermark`, `run-action`
 
 **Acceptance**
 A batch of 20 files that includes one corrupted file finishes the other 19 and reports the failure.
