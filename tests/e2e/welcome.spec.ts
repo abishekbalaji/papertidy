@@ -1,0 +1,101 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { fixture } from '../support/fixtures'
+import { launchApp, makeTempDir } from './launch'
+
+// M19: the welcome screen's thumbnails and pinned files; the UI size.
+
+let app: ElectronApplication
+let win: Page
+
+test.afterEach(async () => {
+  await app.close().catch(() => undefined)
+})
+
+async function start(userDataDir: string, args: string[] = []): Promise<void> {
+  app = await launchApp({ userDataDir, args })
+  win = await app.firstWindow()
+  await win.setViewportSize({ width: 1200, height: 900 })
+  await expect(win.getByTestId(args.length ? 'page-indicator' : 'welcome')).toBeVisible()
+}
+
+async function menu(id: string): Promise<void> {
+  await app.evaluate(({ Menu }, itemId) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById(itemId)?.click as () => void)()
+  }, id)
+}
+
+const thumbs = (userData: string): string[] => {
+  try {
+    return readdirSync(join(userData, 'thumbnails'))
+  } catch {
+    return []
+  }
+}
+
+test('opened files get a thumbnail; pins stay on top across restarts; Clear Recent keeps them', async () => {
+  const userData = makeTempDir('folio-e2e-welcome-')
+  await start(userData, [fixture('simple').path, fixture('organizer').path])
+  await expect.poll(() => thumbs(userData).length, { timeout: 15_000 }).toBe(2)
+  await app.close()
+
+  await start(userData)
+  const recent = win.getByTestId('recent-recent')
+  await expect(recent.getByTestId('recent-item')).toHaveCount(2)
+  await expect(recent.getByTestId('recent-thumb')).toHaveCount(2)
+  const card = recent.locator('li', { hasText: 'simple.pdf' })
+  await card.hover()
+  await card.getByTestId('recent-pin').click()
+  const pinned = win.getByTestId('recent-pinned')
+  await expect(pinned.getByTestId('recent-item')).toHaveText(/simple\.pdf/)
+  await expect(pinned.getByTestId('recent-pin')).toHaveAttribute('aria-pressed', 'true')
+  await expect(win.getByTestId('recent-recent').getByTestId('recent-item')).toHaveCount(1)
+  await app.close()
+
+  await start(userData)
+  await expect(win.getByTestId('recent-pinned').getByTestId('recent-item')).toHaveText(/simple\.pdf/)
+  // Clear Recent: the pin stays, with its thumbnail; the other file and its thumbnail go.
+  await menu('file-clear-recent')
+  await expect(win.getByTestId('recent-recent')).toHaveCount(0)
+  await expect(win.getByTestId('recent-pinned').getByTestId('recent-thumb')).toBeVisible()
+  await expect.poll(() => thumbs(userData).length).toBe(1)
+  // The pinned card opens its file.
+  await win.getByTestId('recent-pinned').getByTestId('recent-item').click()
+  await expect(win.getByTestId('page-indicator')).toBeVisible()
+})
+
+test('UI size scales the controls, not the pages; it is remembered', async () => {
+  const userData = makeTempDir('folio-e2e-welcome-')
+  await start(userData, [fixture('simple').path])
+  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await menu('view-zoom-actual')
+  const pageWidth = () => win.evaluate((id) => window.__folioTest?.viewer(id)?.pageBoxes[0]?.width, doc)
+  await expect.poll(() => win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)).toBe(1)
+  const before = await pageWidth()
+  const barHeight = async () => (await win.getByTestId('mode-bar').boundingBox())?.height ?? 0
+  const barBefore = await barHeight()
+
+  await menu('view-ui-size-125')
+  await expect
+    .poll(() => win.evaluate(() => getComputedStyle(document.documentElement).fontSize))
+    .toBe('20px')
+  await expect.poll(barHeight).toBeGreaterThan(barBefore * 1.15)
+  expect(await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)).toBe(1)
+  expect(await pageWidth()).toBe(before)
+  expect(
+    await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('view-ui-size-125')?.checked)
+  ).toBe(true)
+  await app.close()
+
+  await start(userData)
+  expect(await win.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('20px')
+  await menu('edit-preferences')
+  await expect(win.getByTestId('pref-ui-size')).toHaveValue('1.25')
+  await win.getByTestId('pref-ui-size').selectOption('1')
+  await win.getByRole('button', { name: 'Save' }).click()
+  await expect
+    .poll(() => win.evaluate(() => getComputedStyle(document.documentElement).fontSize))
+    .toBe('16px')
+})

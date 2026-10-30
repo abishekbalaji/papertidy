@@ -291,6 +291,24 @@ export class DocumentController {
     useDocuments.setState({ activeId: id })
   }
 
+  /** Moves a tab to `index` in the tab bar (M19: drag, or Ctrl+Shift+Page Up/Down). */
+  move(id: string, index: number): void {
+    useDocuments.setState((s) => {
+      const tab = s.tabs.find((t) => t.id === id)
+      if (!tab) return s
+      const rest = s.tabs.filter((t) => t.id !== id)
+      const at = Math.max(0, Math.min(rest.length, Math.round(index)))
+      return { tabs: [...rest.slice(0, at), tab, ...rest.slice(at)] }
+    })
+  }
+
+  /** The active tab one place left or right (wrapping stops at the ends). */
+  moveActive(delta: 1 | -1): void {
+    const { tabs, activeId } = useDocuments.getState()
+    const idx = tabs.findIndex((t) => t.id === activeId)
+    if (idx >= 0 && activeId) this.move(activeId, idx + delta)
+  }
+
   cycle(delta: 1 | -1): void {
     const { tabs, activeId } = useDocuments.getState()
     if (tabs.length === 0) return

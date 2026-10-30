@@ -61,6 +61,7 @@ import type { StampStore } from './stamp-store'
 import type { SignatureStore } from './signature-store'
 import type { IdentityStore } from './identity-store'
 import type { OcrModelStore } from './ocr-models'
+import type { ThumbnailStore } from './thumbnails'
 import { scanFonts, systemFontDirs } from './font-catalog'
 import type { SystemFontInfo } from '@shared/fonts'
 
@@ -88,6 +89,7 @@ export interface IpcDeps {
   readonly signatures: SignatureStore
   readonly identities: IdentityStore
   readonly ocrModels: OcrModelStore
+  readonly thumbnails: ThumbnailStore
   /** Recovery entries found at startup, before this run wrote any. */
   readonly pendingRecovery: Promise<RecoveryEntry[]>
 }
@@ -1026,8 +1028,68 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('recent:list', () => recent.get())
   handle('recent:clear', async () => {
     await recent.clear()
+    await deps.thumbnails.prune(recent.get().map((r) => r.path))
     deps.onRecentChanged()
     return undefined
+  })
+  const inRecent = (path: unknown): string | null => {
+    const p = typeof path === 'string' ? path : ''
+    return recent.has(p) ? p : null
+  }
+  handle('recent:pin', async (_e, path, pinned) => {
+    const p = inRecent(path)
+    if (!p) return recent.get()
+    const list = await recent.pin(p, pinned === true)
+    deps.onRecentChanged()
+    return list
+  })
+  handle('recent:remove', async (_e, path) => {
+    const p = inRecent(path)
+    if (!p) return recent.get()
+    const list = await recent.remove(p)
+    await deps.thumbnails.prune(list.map((r) => r.path))
+    deps.onRecentChanged()
+    return list
+  })
+  handle('recent:thumbnail', async (_e, path) => {
+    const p = inRecent(path)
+    const png = p ? await deps.thumbnails.read(p) : null
+    return png ? (png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer) : null
+  })
+  handle('recent:setThumbnail', async (_e, fileId, png) => {
+    const h = grants.get(expectString(fileId))
+    if (h && recent.has(h.path)) await deps.thumbnails.save(h.path, new Uint8Array(expectArrayBuffer(png)))
+    return undefined
+  })
+  handle('recent:contextMenu', (event, path) => {
+    const p = inRecent(path)
+    if (!p) return null
+    const pinned = recent.get().find((r) => samePath(r.path, p))?.pinned === true
+    type Choice = 'open' | 'pin' | 'unpin' | 'reveal' | 'remove'
+    return new Promise<Choice | null>((done) => {
+      const pick = (c: Choice) => () => {
+        done(c)
+      }
+      const win = BrowserWindow.fromWebContents(event.sender)
+      Menu.buildFromTemplate([
+        { label: 'Open', click: pick('open') },
+        { label: pinned ? 'Unpin' : 'Pin to the Top', click: pick(pinned ? 'unpin' : 'pin') },
+        { label: process.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder', click: pick('reveal') },
+        { type: 'separator' },
+        { label: 'Remove from Recent', click: pick('remove') }
+      ]).popup({
+        ...(win ? { window: win } : {}),
+        // A click, if any, comes first; closing without one is no choice.
+        callback: () => {
+          setTimeout(() => {
+            done(null)
+          }, 100)
+        }
+      })
+    }).then((c) => {
+      if (c === 'reveal') shell.showItemInFolder(p)
+      return c
+    })
   })
 
   handle('settings:get', () => settings.get())

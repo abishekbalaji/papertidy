@@ -24,6 +24,7 @@ import { installMenu, sendCommand } from './menu'
 import { shortcutRecorder } from './shortcut-recorder'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
+import { ThumbnailStore } from './thumbnails'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
 import { SettingsStore } from './settings-store'
@@ -141,6 +142,9 @@ function start(): void {
       const recent = new RecentFilesStore(userData)
       const viewState = new ViewStateStore(userData)
       await Promise.all([settings.load(), recent.load(), viewState.load()])
+      const thumbnails = new ThumbnailStore(join(userData, 'thumbnails'))
+      // Thumbnails of files no longer in the list (trimmed, or cleared while Folio was closed).
+      void thumbnails.prune(recent.get().map((r) => r.path))
       // Native menus, dialogs and scrollbars follow Folio's theme setting.
       nativeTheme.themeSource = settings.get().theme
       const grants = new FileGrants()
@@ -154,6 +158,9 @@ function start(): void {
             setTheme: (theme) => {
               void settings.update({ theme }).then(onSettingsChanged)
             },
+            setUiScale: (uiScale) => {
+              void settings.update({ uiScale }).then(onSettingsChanged)
+            },
             openDialog: () => {
               void showOpenDialog()
             },
@@ -161,7 +168,10 @@ function start(): void {
               void fileIntake.deliver([path])
             },
             clearRecent: () => {
-              void recent.clear().then(rebuildMenu)
+              void recent
+                .clear()
+                .then(() => thumbnails.prune(recent.get().map((r) => r.path)))
+                .then(recentChanged)
             },
             command: (cmd) => {
               sendCommand(mainWindow, cmd)
@@ -194,7 +204,8 @@ function start(): void {
           },
           !app.isPackaged,
           settings.get().theme,
-          settings.get().shortcuts
+          settings.get().shortcuts,
+          settings.get().uiScale
         )
       }
       const keychain = {
@@ -214,7 +225,12 @@ function start(): void {
         rebuildMenu()
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('settings:changed', next)
       }
-      const fileIntake = new FileIntake(grants, recent, settings, rebuildMenu)
+      // The menu's Open Recent and the welcome screen show the list (M19).
+      const recentChanged = (): void => {
+        rebuildMenu()
+        if (mainWindow && !mainWindow.isDestroyed()) sendToRenderer(mainWindow, 'recent:changed', null)
+      }
+      const fileIntake = new FileIntake(grants, recent, settings, recentChanged)
       intake = fileIntake
 
       async function showOpenDialog(): Promise<void> {
@@ -249,6 +265,7 @@ function start(): void {
         signatures,
         identities,
         ocrModels,
+        thumbnails,
         watcher: fileWatcher,
         closeGuard,
         snapshots,
@@ -260,7 +277,7 @@ function start(): void {
         viewState,
         intake: fileIntake,
         devOrigin,
-        onRecentChanged: rebuildMenu,
+        onRecentChanged: recentChanged,
         onMenuState: (s) => {
           if (JSON.stringify(s) === JSON.stringify(menuState)) return
           menuState = s

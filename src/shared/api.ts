@@ -99,6 +99,13 @@ export interface FolioApi {
   readonly recent: {
     list(): Promise<RecentFile[]>
     clear(): Promise<IpcContract['recent:clear']['result']>
+    pin(path: string, pinned: boolean): Promise<RecentFile[]>
+    remove(path: string): Promise<RecentFile[]>
+    thumbnail(path: string): Promise<ArrayBuffer | null>
+    setThumbnail(fileId: string, png: ArrayBuffer): Promise<undefined>
+    /** Returns an unsubscribe function. */
+    onChanged(listener: () => void): () => void
+    contextMenu(path: string): Promise<IpcContract['recent:contextMenu']['result']>
   }
   readonly settings: {
     get(): Promise<Settings>

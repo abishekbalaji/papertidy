@@ -1,8 +1,10 @@
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import type { MenuCommand, MenuState, RecentFile, ThemeSetting } from '@shared/ipc'
+import { UI_SCALES, type MenuCommand, type MenuState, type RecentFile, type ThemeSetting } from '@shared/ipc'
 
 export interface MenuActions {
   setTheme(theme: ThemeSetting): void
+  /** View > UI Size (M19). */
+  setUiScale(scale: number): void
   openDialog(): void
   openRecent(path: string): void
   clearRecent(): void
@@ -22,7 +24,8 @@ export function installMenu(
   actions: MenuActions,
   isDev: boolean,
   theme: ThemeSetting,
-  shortcuts: Readonly<Record<string, string>> = {}
+  shortcuts: Readonly<Record<string, string>> = {},
+  uiScale = 1
 ): void {
   const isMac = process.platform === 'darwin'
   const recentItems: MenuItemConstructorOptions[] =
@@ -347,6 +350,29 @@ export function installMenu(
             actions.command('prevTab')
           }
         },
+        {
+          id: 'view-move-tab-left',
+          label: 'Move Tab Left',
+          accelerator: 'CmdOrCtrl+Shift+PageUp',
+          click: () => {
+            actions.command('moveTabLeft')
+          }
+        },
+        {
+          id: 'view-move-tab-right',
+          label: 'Move Tab Right',
+          accelerator: 'CmdOrCtrl+Shift+PageDown',
+          click: () => {
+            actions.command('moveTabRight')
+          }
+        },
+        {
+          id: 'view-split',
+          label: 'Split View (Two Documents)',
+          click: () => {
+            actions.command('toggleSplit')
+          }
+        },
         { type: 'separator' },
         {
           id: 'view-comment-toolbar',
@@ -426,6 +452,18 @@ export function installMenu(
             checked: theme === value,
             click: () => {
               actions.setTheme(value)
+            }
+          }))
+        },
+        {
+          label: 'UI Size',
+          submenu: UI_SCALES.map((value) => ({
+            id: `view-ui-size-${Math.round(value * 100)}`,
+            label: `${Math.round(value * 100)} %`,
+            type: 'radio' as const,
+            checked: uiScale === value,
+            click: () => {
+              actions.setUiScale(value)
             }
           }))
         },

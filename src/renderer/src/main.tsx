@@ -26,7 +26,8 @@ import { formUi } from './viewer/forms/form-store'
 import { forgetTabIndex } from './viewer/forms/navigation'
 import { designer } from './viewer/forms/designer'
 import { installTestHooks } from './test-hooks'
-import { setTheme } from './theme'
+import { setTheme, setUiScale } from './theme'
+import { startRecentThumbnails } from './state/recent-thumbnails'
 import { startViewPersistence } from './viewer/view-persistence'
 import { useViews } from './viewer/view-store'
 import './index.css'
@@ -98,14 +99,17 @@ void window.folio.settings.get().then((s) => {
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)
+  setUiScale(s.uiScale)
 })
 window.folio.settings.onChanged((s) => {
   setSettings(s)
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)
   setTheme(s.theme)
+  setUiScale(s.uiScale)
 })
 const persistence = startViewPersistence()
+startRecentThumbnails(engineHost)
 documents.onClosing((docId) => {
   persistence.flush(docId)
   void autosaver.forget(docId)

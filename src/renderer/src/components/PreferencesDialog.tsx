@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { Settings } from '@shared/ipc'
+import { UI_SCALES, type Settings } from '@shared/ipc'
 import type { SignatureLibrary } from '@shared/signatures'
 import { DigitalIdsSection } from '@/viewer/certsign/DigitalIds'
 import { useOcrLanguages } from '@/ocr/OcrDialog'
@@ -36,6 +36,7 @@ export function PreferencesDialog({
   const [flatten, setFlatten] = useState(settings.flattenSignaturesOnSave)
   const [library, setLibrary] = useState<SignatureLibrary | null>(null)
   const [ocrLangs, setOcrLangs] = useState<readonly string[]>(settings.ocrLanguages)
+  const [uiScale, setUiScale] = useState(settings.uiScale)
   useEffect(() => {
     let live = true
     void window.folio.signatures.list().then((l) => {
@@ -53,7 +54,8 @@ export function PreferencesDialog({
       recoveryIntervalSec: interval,
       encryptSignatures: encrypt,
       flattenSignaturesOnSave: flatten,
-      ocrLanguages: ocrLangs
+      ocrLanguages: ocrLangs,
+      uiScale
     })
     onClose()
   }
@@ -77,6 +79,25 @@ export function PreferencesDialog({
             void save()
           }}
         >
+          <div className="flex items-center gap-2">
+            <Label htmlFor="pref-ui-size">Size of menus, panels and text</Label>
+            <select
+              id="pref-ui-size"
+              data-testid="pref-ui-size"
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+              value={uiScale}
+              onChange={(e) => {
+                setUiScale(Number(e.target.value))
+              }}
+            >
+              {UI_SCALES.map((v) => (
+                <option key={v} value={v}>
+                  {Math.round(v * 100)} %
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-muted-foreground">Pages keep their zoom.</span>
+          </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pref-author">Author name for comments and markup</Label>
             <Input

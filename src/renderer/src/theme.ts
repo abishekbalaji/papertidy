@@ -18,3 +18,12 @@ export function setTheme(theme: ThemeSetting): void {
 }
 
 media.addEventListener('change', apply)
+
+/**
+ * The size of the app's controls (M19, D-042): the root font size, which
+ * every rem-based size follows. Pages are drawn in pixels from their zoom,
+ * so 100 % zoom stays the page's physical size.
+ */
+export function setUiScale(scale: number): void {
+  document.documentElement.style.fontSize = scale === 1 ? '' : `${16 * scale}px`
+}

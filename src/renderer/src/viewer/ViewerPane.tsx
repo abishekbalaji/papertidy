@@ -46,6 +46,8 @@ import { useRedact } from './redact/redact-store'
 
 interface Props {
   readonly docId: string
+  /** The other half of a split view (M19): no mode bar or tool panels until clicked. */
+  readonly inactive?: boolean
   readonly render: RenderService
   readonly commands: CommandBus
   /** Fill & Sign's "Flatten" button (M7). */
@@ -55,6 +57,7 @@ interface Props {
 
 export function ViewerPane({
   docId,
+  inactive = false,
   render,
   commands,
   onFlattenSignatures,
@@ -72,7 +75,7 @@ export function ViewerPane({
   if (organizing)
     return (
       <div className="flex h-full flex-col">
-        <ModeBar docId={docId} />
+        {!inactive && <ModeBar docId={docId} />}
         <div className="min-h-0 flex-1">
           <Organizer docId={docId} view={view} render={render} commands={commands} />
         </div>
@@ -94,7 +97,7 @@ export function ViewerPane({
 
   return (
     <div className="flex h-full flex-col">
-      <ModeBar docId={docId} />
+      {!inactive && <ModeBar docId={docId} />}
       <div
         className="flex h-10 shrink-0 items-center gap-1 border-b px-2 text-sm"
         role="toolbar"
@@ -201,12 +204,16 @@ export function ViewerPane({
           <RotateCw />
         </Button>
       </div>
-      <ModeActions docId={docId} />
-      <CommentToolbar docId={docId} render={render} commands={commands} />
-      <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
-      <EditContentToolbar docId={docId} render={render} commands={commands} />
-      <RedactToolbar docId={docId} render={render} commands={commands} />
-      <FormToolbar />
+      {!inactive && (
+        <>
+          <ModeActions docId={docId} />
+          <CommentToolbar docId={docId} render={render} commands={commands} />
+          <FillSignToolbar docId={docId} commands={commands} onFlatten={onFlattenSignatures} />
+          <EditContentToolbar docId={docId} render={render} commands={commands} />
+          <RedactToolbar docId={docId} render={render} commands={commands} />
+          <FormToolbar />
+        </>
+      )}
       <FindBar docId={docId} render={render} />
       <SignatureBar host={render.host} docId={docId} version={view.version} />
       <FormBar
@@ -238,10 +245,14 @@ export function ViewerPane({
           <Viewer docId={docId} render={render} commands={commands} invert={night} />
         </div>
         {/* Open with the Comment toolbar, so selecting never changes the layout (and the zoom). */}
-        {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
-        <FieldProperties docId={docId} render={render} commands={commands} />
-        {redacting && <RedactPanel docId={docId} render={render} docs={docs} commands={commands} />}
-        {toolsPanel && <ToolsPanel docId={docId} />}
+        {!inactive && (
+          <>
+            {commentToolbar && <PropertiesPanel docId={docId} render={render} commands={commands} />}
+            <FieldProperties docId={docId} render={render} commands={commands} />
+            {redacting && <RedactPanel docId={docId} render={render} docs={docs} commands={commands} />}
+            {toolsPanel && <ToolsPanel docId={docId} />}
+          </>
+        )}
       </div>
     </div>
   )

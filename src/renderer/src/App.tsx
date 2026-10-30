@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { FileText, FolderOpen, Lock, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { FileText, FolderOpen, Lock, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import type { RecentFile } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
@@ -79,6 +79,7 @@ import { ActionsDialog, actionsDialog } from './viewer/batch/ActionsDialog'
 import { RunActionDialog } from './viewer/batch/RunActionDialog'
 import { CommandPalette, commandPalette } from './components/CommandPalette'
 import { installEscapeToView, modes } from './viewer/mode-store'
+import { split, useSplit } from './state/split'
 import { ShortcutsDialog, shortcutsDialog } from './components/ShortcutsDialog'
 import { runDialog } from './viewer/batch/run-batch'
 import { WatchFolderDialog } from './viewer/batch/WatchFolderDialog'
@@ -110,6 +111,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
   const [dragging, setDragging] = useState(false)
   const [prefsOpen, setPrefsOpen] = useState(false)
   const settings = useSettings((s) => s.settings)
+  const panes = useSplit((s) => s.panes)
 
   // Files from main (menu, argv, second instance, open-file) and menu commands.
   useEffect(() => {
@@ -123,6 +125,13 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
         case 'nextTab':
         case 'prevTab':
           docs.cycle(cmd === 'nextTab' ? 1 : -1)
+          break
+        case 'moveTabLeft':
+        case 'moveTabRight':
+          docs.moveActive(cmd === 'moveTabRight' ? 1 : -1)
+          break
+        case 'toggleSplit':
+          split.toggle()
           break
         case 'zoomIn':
           if (active) zoomActions.zoomIn(active)
@@ -490,8 +499,10 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     }
     window.addEventListener('keydown', onKeyDown)
     const offEscape = installEscapeToView(() => useDocuments.getState().activeId)
+    const offSplit = split.follow()
     return () => {
       offEscape()
+      offSplit()
       offOpen()
       offMenu()
       document.removeEventListener('copy', onCopy)
@@ -514,7 +525,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       className="flex h-screen flex-col bg-background text-foreground"
       onDragOver={(e) => {
         e.preventDefault()
-        setDragging(true)
+        // Files to open, not a tab being moved.
+        if (e.dataTransfer.types.includes('Files')) setDragging(true)
       }}
       onDragLeave={(e) => {
         if (e.currentTarget === e.target) setDragging(false)
@@ -523,33 +535,25 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     >
       {tabs.length > 0 && <TabBar tabs={tabs} activeId={activeId} docs={docs} unsaved={unsaved} />}
       <main className="relative min-h-0 flex-1">
-        {active ? (
-          <ErrorBoundary
-            key={active.id}
-            fallback={(error, reset) => (
-              <ErrorPanel
-                title="This tab hit a problem"
-                message={error.message}
-                actions={
-                  <>
-                    <Button variant="outline" onClick={reset}>
-                      Try again
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void unsaved.closeTab(active.id)
-                      }}
-                    >
-                      Close tab
-                    </Button>
-                  </>
-                }
+        {active && panes ? (
+          <SplitPanes
+            panes={panes}
+            activeId={active.id}
+            pane={(tab, inactive) => (
+              <GuardedPane
+                tab={tab}
+                inactive={inactive}
+                render={render}
+                docs={docs}
+                unsaved={unsaved}
+                commands={commands}
               />
             )}
-          >
-            <DocumentPane tab={active} render={render} docs={docs} unsaved={unsaved} commands={commands} />
-          </ErrorBoundary>
+            tabs={tabs}
+            docs={docs}
+          />
+        ) : active ? (
+          <GuardedPane tab={active} render={render} docs={docs} unsaved={unsaved} commands={commands} />
         ) : (
           <Welcome docs={docs} />
         )}
@@ -612,18 +616,56 @@ function TabBar({
   docs: DocumentController
   unsaved: UnsavedGuard
 }): React.JSX.Element {
+  // Where a dragged tab would land (M19): before this index.
+  const [dropAt, setDropAt] = useState<number | null>(null)
+  const over = (e: React.DragEvent, i: number): void => {
+    if (!e.dataTransfer.types.includes(TAB_DRAG)) return
+    e.preventDefault()
+    e.stopPropagation()
+    const r = e.currentTarget.getBoundingClientRect()
+    setDropAt(e.clientX < r.left + r.width / 2 ? i : i + 1)
+  }
+  const drop = (e: React.DragEvent): void => {
+    const id = e.dataTransfer.getData(TAB_DRAG)
+    if (!id) return
+    e.preventDefault()
+    e.stopPropagation()
+    const from = tabs.findIndex((t) => t.id === id)
+    if (dropAt !== null && from >= 0) docs.move(id, dropAt > from ? dropAt - 1 : dropAt)
+    setDropAt(null)
+  }
   return (
-    <nav className="flex h-10 shrink-0 items-end gap-1 overflow-x-auto border-b bg-muted px-2" role="tablist">
-      {tabs.map((t) => (
+    <nav
+      className="flex h-10 shrink-0 items-end gap-1 overflow-x-auto border-b bg-muted px-2"
+      role="tablist"
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDropAt(null)
+      }}
+      onDrop={drop}
+    >
+      {tabs.map((t, i) => (
         <div
           key={t.id}
           role="tab"
           data-testid="tab"
           data-doc-id={t.id}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData(TAB_DRAG, t.id)
+            e.dataTransfer.effectAllowed = 'move'
+          }}
+          onDragOver={(e) => {
+            over(e, i)
+          }}
+          onDragEnd={() => {
+            setDropAt(null)
+          }}
           aria-selected={t.id === activeId}
           title={t.untitled ? `${t.handle.name} (not saved yet)` : t.handle.path}
           className={cn(
             'group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-2 rounded-t-md border border-b-0 px-3 text-sm',
+            dropAt === i && 'shadow-[inset_3px_0_0_var(--color-ring)]',
+            dropAt === i + 1 && i === tabs.length - 1 && 'shadow-[inset_-3px_0_0_var(--color-ring)]',
             t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
           )}
           onMouseDown={(e) => {
@@ -659,6 +701,9 @@ function TabBar({
   )
 }
 
+/** The drag data type of a tab being moved in the tab bar. */
+const TAB_DRAG = 'application/x-folio-tab'
+
 /** Shown while the tab's document has unsaved changes. */
 function DirtyDot({ tabId, ready }: { tabId: string; ready: boolean }): React.JSX.Element | null {
   const dirty = useEditState(tabId).dirty
@@ -674,14 +719,149 @@ function DirtyDot({ tabId, ready }: { tabId: string; ready: boolean }): React.JS
   )
 }
 
-function DocumentPane({
+/** A document's pane, with its own error boundary so one tab's crash doesn't take the window. */
+function GuardedPane({
   tab,
+  inactive = false,
   render,
   docs,
   unsaved,
   commands
 }: {
   tab: Tab
+  inactive?: boolean
+  render: RenderService
+  docs: DocumentController
+  unsaved: UnsavedGuard
+  commands: CommandBus
+}): React.JSX.Element {
+  return (
+    <ErrorBoundary
+      key={tab.id}
+      fallback={(error, reset) => (
+        <ErrorPanel
+          title="This tab hit a problem"
+          message={error.message}
+          actions={
+            <>
+              <Button variant="outline" onClick={reset}>
+                Try again
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void unsaved.closeTab(tab.id)
+                }}
+              >
+                Close tab
+              </Button>
+            </>
+          }
+        />
+      )}
+    >
+      <DocumentPane
+        tab={tab}
+        inactive={inactive}
+        render={render}
+        docs={docs}
+        unsaved={unsaved}
+        commands={commands}
+      />
+    </ErrorBoundary>
+  )
+}
+
+/** Split view (M19): two documents side by side, a divider between; a click makes a pane active. */
+function SplitPanes({
+  panes,
+  activeId,
+  pane,
+  tabs,
+  docs
+}: {
+  panes: readonly [string, string]
+  activeId: string
+  pane: (tab: Tab, inactive: boolean) => React.ReactNode
+  tabs: readonly Tab[]
+  docs: DocumentController
+}): React.JSX.Element {
+  const ratio = useSplit((s) => s.ratio)
+  const box = useRef<HTMLDivElement>(null)
+  const side = (id: string, i: number): React.JSX.Element | null => {
+    const tab = tabs.find((t) => t.id === id)
+    if (!tab) return null
+    const on = id === activeId
+    return (
+      <div
+        data-testid="split-pane"
+        data-doc-id={id}
+        data-active={on}
+        aria-label={`${tab.handle.name}${on ? ' (active)' : ''}`}
+        role="region"
+        className={cn('min-w-0 border-t-2', on ? 'border-primary' : 'border-transparent')}
+        style={i === 0 ? { width: `${ratio * 100}%` } : { flex: 1 }}
+        onPointerDownCapture={() => {
+          if (!on) docs.activate(id)
+        }}
+      >
+        {pane(tab, !on)}
+      </div>
+    )
+  }
+  const drag = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const el = e.currentTarget
+    el.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent): void => {
+      const r = box.current?.getBoundingClientRect()
+      if (r && r.width > 0) split.setRatio((ev.clientX - r.left) / r.width)
+    }
+    const up = (): void => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+  }
+  return (
+    <div ref={box} className="flex h-full" data-testid="split-view">
+      {side(panes[0], 0)}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the two documents"
+        aria-valuemin={20}
+        aria-valuemax={80}
+        aria-valuenow={Math.round(ratio * 100)}
+        tabIndex={0}
+        data-testid="split-divider"
+        className="w-1.5 shrink-0 cursor-col-resize bg-border hover:bg-ring focus-visible:bg-ring focus-visible:outline-none"
+        onPointerDown={drag}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 0.1 : 0.02
+          if (e.key === 'ArrowLeft') split.setRatio(ratio - step)
+          else if (e.key === 'ArrowRight') split.setRatio(ratio + step)
+          else if (e.key === 'Home') split.setRatio(0)
+          else if (e.key === 'End') split.setRatio(1)
+          else return
+          e.preventDefault()
+        }}
+      />
+      {side(panes[1], 1)}
+    </div>
+  )
+}
+
+function DocumentPane({
+  tab,
+  inactive,
+  render,
+  docs,
+  unsaved,
+  commands
+}: {
+  tab: Tab
+  inactive: boolean
   render: RenderService
   docs: DocumentController
   unsaved: UnsavedGuard
@@ -731,6 +911,7 @@ function DocumentPane({
       return (
         <ViewerPane
           docId={tab.id}
+          inactive={inactive}
           render={render}
           commands={commands}
           onFlattenSignatures={() => void flattenSignatures(render.host, docs, commands, tab.id)}
@@ -743,11 +924,58 @@ function DocumentPane({
 function Welcome({ docs }: { docs: DocumentController }): React.JSX.Element {
   const [recent, setRecent] = useState<readonly RecentFile[]>([])
   useEffect(() => {
-    void window.folio.recent.list().then(setRecent)
+    let live = true
+    const load = (): void => {
+      void window.folio.recent.list().then((l) => {
+        if (live) setRecent(l)
+      })
+    }
+    load()
+    const off = window.folio.recent.onChanged(load)
+    return () => {
+      live = false
+      off()
+    }
   }, [])
+  const open = (r: RecentFile): void => {
+    void window.folio.files.openRecent(r.path).then((h) => {
+      if (h) return docs.open([h])
+      toast.error(`“${r.name}” is no longer available`)
+      return undefined
+    })
+  }
+  const pin = async (r: RecentFile, pinned: boolean): Promise<void> => {
+    setRecent(await window.folio.recent.pin(r.path, pinned))
+  }
+  const menu = async (r: RecentFile): Promise<void> => {
+    const choice = await window.folio.recent.contextMenu(r.path)
+    if (choice === 'open') open(r)
+    else if (choice === 'pin' || choice === 'unpin') await pin(r, choice === 'pin')
+    else if (choice === 'remove') setRecent(await window.folio.recent.remove(r.path))
+  }
+  const pinned = recent.filter((r) => r.pinned)
+  const others = recent.filter((r) => !r.pinned)
+  const section = (title: string, list: readonly RecentFile[], testId: string): React.JSX.Element => (
+    <section className="w-full" data-testid={testId} aria-label={title}>
+      <h2 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h2>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+        {list.map((r) => (
+          <RecentCard
+            key={r.path}
+            file={r}
+            onOpen={() => {
+              open(r)
+            }}
+            onPin={() => void pin(r, !r.pinned)}
+            onMenu={() => void menu(r)}
+          />
+        ))}
+      </ul>
+    </section>
+  )
 
   return (
-    <div data-testid="welcome" className="flex h-full flex-col items-center justify-center gap-6">
+    <div data-testid="welcome" className="flex h-full flex-col items-center gap-6 overflow-y-auto px-8 py-10">
       <div className="flex flex-col items-center gap-2">
         <FileText className="size-12 text-muted-foreground" aria-hidden />
         <h1 className="text-2xl font-semibold" data-testid="app-title">
@@ -758,34 +986,81 @@ function Welcome({ docs }: { docs: DocumentController }): React.JSX.Element {
       <Button onClick={() => void window.folio.files.openDialog().then((h) => docs.open(h))}>
         <FolderOpen /> Open PDF…
       </Button>
-      {recent.length > 0 && (
-        <section className="w-full max-w-md">
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Recent</h2>
-          <ul className="divide-y rounded-md border">
-            {recent.map((r) => (
-              <li key={r.path}>
-                <button
-                  type="button"
-                  data-testid="recent-item"
-                  className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-accent"
-                  title={r.path}
-                  onClick={() =>
-                    void window.folio.files.openRecent(r.path).then((h) => {
-                      if (h) return docs.open([h])
-                      toast.error(`“${r.name}” is no longer available`)
-                      return undefined
-                    })
-                  }
-                >
-                  <span className="text-sm">{r.name}</span>
-                  <span className="max-w-full truncate text-xs text-muted-foreground">{r.path}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="flex w-full max-w-4xl flex-col gap-6">
+        {pinned.length > 0 && section('Pinned', pinned, 'recent-pinned')}
+        {others.length > 0 && section('Recent', others, 'recent-recent')}
+      </div>
     </div>
+  )
+}
+
+/** A recent file on the welcome screen: page 1, its name and folder, a pin (M19). */
+function RecentCard({
+  file,
+  onOpen,
+  onPin,
+  onMenu
+}: {
+  file: RecentFile
+  onOpen: () => void
+  onPin: () => void
+  onMenu: () => void
+}): React.JSX.Element {
+  const [thumb, setThumb] = useState<string | null>(null)
+  useEffect(() => {
+    let url: string | null = null
+    let live = true
+    void window.folio.recent.thumbnail(file.path).then((png) => {
+      if (!live || !png) return
+      url = URL.createObjectURL(new Blob([png], { type: 'image/png' }))
+      setThumb(url)
+    })
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [file.path])
+  const folder = file.path.slice(0, Math.max(0, file.path.length - file.name.length - 1))
+  return (
+    <li
+      className="group relative flex flex-col overflow-hidden rounded-md border bg-card"
+      onContextMenu={(e) => {
+        e.preventDefault()
+        onMenu()
+      }}
+    >
+      <button
+        type="button"
+        data-testid="recent-item"
+        className="flex flex-col text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        title={file.path}
+        onClick={onOpen}
+      >
+        <span className="flex h-36 items-center justify-center overflow-hidden border-b bg-muted">
+          {thumb ? (
+            <img src={thumb} alt="" data-testid="recent-thumb" className="max-h-full max-w-full shadow-sm" />
+          ) : (
+            <FileText className="size-8 text-muted-foreground" aria-hidden />
+          )}
+        </span>
+        <span className="truncate px-2 pt-1.5 text-sm">{file.name}</span>
+        <span className="truncate px-2 pb-1.5 text-xs text-muted-foreground">{folder}</span>
+      </button>
+      <button
+        type="button"
+        data-testid="recent-pin"
+        aria-pressed={file.pinned === true}
+        aria-label={file.pinned ? `Unpin ${file.name}` : `Pin ${file.name}`}
+        title={file.pinned ? 'Unpin' : 'Pin to the top'}
+        className={cn(
+          'absolute top-1 right-1 rounded bg-background/80 p-1 text-muted-foreground hover:text-foreground focus-visible:opacity-100',
+          file.pinned ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        )}
+        onClick={onPin}
+      >
+        {file.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+      </button>
+    </li>
   )
 }
 

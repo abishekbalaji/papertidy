@@ -84,7 +84,21 @@ const api: FolioApi = {
   },
   recent: {
     list: () => invoke('recent:list'),
-    clear: () => invoke('recent:clear')
+    clear: () => invoke('recent:clear'),
+    pin: (path, pinned) => invoke('recent:pin', path, pinned),
+    remove: (path) => invoke('recent:remove', path),
+    thumbnail: (path) => invoke('recent:thumbnail', path),
+    setThumbnail: (fileId, png) => invoke('recent:setThumbnail', fileId, png),
+    contextMenu: (path) => invoke('recent:contextMenu', path),
+    onChanged: (listener) => {
+      const wrapped = (): void => {
+        listener()
+      }
+      ipcRenderer.on('recent:changed', wrapped)
+      return () => {
+        ipcRenderer.removeListener('recent:changed', wrapped)
+      }
+    }
   },
   settings: {
     get: () => invoke('settings:get'),

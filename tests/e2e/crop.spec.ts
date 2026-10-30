@@ -75,7 +75,7 @@ test('all, odd and even pages; margins that leave nothing are refused', async ()
     [612, 792],
     [612, 700]
   ])
-  expect(await undoLabel()).toBe('Crop Pages')
+  await expect.poll(undoLabel).toBe('Crop Pages')
 })
 
 test('Remove White Margins crops each page to its content, as one undo step', async () => {

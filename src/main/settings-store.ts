@@ -1,6 +1,12 @@
 import { promises as fsp } from 'node:fs'
 import { join } from 'node:path'
-import type { AnnotationToolDefaults, Settings, SettingsPatch, ThemeSetting } from '@shared/ipc'
+import {
+  UI_SCALES,
+  type AnnotationToolDefaults,
+  type Settings,
+  type SettingsPatch,
+  type ThemeSetting
+} from '@shared/ipc'
 import { writeFileAtomic } from './atomic-write'
 import { DEFAULT_PRESETS, sanitizePresets } from '@shared/redact-patterns'
 import { sanitizeOcrLanguages } from '@shared/ocr'
@@ -20,7 +26,8 @@ export const DEFAULT_SETTINGS: Settings = {
   redactionPresets: DEFAULT_PRESETS,
   ocrLanguages: ['eng'],
   optimize: DEFAULT_OPTIMIZE_SETTINGS,
-  shortcuts: {}
+  shortcuts: {},
+  uiScale: 1
 }
 
 const TOOL_KEY = /^[a-z]{2,16}$/
@@ -96,6 +103,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     ocrLanguages: sanitizeOcrLanguages(r['ocrLanguages']) ?? base.ocrLanguages,
     optimize: sanitizeOptimizeSettings(r['optimize']) ?? base.optimize,
     shortcuts: sanitizeShortcuts(r['shortcuts']) ?? base.shortcuts,
+    uiScale: pick('uiScale', (v): v is number => (UI_SCALES as readonly unknown[]).includes(v)),
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

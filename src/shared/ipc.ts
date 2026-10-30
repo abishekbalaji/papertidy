@@ -35,9 +35,14 @@ export interface RecentFile {
   readonly path: string
   readonly name: string
   readonly openedAt: number
+  /** M19: kept at the top of the welcome screen and never trimmed. */
+  readonly pinned?: boolean
 }
 
 export type ThemeSetting = 'system' | 'light' | 'dark'
+
+/** M19: the sizes the app's controls can be (pages keep their own zoom). */
+export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const
 
 export interface Settings {
   /** Rule 1: copy the previous version to `<file>.bak` on save. */
@@ -67,6 +72,8 @@ export interface Settings {
    * tool's key, maps to its accelerator or key ('' for none).
    */
   readonly shortcuts: Readonly<Record<string, string>>
+  /** M19: the size of the app's controls and text (one of UI_SCALES); pages keep their zoom. */
+  readonly uiScale: number
 }
 
 export interface AnnotationToolDefaults {
@@ -439,6 +446,19 @@ export interface IpcContract {
   'shortcuts:record': { args: [on: boolean]; result: undefined }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
+  /** M19: pins or unpins a recent file (by its path, which must be in the list). */
+  'recent:pin': { args: [path: string, pinned: boolean]; result: RecentFile[] }
+  /** M19: removes a file from the list (and its thumbnail). */
+  'recent:remove': { args: [path: string]; result: RecentFile[] }
+  /** M19: a recent file's page-1 thumbnail (PNG), or null. */
+  'recent:thumbnail': { args: [path: string]; result: ArrayBuffer | null }
+  /** M19: stores page 1 of an open file (by its handle) as its thumbnail, if it's in the list. */
+  'recent:setThumbnail': { args: [fileId: string, png: ArrayBuffer]; result: undefined }
+  /** M19: the card's menu (Open, Pin/Unpin, Show in Folder, Remove); the choice comes back. */
+  'recent:contextMenu': {
+    args: [path: string]
+    result: 'open' | 'pin' | 'unpin' | 'reveal' | 'remove' | null
+  }
   'settings:get': { args: []; result: Settings }
   'settings:update': { args: [patch: SettingsPatch]; result: Settings }
 }
@@ -459,6 +479,8 @@ export interface IpcEvents {
   'files:changedOnDisk': { readonly fileId: string; readonly change: ExternalChange }
   /** Settings changed outside the renderer (e.g. Theme in the View menu). */
   'settings:changed': Settings
+  /** M19: the recent list changed (opened, pinned, removed, cleared). */
+  'recent:changed': null
   /** M19: the key press recorded for the shortcut editor. */
   'shortcuts:pressed': KeyPress
   /** M18: a file in the watched folder is ready (granted). */
@@ -516,6 +538,9 @@ export type MenuCommand =
   | 'watchFolder'
   | 'commandPalette'
   | 'shortcuts'
+  | 'moveTabLeft'
+  | 'moveTabRight'
+  | 'toggleSplit'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'
