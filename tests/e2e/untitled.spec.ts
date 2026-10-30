@@ -67,7 +67,8 @@ test('a new document has no file: it starts unsaved, and Save asks where to put 
 test('closing a new document asks first, even with no edits', async () => {
   await launch()
   await openNew('Merged.pdf')
-  await win.getByRole('button', { name: 'Close Merged.pdf' }).click()
+  // The tab's close button (a mouse target, outside the accessibility tree).
+  await win.locator('button[aria-label="Close Merged.pdf"]').click()
   await expect(win.getByTestId('tab')).toHaveCount(0)
   expect((await shownMessages(app)).join(' ')).toContain('Merged.pdf')
 })

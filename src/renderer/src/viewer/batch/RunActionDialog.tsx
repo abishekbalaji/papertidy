@@ -133,6 +133,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
               ) : (
                 <select
                   className="h-8 rounded-md border bg-background px-2"
+                  aria-label="Action"
                   data-testid="run-action"
                   value={actionId}
                   onChange={(e) => {
@@ -222,6 +223,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
               <span className="w-24">Names</span>
               <Input
                 className="h-8 w-64"
+                aria-label="Output names"
                 data-testid="run-pattern"
                 value={pattern}
                 onChange={(e) => {
@@ -242,6 +244,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
               <span className="w-24">If it exists</span>
               <select
                 className="h-8 rounded-md border bg-background px-2"
+                aria-label="If an output exists"
                 data-testid="run-existing"
                 value={existing}
                 onChange={(e) => {
@@ -259,6 +262,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
                 type="password"
                 className="h-8 w-56"
                 placeholder="Their password (optional)"
+                aria-label="Password for protected files"
                 data-testid="run-input-password"
                 value={inputPassword}
                 onChange={(e) => {
@@ -274,6 +278,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
                     type="password"
                     className="h-8 w-48"
                     placeholder="Open password"
+                    aria-label="Open password"
                     data-testid="run-open-password"
                     value={openPw}
                     onChange={(e) => {
@@ -286,6 +291,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
                     type="password"
                     className="h-8 w-48"
                     placeholder="Permissions password"
+                    aria-label="Permissions password"
                     data-testid="run-permissions-password"
                     value={permPw}
                     onChange={(e) => {

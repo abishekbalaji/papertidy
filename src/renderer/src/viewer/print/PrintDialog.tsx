@@ -149,6 +149,7 @@ function PrintForm({
                 min={1}
                 max={MAX_COPIES}
                 className="h-8 w-20"
+                aria-label="Copies"
                 data-testid="print-copies"
                 value={o.copies}
                 onChange={(e) => {
@@ -211,6 +212,7 @@ function PrintForm({
               <span className="w-20">Paper</span>
               <select
                 className={select}
+                aria-label="Paper"
                 data-testid="print-paper"
                 value={o.paper}
                 onChange={(e) => {
@@ -240,6 +242,7 @@ function PrintForm({
               <span className="w-20">Size</span>
               <select
                 className={select}
+                aria-label="Size"
                 data-testid="print-scale"
                 value={o.scale.mode}
                 onChange={(e) => {

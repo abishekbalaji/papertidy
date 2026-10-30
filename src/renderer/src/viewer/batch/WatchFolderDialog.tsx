@@ -121,6 +121,7 @@ function WatchForm({ host }: { host: EngineHost }): React.JSX.Element {
               ) : (
                 <select
                   className="h-8 rounded-md border bg-background px-2"
+                  aria-label="Action"
                   data-testid="watch-action"
                   value={actionId}
                   onChange={(e) => {
@@ -173,6 +174,7 @@ function WatchForm({ host }: { host: EngineHost }): React.JSX.Element {
               <span className="w-28">Names</span>
               <Input
                 className="h-8 w-64"
+                aria-label="Output names"
                 data-testid="watch-pattern"
                 value={pattern}
                 onChange={(e) => {

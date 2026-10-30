@@ -39,7 +39,9 @@ const VIEWER_KEYS: readonly { readonly label: string; readonly keys: string }[] 
   { label: 'Delete the selected annotation', keys: 'Delete · Backspace' },
   { label: 'Next / previous form field', keys: 'Tab / Shift+Tab' },
   { label: 'Clear the selection; back to the Select tool', keys: 'Esc' },
-  { label: 'Leave Presentation Mode', keys: 'Esc' }
+  { label: 'Leave Presentation Mode', keys: 'Esc' },
+  { label: 'Tab bar: next / previous tab; close the focused tab', keys: '→ / ← · Delete' },
+  { label: 'Move between the tabs, tool modes, toolbar, sidebar and page', keys: 'F6 / Shift+F6' }
 ]
 
 interface Row {

@@ -569,7 +569,8 @@ export function Viewer({ docId, render, commands, invert }: Props): React.JSX.El
         ref={scrollRef}
         data-testid="viewer-scroll"
         tabIndex={0}
-        className="absolute inset-0 z-10 overflow-auto outline-none"
+        role="region"
+        className="absolute inset-0 z-10 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         onScroll={(e) => {
           lastScroll.current = { left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop }
           requestFrame()
@@ -726,6 +727,7 @@ function PageSlot({
     <div
       data-testid="page-slot"
       data-page={index}
+      role="group"
       aria-label={`Page ${index + 1}`}
       style={{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }}
     >

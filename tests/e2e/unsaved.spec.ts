@@ -78,7 +78,8 @@ test('closing an unsaved tab asks: Cancel keeps it, Don’t Save closes it, Save
   await expect(win.getByTestId('tab')).toHaveCount(2)
 
   await stubMessageBox(app, 1) // Don't Save
-  await win.getByRole('button', { name: 'Close b.pdf' }).click()
+  // The tab's close button (a mouse target, outside the accessibility tree).
+  await win.locator('button[aria-label="Close b.pdf"]').click()
   await expect(win.getByTestId('tab')).toHaveCount(1)
   expect(readFileSync(b.path).equals(b.original)).toBe(true)
 
