@@ -46,7 +46,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M14 Convert | done (Windows) | New document, images/HTML/web page/Office into PDF, paste image as page, pages and embedded images out, Markdown/HTML/Word (experimental) export; D-037 |
 | M15 Compare | done (Windows) | Compare two PDFs or with the saved version; page alignment (moved pages too), word diff across pages, visual diff with sensitivity, side-by-side view, change list, annotated PDF export; D-038 |
 | M16 Document structure | done (Windows) | Bookmark editing (add, rename, drag, keyboard, delete) and from headings, attachments panel (open safely, save, add, remove), layers panel (show, print), page labels in tooltips; D-039 |
-| M17 Print | todo | |
+| M17 Print | done (Windows) | Print dialog (printer, copies, range, paper, fit/actual/custom, auto-rotate, centre, comments, fields, grayscale, as image), vector SVG pages laid out on sheets and printed from a hidden window, print permissions; D-040 |
 | M18 Batch & CLI | todo | |
 | M19 UX polish | todo | |
 | M20 Packaging | todo | Revisit D-012 (test hooks in release builds) |
@@ -666,6 +666,86 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M17: Print (done on Windows, 2026-10-30)
+
+**Built:**
+- **Spikes:**
+  - **S74** (`tests/spikes/print-m17.spike.test.ts`):
+    - pages as vector SVG (text as outlines)
+    - print flags applied by hand
+    - print layer states by rewriting a throwaway copy
+    - a gray device that keeps pages vector
+    - costs: 100 pages in 0.3 s as SVG against 8.2 s as 300 dpi pictures
+  - **S75** (`tests/e2e/print-spike.spec.ts`):
+    - Chromium keeps SVG sheets vector, gives every sheet the paper's size, and fits, turns and centres as laid out
+    - a CSS grayscale filter would rasterize
+- **Fixture** (version 21): `print-mix.pdf`. Page 1 is Letter portrait with a highlight, a note without the Print flag and a filled field; page 2 is A4 landscape; page 3 is a small card.
+- **File > Print… (Ctrl+P):**
+  - printer (the default first), copies and collate
+  - all pages, the current page, or a range
+  - paper and orientation (suggested from the first page or the region)
+  - fit, actual or a custom size; auto-rotate; centre
+  - comments; form fields; grayscale; print as image (300 or 600 dpi)
+  - a preview of the first sheet
+  - **Print** goes to the chosen printer; **System Dialog…** hands over to the system's.
+  - Options are remembered for the session.
+- **Pages:** made in a job worker with progress and Cancel, laid out on paper-sized sheets, and printed from a hidden, sandboxed, script-free window (`main/print.ts`).
+- **Print permissions:**
+  - **"No printing":** refused until the document is unlocked.
+  - **"Low resolution only":** prints 150 dpi pictures, and says so.
+- **Layers:** M16's Print toggles are honoured.
+- **Interop output:** `tests/fixtures/generated/spikes/m17-print.pdf` is the whole fixture as printed, through `printToPDF`.
+
+**Evidence:**
+- **"Page range and copies":** `tests/e2e/print.spec.ts` › "a range with copies to the chosen printer…": range 2–3, two copies, no collate, sent to the chosen printer. The output has exactly those two pages. Bad ranges are refused in "a bad range is refused…".
+- **"Scale: fit / actual / custom; auto-rotate and center":**
+  - **Layout:** `tests/unit/shared/print.test.ts` checks fit inside the margin, the turned page, no auto-rotate, actual size, custom with top-left placement, and the sheet in landscape.
+  - **Output:** S75 and `print.spec.ts` show the A4 landscape page turned onto Letter, with every output sheet 612 × 792. The highlight is found exactly where `placePage` puts it.
+- **"Include annotations and form fields on/off":**
+  - `tests/engine/print.test.ts` › "comments and form fields come and go…", which also checks that the no-Print note never prints.
+  - `print.spec.ts` › "comments and form fields on and off…", where the highlight is gone from the printed sheet when comments are off.
+- **"Grayscale":** `print.test.ts` (gray pictures; gray SVG colours) and `print.spec.ts`: the printed highlight is gray, the output is still vector, and `color: false` is sent.
+- **Layers:** `print.test.ts` › "layers print as the Print toggles say, print-only layers included".
+- **"Spike the most reliable cross-platform approach … and record the decision":** S74, S75 and D-040.
+- **"Text prints sharp; ranges and scaling are correct":**
+  - **Sharp text:** text goes to the printer as vector outlines, which stay vector through Chromium's pipeline. `print-ipc.spec.ts` and `print.spec.ts` find no images in the output, and pypdf 6.13.1 reads `m17-print.pdf`: 3 Letter pages, 0 images.
+  - **Ranges and scaling:** as above.
+  - **Real printers on Windows and macOS** are in the QA checklist below; they can't be automated, and macOS is untested here.
+- **The pipeline:**
+  - `tests/e2e/print-ipc.spec.ts`: pages in, sheets out, options passed on, Cancel prints nothing.
+  - `print.spec.ts` › "a document that doesn't allow printing…" (refused; low resolution prints pictures).
+- **Totals:**
+  - **Unit and engine:** 116 files, 780 tests, all passing (`pnpm check`, now with the Prettier check).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+    - **Built:** 296 of 296.
+    - **Packaged** (`build:win`): 295 of 296. `signed-save.spec.ts` › "comments on a signed file…" failed once at its `canUndo` check right after a save. The file then passed 12 of 12 on the packaged app (`--repeat-each=3`): transient, and code M17 doesn't touch.
+
+**Found along the way** (D-003):
+- Only `toPixmap` takes a print usage.
+- An OCG's own `/Usage` overrides the configuration, and the configuration is read only when a document opens.
+- The SVG writer exists and can write text as outlines.
+- A CSS grayscale filter rasterizes in Chromium's print output.
+
+**Known gaps:**
+- **Real printers:** tested here only through `printToPDF`, the same Chromium pipeline. Real printing on Windows and macOS is the owner's check.
+- **Grayscale:** shadings (gradients) keep their colour in vector output; the printer's `color: false` usually covers them. Print as image is fully gray.
+- **Not on the roadmap:** duplex, pages per sheet, booklets, tray and finishing options (use System Dialog… for printer-specific settings).
+- **System Dialog…** keeps Folio's sheets. Choosing a different paper there scales or crops them.
+- **Speed:** very large documents take a while to lay out (about 20 s per 100 pages in Chromium) before reaching the printer.
+
+**Manual QA checklist (owner):**
+1. **Windows:** File > Print… on a text-heavy PDF to a real printer. Text is crisp, and the page count and order are right.
+2. **macOS:** the same.
+3. **`print-mix.pdf`:**
+   - pages 2–3, 2 copies: the A4 landscape page is turned and fitted on the paper
+   - Actual size: the small card prints at 4 × 2.5 in (measure it); Custom 50 %
+4. **Comments off:** the highlight doesn't print. **Form fields off:** "FIELD VALUE" doesn't print. The red note never prints.
+5. **Grayscale** on a colour page. **Print as image** at 600 dpi.
+6. **Layers:** a layered PDF with a print-only watermark, and a layer whose Print toggle you've turned off.
+7. **System Dialog…:** pick a printer there and print.
+8. **A document with low-resolution printing only** (M13's `m13-restricted.pdf`): it prints, slightly soft. A document with no printing allowed: Print is refused until it's unlocked.
+9. **Interop check:** open `tests/fixtures/generated/spikes/m17-print.pdf` in Acrobat, Preview and Chrome. It's three Letter sheets laid out as printed. Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M16: Document structure (done on Windows, 2026-10-29)
 

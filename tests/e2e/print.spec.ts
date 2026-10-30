@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import type * as Mupdf from 'mupdf'
@@ -7,6 +7,7 @@ import { loadMupdf } from '../../src/engine/load-mupdf'
 import { DEFAULT_PRINT, placePage, sheetSize } from '../../src/shared/print'
 import { ALL_PERMISSIONS, securityWriteOptions } from '../../src/shared/security'
 import { fixture } from '../support/fixtures'
+import { GENERATED_DIR } from '../../scripts/fixtures/generate'
 import { launchApp, makeTempDir } from './launch'
 
 // File > Print… (M17) end to end. FOLIO_E2E_PRINT sends jobs to printToPDF
@@ -197,11 +198,14 @@ test('a bad range is refused; Esc closes; the system dialog route is passed on',
   await dlg.getByTestId('print-range').fill('2-9')
   await expect(dlg.getByTestId('print-range-problem')).toBeVisible()
   await expect(dlg.getByTestId('print-go')).toBeDisabled()
-  await dlg.getByTestId('print-range').fill('1')
+  await dlg.getByTestId('print-range').fill('1-3')
   await dlg.getByTestId('print-system').click()
   const sys = await job(1)
   expect(sys.sent.system).toBe(true)
-  expect(sys.pdf.countPages()).toBe(1)
+  expect(sys.pdf.countPages()).toBe(3)
+  // The whole fixture as printed (through printToPDF), for the interop check.
+  mkdirSync(join(GENERATED_DIR, 'spikes'), { recursive: true })
+  writeFileSync(join(GENERATED_DIR, 'spikes', 'm17-print.pdf'), sys.bytes)
   await menu('file-print')
   await win.keyboard.press('Escape')
   await expect(dlg).toHaveCount(0)

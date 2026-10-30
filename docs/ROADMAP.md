@@ -453,15 +453,15 @@ Fixtures with known edits produce exactly those differences.
 
 ---
 
-### M17: Print
+### M17: Print (done on Windows, 2026-10-30)
 **Print dialog options**
-- [ ] Page range and copies
-- [ ] Scale: fit / actual / custom; auto-rotate and center
-- [ ] Include annotations and form fields on/off
-- [ ] Grayscale
+- [x] Page range and copies
+- [x] Scale: fit / actual / custom; auto-rotate and center
+- [x] Include annotations and form fields on/off
+- [x] Grayscale
 
 **Implementation**
-- [ ] Spike the most reliable cross-platform approach (e.g. a hidden window with high-DPI page renders via `webContents.print`, versus alternatives), and record the decision
+- [x] Spike the most reliable cross-platform approach (e.g. a hidden window with high-DPI page renders via `webContents.print`, versus alternatives), and record the decision
 
 **Acceptance**
 Text prints sharp on macOS and Windows; ranges and scaling are correct.
