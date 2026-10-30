@@ -45,7 +45,7 @@ import { flattenSignatures } from './viewer/sign/flatten'
 import { contentEdit } from './viewer/content/content-store'
 import { DecorationDialogs } from './viewer/decorations/DecorationDialogs'
 import { decorationDialog, removeDecorations } from './viewer/decorations/decoration-actions'
-import { TOOL_KEYS } from './viewer/annotations/CommentToolbar'
+import { toolForKey } from './viewer/annotations/CommentToolbar'
 import { tools } from './viewer/annotations/tool-store'
 import type { CommandBus } from './state/commands'
 import type { SaveController } from './state/save'
@@ -80,6 +80,8 @@ import { ConfirmDialog } from '@/components/confirm'
 import { PrintDialog } from './viewer/print/PrintDialog'
 import { ActionsDialog, actionsDialog } from './viewer/batch/ActionsDialog'
 import { RunActionDialog } from './viewer/batch/RunActionDialog'
+import { CommandPalette, commandPalette } from './components/CommandPalette'
+import { ShortcutsDialog, shortcutsDialog } from './components/ShortcutsDialog'
 import { runDialog } from './viewer/batch/run-batch'
 import { WatchFolderDialog } from './viewer/batch/WatchFolderDialog'
 import { watchFolder } from './viewer/batch/watch'
@@ -238,6 +240,12 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'watchFolder':
           watchFolder.open()
+          break
+        case 'commandPalette':
+          void commandPalette.open()
+          break
+        case 'shortcuts':
+          shortcutsDialog.open()
           break
         case 'print':
           if (active && views.get(active)) printDialog.open(active)
@@ -472,7 +480,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           return
         }
         // Tool keys (V, H, U, …) while the Comment toolbar is open.
-        const toolKey = TOOL_KEYS[e.key.toLowerCase()]
+        const toolKey = toolForKey(e.key, useSettings.getState().settings?.shortcuts)
         if (toolKey && !e.shiftKey && tools.get().toolbarOpen) {
           tools.setTool(toolKey)
           return
@@ -590,6 +598,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <RunActionDialog host={render.host} />
       <WatchFolderDialog host={render.host} />
       <ActionsDialog />
+      <CommandPalette />
+      <ShortcutsDialog />
       <CompareView render={render} docs={docs} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

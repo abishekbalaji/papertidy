@@ -21,6 +21,7 @@ import { StampStore } from './stamp-store'
 import { SignatureStore } from './signature-store'
 import { IdentityStore } from './identity-store'
 import { installMenu, sendCommand } from './menu'
+import { shortcutRecorder } from './shortcut-recorder'
 import { extractPdfPaths } from './open-requests'
 import { RecentFilesStore } from './recent-files'
 import { hardenDefaultSession, installSecurity } from './security'
@@ -100,6 +101,13 @@ function start(): void {
     })
     intake?.attach(win)
     closeGuard.attach(win)
+    // Recording a shortcut: the press goes to the editor, not the menu (M19).
+    win.webContents.on('before-input-event', (e, input) => {
+      if (shortcutRecorder.take(win.webContents, input)) e.preventDefault()
+    })
+    win.on('blur', () => {
+      shortcutRecorder.stop()
+    })
     // The renderer's (and its workers') warnings and errors go to the log.
     win.webContents.on('console-message', (e) => {
       if (e.level === 'warning' || e.level === 'error')
@@ -185,7 +193,8 @@ function start(): void {
             }
           },
           !app.isPackaged,
-          settings.get().theme
+          settings.get().theme,
+          settings.get().shortcuts
         )
       }
       const keychain = {

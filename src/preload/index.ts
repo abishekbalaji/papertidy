@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'ele
 import type { FolioApi } from '@shared/api'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
 import type { ExternalChange, FileHandle, IpcChannel, IpcContract, MenuCommand, Settings } from '@shared/ipc'
+import type { KeyPress } from '@shared/shortcuts'
 
 // The only bridge between renderer and main. Typed and minimal: the renderer
 // can call the channels in IpcContract and nothing else.
@@ -213,7 +214,19 @@ const api: FolioApi = {
       invoke('dialog:confirmBreakSignatures', name, action, count, rewrite)
   },
   menu: {
-    setState: (state) => invoke('menu:setState', state)
+    setState: (state) => invoke('menu:setState', state),
+    snapshot: () => invoke('menu:snapshot'),
+    run: (key) => invoke('menu:run', key),
+    record: (on) => invoke('shortcuts:record', on),
+    onPressed: (listener) => {
+      const wrapped = (_e: IpcRendererEvent, p: KeyPress): void => {
+        listener(p)
+      }
+      ipcRenderer.on('shortcuts:pressed', wrapped)
+      return () => {
+        ipcRenderer.removeListener('shortcuts:pressed', wrapped)
+      }
+    }
   },
   viewState: {
     get: (id) => invoke('viewState:get', id),

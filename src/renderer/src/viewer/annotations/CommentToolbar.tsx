@@ -33,8 +33,10 @@ import {
 import { markupSelection } from './markup'
 import { FREE_TEXT_FONTS } from './FreeTextEditor'
 import { StampPicker } from './StampPicker'
+import { toolShortcutId } from '@shared/shortcuts'
+import { useSettings } from '../../state/settings'
 
-const TOOLS: readonly {
+export const COMMENT_TOOLS: readonly {
   readonly id: ToolId
   readonly label: string
   readonly key: string
@@ -62,10 +64,20 @@ const WIDTHS = [1, 2, 4, 8] as const
 const TEXT_BORDERS = [0, 1, 2, 4] as const
 const TEXT_SIZES = [8, 10, 12, 14, 18, 24, 36, 48] as const
 
-/** Single-key shortcuts (outside text fields), as shown in the buttons' titles. */
-export const TOOL_KEYS: Readonly<Record<string, ToolId>> = Object.fromEntries(
-  TOOLS.map((t) => [t.key.toLowerCase(), t.id])
-)
+/** A comment tool's single-key shortcut: the owner's change (M19), else its own; '' for none. */
+export function toolKey(id: ToolId, shortcuts: Readonly<Record<string, string>> | undefined): string {
+  const own = COMMENT_TOOLS.find((t) => t.id === id)?.key ?? ''
+  return shortcuts?.[toolShortcutId(id)] ?? own
+}
+
+/** The tool a key picks (outside text fields, with the Comment toolbar open), or undefined. */
+export function toolForKey(
+  key: string,
+  shortcuts: Readonly<Record<string, string>> | undefined
+): ToolId | undefined {
+  const k = key.toUpperCase()
+  return k.length === 1 ? COMMENT_TOOLS.find((t) => toolKey(t.id, shortcuts) === k)?.id : undefined
+}
 
 const css = (c: readonly number[]): string =>
   `rgb(${Math.round((c[0] ?? 0) * 255)} ${Math.round((c[1] ?? 0) * 255)} ${Math.round((c[2] ?? 0) * 255)})`
@@ -85,7 +97,9 @@ export function CommentToolbar({
   commands: CommandBus
 }): React.JSX.Element | null {
   const { tool, toolbarOpen, colors, widths, fills, textFont, textSize } = useTools()
+  const shortcuts = useSettings((s) => s.settings?.shortcuts)
   if (!toolbarOpen) return null
+  const keys = Object.fromEntries(COMMENT_TOOLS.map((t) => [t.id, toolKey(t.id, shortcuts)]))
   const color = colors[tool]
 
   const pick = async (id: ToolId): Promise<void> => {
@@ -103,14 +117,14 @@ export function CommentToolbar({
       aria-label="Comment"
       data-testid="comment-toolbar"
     >
-      {TOOLS.map((t) => (
+      {COMMENT_TOOLS.map((t) => (
         <Button
           key={t.id}
           variant="ghost"
           size="icon-sm"
           aria-label={t.label}
           aria-pressed={tool === t.id}
-          title={`${t.label} (${t.key})`}
+          title={keys[t.id] ? `${t.label} (${keys[t.id]})` : t.label}
           data-testid={`tool-${t.id}`}
           className={cn(tool === t.id && 'bg-accent text-accent-foreground')}
           onMouseDown={(e) => {

@@ -5,6 +5,7 @@ import { writeFileAtomic } from './atomic-write'
 import { DEFAULT_PRESETS, sanitizePresets } from '@shared/redact-patterns'
 import { sanitizeOcrLanguages } from '@shared/ocr'
 import { DEFAULT_OPTIMIZE_SETTINGS, sanitizeOptimizeSettings } from '@shared/optimize'
+import { sanitizeShortcuts } from '@shared/shortcuts'
 
 export const DEFAULT_SETTINGS: Settings = {
   keepBackupOnSave: true,
@@ -18,7 +19,8 @@ export const DEFAULT_SETTINGS: Settings = {
   flattenSignaturesOnSave: true,
   redactionPresets: DEFAULT_PRESETS,
   ocrLanguages: ['eng'],
-  optimize: DEFAULT_OPTIMIZE_SETTINGS
+  optimize: DEFAULT_OPTIMIZE_SETTINGS,
+  shortcuts: {}
 }
 
 const TOOL_KEY = /^[a-z]{2,16}$/
@@ -93,6 +95,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     redactionPresets: sanitizePresets(r['redactionPresets']) ?? base.redactionPresets,
     ocrLanguages: sanitizeOcrLanguages(r['ocrLanguages']) ?? base.ocrLanguages,
     optimize: sanitizeOptimizeSettings(r['optimize']) ?? base.optimize,
+    shortcuts: sanitizeShortcuts(r['shortcuts']) ?? base.shortcuts,
     annotationAuthor: (() => {
       const v = r['annotationAuthor']
       return typeof v === 'string' ? v.trim().slice(0, 100) : base.annotationAuthor

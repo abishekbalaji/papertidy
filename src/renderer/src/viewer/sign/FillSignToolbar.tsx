@@ -21,7 +21,11 @@ import { SignMenu } from './SignMenu'
 import { signatureLibrary } from './signature-library'
 import { toast } from 'sonner'
 
-const TOOLS: readonly { readonly id: ToolId; readonly label: string; readonly icon: LucideIcon }[] = [
+export const FILL_SIGN_TOOLS: readonly {
+  readonly id: ToolId
+  readonly label: string
+  readonly icon: LucideIcon
+}[] = [
   { id: 'select', label: 'Select', icon: MousePointer2 },
   { id: 'fs-text', label: 'Add text', icon: Type },
   { id: 'fs-date', label: 'Add today’s date', icon: CalendarDays },
@@ -133,7 +137,7 @@ export function FillSignToolbar({
         }}
       />
       <div className="mx-2 h-5 w-px bg-border" />
-      {TOOLS.map((t) => (
+      {FILL_SIGN_TOOLS.map((t) => (
         <Button
           key={t.id}
           variant="ghost"

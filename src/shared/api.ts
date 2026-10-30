@@ -1,3 +1,4 @@
+import type { KeyPress } from './shortcuts'
 import type { ConvertResult, HtmlPdfOptions } from './convert'
 import type { PrintOptions } from './print'
 import type { OcrModel } from './ocr'
@@ -6,6 +7,7 @@ import type {
   FileHandle,
   IpcContract,
   MenuCommand,
+  MenuEntry,
   MenuState,
   PickedImage,
   RecentFile,
@@ -234,6 +236,11 @@ export interface FolioApi {
     confirmBreakSignatures(name: string, action: string, count: number, rewrite: boolean): Promise<boolean>
   }
   readonly menu: {
+    snapshot(): Promise<MenuEntry[]>
+    run(key: string): Promise<boolean>
+    /** M19: the next key press comes to `onPressed` instead of the menu. */
+    record(on: boolean): Promise<undefined>
+    onPressed(listener: (press: KeyPress) => void): () => void
     setState(state: MenuState): Promise<undefined>
   }
   readonly viewState: {

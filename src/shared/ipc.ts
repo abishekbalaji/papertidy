@@ -1,3 +1,4 @@
+import type { KeyPress } from './shortcuts'
 /**
  * IPC contract between renderer (via preload) and main. Every channel is
  * listed here with its argument and result types; main validates arguments
@@ -61,6 +62,11 @@ export interface Settings {
   readonly ocrLanguages: readonly string[]
   /** M12: what Optimize… starts with (the last preset, custom settings, grayscale). */
   readonly optimize: OptimizeSettings
+  /**
+   * M19: shortcut changes. A menu item id, or "tool:<id>" for a comment
+   * tool's key, maps to its accelerator or key ('' for none).
+   */
+  readonly shortcuts: Readonly<Record<string, string>>
 }
 
 export interface AnnotationToolDefaults {
@@ -81,6 +87,22 @@ export interface SavedView {
   readonly mode: 'single' | 'continuous' | 'spread'
   readonly coverPage: boolean
   readonly savedAt: number
+}
+
+/** One runnable item of the application menu, for the command palette (M19). */
+export interface MenuEntry {
+  /** `id:<menu item id>`, or `at:<positions>` for a role item without an id. */
+  readonly key: string
+  readonly label: string
+  /** The menus it sits in, e.g. ["Document", "Pages"]. */
+  readonly path: readonly string[]
+  /** Electron accelerator syntax, e.g. "CmdOrCtrl+Shift+S". */
+  readonly accelerator: string | null
+  /** Its shortcut before the owner changed it. */
+  readonly defaultAccelerator: string | null
+  readonly enabled: boolean
+  /** For checkbox and radio items. */
+  readonly checked: boolean | null
 }
 
 /** What the native menu needs to know about the active document (M3). */
@@ -409,6 +431,12 @@ export interface IpcContract {
   'viewState:set': { args: [fileId: string, view: SavedView]; result: undefined }
   /** The active document's undo/redo labels, for the Edit menu. */
   'menu:setState': { args: [state: MenuState]; result: undefined }
+  /** M19: the application menu's runnable items, as they are now. */
+  'menu:snapshot': { args: []; result: MenuEntry[] }
+  /** M19: runs a menu item from the palette; false when it's gone or disabled. */
+  'menu:run': { args: [key: string]; result: boolean }
+  /** M19: the next key press goes to the shortcut editor (shortcuts:pressed), not the menu. */
+  'shortcuts:record': { args: [on: boolean]; result: undefined }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
   'settings:get': { args: []; result: Settings }
@@ -431,6 +459,8 @@ export interface IpcEvents {
   'files:changedOnDisk': { readonly fileId: string; readonly change: ExternalChange }
   /** Settings changed outside the renderer (e.g. Theme in the View menu). */
   'settings:changed': Settings
+  /** M19: the key press recorded for the shortcut editor. */
+  'shortcuts:pressed': KeyPress
   /** M18: a file in the watched folder is ready (granted). */
   'watch:file': { readonly handle: FileHandle; readonly where: string }
 }
@@ -484,6 +514,8 @@ export type MenuCommand =
   | 'actions'
   | 'runAction'
   | 'watchFolder'
+  | 'commandPalette'
+  | 'shortcuts'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'
