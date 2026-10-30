@@ -15,6 +15,8 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "fixtures": "tsx scripts/make-fixtures.ts",
+    "build:cli": "tsx scripts/build-cli.ts",
+    "folio": "tsx --tsconfig tsconfig.node.json src/cli/main.ts",
     "test:e2e": "electron-vite build && playwright test",
     "test:e2e:packaged": "tsx scripts/e2e-packaged.ts",
     "build:win": "electron-vite build && electron-builder --win",

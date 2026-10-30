@@ -23,6 +23,10 @@
     "tests/unit/**/*",
     "tests/support/**/*",
     "tests/spikes/**/*",
-    "tests/engine/**/*"
+    "tests/engine/**/*",
+    "tests/cli/**/*",
+    "src/cli/**/*",
+    "vite.cli.config.ts",
+    "vite.cli-worker.config.ts"
   ]
 }
