@@ -176,6 +176,28 @@ export interface IpcContract {
   'actions:import': { args: []; result: { readonly action: Action } | { readonly error: string } | null }
   /** M18: to a file the user picks (message: its name, or why not; '' if cancelled). */
   'actions:export': { args: [id: string]; result: { readonly ok: boolean; readonly message: string } }
+  /**
+   * M18 batch: input files (granted), chosen as files or as a folder's PDFs
+   * (with its subfolders when `recursive`). `where` is the path, for the log.
+   */
+  'batch:chooseInputs': {
+    args: [kind: 'files' | 'folder', recursive: boolean]
+    result: { readonly handle: FileHandle; readonly where: string }[] | null
+  }
+  /** M18: which of these names already exist in a chosen folder. */
+  'batch:existing': { args: [folderId: string, names: string[]]; result: string[] }
+  /**
+   * M18: writes one output into a chosen folder (atomically). Refused when it
+   * would replace a file Folio was given (an input), or exists and `replace` is off.
+   */
+  'batch:write': {
+    args: [folderId: string, name: string, bytes: ArrayBuffer, replace: boolean]
+    result: { readonly ok: true; readonly name: string } | { readonly ok: false; readonly message: string }
+  }
+  /** M18: folio-batch-log.txt in a chosen folder. */
+  'batch:writeLog': { args: [folderId: string, text: string]; result: undefined }
+  /** M18: shows a chosen folder in the system's file manager. */
+  'batch:openFolder': { args: [folderId: string]; result: undefined }
   /** M17: the printers, the system default marked. */
   'print:printers': {
     args: []
@@ -448,6 +470,7 @@ export type MenuCommand =
   | 'addAttachment'
   | 'print'
   | 'actions'
+  | 'runAction'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'

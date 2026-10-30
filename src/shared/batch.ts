@@ -62,6 +62,17 @@ function unique(name: string, taken: Set<string>): string {
 
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+/** Every input's output name, in order, as the run will use them (so existing files can be checked first). */
+export function plannedNames(inputs: readonly Pick<BatchInput, 'name'>[], naming: BatchNaming): string[] {
+  const taken = new Set<string>()
+  return inputs.map((input, i) =>
+    unique(
+      outputName(naming.pattern, { name: input.name, n: i + 1, date: naming.date, action: naming.action }),
+      taken
+    )
+  )
+}
+
 /** Runs every input; one failing doesn't stop the rest. */
 export async function runBatch(
   inputs: readonly BatchInput[],
@@ -69,7 +80,7 @@ export async function runBatch(
   naming: BatchNaming
 ): Promise<BatchOutcome[]> {
   const outcomes: BatchOutcome[] = []
-  const taken = new Set<string>()
+  const names = plannedNames(inputs, naming)
   for (const [i, input] of inputs.entries()) {
     if (work.cancelled?.()) break
     work.onStart?.(i)
@@ -78,11 +89,7 @@ export async function runBatch(
     try {
       const bytes = await input.read()
       const done = await work.process(bytes, input, i)
-      const name = unique(
-        outputName(naming.pattern, { name: input.name, n: i + 1, date: naming.date, action: naming.action }),
-        taken
-      )
-      const written = await work.write(name, done.bytes)
+      const written = await work.write(names[i] ?? input.name, done.bytes)
       outcome = {
         name: input.name,
         where: input.where,

@@ -771,6 +771,13 @@ export function installMenu(
           click: () => {
             actions.command('actions')
           }
+        },
+        {
+          id: 'tools-run-action',
+          label: 'Run Action…',
+          click: () => {
+            actions.command('runAction')
+          }
         }
       ]
     },

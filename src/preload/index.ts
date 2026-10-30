@@ -153,6 +153,13 @@ const api: FolioApi = {
     officeToPdf: (jobId) => invoke('convert:officeToPdf', jobId),
     cancel: (jobId) => invoke('convert:cancel', jobId)
   },
+  batch: {
+    chooseInputs: (kind, recursive) => invoke('batch:chooseInputs', kind, recursive),
+    existing: (folderId, names) => invoke('batch:existing', folderId, names),
+    write: (folderId, name, bytes, replace) => invoke('batch:write', folderId, name, bytes, replace),
+    writeLog: (folderId, text) => invoke('batch:writeLog', folderId, text),
+    openFolder: (folderId) => invoke('batch:openFolder', folderId)
+  },
   actions: {
     list: () => invoke('actions:list'),
     save: (action) => invoke('actions:save', action),

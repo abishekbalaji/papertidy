@@ -3,6 +3,8 @@ import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
 import type { PrintedPage } from '@shared/print'
 import type { PageOptions } from '@engine/print'
+import type { ActionStep } from '@shared/actions'
+import type { OcrWord } from '@shared/ocr'
 import type { AttachmentInfo, AttachmentRef, LayerInfo, NewBookmark } from '@shared/structure'
 import type { HeadingOptions } from '@engine/headings'
 import type { ExportComparisonOptions } from '@engine/compare/export'
@@ -294,6 +296,35 @@ export interface JobWorkerApi {
   ): EngineResult<{ readonly pages: number; readonly lowRes: boolean }>
   /** M17: one page for printing (SVG, or a PNG when `dpi` is set). */
   printPage(page: number, options: PageOptions): EngineResult<PrintedPage>
+  /**
+   * M18: runs an Action's steps on one file. Text recognition, fonts and
+   * progress come from the renderer through `hooks` (Comlink proxies).
+   * `bates` is the next Bates number (counting on across files); the result
+   * says where it got to.
+   */
+  runSteps(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    steps: readonly ActionStep[],
+    info: {
+      readonly fileName: string
+      readonly date: string
+      readonly passwords: { readonly open?: string | undefined; readonly permissions?: string | undefined }
+      readonly bates: number | null
+    },
+    hooks: {
+      ocrStart(languages: readonly string[], pages: number): Promise<number>
+      recognize(
+        png: ArrayBuffer,
+        deskew: boolean
+      ): Promise<{ words: OcrWord[]; confidence: number; pdf: ArrayBuffer; skew: number }>
+      ocrEnd(): Promise<void>
+      fontBytes(ref: FontRef): Promise<ArrayBuffer | undefined>
+      progress(text: string): Promise<void> | void
+    }
+  ): Promise<
+    EngineResult<{ readonly bytes: ArrayBuffer; readonly notes: string[]; readonly bates: number | null }>
+  >
   /** M14: a new PDF of blank pages. */
   blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
   /** M14: a new PDF of one page per image; `progress` hears images done. */

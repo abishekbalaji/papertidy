@@ -30,6 +30,7 @@ test('renderer has no Node access', async () => {
     process: 'undefined',
     bridge: [
       'actions',
+      'batch',
       'clipboard',
       'content',
       'convert',

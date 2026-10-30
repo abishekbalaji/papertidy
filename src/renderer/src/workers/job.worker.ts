@@ -24,6 +24,8 @@ import { compareDocuments } from '@engine/compare/compare'
 import { exportComparison } from '@engine/compare/export'
 import { headingBookmarks } from '@engine/headings'
 import { printPage } from '@engine/print'
+import { runSteps, StepError } from '@engine/batch/pipeline'
+import { sanitizeStep, type ActionStep } from '@shared/actions'
 import { writePrintLayerConfig } from '@engine/layers'
 import { loadFont } from '@engine/fonts'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
@@ -472,6 +474,48 @@ const api: JobWorkerApi = {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {
       src.value.destroy()
+    }
+  },
+
+  async runSteps(bytes, password, steps, info, hooks) {
+    // Steps come over Comlink: checked again here.
+    const checked = steps.map(sanitizeStep)
+    if (checked.some((s) => s === null)) return { ok: false, error: engineError('BAD_VALUE') }
+    const ctx = {
+      fileName: info.fileName,
+      date: info.date,
+      passwords: info.passwords,
+      bates: info.bates,
+      fontBytes: async (ref: Parameters<typeof hooks.fontBytes>[0]) => {
+        const b = await hooks.fontBytes(ref)
+        return b ? new Uint8Array(b) : undefined
+      },
+      recognizer: async (languages: readonly string[], pages: number) => {
+        const size = await hooks.ocrStart(languages, pages)
+        return {
+          size,
+          recognize: async (png: Uint8Array, opts: { readonly deskew: boolean }) => {
+            const r = await hooks.recognize(png.slice().buffer, opts.deskew)
+            return { ...r, pdf: new Uint8Array(r.pdf) }
+          },
+          terminate: () => hooks.ocrEnd()
+        }
+      },
+      progress: (text: string) => {
+        void hooks.progress(text)
+      },
+      cancelled: () => false
+    }
+    try {
+      const out = await runSteps(new Uint8Array(bytes), password, checked as ActionStep[], ctx)
+      const buf = out.bytes.slice().buffer
+      return Comlink.transfer(
+        { ok: true as const, value: { bytes: buf, notes: out.notes, bates: ctx.bates } },
+        [buf]
+      )
+    } catch (err) {
+      if (err instanceof StepError) return { ok: false, error: { code: 'UNKNOWN', message: err.message } }
+      return { ok: false, error: classifyError(err, 'other') }
     }
   },
 

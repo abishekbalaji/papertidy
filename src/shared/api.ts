@@ -156,6 +156,22 @@ export interface FolioApi {
     officeToPdf(jobId: string): Promise<ConvertResult | null>
     cancel(jobId: string): Promise<undefined>
   }
+  /** M18: batch runs (folders come from files.chooseFolder). */
+  readonly batch: {
+    chooseInputs(
+      kind: 'files' | 'folder',
+      recursive: boolean
+    ): Promise<IpcContract['batch:chooseInputs']['result']>
+    existing(folderId: string, names: string[]): Promise<string[]>
+    write(
+      folderId: string,
+      name: string,
+      bytes: ArrayBuffer,
+      replace: boolean
+    ): Promise<IpcContract['batch:write']['result']>
+    writeLog(folderId: string, text: string): Promise<undefined>
+    openFolder(folderId: string): Promise<undefined>
+  }
   /** M18: saved Actions. */
   readonly actions: {
     list(): Promise<IpcContract['actions:list']['result']>

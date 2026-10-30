@@ -3,7 +3,7 @@ import { convertOffice, findSoffice, OFFICE_EXTENSIONS, OfficeError } from './of
 import { sanitizeHtmlPdfOptions, webAddress } from '@shared/convert'
 import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
-import { basename, extname, isAbsolute } from 'node:path'
+import { basename, extname, isAbsolute, join } from 'node:path'
 import { rootCertificates } from 'node:tls'
 import {
   BrowserWindow,
@@ -36,7 +36,8 @@ import type { ActionStore } from './action-store'
 import { ACTION_FILE_EXTENSION, actionFileText, readActionFile } from '@shared/actions'
 import { sanitizePrintOptions } from '@shared/print'
 import { writeFileAtomic } from './atomic-write'
-import { existingNames, parseOutputFiles, writeOutputs } from './folder-output'
+import { existingNames, isPlainPdfName, parseOutputFiles, writeOutputs } from './folder-output'
+import { pdfsIn } from './batch-files'
 import type { CloseGuard } from './close-guard'
 import type { FileWatcher } from './file-watcher'
 import { sanitizeMenuState } from './menu-state'
@@ -142,6 +143,56 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const id = randomUUID()
     folders.set(id, dir)
     return { id, name: basename(dir) || dir }
+  })
+
+  handle('batch:chooseInputs', async (event, kind, recursive) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const folder = kind === 'folder'
+    const opts: OpenDialogOptions = folder
+      ? { title: 'Choose a Folder of PDFs', properties: ['openDirectory'] }
+      : { title: 'Choose PDFs', properties: ['openFile', 'multiSelections'], filters: PDF_FILTERS }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled || res.filePaths.length === 0) return null
+    const paths = folder ? await pdfsIn(res.filePaths[0] ?? '', recursive === true) : res.filePaths
+    return paths.map((p) => ({ handle: grants.grant(p), where: p }))
+  })
+  handle('batch:existing', async (_e, folderId, names) => {
+    const dir = folders.get(expectString(folderId))
+    if (!dir || !Array.isArray(names)) return []
+    return existingNames(
+      dir,
+      (names as unknown[]).filter((n): n is string => typeof n === 'string' && isPlainPdfName(n))
+    )
+  })
+  handle('batch:write', async (_e, folderId, name, bytes, replace) => {
+    const dir = folders.get(expectString(folderId))
+    if (!dir) return { ok: false, message: 'Choose the output folder again.' }
+    const n = expectString(name)
+    if (!isPlainPdfName(n)) return { ok: false, message: 'Folio couldn’t name the file.' }
+    const target = join(dir, n)
+    // Rule 1: an output never replaces a file Folio was given (an input, an open document).
+    if (grants.has(target)) return { ok: false, message: 'The output would replace an input file: refused.' }
+    if (replace !== true && (await existingNames(dir, [n])).length > 0)
+      return { ok: false, message: `${n} already exists in the output folder.` }
+    try {
+      await writeFileAtomic(target, new Uint8Array(expectArrayBuffer(bytes)), { keepBackup: false })
+      return { ok: true, name: n }
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : String(err) }
+    }
+  })
+  handle('batch:writeLog', async (_e, folderId, text) => {
+    const dir = folders.get(expectString(folderId))
+    if (!dir) return undefined
+    await writeFileAtomic(join(dir, 'folio-batch-log.txt'), new TextEncoder().encode(expectString(text)), {
+      keepBackup: false
+    })
+    return undefined
+  })
+  handle('batch:openFolder', async (_e, folderId) => {
+    const dir = folders.get(expectString(folderId))
+    if (dir) await shell.openPath(dir)
+    return undefined
   })
 
   handle('files:writeParts', async (event, folderId, files) => {
