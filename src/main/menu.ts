@@ -212,6 +212,16 @@ export function installMenu(
         },
         { type: 'separator' },
         {
+          id: 'file-print',
+          label: 'Print…',
+          accelerator: 'CmdOrCtrl+P',
+          enabled: menuState.hasDocument,
+          click: () => {
+            actions.command('print')
+          }
+        },
+        { type: 'separator' },
+        {
           id: 'file-properties',
           label: 'Document Properties…',
           accelerator: 'CmdOrCtrl+D',

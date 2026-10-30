@@ -77,6 +77,8 @@ import { headingsDialog } from './viewer/structure/headings-store'
 import { HeadingBookmarksDialog } from './viewer/structure/HeadingBookmarksDialog'
 import { chooseAttachments } from './viewer/structure/attachment-actions'
 import { ConfirmDialog } from '@/components/confirm'
+import { PrintDialog } from './viewer/print/PrintDialog'
+import { printDialog } from './viewer/print/run-print'
 import type { RecoveryAutosaver } from './state/recovery'
 import type { UnsavedGuard } from './state/unsaved'
 import { useEditState } from './state/edits'
@@ -222,6 +224,9 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
         case 'addBookmark':
           if (active && views.get(active)) void addBookmarkHere(render, commands, active)
+          break
+        case 'print':
+          if (active && views.get(active)) printDialog.open(active)
           break
         case 'addAttachment':
           if (active && views.get(active)) void chooseAttachments(commands, active)
@@ -567,6 +572,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       <CompareDialog render={render} docs={docs} />
       <HeadingBookmarksDialog render={render} docs={docs} commands={commands} />
       <ConfirmDialog />
+      <PrintDialog render={render} docs={docs} />
       <CompareView render={render} docs={docs} />
       <Toaster richColors closeButton position="bottom-right" />
     </div>

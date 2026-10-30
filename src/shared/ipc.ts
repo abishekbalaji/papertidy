@@ -436,6 +436,7 @@ export type MenuCommand =
   | 'addBookmark'
   | 'bookmarksFromHeadings'
   | 'addAttachment'
+  | 'print'
   | 'exportPageImages'
   | 'exportEmbeddedImages'
   | 'exportHtml'
