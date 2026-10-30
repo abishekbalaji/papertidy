@@ -158,3 +158,34 @@ export function withLayers<T>(doc: Mupdf.PDFDocument, states: ReadonlyMap<number
     for (const [i, on] of before) doc.setLayerVisible(i, on)
   }
 }
+
+/**
+ * Printing (M17): rewrites a throwaway copy's default layer configuration so
+ * that rendering shows exactly the layers to print: ON and OFF from
+ * `states` (by MuPDF index), no usage events, no locks, and no OCG /Usage
+ * (an OCG's ViewState OFF still hides it otherwise, S74). MuPDF reads the
+ * configuration when the document opens, so the caller reopens the saved
+ * bytes. Layers `states` leaves out keep their print default.
+ */
+export function writePrintLayerConfig(doc: Mupdf.PDFDocument, states: ReadonlyMap<number, boolean>): boolean {
+  const p = parse(doc)
+  if (!p || p.ocgs.length === 0) return false
+  const defaults = new Map(readLayers(doc).map((l) => [l.index, l.printDefault]))
+  const on = doc.newArray()
+  const off = doc.newArray()
+  for (const o of p.ocgs) {
+    const i = p.index.get(num(o))
+    const show = i === undefined ? true : (states.get(i) ?? defaults.get(i) ?? true)
+    ;(show ? on : off).push(o)
+    if (o.isDictionary()) o.delete('Usage')
+  }
+  const config = p.config?.isDictionary() ? p.config : doc.newDictionary()
+  config.put('ON', on)
+  config.put('OFF', off)
+  config.put('BaseState', doc.newName('ON'))
+  config.delete('AS')
+  config.delete('Locked')
+  const props = at(doc.getTrailer(), 'Root', 'OCProperties')
+  if (props && !p.config?.isDictionary()) props.put('D', config)
+  return true
+}

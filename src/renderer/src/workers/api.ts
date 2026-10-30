@@ -1,6 +1,8 @@
 import type { RasterFormat, RasterOptions } from '@engine/export/images'
 import type { ImageInput, ImagePageOptions, PaperName } from '@shared/convert'
 import type { CompareResult } from '@shared/compare'
+import type { PrintedPage } from '@shared/print'
+import type { PageOptions } from '@engine/print'
 import type { AttachmentInfo, AttachmentRef, LayerInfo, NewBookmark } from '@shared/structure'
 import type { HeadingOptions } from '@engine/headings'
 import type { ExportComparisonOptions } from '@engine/compare/export'
@@ -280,6 +282,18 @@ export interface JobWorkerApi {
     options: HeadingOptions,
     progress: (done: number, total: number) => Promise<void> | void
   ): EngineResult<NewBookmark[]>
+  /**
+   * M17 Print: opens the document for printing in this job worker, with the
+   * layers to print (MuPDF index → shown). Refused when the document doesn't
+   * allow printing; `lowRes` when it allows only low-resolution printing.
+   */
+  printOpen(
+    bytes: ArrayBuffer,
+    password: string | undefined,
+    layers: readonly (readonly [number, boolean])[]
+  ): EngineResult<{ readonly pages: number; readonly lowRes: boolean }>
+  /** M17: one page for printing (SVG, or a PNG when `dpi` is set). */
+  printPage(page: number, options: PageOptions): EngineResult<PrintedPage>
   /** M14: a new PDF of blank pages. */
   blankPdf(size: PaperName, landscape: boolean, count: number): EngineResult<ArrayBuffer>
   /** M14: a new PDF of one page per image; `progress` hears images done. */

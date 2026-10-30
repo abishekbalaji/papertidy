@@ -23,6 +23,8 @@ import { modelToDocx } from '@engine/export/docx'
 import { compareDocuments } from '@engine/compare/compare'
 import { exportComparison } from '@engine/compare/export'
 import { headingBookmarks } from '@engine/headings'
+import { printPage } from '@engine/print'
+import { writePrintLayerConfig } from '@engine/layers'
 import { loadFont } from '@engine/fonts'
 import { MAX_BLANK_PAGES, PAPER } from '@shared/convert'
 import { applySecurity, SecurityError } from '@engine/security'
@@ -52,6 +54,8 @@ let ocrDoc: Mupdf.PDFDocument | null = null
 let ocrPassword: string | undefined
 /** The document a Pages as Images job renders (one job per worker). */
 let rasterDoc: Mupdf.PDFDocument | null = null
+/** M17: the copy being printed (its layer config rewritten to the print states). */
+let printDoc: Mupdf.PDFDocument | null = null
 
 /** Which image (0-based) couldn't be read. */
 class ImageError extends Error {
@@ -468,6 +472,61 @@ const api: JobWorkerApi = {
       return { ok: false, error: classifyError(err, 'other') }
     } finally {
       src.value.destroy()
+    }
+  },
+
+  printOpen(bytes, password, layers) {
+    const src = openJobDoc(bytes, password)
+    if (!src.ok) return src
+    let doc = src.value
+    try {
+      if (!doc.hasPermission('print'))
+        return {
+          ok: false,
+          error: {
+            code: 'PERMISSION_DENIED',
+            message:
+              'This document’s security settings don’t allow printing. Unlock it with its permissions password first.'
+          }
+        }
+      const lowRes = !doc.hasPermission('print-hq')
+      // MuPDF reads the layer configuration when a document opens: rewrite it, then reopen.
+      if (writePrintLayerConfig(doc, new Map(layers))) {
+        const again = openJobDoc(doc.saveToBuffer('').asUint8Array().slice().buffer, password)
+        if (!again.ok) return again
+        doc.destroy()
+        doc = again.value
+      }
+      printDoc?.destroy()
+      printDoc = doc
+      return { ok: true, value: { pages: doc.countPages(), lowRes } }
+    } catch (err) {
+      doc.destroy()
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  },
+
+  printPage(page, options) {
+    if (!printDoc) return { ok: false, error: engineError('NO_SUCH_DOCUMENT') }
+    if (!Number.isInteger(page) || page < 0 || page >= printDoc.countPages())
+      return { ok: false, error: engineError('NO_SUCH_PAGE') }
+    const p = printDoc.loadPage(page)
+    try {
+      const out = printPage(p, {
+        annotations: options.annotations,
+        forms: options.forms,
+        grayscale: options.grayscale,
+        dpi: options.dpi === null ? null : Math.min(600, Math.max(72, Math.round(options.dpi)))
+      })
+      if (out.kind === 'png') {
+        const buf = out.png.buffer as ArrayBuffer
+        return Comlink.transfer({ ok: true as const, value: out }, [buf])
+      }
+      return { ok: true, value: out }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    } finally {
+      p.destroy()
     }
   },
 
