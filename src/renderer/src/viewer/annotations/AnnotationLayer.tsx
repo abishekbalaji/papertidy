@@ -143,6 +143,26 @@ export function AnnotationLayer({
         </>
       )}
       {single?.signature && single.movable && !draft && <RotateHandle annot={single} box={box(single)} />}
+      {draft?.kind === 'marquee' &&
+        (() => {
+          const [x0, y0, x1, y1] = pageRectToPixels(
+            [
+              Math.min(draft.from[0], draft.to[0]),
+              Math.min(draft.from[1], draft.to[1]),
+              Math.max(draft.from[0], draft.to[0]),
+              Math.max(draft.from[1], draft.to[1])
+            ],
+            view
+          )
+          return (
+            <div
+              data-testid="marquee"
+              aria-hidden
+              className="pointer-events-none absolute border border-dashed border-primary bg-primary/10"
+              style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
+            />
+          )
+        })()}
       {draft?.kind === 'rotate' &&
         (() => {
           const a = annots.find((x) => x.id === draft.id)

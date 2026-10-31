@@ -1,12 +1,13 @@
 import { useEffect, type RefObject } from 'react'
 import type { AnnotInfo, ShapePoint } from '@shared/engine-types'
-import { hitAnnotation } from '@shared/annot-geometry'
+import { annotationsInBox, hitAnnotation } from '@shared/annot-geometry'
+import { hitTest } from '@shared/text'
 import { clampMove, resizeBox, type Handle } from '@shared/annot-transform'
 import { normalizeAngle, pointerAngle } from '@shared/signatures'
 import type { CommandBus } from '../../state/commands'
 import { locate, pointOnPage, ptPerPx, type Live } from '../locate'
 import type { RenderService } from '../render-service'
-import { selection } from '../selection/selection'
+import { peekPageText, selection } from '../selection/selection'
 import { pageVersion, views } from '../view-store'
 import { annotSelection, peekAnnotations } from './annotation-store'
 import { setAnnotHover } from './hover'
@@ -34,6 +35,8 @@ type Gesture =
   | { kind: 'resize'; page: number; annot: AnnotInfo; handle: Handle }
   | { kind: 'line'; page: number; annot: AnnotInfo; end: 0 | 1 }
   | { kind: 'rotate'; page: number; annot: AnnotInfo; center: ShapePoint; from: number }
+  /** M21: a marquee from blank page space; `base` is kept when Shift was held. */
+  | { kind: 'marquee'; page: number; start: ShapePoint; base: readonly number[] }
 
 /**
  * Select tool: a click on an annotation selects it (Shift+click adds or
@@ -42,6 +45,9 @@ type Gesture =
  * clears the annotation selection and selects text as before. Runs in the
  * capture phase, ahead of the text-selection handlers on the same element.
  */
+/** How close text must be for a press to select text rather than start a marquee (as text selection's own start tolerance). */
+const TEXT_NEAR_PT = 24
+
 /**
  * Each document's annotation hit test (client point → the annotation under it),
  * for the page's right-click menu (M21): overlays let the pointer through, so
@@ -125,7 +131,22 @@ export function useAnnotationPointer(
       if (target.closest('a, button, input, textarea, select, [data-field], [data-content-edit]')) return
       const hit = hitAt(e.clientX, e.clientY)
       if (!hit) {
+        const sel = annotSelection.get()
+        const base = e.shiftKey && sel.docId === docId ? sel.ids : []
         if (!e.shiftKey) annotSelection.clear()
+        // M21: in Comment mode, a drag from blank space (no text near) draws a marquee.
+        if (t === 'select' && tools.get().toolbarOpen) {
+          const at = locate(el, live(), e.clientX, e.clientY, false)
+          const text = at ? peekPageText(docId, at.page) : undefined
+          const nearText = !at || (text !== undefined && hitTest(text.lines, at.pt, TEXT_NEAR_PT) !== null)
+          if (at && !nearText)
+            begin(e, {
+              kind: 'marquee',
+              page: at.page,
+              start: at.pt,
+              base: sel.page === at.page ? base : []
+            })
+        }
         return
       }
       // Double-click on a text box: type into it.
@@ -178,6 +199,8 @@ export function useAnnotationPointer(
           const keep = e.shiftKey || g.annot.type === 'Stamp'
           const rect = resizeBox(g.annot.rect, g.handle, p, keep, MIN_SIZE)
           transforms.set({ kind: 'resize', docId, page: g.page, id: g.annot.id, handle: g.handle, rect })
+        } else if (g.kind === 'marquee') {
+          transforms.set({ kind: 'marquee', docId, page: g.page, from: g.start, to: [p[0], p[1]] })
         } else if (g.kind === 'rotate') {
           // Turned by how far the pointer went round the centre; Shift snaps to 15°.
           const start = g.annot.signature?.rotation ?? 0
@@ -229,6 +252,16 @@ export function useAnnotationPointer(
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
       if (g.kind === 'move' && !g.moved && g.collapseTo !== null)
         annotSelection.select(docId, g.page, g.collapseTo)
+      if (g.kind === 'marquee') {
+        const d = transforms.get()
+        transforms.set(null)
+        // A click without a drag only cleared the selection (above).
+        if (d?.kind === 'marquee') {
+          const picked = annotationsInBox(pageAnnots(g.page), d.from, d.to)
+          annotSelection.selectMany(docId, g.page, [...g.base, ...picked])
+        }
+        return
+      }
       commit()
     }
 

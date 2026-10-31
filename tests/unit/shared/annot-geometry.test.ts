@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnnotInfo } from '../../../src/shared/engine-types'
 import {
+  annotationsInBox,
   hitAnnotation,
   hitsAnnotation,
   insidePolygon,
@@ -117,5 +118,23 @@ describe('annotation hit-testing (page space)', () => {
     const over = a({ id: 2, type: 'Stamp' })
     expect(hitAnnotation([under, over], [150, 150], 3)?.id).toBe(2)
     expect(hitAnnotation([under, over], [500, 500], 3)).toBeNull()
+  })
+})
+
+describe('annotationsInBox (M21 marquee)', () => {
+  const a = (id: number, rect: [number, number, number, number], extra: Partial<AnnotInfo> = {}): AnnotInfo =>
+    ({ id, type: 'Square', rect, inReplyTo: null, ...extra }) as AnnotInfo
+  const annots = [
+    a(1, [10, 10, 50, 50]),
+    a(2, [100, 100, 150, 150]),
+    a(3, [45, 45, 60, 60]),
+    a(4, [20, 20, 30, 30], { type: 'Popup' }),
+    a(5, [20, 20, 30, 30], { type: 'Text', inReplyTo: 1 })
+  ]
+  it('picks what the box touches, corners in any order; not pop-ups or replies', () => {
+    expect(annotationsInBox(annots, [0, 0], [48, 48])).toEqual([1, 3])
+    expect(annotationsInBox(annots, [48, 48], [0, 0])).toEqual([1, 3])
+    expect(annotationsInBox(annots, [200, 200], [300, 300])).toEqual([])
+    expect(annotationsInBox(annots, [0, 0], [500, 500])).toEqual([1, 2, 3])
   })
 })

@@ -29,6 +29,14 @@ export type TransformDraft =
       readonly rotation: number
     }
   | {
+      /** M21: a marquee being dragged, its corners in page space. */
+      readonly kind: 'marquee'
+      readonly docId: string
+      readonly page: number
+      readonly from: ShapePoint
+      readonly to: ShapePoint
+    }
+  | {
       readonly kind: 'line'
       readonly docId: string
       readonly page: number

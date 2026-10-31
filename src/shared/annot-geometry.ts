@@ -127,3 +127,22 @@ export function hitAnnotation(annots: readonly AnnotInfo[], p: Pt, tol: number):
   }
   return null
 }
+
+/**
+ * The annotations a marquee touches (M21): their bounds overlap the box at
+ * all. Replies and pop-ups go with their parents, so they aren't picked.
+ * The box's corners can come in any order.
+ */
+export function annotationsInBox(annots: readonly AnnotInfo[], a: Pt, b: Pt): number[] {
+  const x0 = Math.min(a[0], b[0])
+  const x1 = Math.max(a[0], b[0])
+  const y0 = Math.min(a[1], b[1])
+  const y1 = Math.max(a[1], b[1])
+  return annots
+    .filter((n) => n.type !== 'Popup' && !isReply(n))
+    .filter((n) => {
+      const [rx0, ry0, rx1, ry1] = n.rect
+      return rx0 <= x1 && rx1 >= x0 && ry0 <= y1 && ry1 >= y0
+    })
+    .map((n) => n.id)
+}

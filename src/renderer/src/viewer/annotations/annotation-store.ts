@@ -91,6 +91,11 @@ export const annotSelection = {
     }
     useAnnotSelection.setState({ docId, page, ids: [id] })
   },
+  /** Several annotations of one page at once (M21: a marquee); none clears. */
+  selectMany(docId: string, page: number, ids: readonly number[]): void {
+    if (ids.length === 0) annotSelection.clear()
+    else useAnnotSelection.setState({ docId, page, ids: [...new Set(ids)] })
+  },
   clear(): void {
     if (useAnnotSelection.getState().ids.length > 0)
       useAnnotSelection.setState({ docId: null, page: -1, ids: [] })
