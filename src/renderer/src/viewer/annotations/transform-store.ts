@@ -29,6 +29,14 @@ export type TransformDraft =
       readonly rotation: number
     }
   | {
+      /** M21: a polyline's or polygon's vertex being dragged: all its vertices as they'd be. */
+      readonly kind: 'vertices'
+      readonly docId: string
+      readonly page: number
+      readonly id: number
+      readonly vertices: readonly ShapePoint[]
+    }
+  | {
       /** M21: a marquee being dragged, its corners in page space. */
       readonly kind: 'marquee'
       readonly docId: string

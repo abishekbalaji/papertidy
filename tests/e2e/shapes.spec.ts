@@ -149,3 +149,41 @@ test('drawing on a /Rotate 90 page lands where it was drawn', async () => {
   await expect.poll(async () => (await annots(1)).length).toBe(1)
   expect(near((await annots(1))[0]?.rect, [99, 99, 301, 201], 3)).toBe(true)
 })
+
+test('a polygon’s vertices: drag one, undo; nudge one from the keyboard (M21)', async () => {
+  await open('simple')
+  await win.getByTestId('mode-comment').click()
+  await win.getByTestId('tool-polygon').click()
+  await clickAt(0, [100, 400])
+  await clickAt(0, [200, 400])
+  await clickAt(0, [150, 480])
+  await clickAt(0, [101, 401])
+  await expect.poll(async () => (await annots()).length).toBe(1)
+  const id = (await annots())[0]?.id ?? -1
+  // A new shape is selected, the tool back to Select.
+  await expect.poll(() => win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([id])
+  // Vertex handles, no box handles.
+  await expect(win.getByTestId('handle-vertex-2')).toBeVisible()
+  await expect(win.getByTestId('handle-se')).toHaveCount(0)
+
+  // Drag the third vertex down and right.
+  const h = await win.getByTestId('handle-vertex-2').boundingBox()
+  if (!h) throw new Error('no handle')
+  const to = await screen(0, 190, 540)
+  await win.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+  await win.mouse.down()
+  await win.mouse.move(to.x, to.y, { steps: 6 })
+  await expect(win.getByTestId('vertices-preview')).toBeVisible()
+  await win.mouse.up()
+  await expect.poll(async () => (await annots())[0]?.vertices?.[2]?.[1] ?? 0).toBeGreaterThan(520)
+  expect((await edit())?.undoLabel).toBe('Move Vertex')
+  await win.keyboard.press('Control+Z')
+  await expect.poll(async () => Math.round((await annots())[0]?.vertices?.[2]?.[1] ?? 0)).toBe(480)
+
+  // Keyboard: Shift+→ moves the focused vertex 10 pt (selected again by its top edge).
+  await clickAt(0, [150, 400])
+  await expect(win.getByTestId('handle-vertex-0')).toBeVisible()
+  await win.getByTestId('handle-vertex-0').focus()
+  await win.keyboard.press('Shift+ArrowRight')
+  await expect.poll(async () => Math.round((await annots())[0]?.vertices?.[0]?.[0] ?? 0)).toBe(110)
+})

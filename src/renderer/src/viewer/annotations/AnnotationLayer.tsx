@@ -76,6 +76,15 @@ export function AnnotationLayer({
         view
       )
     }
+    if (draft?.kind === 'vertices' && draft.id === a.id) {
+      const xs = draft.vertices.map((v) => v[0])
+      const ys = draft.vertices.map((v) => v[1])
+      const pad = a.borderWidth / 2 + 2
+      return pageRectToPixels(
+        [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad],
+        view
+      )
+    }
     if (draft?.kind === 'line' && draft.id === a.id) {
       const [p, q] = draft.line
       const pad = a.borderWidth / 2 + 2
@@ -125,7 +134,7 @@ export function AnnotationLayer({
           />
         )
       })}
-      {single?.resizable && !draft && (
+      {single?.resizable && !hasVertexHandles(single) && !draft && (
         <>
           {HANDLES.map((h) => {
             const [x, y] = px(handlePoint(single.rect, h))
@@ -203,6 +212,34 @@ export function AnnotationLayer({
           })}
         </>
       )}
+      {single && hasVertexHandles(single) && single.vertices && !draft && (
+        <VertexHandles annot={single} px={px} docId={docId} page={page} commands={commands} />
+      )}
+      {draft?.kind === 'vertices' &&
+        (() => {
+          const a = annots.find((x) => x.id === draft.id)
+          if (!a) return null
+          const points = draft.vertices.map((v) => px(v).join(',')).join(' ')
+          return (
+            <svg
+              data-testid="vertices-preview"
+              className="pointer-events-none absolute inset-0 overflow-visible"
+              width="100%"
+              height="100%"
+            >
+              {a.type === 'Polygon' ? (
+                <polygon
+                  points={points}
+                  fill="rgb(14 165 233 / 0.08)"
+                  stroke="rgb(14 165 233)"
+                  strokeWidth={1.5}
+                />
+              ) : (
+                <polyline points={points} fill="none" stroke="rgb(14 165 233)" strokeWidth={1.5} />
+              )}
+            </svg>
+          )
+        })()}
       {editing.docId === docId &&
         (() => {
           const a = annots.find((x) => x.id === editing.id && x.type === 'FreeText')
@@ -320,5 +357,72 @@ function AnnotTooltip({
         </div>
       )}
     </div>
+  )
+}
+
+/** Polylines and polygons get a handle per vertex instead of box handles (M21). */
+function hasVertexHandles(a: AnnotInfo): boolean {
+  return (a.type === 'PolyLine' || a.type === 'Polygon') && a.editable && (a.vertices?.length ?? 0) > 0
+}
+
+/**
+ * A handle on each vertex of the selected polyline or polygon (M21): drag
+ * one to move it (the pointer handler does that), or focus one and use the
+ * arrow keys (Shift: 10 pt). Each move is one undo step.
+ */
+function VertexHandles({
+  annot,
+  px,
+  docId,
+  page,
+  commands
+}: {
+  annot: AnnotInfo
+  px: (p: readonly [number, number]) => readonly [number, number]
+  docId: string
+  page: number
+  commands: CommandBus
+}): React.JSX.Element {
+  const vertices = annot.vertices ?? []
+  const nudge = (index: number, dx: number, dy: number): void => {
+    const moved = vertices.map((v, i): [number, number] =>
+      i === index ? [v[0] + dx, v[1] + dy] : [v[0], v[1]]
+    )
+    void commands.run(docId, { kind: 'setVertices', page, id: annot.id, vertices: moved })
+  }
+  return (
+    <>
+      {vertices.map((v, i) => {
+        const [x, y] = px(v)
+        return (
+          <div
+            key={i}
+            role="button"
+            tabIndex={0}
+            aria-label={`Vertex ${i + 1} of ${vertices.length} (arrow keys move it)`}
+            data-testid={`handle-vertex-${i}`}
+            data-handle={`vertex-${i}`}
+            data-annot-id={annot.id}
+            className="absolute z-10 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-600 bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            style={{ left: x, top: y, cursor: 'move' }}
+            onKeyDown={(e) => {
+              const step = e.shiftKey ? 10 : 1
+              // Page space is y-down in MuPDF's page coordinates, as on screen.
+              const d: Record<string, [number, number]> = {
+                ArrowLeft: [-step, 0],
+                ArrowRight: [step, 0],
+                ArrowUp: [0, -step],
+                ArrowDown: [0, step]
+              }
+              const m = d[e.key]
+              if (!m) return
+              e.preventDefault()
+              e.stopPropagation()
+              nudge(i, m[0], m[1])
+            }}
+          />
+        )
+      })}
+    </>
   )
 }

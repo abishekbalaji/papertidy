@@ -465,6 +465,23 @@ export function setLineEnds(
   annot.update()
 }
 
+/** M21: a polyline's or polygon's vertices (its style stays; MuPDF redraws it). */
+export function setVertices(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  id: number,
+  vertices: readonly Pt[]
+): void {
+  const annot = doc
+    .loadPage(pageIndex)
+    .getAnnotations()
+    .find((x) => idOf(x) === id)
+  if (!annot) return
+  annot.setVertices(vertices.map((v) => [v[0], v[1]]))
+  annot.setModificationDate(new Date())
+  annot.update()
+}
+
 type Rect4 = readonly [number, number, number, number]
 type Pt = readonly [number, number]
 

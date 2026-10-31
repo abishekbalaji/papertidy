@@ -93,7 +93,8 @@ import {
   isLocked,
   moveAnnotations,
   resizeAnnotation,
-  setLineEnds
+  setLineEnds,
+  setVertices
 } from './annotations'
 
 /**
@@ -828,6 +829,27 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run(doc, cmd) {
       setLineEnds(doc, cmd.page, cmd.id, cmd.line)
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  setVertices: {
+    label: 'Move Vertex',
+    permission: 'annotate',
+    check(doc, cmd) {
+      const [a] = annotsById(doc, cmd.page, [cmd.id])
+      if (!a) return 'NOT_FOUND'
+      if (isLocked(a)) return 'READ_ONLY'
+      const type = a.getType()
+      if (type !== 'PolyLine' && type !== 'Polygon') return 'UNSUPPORTED'
+      const min = type === 'Polygon' ? 3 : 2
+      const ok =
+        cmd.vertices.length >= min &&
+        cmd.vertices.length <= 10_000 &&
+        cmd.vertices.every((v) => Number.isFinite(v[0]) && Number.isFinite(v[1]))
+      return ok ? null : 'UNSUPPORTED'
+    },
+    run(doc, cmd) {
+      setVertices(doc, cmd.page, cmd.id, cmd.vertices)
     },
     touches: (cmd) => ({ pages: [cmd.page], text: false })
   },

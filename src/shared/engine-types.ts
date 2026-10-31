@@ -457,6 +457,13 @@ export type EditCommand =
       readonly rect: readonly [number, number, number, number]
     }
   | {
+      /** M21: moves a polyline's or polygon's vertices (all of them, in order). */
+      readonly kind: 'setVertices'
+      readonly page: number
+      readonly id: number
+      readonly vertices: readonly ShapePoint[]
+    }
+  | {
       /** Moves a line's end points. */
       readonly kind: 'setLineEnds'
       readonly page: number

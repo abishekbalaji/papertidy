@@ -35,6 +35,8 @@ type Gesture =
   | { kind: 'resize'; page: number; annot: AnnotInfo; handle: Handle }
   | { kind: 'line'; page: number; annot: AnnotInfo; end: 0 | 1 }
   | { kind: 'rotate'; page: number; annot: AnnotInfo; center: ShapePoint; from: number }
+  /** M21: one vertex of a polyline or polygon. */
+  | { kind: 'vertex'; page: number; annot: AnnotInfo; index: number }
   /** M21: a marquee from blank page space; `base` is kept when Shift was held. */
   | { kind: 'marquee'; page: number; start: ShapePoint; base: readonly number[] }
 
@@ -123,6 +125,12 @@ export function useAnnotationPointer(
           begin(e, { kind: 'rotate', page: sel.page, annot, center, from: pointerAngle(center, p) })
           return
         }
+        if (h.startsWith('vertex-')) {
+          const index = Number(h.slice('vertex-'.length))
+          if (annot.vertices && Number.isInteger(index) && annot.vertices[index])
+            begin(e, { kind: 'vertex', page: sel.page, annot, index })
+          return
+        }
         if (h.startsWith('end-'))
           begin(e, { kind: 'line', page: sel.page, annot, end: h === 'end-1' ? 1 : 0 })
         else begin(e, { kind: 'resize', page: sel.page, annot, handle: h as Handle })
@@ -199,6 +207,11 @@ export function useAnnotationPointer(
           const keep = e.shiftKey || g.annot.type === 'Stamp'
           const rect = resizeBox(g.annot.rect, g.handle, p, keep, MIN_SIZE)
           transforms.set({ kind: 'resize', docId, page: g.page, id: g.annot.id, handle: g.handle, rect })
+        } else if (g.kind === 'vertex') {
+          const vertices = (g.annot.vertices ?? []).map((v, i): ShapePoint =>
+            i === g.index ? [p[0], p[1]] : [v[0], v[1]]
+          )
+          transforms.set({ kind: 'vertices', docId, page: g.page, id: g.annot.id, vertices })
         } else if (g.kind === 'marquee') {
           transforms.set({ kind: 'marquee', docId, page: g.page, from: g.start, to: [p[0], p[1]] })
         } else if (g.kind === 'rotate') {
@@ -240,6 +253,8 @@ export function useAnnotationPointer(
         void commands.run(docId, { kind: 'resizeAnnotation', page: d.page, id: d.id, rect: d.rect })
       else if (d.kind === 'line')
         void commands.run(docId, { kind: 'setLineEnds', page: d.page, id: d.id, line: d.line })
+      else if (d.kind === 'vertices')
+        void commands.run(docId, { kind: 'setVertices', page: d.page, id: d.id, vertices: d.vertices })
       else if (d.kind === 'rotate')
         void commands.run(docId, { kind: 'rotateSignature', page: d.page, id: d.id, rotation: d.rotation })
     }

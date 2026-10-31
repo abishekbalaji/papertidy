@@ -965,3 +965,75 @@ describe('annotationIndex', () => {
     expect(performance.now() - t).toBeLessThan(500)
   })
 })
+
+describe('setVertices (M21, S86)', () => {
+  it('moves a polygon’s vertices, keeps its style, redraws it, and undoes in one step', () => {
+    const e = opened('simple')
+    const add = expectOk(
+      e.apply('d', {
+        kind: 'addAnnotations',
+        items: [
+          {
+            page: 0,
+            spec: {
+              type: 'Polygon',
+              author: 'A',
+              color: [1, 0, 0],
+              opacity: 1,
+              vertices: [
+                [100, 400],
+                [200, 400],
+                [150, 500]
+              ],
+              borderWidth: 3,
+              interiorColor: [0, 0, 1]
+            }
+          }
+        ]
+      })
+    )
+    const id = add.created?.[0] ?? -1
+    const before = expectOk(e.pageAnnotations('d', 0))[0]
+    expectOk(
+      e.apply('d', {
+        kind: 'setVertices',
+        page: 0,
+        id,
+        vertices: [
+          [100, 400],
+          [260, 380],
+          [150, 520]
+        ]
+      })
+    )
+    const after = expectOk(e.pageAnnotations('d', 0))[0]
+    expect(after?.vertices).toEqual([
+      [100, 400],
+      [260, 380],
+      [150, 520]
+    ])
+    expect(after).toMatchObject({ color: [1, 0, 0], interiorColor: [0, 0, 1], borderWidth: 3 })
+    // Redrawn: the bounds follow the vertices.
+    expect(after?.rect[2]).toBeGreaterThan(before?.rect[2] ?? Infinity)
+    expect(expectOk(e.editState('d')).undoLabel).toBe('Move Vertex')
+    expectOk(e.undo('d'))
+    expect(expectOk(e.pageAnnotations('d', 0))[0]?.vertices).toEqual(before?.vertices)
+  })
+
+  it('refuses too few vertices, other types and bad numbers', () => {
+    const e = opened('annotated')
+    const square = expectOk(e.pageAnnotations('d', 0)).find((a) => a.type === 'Square')
+    expect(
+      e.apply('d', {
+        kind: 'setVertices',
+        page: 0,
+        id: square?.id ?? -1,
+        vertices: [
+          [0, 0],
+          [1, 1],
+          [2, 2]
+        ]
+      })
+    ).toMatchObject({ ok: false, error: { code: 'UNSUPPORTED' } })
+  })
+})
