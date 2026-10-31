@@ -4,8 +4,8 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M19 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M19 QA checklist (in the M19 log below), then module 20.
+- **Current module:** M20 is done on Windows. The roadmap's phases are complete. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
+- **Next action:** owner pushes and runs the M20 QA checklist (in the M20 log below). After that, the experimental modules (X1, X2) or fixes from CI.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decision D-006 (D-008 was accepted for M8).
@@ -49,7 +49,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M17 Print | done (Windows) | Print dialog (printer, copies, range, paper, fit/actual/custom, auto-rotate, centre, comments, fields, grayscale, as image), vector SVG pages laid out on sheets and printed from a hidden window, print permissions; D-040 |
 | M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `folio` CLI with 7 commands in plain Node or Folio's runtime, packaged with launchers; D-041 |
 | M19 UX polish | done (Windows) | Command palette over the live menu, shortcut cheat sheet and editor, tool modes, UI size, welcome thumbnails and pins, tab reorder, split view, default PDF app, axe-clean accessibility with F6 regions, local log, performance harness; D-042 |
-| M20 Packaging | todo | Revisit D-012 (test hooks in release builds) |
+| M20 Packaging | done (Windows; CI pending) | Icon, packages for all three OSes (0.1.0, unsigned), licence files, @smoke suite on the package, GitHub Actions matrix (first run waits for a push), docs/INSTALL.md; D-012 kept; D-043 |
 | X1 Edit text in place | todo | |
 | X2 PDF to DOCX | todo | |
 
@@ -666,6 +666,74 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M20: Packaging and release (done on Windows; macOS and Linux wait for the first CI run, 2026-10-31)
+
+**Built:**
+- **Icon:** `build/icon.svg` → `build/icon.png` and `build/icons/` (`pnpm icon`, Chromium in a hidden Electron window). It's in the Windows executable and installer, and is the Linux window icon.
+- **Packages** (0.1.0):
+  - **Windows:** `Folio-Setup-0.1.0.exe` and `Folio-0.1.0-portable.exe`.
+  - **macOS:** an unsigned dmg for arm64 and for x64.
+  - **Linux:** AppImage and deb, with `folio.desktop`.
+  - Every package carries `resources/licenses/` (LICENSE, THIRD-PARTY-NOTICES.txt for 123 packages).
+- **Smoke suite:** `@smoke` (10 tests), `pnpm test:smoke:packaged`, including `packaged.spec.ts` for the package's own contents and the CLI launcher.
+- **CI:** `.github/workflows/build.yml`: check, package, smoke-test and upload on Windows, macOS and Linux. `pnpm ci:smoke` and `pnpm build:os` do the same locally.
+- **`docs/INSTALL.md`:** opening the unsigned builds on each system, the default PDF app, the CLI on PATH, data folders, licences.
+- **D-012:** the test hooks stay in release builds, behind their flag.
+
+**Evidence:**
+- **"electron-builder: macOS dmg (arm64 + x64), Windows NSIS installer + portable, Linux AppImage + deb":**
+  - **Windows:** `pnpm build:os` makes both Windows artifacts with the new names; the installer compiles with its include.
+  - **macOS and Linux:** configured, building in CI. They can't be built on Windows, so they're unverified until the first run.
+- **"WASM, tesseract data and fonts shipped as resources; paths verified in packaged builds":**
+  - `packaged.spec.ts` (the asar alone; the CLI with its WASM, models and fonts; the icon; the licences).
+  - The other @smoke tests show the package rendering, recognizing text (`ocr.spec.ts` acceptance), loading bundled fonts and printing.
+  - The full suite also runs against the packaged app.
+- **"App icon, .pdf file associations, single instance":**
+  - **Icon:** taken from the built `Folio.exe`.
+  - **File associations:** `Folio.Document` and Default apps (M19); the mac document types and the Linux MIME type are in the config.
+  - **Single instance:** `opening.spec.ts` › "a second launch forwards its file…" (@smoke).
+- **"Short doc explaining how to open them":** `docs/INSTALL.md`.
+- **"GitHub Actions matrix build (mac/win/linux) uploading artifacts":** the workflow parses (one job, three OSes, 11 steps) and its steps run locally as `pnpm ci:smoke`. **Its first real run waits for you to push to a private GitHub repository.**
+- **"E2E smoke test against the packaged app on each OS":** 10 of 10 on the Windows package. macOS and Linux get it in CI.
+- **Totals:**
+  - **Unit and engine:** 127 files, 831 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+    - **Built:** 319 passed; 5 skipped (the 4 perf tests, which need `FOLIO_PERF=1`, and `packaged.spec.ts`, which needs a package).
+    - **Packaged** (`release/0.1.0/win-unpacked/Folio.exe`, built by `pnpm build:os`): 320 passed; 4 skipped (perf).
+    - **Smoke** (`pnpm test:smoke:packaged`): 10 of 10.
+
+**Found along the way** (D-003): MuPDF's WASM build can't open SVG. Chromium's offscreen capture failed in Electron 44 here (`UnknownVizError`); a canvas in a hidden window works. `pnpm licenses` is a built-in pnpm command, so Folio's script is `pnpm notices`.
+
+**Known gaps:**
+- **CI hasn't run:** there's no remote and no `gh` here. The first run may need fixes for macOS and Linux (fonts, paths, timing, the sandbox), which have never run Folio.
+- **The full E2E suite on macOS and Linux** comes after the smoke suite is green there.
+- **Unsigned:** SmartScreen and Gatekeeper warn on first open. Signing and notarization need paid certificates.
+- **The portable Windows build and the AppImage** aren't registered for PDFs and don't reach the CLI launcher.
+- **No auto-update** (`publish: null`): a new version is downloaded by hand.
+- **The deb is x64 only;** no arm64 Linux.
+- **Electron 44 needs macOS 12 or later.**
+
+**Manual QA checklist (owner):**
+1. **Push to a new private GitHub repository** (for example `git remote add origin …` then `git push -u origin main`). Watch **Actions > Build**: all three jobs green, and three artifacts. Send me any red job's log (or the `test-results-<OS>` artifact).
+2. **Windows:** run `Folio-Setup-0.1.0.exe` (SmartScreen > More info > Run anyway):
+   - the Start menu and taskbar icon
+   - Default apps lists Folio (M19)
+   - double-click a PDF
+   - the CLI from `%LOCALAPPDATA%\Programs\Folio\resources\cli`
+   - uninstall
+   - `Folio-0.1.0-portable.exe` runs
+3. **macOS** (CI's dmg, on your Mac):
+   - drag to Applications
+   - right-click Open (on Sequoia, Privacy & Security > Open Anyway), or `xattr -dr com.apple.quarantine /Applications/Folio.app`
+   - the icon on a Retina screen
+   - open a PDF from Finder (Open With > Folio)
+   - OCR a scan, print, and run the CLI from `Contents/Resources/cli`
+4. **Linux** (CI's AppImage and deb):
+   - **AppImage:** `chmod +x`, then run it (libfuse2).
+   - **deb:** `sudo apt install ./Folio-0.1.0-linux-amd64.deb`. Folio is in the menu; Preferences > Make Folio the Default PDF App; double-click a PDF.
+5. **Licences:** `resources/licenses/THIRD-PARTY-NOTICES.txt` opens and lists mupdf and tesseract.js.
+6. **Interop:** a PDF annotated and saved by each OS's build opens in Acrobat, Preview and Chrome. Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M19: UX polish (done on Windows, 2026-10-30)
 

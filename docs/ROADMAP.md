@@ -506,16 +506,16 @@ A batch of 20 files that includes one corrupted file finishes the other 19 and r
 
 ### M20: Packaging and release
 **Build targets**
-- [ ] electron-builder: macOS dmg (arm64 + x64), Windows NSIS installer + portable, Linux AppImage + deb
-- [ ] WASM, tesseract data and fonts shipped as resources; paths verified in packaged builds
-- [ ] App icon, `.pdf` file associations, single instance
+- [x] electron-builder: macOS dmg (arm64 + x64), Windows NSIS installer + portable, Linux AppImage + deb (Windows built here; macOS and Linux build on the first CI run)
+- [x] WASM, tesseract data and fonts shipped as resources; paths verified in packaged builds
+- [x] App icon, `.pdf` file associations, single instance
 
 **Unsigned builds**
-- [ ] Short doc explaining how to open them: macOS right-click → Open, or `xattr -dr com.apple.quarantine`; Windows SmartScreen "Run anyway"
+- [x] Short doc explaining how to open them: macOS right-click → Open, or `xattr -dr com.apple.quarantine`; Windows SmartScreen "Run anyway"
 
 **CI and testing**
-- [ ] GitHub Actions matrix build (mac/win/linux) uploading artifacts
-- [ ] E2E smoke test against the packaged app on each OS
+- [x] GitHub Actions matrix build (mac/win/linux) uploading artifacts (written; first run when the repository is pushed)
+- [x] E2E smoke test against the packaged app on each OS (Windows passes here; macOS and Linux on the first CI run)
 
 ---
 
