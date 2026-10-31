@@ -4,8 +4,8 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M18 is done on Windows, waiting for the owner's manual QA and interop check.
-- **Next action:** owner runs the M18 QA checklist (in the M18 log below), then module 19.
+- **Current module:** M19 is done on Windows, waiting for the owner's manual QA and interop check.
+- **Next action:** owner runs the M19 QA checklist (in the M19 log below), then module 20.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. Proposed decision D-006 (D-008 was accepted for M8).
@@ -48,7 +48,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M16 Document structure | done (Windows) | Bookmark editing (add, rename, drag, keyboard, delete) and from headings, attachments panel (open safely, save, add, remove), layers panel (show, print), page labels in tooltips; D-039 |
 | M17 Print | done (Windows) | Print dialog (printer, copies, range, paper, fit/actual/custom, auto-rotate, centre, comments, fields, grayscale, as image), vector SVG pages laid out on sheets and printed from a hidden window, print permissions; D-040 |
 | M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `folio` CLI with 7 commands in plain Node or Folio's runtime, packaged with launchers; D-041 |
-| M19 UX polish | todo | |
+| M19 UX polish | done (Windows) | Command palette over the live menu, shortcut cheat sheet and editor, tool modes, UI size, welcome thumbnails and pins, tab reorder, split view, default PDF app, axe-clean accessibility with F6 regions, local log, performance harness; D-042 |
 | M20 Packaging | todo | Revisit D-012 (test hooks in release builds) |
 | X1 Edit text in place | todo | |
 | X2 PDF to DOCX | todo | |
@@ -666,6 +666,140 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### M19: UX polish (done on Windows, 2026-10-30)
+
+**Built:**
+- **Spikes:**
+  - **S79:** the root font size scales the app's controls while pages keep their physical size (`welcome.spec.ts` › "UI size…").
+  - **S80:** menu snapshot and shortcut changes applied when the menu is built (`menu-snapshot.test.ts`, `shortcuts.spec.ts`).
+  - **S81:** the installer compiles with Folio's RegisteredApplications include. Installing it is the owner's check.
+  - **S82:** blob: images were already allowed by the CSP.
+- **Command palette** (View > Command Palette…, Ctrl/Cmd+K): every item of the live menu, plus tool modes and the comment and Fill & Sign tools, with fuzzy search, arrow keys and checked marks. Menu items that act on a document are now disabled while none is open.
+- **Help > Keyboard Shortcuts…** (Ctrl/Cmd+/): every menu, tool and viewer shortcut, filterable.
+  - Change one by pressing the new keys; main takes the press before the menu does.
+  - Conflicts offer to move the shortcut; Remove, Reset and Reset All.
+  - Changes are kept in settings and applied to the menu.
+- **Tool modes:** a mode bar (View, Comment, Edit, Organize, Fill & Sign, Protect, Tools).
+  - **Edit:** Edit Text & Images, Prepare Form, Watermark, Header & Footer, Page Numbers, Background, Bates.
+  - **Protect:** redaction plus Apply, Sanitize, Passwords & Permissions, Sign with Certificate, Properties.
+  - **Tools:** a grouped panel of everything else.
+  - The menu's toggles now switch modes. Escape goes back to View.
+- **Appearance:**
+  - **UI Size** 80–150 % (View menu and Preferences).
+  - **Welcome screen:** cards with page-1 thumbnails, Pinned above Recent, a pin button, and a right-click menu (Open, Pin, Show in Folder, Remove).
+- **Tabs and split view:** tabs drag to a new place or move with Ctrl/Cmd+Shift+Page Up/Down. View > Split View shows two documents side by side, with a resizable divider; a click makes a pane active.
+- **Default PDF app:** Preferences > Make Folio the Default PDF App.
+  - **Windows:** opens Default apps at Folio; the installer now registers Folio there.
+  - **macOS:** shows the Finder steps.
+  - **Linux:** runs xdg-mime.
+- **Accessibility:**
+  - axe-clean (WCAG 2.1 A/AA, serious and critical) on the welcome screen, viewer, every mode and 16 dialogs, in light and dark themes
+  - darker muted text
+  - a tab bar that holds only tabs, with arrows, Home, End and Delete
+  - labels for the print and batch fields
+  - F6 / Shift+F6 between regions, and a focus ring on the page area
+- **Log:** `userData/logs/folio.log` (rotated, passwords hidden, floods limited). Help > Reveal Logs, Help > About Folio.
+- **Performance harness:** `tests/e2e/perf.spec.ts` with `FOLIO_PERF=1`. The thumbnail work moved into the worker.
+
+**Evidence:**
+- **"Command palette (Cmd/Ctrl+K) covering every action":**
+  - `command-palette.spec.ts` › "lists every menu action…":
+    - every runnable menu item's id, read from the menu itself, is in the palette, plus role items and tools
+    - Ctrl+K is the item's accelerator
+    - disabled without a document; a radio item works
+  - "runs a menu action and a comment tool…": "rpr" runs Rotate Page Right; Highlight picks the tool.
+  - `fuzzy-shortcuts.test.ts` covers the ranking.
+- **"Customizable keyboard shortcuts and a shortcut cheat sheet":** `shortcuts.spec.ts`:
+  - **Cheat sheet:** menu, tool and viewer keys, and the filter.
+  - **Editor:**
+    - Zoom In remapped to Ctrl+Alt+I; a conflict moves Ctrl+S
+    - a bare letter is refused; a tool key changes, and works
+    - every change is still there after a restart; Reset and Reset All
+  - **Unit tests:**
+    - `fuzzy-shortcuts.test.ts`: the key press to accelerator, validation and conflicts
+    - `shortcut-recorder.test.ts`: main takes the press before the menu
+    - `menu-snapshot.test.ts`
+- **"Acrobat-style tool modes…":** `modes.spec.ts`. Each mode shows its own tools and closes the others. Tools runs a menu item. Escape closes a dialog first, then goes back to View. The menu toggles agree, and the bar works from the keyboard.
+- **"Light/dark/system theme; UI scale":** the theme came in M0 and M1; UI scale is in `welcome.spec.ts` › "UI size scales the controls, not the pages…". At 125 %, the root is 20 px and the mode bar grows, while zoom and page width are unchanged. The setting survives a restart, and Preferences changes it.
+- **"Tab drag-reorder; split view":** `split-view.spec.ts`:
+  - drag and Move Tab Left/Right
+  - two panes, a click activates one, find and Comment follow the active pane, the divider moves from the keyboard, closing a pane ends the split
+  - it needs two documents
+- **"Welcome screen with recent files (thumbnails) and pinned files":** `welcome.spec.ts` › "opened files get a thumbnail; pins stay on top…":
+  - thumbnails written and shown
+  - a pin survives a restart
+  - Clear Recent keeps the pin and its thumbnail and removes the rest
+  - Unit tests: `recent-pins.test.ts` (pin order, limit, thumbnail store).
+- **"Register as a PDF handler (optional set as default)":**
+  - **Registration:** `.pdf` is associated by the installer (M0), and the installer now declares Folio's capabilities. `build:win` compiles the include.
+  - **Set as default:** `welcome.spec.ts` › "Make Folio the default PDF app…" (Settings opened, stubbed) and `default-app.test.ts` (all three systems).
+  - **Installed behaviour** is the owner's QA.
+- **"Keyboard-navigable UI with visible focus states and ARIA labels":** `accessibility.spec.ts`:
+  - axe on 27 screens (viewer, 6 modes, 16 dialogs, and the viewer, shortcuts and welcome screen in the dark theme, plus the welcome screen in light)
+  - keyboard only: open from the welcome screen, F6 through every region and back, tab-bar arrows, a mode chosen from the keyboard, Escape, Delete closes a tab
+  - every visible button has a name in every mode
+- **"Performance pass…":** `perf.spec.ts`, run three times. Typical results:
+
+  | Measure | Before | After | Budget |
+  |---|---|---|---|
+  | Startup to welcome | 636 ms | 611 ms | 1.5 s |
+  | 1500 pages: first page | 378 ms | 385 ms | 1 s |
+  | 1500 pages: longest task while opening | 135 ms | 0 ms | 200 ms |
+  | Scroll 1500 pages: frame p50 / p95 / longest | 18 / 22 / 47 ms | 18 / 22 / 37 ms | |
+  | Scroll 1500 pages: long tasks | 0 | 0 | none over 200 ms |
+  | Search 1500 pages | 4.7 s | 4.7 s | 10 s |
+  | Huge images: first page | 1.02 s | 1.00 s | 3 s |
+  | Huge images: longest task | 64 ms | 63 ms | 200 ms |
+
+  The one hotspot the profile showed, the thumbnail encoding, was M19's own.
+- **"Local log file and a Reveal logs menu item":** `logs.spec.ts` (the startup line; renderer errors kept with the password hidden; plain logs left out; Reveal Logs shows the file; About names the versions) and `logger.test.ts` (rotation, scrubbing, flood limit, an unwritable folder).
+- **Totals:**
+  - **Unit and engine:** 126 files, 829 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`: another program held the Windows clipboard during these runs, so copy tests read nothing without it), 319 tests:
+    - **Built:** 318 of 319. The keyboard-only test raced its own focus (fixed).
+    - **Packaged:** 317 of 319. The default-app test expected the development build's page, and `external.spec.ts` › "…offers Reload…" missed its toast once.
+    - **After the fixes:** the three files pass 20 of 20 on both apps (`--repeat-each=2`).
+    - **Perf harness:** run separately with `FOLIO_PERF=1`.
+
+**Found along the way** (D-003): synthetic key presses reach neither menu accelerators nor `before-input-event`; `MenuItem.click` runs role items given a window; AxeBuilder needs legacy mode in Electron. Also: the cert-sign E2E drags started off-screen once the mode bar moved the page down, and the compare-export and crop tests read state a moment too early. Fixed in the tests.
+
+**Known gaps:**
+- **Not tested on macOS or Linux:**
+  - the Finder steps and xdg-mime
+  - the native recent-file menu
+  - `before-input-event` recording on macOS, where menus see keys first; that's the reason for the main-side recorder
+- **Windows default app:** the installed RegisteredApplications entry and the Settings deep link are untested here, since that needs the installer run. A development build opens the plain Default apps page.
+- **Recording shortcuts in tests** goes through the page's own keydown. The main-side path is unit-tested; real key presses are the owner's QA.
+- **Split view:**
+  - two different documents only, side by side only
+  - the inactive pane shows no mode bar or tool panels
+  - the sidebar opens in both panes
+- **The tab close button** isn't reachable by Tab (Delete or Ctrl/Cmd+W instead), and screen readers don't announce it.
+- **Thumbnails** are page 1 as it was when the file was opened, refreshed the next time Folio opens it (once per run).
+- **The palette** shows "Not available now" for disabled items without saying why.
+- **UI Size** has no keyboard shortcut. A few sizes set in pixels (for example the sidebar width) don't scale.
+- **Screen readers** haven't been tried; that's in the QA checklist.
+
+**Manual QA checklist (owner):**
+1. **Ctrl+K** (a real key press): type "rotate", Enter. Then **Ctrl+/**:
+   - change Zoom In to Ctrl+Alt+I and press it for real
+   - record Ctrl+S on another item: Save must not run
+   - Reset All
+2. **Modes:** click through each one. Press Esc with nothing selected: back to View.
+3. **View > UI Size 150 %** on your HiDPI screen: the controls are bigger, and 100 % zoom is still the physical page size (measure a Letter page).
+4. **Welcome:** open three PDFs, quit and restart: thumbnails. Pin one, then Clear Recent: the pin stays. Right-click a card: Show in Folder.
+5. **Tabs:** drag to reorder; Ctrl+Shift+Page Down. **Split View:** two long documents, scroll both, edit in one, save.
+6. **Installed build on Windows:**
+   - install `Folio Setup 0.0.1.exe`
+   - Preferences > Make Folio the Default PDF App: Settings opens at Folio; choose it for .pdf
+   - double-click a PDF, and check "Open with"
+7. **macOS and Linux:** the default-app steps, when you have those machines.
+8. **Keyboard and screen reader:**
+   - unplug the mouse: F6 around the window, arrows in the tab bar and mode bar
+   - Narrator (or VoiceOver) reads tabs, modes and buttons sensibly
+9. **Help > Reveal Logs:** the log has startup lines and no document text.
+10. **Interop:** a file edited and saved in split view opens in Acrobat, Preview and Chrome. Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M18: Batch and automation (done on Windows, 2026-10-30)
 

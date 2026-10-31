@@ -134,6 +134,8 @@ test('keyboard only: open a file, move between regions, tabs and modes', async (
   await expect(win.locator('[data-testid="tab"][aria-selected="true"]')).toBeFocused()
   await win.keyboard.press('ArrowLeft')
   await expect.poll(selected).toBe(first)
+  // The tab takes the focus on the next frame.
+  await expect(win.locator('[data-testid="tab"][aria-selected="true"]')).toBeFocused()
 
   // The mode bar: arrows and Enter pick a mode; Escape goes back to View.
   await win.keyboard.press('F6')

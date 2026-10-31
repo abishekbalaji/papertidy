@@ -112,9 +112,12 @@ test('Make Folio the default PDF app opens the system’s settings for it', asyn
   })
   await menu('edit-preferences')
   await win.getByTestId('pref-default-app').click()
-  await expect(win.getByTestId('pref-default-app-result')).toContainText('Default apps')
-  // A development build isn't registered, so the plain Default apps page.
+  // The installed app is registered, so Settings opens at Folio; a development build isn't.
+  const packaged = await app.evaluate(({ app: a }) => a.isPackaged)
+  await expect(win.getByTestId('pref-default-app-result')).toContainText(
+    packaged ? 'Settings is open at Folio' : 'Default apps'
+  )
   expect(await app.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual([
-    'ms-settings:defaultapps'
+    packaged ? 'ms-settings:defaultapps?registeredAppUser=Folio' : 'ms-settings:defaultapps'
   ])
 })

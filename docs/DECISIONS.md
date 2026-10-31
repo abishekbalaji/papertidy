@@ -167,6 +167,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Layers:** an OCG's own `/Usage /View /ViewState OFF` hides it under View usage even when the configuration's `/AS` is gone; remove `/Usage` too. MuPDF reads the layer configuration when a document opens, so reopen after rewriting it.
   - **Colours:** gray rendered to RGB comes out a step off (`#4c4d4c`), from colour management.
 - **Chromium printing** (Electron 44, S75): SVG images print as vector, and a sheet per CSS `@page` gives each sheet the paper's size. A CSS `filter: grayscale()` rasterizes the page in print output. `PrinterInfo` has no `isDefault` in the typings.
+- **Electron and Playwright** (M19):
+  - **Synthetic key presses** (Playwright, which uses the DevTools protocol) reach the page but neither Electron's menu accelerators nor `before-input-event`. E2E tests run menu items with `MenuItem.click()` and check accelerators on the menu itself.
+  - **`MenuItem.click`** is typed only as `Function`. Called with a window, it runs role items (Quit, Full Screen) as a real click does. A menu's `popup` callback can come before a click handler, so the recent-file menu waits briefly for a choice.
+  - **AxeBuilder's default mode opens a new page,** which Electron doesn't support (`Target.createTarget: Not supported`). Use `setLegacyMode(true)`.
 - **Node and tesseract.js** (M18, S76–S78):
   - **tesseract.js in Node** starts its worker with worker_threads from `workerPath`, a file, and loads the core named by SIMD support. Bundled, its non-LSTM cores have to be aliased to the LSTM ones, and each core's `.wasm` has to sit beside the worker.
   - **Models:** it reads `langPath` as a folder (`<lang>.traineddata.gz`). With `cacheMethod: 'none'` nothing is written.
@@ -914,6 +918,52 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Fonts:** the standard 14 plus Noto Sans regular and bold. A step using any other font (a system font, Noto Serif or Mono, a script font) fails on the command line with a message naming the fonts it has.
 - **Dependencies:** none new (tesseract.js, its data and the Noto fonts were already bundled).
 
+### D-042: UX polish (M19)
+
+- **Status:** Accepted · 2026-10-30 · M19 (owner's answers to the plan's questions 1–8, all as recommended)
+- **Command palette** (View > Command Palette…, Ctrl/Cmd+K): main sends a snapshot of the live application menu (`main/menu-snapshot.ts`: each runnable item's menus, label, shortcut, enabled and checked state) and runs a chosen item as a click would (`menu:run`; role items such as Quit by their position). So it covers every menu action by construction, including ones added later. The renderer adds what isn't in the menu: the tool modes and the comment and Fill & Sign tools. Text editing (Cut, Copy, Paste, Select All) is left out, since it would act on the palette's own field. Fuzzy matching is Folio's own (`shared/fuzzy.ts`): a match in the command's name ranks above one in its menus, then tighter matches.
+- **Menu items that need a document** (`NEEDS_DOCUMENT` in `main/menu.ts`) are disabled while none is ready, so the menu, the palette and the shortcuts agree. Close Tab stays on (an error tab must close), as do Merge, Compare, Paste as New Page, creating and the batch tools.
+- **Shortcuts** (answer 2; Help > Keyboard Shortcuts…, Ctrl/Cmd+/): a cheat sheet of every menu shortcut, the comment tools' single keys and the viewer's fixed keys, with a filter and an editor.
+  - **Storage:** changes go in `settings.shortcuts`, keyed by menu item id or `tool:<id>` (`''` for none). Main applies them when it builds the menu (`withShortcuts`) and keeps the defaults for Reset.
+  - **Recording:** while recording, main takes the key press in `before-input-event` before the menu sees it (so recording Ctrl+S doesn't save, on macOS too) and sends it to the editor. The page's own keydown is a second path.
+  - **Rules:** a menu shortcut needs Ctrl/Cmd or Alt, or is a function key or Delete. A tool takes one letter. A conflict offers to move the shortcut. Undo, Redo, the palette's and the editor's own shortcuts are fixed. Shortcuts are written as CmdOrCtrl, so they work on every system.
+- **Tool modes** (answer 3): View / Comment / Edit / Organize / Fill & Sign / Protect / Tools, one at a time (`viewer/mode-store.ts`).
+  - **State:** the mode is worked out from the toolbars' own state (comment toolbar, Fill & Sign, content editing or the form designer, the organizer, redaction, the Tools panel), so the menu toggles (now mode switches), the mode bar and the palette always agree.
+  - **What each mode shows:** Edit and Protect add a row of their other actions; Tools is a grouped panel of every other tool. Both run menu items, so there is one list of actions.
+  - **Escape** goes back to View only when it has nothing nearer to do (a selection, a tool, a field, a dialog), and no other handler took the key.
+- **UI scale** (answer 1; View > UI Size, Preferences): 80–150 % sets the root font size, which every rem-based size follows. Pages are drawn in pixels from their zoom, so 100 % zoom stays the page's physical size (S79). Electron's zoom factor was the fallback; it wasn't needed.
+- **Welcome screen** (answer 6): recent files as cards with page 1, pinned files above the others.
+  - **Thumbnails:** page 1 is made by the view worker (`pagePng`), two seconds after a document opens, when the window is idle. It's kept as a PNG in `userData/thumbnails/` (named by a hash of the path, at most 300 KB) and removed with its entry, on Clear Recent and at startup.
+  - **Pins:** pinned files don't count toward the recent limit and survive Clear Recent.
+  - **Menu:** the right-click menu is native (Open, Pin/Unpin, Show in Folder, Remove).
+  - **CSP:** blob: images were already allowed (S82).
+- **Tabs and split view** (answer 4): tabs drag to a new place, or move with Ctrl/Cmd+Shift+Page Up/Down. View > Split View shows two *different* documents side by side, with a divider (draggable, or arrows when focused).
+  - **Active pane:** the active document is one of the two. A click in a pane activates it, and a tab chosen elsewhere replaces the active pane.
+  - **Tools:** only the active pane has the mode bar and tool panels, since tools are window-wide state.
+  - **Ending:** closing either document ends the split.
+- **Default PDF app** (answer 5): Preferences > Make Folio the Default PDF App.
+  - **Windows:** opens Settings > Default apps at Folio (`ms-settings:defaultapps?registeredAppUser=Folio`). Windows lets only the owner choose the default. The installer registers Folio's capabilities under RegisteredApplications (`scripts/installer.nsh`, ProgID `Folio.Document`), so it is listed there.
+  - **macOS:** shows the Finder steps (there is no API without native code).
+  - **Linux:** runs `xdg-mime default folio.desktop application/pdf`.
+- **Accessibility:**
+  - **axe** (`@axe-core/playwright`, in its legacy mode, since Electron can't open the page it uses otherwise) must find no serious or critical WCAG 2.1 A/AA problem on the welcome screen, the viewer, each mode and the main dialogs, in both themes.
+  - **Contrast:** muted text is `oklch(0.5 0 0)` in the light theme (it was 0.556, 4.35:1 on the muted background).
+  - **Tab bar:** holds only tabs. Their close buttons are mouse targets outside the accessibility tree; Delete on a focused tab, or Ctrl/Cmd+W, closes from the keyboard.
+  - **Keyboard:** the tab bar and mode bar are one tab stop each, with arrows, Home and End. F6 / Shift+F6 move between the tab bar, modes, view toolbar, sidebar and page (`focus-regions.ts`).
+- **Log** (`main/logger.ts`): `userData/logs/folio.log`, local only, rotated at 2 MB with two old files kept.
+  - **What it records:** startup, main's uncaught errors (`uncaughtExceptionMonitor`, which doesn't change what Electron does), unhandled rejections, crashed renderer and child processes, and the renderer's console warnings and errors (`console-message`).
+  - **Privacy:** anything written as a password is hidden, and lines are limited to 300 a minute. Folio never logs document text or file contents; file names and paths may appear.
+  - **Help menu:** Help > Reveal Logs shows the file; Help > About Folio names the versions.
+- **Performance** (answer 8; `tests/e2e/perf.spec.ts`, `FOLIO_PERF=1`), on the owner's Windows machine:
+  - **Budgets:**
+    - startup to the welcome screen under 1.5 s
+    - first page of the 1500-page file under 1 s (huge images: 3 s)
+    - no main-thread task over 200 ms while scrolling (rule 5)
+    - searching 1500 pages under 10 s
+  - **Results:** all were met before any change. Profiling found one hotspot, M19's own thumbnail encoding on the window's thread (128 ms when opening), now in the worker.
+  - **What remains:** a 63 ms task when the huge-image file opens is the copy of its bytes to the worker. The renderer keeps its own copy for saving, so they can't be transferred; it's within budget.
+- **Dependencies:** `@axe-core/playwright` and `axe-core` 4.14.0 (MPL-2.0), development only.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
@@ -976,6 +1026,7 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | @types/node, @types/react, @types/react-dom (dev)                                                       | 24.19.2, 19.3.0, 19.3.0                         | MIT               | Types                                                           | M0     | slice 1 |
 | comlink | 4.4.2 | Apache-2.0 | Typed RPC to the view and job workers | M0 | slice 4 |
 | sonner | 2.0.8 | MIT | Toasts | M0 | slice 7 |
+| @axe-core/playwright, axe-core (dev) | 4.14.0 | MPL-2.0 | Accessibility checks in E2E (M19): WCAG 2.1 A/AA, no serious or critical problems allowed. Tests only; nothing ships | M19 | slice 8 |
 | tsx (dev) | 4.23.15 | MIT | Runs TS scripts (`pnpm fixtures`, `test:e2e:packaged`). Its esbuild postinstall is allowed in `pnpm-workspace.yaml` | M0 | slice 5 |
 | @fontsource/dancing-script, @fontsource/great-vibes, @fontsource/caveat | 5.3.0 | OFL-1.1 (fonts and packages) | Handwriting fonts for typed signatures; only the Latin 400 woff2 files are bundled, served locally (rule 7) | M7 | slice 1 |
 | @expo-google-fonts/noto-sans, @expo-google-fonts/noto-serif, @expo-google-fonts/noto-sans-mono | 0.4.2 | MIT (packaging) and OFL-1.1 (fonts) | TTF fonts to embed in added text (M8): MuPDF has only the standard 14 built in and can't read woff2. Only regular, bold, italic and bold italic (Mono: regular, bold) are bundled, about 5.4 MB | M8 | slice 1 |

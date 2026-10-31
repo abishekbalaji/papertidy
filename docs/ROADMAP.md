@@ -485,22 +485,22 @@ A batch of 20 files that includes one corrupted file finishes the other 19 and r
 
 ### M19: UX polish
 **Commands and shortcuts**
-- [ ] Command palette (Cmd/Ctrl+K) covering every action
-- [ ] Customizable keyboard shortcuts and a shortcut cheat sheet
+- [x] Command palette (Cmd/Ctrl+K) covering every action
+- [x] Customizable keyboard shortcuts and a shortcut cheat sheet
 
 **Layout and appearance**
-- [ ] Acrobat-style tool modes: View / Comment / Edit / Organize / Fill & Sign / Protect / Tools
-- [ ] Light/dark/system theme; UI scale
-- [ ] Tab drag-reorder; split view (two documents side by side)
-- [ ] Welcome screen with recent files (thumbnails) and pinned files
+- [x] Acrobat-style tool modes: View / Comment / Edit / Organize / Fill & Sign / Protect / Tools
+- [x] Light/dark/system theme; UI scale
+- [x] Tab drag-reorder; split view (two documents side by side)
+- [x] Welcome screen with recent files (thumbnails) and pinned files
 
 **System integration**
-- [ ] Register as a PDF handler (optional "set as default")
+- [x] Register as a PDF handler (optional "set as default")
 
 **Quality**
-- [ ] Keyboard-navigable UI with visible focus states and ARIA labels
-- [ ] Performance pass: profile startup, open, scroll and search on the 1500-page and huge-image fixtures, and fix hotspots
-- [ ] Local log file and a "Reveal logs" menu item
+- [x] Keyboard-navigable UI with visible focus states and ARIA labels
+- [x] Performance pass: profile startup, open, scroll and search on the 1500-page and huge-image fixtures, and fix hotspots
+- [x] Local log file and a "Reveal logs" menu item
 
 ---
 
