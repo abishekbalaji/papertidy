@@ -18,6 +18,7 @@ const api: FolioApi = {
   platform: process.platform,
   testHooks: process.argv.includes(TEST_HOOKS_FLAG),
   files: {
+    chooseMergeInputs: (title) => invoke('files:chooseMergeInputs', title),
     reveal: (fileId) => invoke('files:reveal', fileId),
     openDialog: () => invoke('files:openDialog'),
     takePending: () => invoke('files:takePending'),
@@ -167,6 +168,7 @@ const api: FolioApi = {
     exportCertificate: (id) => invoke('identities:exportCertificate', id)
   },
   convert: {
+    officeFileToPdf: (jobId, fileId) => invoke('convert:officeFileToPdf', jobId, fileId),
     htmlToPdf: (jobId, source, options) => invoke('convert:htmlToPdf', jobId, source, options),
     officeAvailable: () => invoke('convert:officeAvailable'),
     officeToPdf: (jobId) => invoke('convert:officeToPdf', jobId),

@@ -20,6 +20,16 @@ import { parseRanges } from '@shared/page-ranges'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'
+import { BROWSER_IMAGE_TYPES, MUPDF_IMAGE_TYPES } from '@shared/convert'
+import { imageInput } from '../convert/create'
+
+const IMAGE_TYPES: readonly string[] = [...MUPDF_IMAGE_TYPES, ...BROWSER_IMAGE_TYPES]
+
+/** How a chosen file joins a merge (M21): as it is, or converted (main checks Office types). */
+function mergeKind(name: string): 'pdf' | 'image' | 'office' {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return ext === 'pdf' ? 'pdf' : IMAGE_TYPES.includes(ext) ? 'image' : 'office'
+}
 
 /** File > Merge Files… (M5): open or not. */
 export const useMergeDialog = create<{ readonly open: boolean }>(() => ({ open: false }))
@@ -120,21 +130,68 @@ function MergeForm({
     error: null,
     ranges: ''
   })
+  /**
+   * Reads chosen files; images and Office documents (M21) become PDFs first,
+   * an image one page at its own size, an Office document through
+   * LibreOffice. Progress and Cancel cover the conversions.
+   */
   const read = async (handles: readonly FileHandle[]): Promise<void> => {
-    const files: { name: string; bytes: Uint8Array }[] = []
-    for (const h of handles) {
-      try {
-        files.push({ name: h.name, bytes: new Uint8Array(await window.folio.files.read(h.id)) })
-      } catch (err) {
-        toast.error(`Couldn’t read “${h.name}”`, {
-          description: err instanceof Error ? err.message : String(err)
-        })
+    const files = await withProgress('Preparing files…', async (signal, report) => {
+      const out: { name: string; bytes: Uint8Array }[] = []
+      for (const [i, h] of handles.entries()) {
+        if (signal.aborted) break
+        const kind = mergeKind(h.name)
+        const which = handles.length > 1 ? ` (${i + 1} of ${handles.length})` : ''
+        try {
+          if (kind === 'pdf') {
+            out.push({ name: h.name, bytes: new Uint8Array(await window.folio.files.read(h.id)) })
+          } else if (kind === 'image') {
+            report(`Converting “${h.name}”${which}…`)
+            const input = await imageInput(h.name, await window.folio.files.read(h.id))
+            const r = await host.runJob(
+              (api) =>
+                api.imagesToPdf(
+                  [input],
+                  { size: 'fit', margin: 0, autoOrient: false },
+                  Comlink.proxy(() => undefined)
+                ),
+              signal
+            )
+            if (!r.ok) {
+              if (r.error.code === 'CANCELLED') break
+              throw new Error(r.error.message)
+            }
+            out.push({ name: h.name, bytes: new Uint8Array(r.value) })
+          } else {
+            report(`Converting “${h.name}” with LibreOffice${which}…`)
+            const jobId = crypto.randomUUID()
+            const onAbort = (): void => {
+              void window.folio.convert.cancel(jobId)
+            }
+            signal.addEventListener('abort', onAbort)
+            try {
+              const r = await window.folio.convert.officeFileToPdf(jobId, h.id)
+              if (!r.ok) {
+                if (r.cancelled) break
+                throw new Error(r.message)
+              }
+              out.push({ name: h.name, bytes: new Uint8Array(r.bytes) })
+            } finally {
+              signal.removeEventListener('abort', onAbort)
+            }
+          }
+        } catch (err) {
+          toast.error(`Couldn’t add “${h.name}”`, {
+            description: err instanceof Error ? err.message : String(err)
+          })
+        }
       }
-    }
+      return out
+    })
     await add(files)
   }
   const addFiles = async (): Promise<void> => {
-    await read(await window.folio.files.choosePdfs('Add Files to Merge', true))
+    await read(await window.folio.files.chooseMergeInputs('Add Files to Merge'))
   }
   const addCurrent = async (): Promise<void> => {
     if (!activeId) return
@@ -265,14 +322,20 @@ function MergeForm({
               for (const f of Array.from(e.dataTransfer.files)) {
                 const h = await window.folio.files.grantDropped(f, true)
                 if (h) handles.push(h)
-                else toast.error(`Can’t add “${f.name}”`, { description: 'Only PDF files can be merged.' })
+                else
+                  toast.error(`Can’t add “${f.name}”`, {
+                    description:
+                      'Only PDFs can be dropped here; add images and Office documents with Add Files….'
+                  })
               }
               await read(handles)
             })()
           }}
         >
           {entries.length === 0 && (
-            <li className="p-3 text-muted-foreground">Add PDFs, or drop them here.</li>
+            <li className="p-3 text-muted-foreground">
+              Add PDFs, images or Office documents, or drop PDFs here.
+            </li>
           )}
           {entries.map((e, i) => {
             const p = parsed[i]

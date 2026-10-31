@@ -196,6 +196,8 @@ export interface IpcContract {
   }
   /** M14: pick images for a new PDF (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF, WebP). Not added to recent files. */
   'files:chooseImages': { args: [title: string]; result: FileHandle[] }
+  /** M21: files to merge: PDFs, images and Office documents (granted; not recent files). */
+  'files:chooseMergeInputs': { args: [title: string]; result: FileHandle[] }
   /** M18: the saved Actions. */
   'actions:list': { args: []; result: Action[] }
   /** M18: saves (adds or replaces by id); returns it as saved (a taken name gets a number). */
@@ -299,6 +301,8 @@ export interface IpcContract {
   /** M14: an Office file (main asks which) to PDF through LibreOffice. Null when no file was chosen. */
   'convert:officeToPdf': { args: [jobId: string]; result: ConvertResult | null }
   'convert:cancel': { args: [jobId: string]; result: undefined }
+  /** M21: a granted Office file (chosen for Merge) to PDF through LibreOffice. */
+  'convert:officeFileToPdf': { args: [jobId: string, fileId: string]; result: ConvertResult }
   /** M5: pick PDFs to take pages from (insert, merge). Not added to recent files. */
   'files:choosePdfs': { args: [title: string, multiple: boolean]; result: FileHandle[] }
   'files:openRecent': { args: [path: string]; result: FileHandle | null }

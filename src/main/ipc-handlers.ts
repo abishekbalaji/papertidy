@@ -1,6 +1,6 @@
 import { ConvertError, htmlToPdf } from './html-to-pdf'
 import { convertOffice, findSoffice, OFFICE_EXTENSIONS, OfficeError } from './office'
-import { sanitizeHtmlPdfOptions, webAddress } from '@shared/convert'
+import { BROWSER_IMAGE_TYPES, MUPDF_IMAGE_TYPES, sanitizeHtmlPdfOptions, webAddress } from '@shared/convert'
 import { randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promises as fsp } from 'node:fs'
@@ -322,6 +322,23 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return { handle: grants.grant(p), size: st.size, modified: st.mtimeMs }
   })
 
+  handle('files:chooseMergeInputs', async (event, title) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const images = [...MUPDF_IMAGE_TYPES, ...BROWSER_IMAGE_TYPES]
+    const opts: OpenDialogOptions = {
+      title: expectString(title).slice(0, 100),
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'PDFs, images and Office documents', extensions: ['pdf', ...images, ...OFFICE_EXTENSIONS] },
+        { name: 'PDF documents', extensions: ['pdf'] },
+        { name: 'Images', extensions: images },
+        { name: 'Office documents (with LibreOffice)', extensions: [...OFFICE_EXTENSIONS] }
+      ]
+    }
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (res.canceled) return []
+    return res.filePaths.map((p) => grants.grant(p))
+  })
   handle('files:chooseImages', async (event, title) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const opts: OpenDialogOptions = {
@@ -459,6 +476,33 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     }
   })
   handle('convert:officeAvailable', async () => (await findSoffice()) !== null)
+  handle('convert:officeFileToPdf', async (_e, jobId, fileId) => {
+    const h = grants.get(expectString(fileId))
+    const ext = h ? extname(h.path).slice(1).toLowerCase() : ''
+    if (!h || !(OFFICE_EXTENSIONS as readonly string[]).includes(ext))
+      return { ok: false, cancelled: false, message: 'Not an Office document Folio can convert.' }
+    const soffice = await findSoffice()
+    if (!soffice)
+      return {
+        ok: false,
+        cancelled: false,
+        message: 'Office documents need LibreOffice, which isn’t installed.'
+      }
+    const c = startConversion(jobId)
+    try {
+      const bytes = await convertOffice(soffice, h.path, c.signal)
+      return {
+        ok: true,
+        name: `${basename(h.path, extname(h.path))}.pdf`,
+        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      }
+    } catch (err) {
+      const cancelled = c.signal.aborted || (err instanceof OfficeError && err.cancelled)
+      return { ok: false, cancelled, message: err instanceof Error ? err.message : String(err) }
+    } finally {
+      conversions.delete(expectString(jobId).slice(0, 100))
+    }
+  })
   handle('convert:officeToPdf', async (event, jobId) => {
     const soffice = await findSoffice()
     if (!soffice) return { ok: false, cancelled: false, message: 'LibreOffice isn’t installed.' }

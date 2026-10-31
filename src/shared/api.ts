@@ -38,6 +38,8 @@ export interface FolioApi {
   /** True only when launched with --folio-test-hooks (E2E). */
   readonly testHooks: boolean
   readonly files: {
+    /** M21: PDFs, images and Office documents to merge. */
+    chooseMergeInputs(title: string): Promise<FileHandle[]>
     /** M21: shows the file in the system's file manager. */
     reveal(fileId: string): Promise<undefined>
     openDialog(): Promise<FileHandle[]>
@@ -162,6 +164,8 @@ export interface FolioApi {
     exportCertificate(id: string): Promise<string | null>
   }
   readonly convert: {
+    /** M21: a granted Office file to PDF (Merge). */
+    officeFileToPdf(jobId: string, fileId: string): Promise<ConvertResult>
     htmlToPdf(
       jobId: string,
       source: { kind: 'file' } | { kind: 'url'; url: string },

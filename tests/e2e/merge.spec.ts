@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
 import { launchApp, stubDialogs } from './launch'
@@ -116,4 +119,33 @@ test('the current document can be added, with its unsaved changes', async () => 
   await dialog().getByRole('button', { name: 'Merge', exact: true }).click()
   await expect(win.getByTestId('tab')).toHaveCount(2)
   await expect(win.getByTestId('page-indicator')).toHaveText('1 / 10')
+})
+
+test('images and Office documents join a merge as pages (M21)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'folio-e2e-merge-'))
+  writeFileSync(join(dir, 'report.docx'), 'not really Word')
+  app = await launchApp({ env: { FOLIO_SOFFICE: join(__dirname, '../fixtures/fake-soffice.cjs') } })
+  win = await app.firstWindow()
+  await expect(win.getByTestId('welcome')).toBeVisible()
+  await menu('file-merge')
+  // A generated JPEG and a hand-made WebP (tests/fixtures/README.md).
+  const jpg = join(__dirname, '../fixtures/generated/images/sample.jpg')
+  const webp = join(__dirname, '../fixtures/images/sample.webp')
+  await stubDialogs(app, { open: [fixture('simple').path, jpg, webp, join(dir, 'report.docx')] })
+  await dialog().getByRole('button', { name: 'Add Files…' }).click()
+  await expect(entries()).toHaveCount(4)
+  await expect(entries().nth(1)).toContainText('sample.jpg1 page')
+  await expect(entries().nth(2)).toContainText('sample.webp1 page')
+  await expect(entries().nth(3)).toContainText('report.docx')
+  await dialog().getByRole('button', { name: 'Merge', exact: true }).click()
+  await expect(dialog()).toBeHidden()
+  await expect(win.getByTestId('tab')).toHaveText(/Merged\.pdf/)
+  const count = async (): Promise<number> =>
+    win.evaluate(async () => {
+      const t = window.__folioTest
+      const r = await t?.pageSizes(t.activeDoc() ?? '')
+      return r?.ok ? r.value.length : 0
+    })
+  // simple.pdf's 2 pages, one per image, and the converted document's one.
+  await expect.poll(count).toBe(5)
 })
