@@ -167,6 +167,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Layers:** an OCG's own `/Usage /View /ViewState OFF` hides it under View usage even when the configuration's `/AS` is gone; remove `/Usage` too. MuPDF reads the layer configuration when a document opens, so reopen after rewriting it.
   - **Colours:** gray rendered to RGB comes out a step off (`#4c4d4c`), from colour management.
 - **Chromium printing** (Electron 44, S75): SVG images print as vector, and a sheet per CSS `@page` gives each sheet the paper's size. A CSS `filter: grayscale()` rasterizes the page in print output. `PrinterInfo` has no `isDefault` in the typings.
+- **Electron 44 fetches its binary lazily** (M20 review): the first `require('electron')` downloads it, and there's no install script. A fresh install has no `dist/` until then, so anything that runs Electron goes through `require('electron')`. pnpm 11 asks about its build anyway: `allowBuilds: electron: false`.
+- **Radix menus** (M21): a modal `ContextMenu` hides the rest of the page with `aria-hidden` while it stays focusable, which is serious for axe. Folio's context menus are `modal={false}`.
 - **SVG:** MuPDF's WASM build can't open SVG (`cannot find document handler for file type: 'image/svg+xml'`) (M20, S83).
 - **Electron and Playwright** (M19):
   - **Synthetic key presses** (Playwright, which uses the DevTools protocol) reach the page but neither Electron's menu accelerators nor `before-input-event`. E2E tests run menu items with `MenuItem.click()` and check accelerators on the menu itself.
@@ -342,6 +344,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
   `files:read`/`files:save` take an id. IPC senders must be the app origin.
 - **Consequences:** A compromised renderer could still read any `.pdf` by forging a drop, which is accepted. Arbitrary non-PDF files are unreachable.
+- **M21:** Merge accepts images and Office documents through its file dialog (main grants them), but dropped files still have to be PDFs. Widening drops would let a forged drop read any document.
 
 ### D-014: Viewer architecture
 
@@ -999,6 +1002,32 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Not yet run:** the owner creates the private repository and pushes. Until then, CI and the macOS and Linux packages are unverified.
 - **Local Linux build** (answer 3): none. CI builds and tests macOS and Linux.
 - **D-012 amended** (answer 2): the test hooks stay in release builds, behind `--folio-test-hooks`, so the packaged E2E tests check the real artifact.
+- **Dependencies:** none new.
+
+### D-044: Review follow-ups (M21)
+
+- **Status:** Accepted · 2026-10-31 · M21 (owner's answers to the plan's questions 1–6, all as recommended). These are the five follow-ups earlier modules had left for M19 and M19 didn't do, found by the review after M20.
+- **Render-cache budget:** Preferences > Memory for drawn pages, 256 MB to 4 GB (M1's `renderCacheMB`, applied at once).
+- **Select All** (answer 2): Ctrl/Cmd+A in the page area and Edit > Select All select the whole document's text, as Acrobat does: from the first page with text to the last.
+  - **Long runs:** loading page text for a long selection (copying, marking up) shows progress with Cancel after 200 ms (rule 5).
+  - **Markup:** marking up more than 50 pages asks first.
+  - **Drawing:** only visible pages draw the selection, so 1500 pages are no slower to select.
+- **Context menus** (answer 1): Radix `ContextMenu` from the bundled `radix-ui`, themed and keyboard-accessible (Shift+F10 and the Menu key open it). They're **not modal**: a modal one hides the rest of the window from screen readers while it stays focusable (axe: aria-hidden-focus). Each item runs the same action as its menu command.
+  - **Page area:** on selected text, on an annotation (selected first), or on the page.
+  - **Thumbnails and organizer pages:** the page actions.
+  - **Tabs:** Close, Close Others, Show in Folder (`files:reveal`, granted files only), Copy Path.
+  - **Hit testing:** annotation overlays let the pointer through to the page, so the page's own hit test (registered per document by the annotation pointer handler) finds the annotation under a right-click.
+- **Marquee** (answer 3): in Comment mode with the Select tool, a drag from blank page space draws a box and selects the annotations it touches on that page. Blank means no annotation hit and no text within text selection's 24 pt start tolerance. Replies and pop-ups go with their parents; Shift adds.
+- **Vertices** (answer 6): a selected polyline or polygon shows a handle per vertex instead of box handles.
+  - **Editing:** drag a handle, or focus it and use the arrows (Shift: 10 pt). Each move is one "Move Vertex" undo step, `setVertices` (S86: MuPDF keeps the style and redraws).
+  - **Not included:** adding or removing vertices.
+- **Annotation clipboard** (answer 4): Folio's own, in memory for the session.
+  - **What a copy is** (S85): a one-page PDF of grafted annotation dictionaries, appearances included, so it works between documents in different workers and copies image stamps, signatures and ink exactly.
+  - **What's left out:** /P, /Popup, /IRT, /Parent, /StructParent and /OC; the name is made anew. The page records the source page's transform, so a paste can put the group where it was.
+  - **Paste:** grafts them onto the current page, places the group in page space and keeps it on the page. It re-syncs MuPDF's page cache (S37). Pasting on the copy's own page offsets each paste by 10 pt; on any other page, the copy lands where it was.
+  - **Cut** deletes only once the copy has succeeded.
+  - **Not copied:** form fields and links.
+- **Merge, non-PDF** (answer 5): images become one page each at their own size (as Create PDF from Images), and Office documents go through LibreOffice when it's installed (`convert:officeFileToPdf`, for a file the Merge dialog granted). Dropping files on Merge still takes PDFs only (D-013).
 - **Dependencies:** none new.
 
 ### Amendments to D-014 (viewer) from M2

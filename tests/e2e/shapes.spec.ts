@@ -151,8 +151,8 @@ test('drawing on a /Rotate 90 page lands where it was drawn', async () => {
 })
 
 test('a polygon’s vertices: drag one, undo; nudge one from the keyboard (M21)', async () => {
+  // open() is already in Comment mode, settled (another click would re-fit the page).
   await open('simple')
-  await win.getByTestId('mode-comment').click()
   await win.getByTestId('tool-polygon').click()
   await clickAt(0, [100, 400])
   await clickAt(0, [200, 400])

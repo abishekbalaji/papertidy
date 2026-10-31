@@ -519,6 +519,16 @@ A batch of 20 files that includes one corrupted file finishes the other 19 and r
 
 ---
 
+### M21: Review follow-ups
+Found by the review after M20: follow-ups earlier modules left for M19 that M19 didn't do (D-044).
+- [x] Render-cache budget in Preferences (M1's follow-up)
+- [x] Select All in the whole document, with progress for long copies (M2)
+- [x] Context menus: page area, thumbnails and organizer, tabs (M2)
+- [x] Annotations: marquee select, polyline and polygon vertex editing, copy, cut and paste across documents (M4)
+- [x] Merge images and Office documents (M5)
+
+---
+
 ## Experimental (only after Phase 3)
 
 ### X1: Edit existing text in place

@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M20 is done on Windows. The roadmap's phases are complete. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** owner pushes and runs the M20 QA checklist (in the M20 log below). After that, the experimental modules (X1, X2) or fixes from CI.
+- **Current module:** M21 (the review's follow-ups) is done on Windows, and so are the roadmap's phases. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
+- **Next action:** owner pushes, then runs the M20 and M21 QA checklists (in their logs below). After that, the experimental modules (X1, X2) or fixes from CI.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
   3. QA for M0–M20.
-  4. The follow-ups earlier modules left for M19 that M19 didn't do (see "Review after M20" below): build them, or cut them.
+  4. QA for M21.
 
 ## Environment
 
@@ -50,6 +50,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `folio` CLI with 7 commands in plain Node or Folio's runtime, packaged with launchers; D-041 |
 | M19 UX polish | done (Windows) | Command palette over the live menu, shortcut cheat sheet and editor, tool modes, UI size, welcome thumbnails and pins, tab reorder, split view, default PDF app, axe-clean accessibility with F6 regions, local log, performance harness; D-042 |
 | M20 Packaging | done (Windows; CI pending) | Icon, packages for all three OSes (0.1.0, unsigned), licence files, @smoke suite on the package, GitHub Actions matrix (first run waits for a push), docs/INSTALL.md; D-012 kept; D-043 |
+| M21 Review follow-ups | done (Windows) | Cache budget in Preferences, Select All in the document, context menus, annotation marquee, vertex editing, copy/cut/paste across documents, merging images and Office files; D-044 |
 | X1 Edit text in place | todo | |
 | X2 PDF to DOCX | todo | |
 
@@ -667,6 +668,63 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### M21: Review follow-ups (done on Windows, 2026-10-31)
+
+**Built** (the five items "Review after M20" found missing):
+- **Preferences > Memory for drawn pages:** 256 MB to 4 GB, applied at once.
+- **Select All:** the whole document's text (Ctrl/Cmd+A, Edit > Select All).
+  - Long copies and markups show progress with Cancel.
+  - Marking up more than 50 pages asks first.
+- **Right-click menus:**
+  - **Page area:** on text (Copy, Select All, Highlight, Underline, Strikethrough, Find); on an annotation (Copy, Cut, Delete, Properties…, Flatten); on the page (Paste Annotations, Select All, Rotate Page Right/Left, Add Bookmark Here).
+  - **Thumbnails and organizer pages:** Rotate, Duplicate, Extract…, Insert Blank Pages…, Delete.
+  - **Tabs:** Close, Close Others, Show in Folder, Copy Path.
+  - Shift+F10 and the Menu key open them.
+- **Annotations:**
+  - **Marquee select:** in Comment mode, from blank space; Shift adds.
+  - **Vertex handles** on polylines and polygons: drag, or arrow keys.
+  - **Copy, cut and paste** within a document and between documents: pasted where they were, or offset on their own page; selected; one undo step.
+- **Merge** takes images (one page each) and Office documents (through LibreOffice), with progress and Cancel.
+
+**Evidence:**
+- **Cache budget:** `welcome.spec.ts` › "Preferences: the memory for drawn pages…" (the viewer's budget goes from 512 MB to 2 GB at once).
+- **Select All:** `selection.spec.ts`:
+  - "Select All (Ctrl+A) selects the whole document's text…": pages 1–4 of `textFeatures`, the empty page 5 left out, the copied text in order.
+  - "Select All on 1500 pages…": the selection spans 1–1500. Copying shows "Copying… page n of 1500" and Cancel copies nothing. Highlighting asks first, and Cancel adds nothing.
+- **Context menus:**
+  - `context-menu.spec.ts`: text (Copy works), an annotation (selected, Delete), the page (Rotate Page Right turns that page, Shift+F10 opens it), a thumbnail (Rotate Right turns that page only), a tab (Show in Folder, Copy Path, Close Others).
+  - The open menu is in the axe scan (`accessibility.spec.ts`).
+- **Marquee:** `marquee.spec.ts`: four rectangles; a box selects the left two, Shift adds the right two, and a click clears. `annot-geometry.test.ts` covers `annotationsInBox`.
+- **Vertices:**
+  - `shapes.spec.ts` › "a polygon's vertices…": vertex handles and no box handles, a drag with a preview, "Move Vertex", undo, and Shift+→ moving 10 pt.
+  - `annotations.test.ts` › setVertices (S86: style kept, redrawn, one undo, bad input refused).
+- **Copy and paste:**
+  - `annot-clipboard.test.ts` (S85): into another engine, types, places, colours and text kept, appearance streams and new names in the saved file, one undo; placed and kept on the page; form fields not copied.
+  - `annot-clipboard.spec.ts`: Ctrl+C, Ctrl+V into another document, two pastes on the same page at +10 and +20, Ctrl+X, and Paste from the menu.
+- **Merge:** `merge.spec.ts` › "images and Office documents join a merge…": a PDF, a JPEG, a WebP and a .docx (fake LibreOffice) make 5 pages.
+- **Totals:**
+  - **Unit and engine:** 128 files, 838 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+    - **Packaged** (0.1.0, rebuilt): 332 passed, 4 skipped (perf).
+    - **Built:** 330 of 331 passed (5 skipped). The new vertex test clicked Comment again after `open()` had already entered it, which re-fit the page while it was drawing. Fixed; `shapes.spec.ts` then passed 15 of 15 (`--repeat-each=3`).
+
+**Known gaps:**
+- **Vertices:** no adding or removing them.
+- **The annotation clipboard** lasts for the session and is Folio's only: other apps can't paste annotations.
+- **Marquee** works on one page at a time, as the selection does.
+- **The context menus** cover the page area, thumbnails, organizer and tabs. The sidebar's other panels (comments list, attachments, layers) keep their own buttons; bookmarks already had a menu.
+- **Find "…"** uses the selection's first 200 characters.
+
+**Manual QA checklist (owner):**
+1. **Preferences:** set Memory for drawn pages to 2 GB, then scroll a big document back and forth.
+2. **Ctrl+A on a long real document**, then Ctrl+C: the progress toast appears, and the whole text pastes into a text editor.
+3. **Right-click** text, an annotation, blank page space, a thumbnail and a tab (a touchpad two-finger tap too), and Shift+F10.
+4. **Comment mode:**
+   - drag a box round some annotations; Shift adds
+   - draw a polygon and move its corners with the mouse and the arrows
+5. **Copy a placed signature and an image stamp** to another document: they look the same there. Save it, then open it in Acrobat, Preview and Chrome. Acrobat ☐ Preview ☐ Chrome ☐
+6. **Merge** a PDF, a photo and a Word file (with LibreOffice installed). The merged file opens in Acrobat, Preview and Chrome.
+
 ### Review after M20 (2026-10-31)
 
 A full review of docs, code, rules and dependencies, at the owner's request.
@@ -701,7 +759,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **E2E:** 320 built and 321 packaged pass (the skips are the perf tests, and the packaged-only test in the built run).
 - **The package:** rebuilt with `pnpm build:os`.
 
-**Missed: follow-ups earlier modules left for M19 that M19 didn't do** (open, the owner's call):
+**Missed: follow-ups earlier modules left for M19 that M19 didn't do.** All five were built in M21 (above):
 - **Context menu** (right-click: Copy, Select All…): M2's follow-up.
 - **Select All in the whole document** (Ctrl+A now selects the current page): M2.
 - **Render-cache budget in Preferences** (the setting exists; no UI): M1.
