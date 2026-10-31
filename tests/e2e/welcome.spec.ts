@@ -149,3 +149,15 @@ test('no thumbnail for a password-protected file; saving over a file drops its t
   await win.waitForTimeout(3500)
   expect(thumbs(userData)).toEqual([])
 })
+
+test('Preferences: the memory for drawn pages changes the cache budget at once', async () => {
+  await start(makeTempDir('folio-e2e-welcome-'), [fixture('simple').path])
+  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const budget = () => win.evaluate((id) => window.__folioTest?.viewer(id)?.cache.budget, doc)
+  expect(await budget()).toBe(512 * 1024 * 1024)
+  await menu('edit-preferences')
+  await win.getByTestId('pref-cache').selectOption('2048')
+  await win.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(budget).toBe(2048 * 1024 * 1024)
+})

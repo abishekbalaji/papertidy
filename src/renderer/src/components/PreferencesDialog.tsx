@@ -18,6 +18,9 @@ import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/ocr'
 
 const INTERVALS = [5, 15, 30, 60, 120, 300, 600] as const
 
+/** M21: the render cache's sizes offered (M1's budget; 512 MB to start). */
+const CACHE_SIZES_MB = [256, 512, 1024, 2048, 4096] as const
+
 const intervalLabel = (s: number): string =>
   s < 60 ? `Every ${s} seconds` : s === 60 ? 'Every minute' : `Every ${s / 60} minutes`
 
@@ -37,6 +40,7 @@ export function PreferencesDialog({
   const [library, setLibrary] = useState<SignatureLibrary | null>(null)
   const [ocrLangs, setOcrLangs] = useState<readonly string[]>(settings.ocrLanguages)
   const [uiScale, setUiScale] = useState(settings.uiScale)
+  const [cacheMB, setCacheMB] = useState(settings.renderCacheMB)
   const [defaultApp, setDefaultApp] = useState<{ ok: boolean; message: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -56,7 +60,8 @@ export function PreferencesDialog({
       encryptSignatures: encrypt,
       flattenSignaturesOnSave: flatten,
       ocrLanguages: ocrLangs,
-      uiScale
+      uiScale,
+      renderCacheMB: cacheMB
     })
     onClose()
   }
@@ -98,6 +103,32 @@ export function PreferencesDialog({
               ))}
             </select>
             <span className="text-xs text-muted-foreground">Pages keep their zoom.</span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="pref-cache">Memory for drawn pages</Label>
+              <select
+                id="pref-cache"
+                data-testid="pref-cache"
+                className="h-8 rounded-md border bg-background px-2 text-sm"
+                value={cacheMB}
+                onChange={(e) => {
+                  setCacheMB(Number(e.target.value))
+                }}
+              >
+                {[...new Set([...CACHE_SIZES_MB, cacheMB])]
+                  .sort((a, b) => a - b)
+                  .map((mb) => (
+                    <option key={mb} value={mb}>
+                      {mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              More keeps more pages ready to show, for quicker scrolling back and forth; less leaves more
+              memory for other programs. Shared by all open documents.
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
