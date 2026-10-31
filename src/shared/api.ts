@@ -38,6 +38,8 @@ export interface FolioApi {
   /** True only when launched with --folio-test-hooks (E2E). */
   readonly testHooks: boolean
   readonly files: {
+    /** M21: shows the file in the system's file manager. */
+    reveal(fileId: string): Promise<undefined>
     openDialog(): Promise<FileHandle[]>
     /** For drag-drop: grants access to a dropped `File` (PDFs only). */
     grantDropped(file: File, asSource?: boolean): Promise<FileHandle | null>

@@ -448,6 +448,8 @@ export interface IpcContract {
   'app:makeDefault': { args: []; result: { readonly ok: boolean; readonly message: string } }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
+  /** M21: shows a file Folio was given in the system's file manager (a tab's Show in Folder). */
+  'files:reveal': { args: [fileId: string]; result: undefined }
   /** M19: pins or unpins a recent file (by its path, which must be in the list). */
   'recent:pin': { args: [path: string, pinned: boolean]; result: RecentFile[] }
   /** M19: removes a file from the list (and its thumbnail). */

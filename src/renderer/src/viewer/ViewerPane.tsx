@@ -29,6 +29,7 @@ import { CommentToolbar } from './annotations/CommentToolbar'
 import { PropertiesPanel } from './annotations/PropertiesPanel'
 import { useTools } from './annotations/tool-store'
 import { ModeActions, ModeBar, ToolsPanel } from './ModeBar'
+import { PageContextMenu } from './context/menus'
 import { useToolsPanelOpen } from './mode-store'
 import { Organizer } from './organizer/Organizer'
 import { useOrganizer } from './core/organizer-store'
@@ -241,9 +242,11 @@ export function ViewerPane({
           docs={docs}
           onOutlineActivate={onOutlineActivate}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Viewer docId={docId} render={render} commands={commands} invert={night} />
-        </div>
+        <PageContextMenu docId={docId} render={render} commands={commands} docs={docs}>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Viewer docId={docId} render={render} commands={commands} invert={night} />
+          </div>
+        </PageContextMenu>
         {/* Open with the Comment toolbar, so selecting never changes the layout (and the zoom). */}
         {!inactive && (
           <>

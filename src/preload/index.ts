@@ -18,6 +18,7 @@ const api: FolioApi = {
   platform: process.platform,
   testHooks: process.argv.includes(TEST_HOOKS_FLAG),
   files: {
+    reveal: (fileId) => invoke('files:reveal', fileId),
     openDialog: () => invoke('files:openDialog'),
     takePending: () => invoke('files:takePending'),
     grantDropped: (file, asSource = false) => {

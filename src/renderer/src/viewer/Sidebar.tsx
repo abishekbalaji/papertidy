@@ -70,7 +70,13 @@ export function Sidebar({
       </div>
       <div className="min-h-0 flex-1">
         {sidebarTab === 'thumbnails' ? (
-          <Thumbnails docId={docId} view={view} render={render} sidebarWidth={sidebarWidth} />
+          <Thumbnails
+            docId={docId}
+            view={view}
+            render={render}
+            commands={commands}
+            sidebarWidth={sidebarWidth}
+          />
         ) : sidebarTab === 'outline' ? (
           <BookmarkPanel docId={docId} render={render} commands={commands} onActivate={onOutlineActivate} />
         ) : sidebarTab === 'annotations' ? (

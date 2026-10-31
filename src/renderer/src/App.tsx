@@ -81,6 +81,7 @@ import { CommandPalette, commandPalette } from './components/CommandPalette'
 import { installEscapeToView, modes } from './viewer/mode-store'
 import { split, useSplit } from './state/split'
 import { installFocusRegions } from './focus-regions'
+import { TabContextMenu } from './viewer/context/menus'
 import { ShortcutsDialog, shortcutsDialog } from './components/ShortcutsDialog'
 import { runDialog } from './viewer/batch/run-batch'
 import { WatchFolderDialog } from './viewer/batch/WatchFolderDialog'
@@ -682,68 +683,69 @@ function TabBar({
       onDrop={drop}
     >
       {tabs.map((t, i) => (
-        <div
-          key={t.id}
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData(TAB_DRAG, t.id)
-            e.dataTransfer.effectAllowed = 'move'
-          }}
-          onDragOver={(e) => {
-            over(e, i)
-          }}
-          onDragEnd={() => {
-            setDropAt(null)
-          }}
-          className={cn(
-            'group flex h-8 max-w-56 shrink-0 items-center rounded-t-md border border-b-0 text-sm',
-            dropAt === i && 'shadow-[inset_3px_0_0_var(--color-ring)]',
-            dropAt === i + 1 && i === tabs.length - 1 && 'shadow-[inset_-3px_0_0_var(--color-ring)]',
-            t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
-          )}
-        >
-          {/* The tab itself; its close button sits beside it, not inside (one control each). */}
+        <TabContextMenu key={t.id} tab={t} tabs={tabs} unsaved={unsaved}>
           <div
-            role="tab"
-            data-testid="tab"
-            data-doc-id={t.id}
-            aria-selected={t.id === activeId}
-            tabIndex={t.id === activeId ? 0 : -1}
-            title={t.untitled ? `${t.handle.name} (not saved yet)` : t.handle.path}
-            className="flex h-full min-w-0 cursor-default items-center gap-2 rounded-t-md pr-1 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onMouseDown={(e) => {
-              if (e.button === 1) void unsaved.closeTab(t.id)
-              else docs.activate(t.id)
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(TAB_DRAG, t.id)
+              e.dataTransfer.effectAllowed = 'move'
             }}
-          >
-            {t.status.kind === 'password' ? (
-              <Lock className="size-3.5 shrink-0" aria-label="Locked" />
-            ) : t.status.kind === 'error' ? (
-              <TriangleAlert className="size-3.5 shrink-0 text-destructive" aria-label="Error" />
-            ) : (
-              <FileText className="size-3.5 shrink-0" aria-hidden />
+            onDragOver={(e) => {
+              over(e, i)
+            }}
+            onDragEnd={() => {
+              setDropAt(null)
+            }}
+            className={cn(
+              'group flex h-8 max-w-56 shrink-0 items-center rounded-t-md border border-b-0 text-sm',
+              dropAt === i && 'shadow-[inset_3px_0_0_var(--color-ring)]',
+              dropAt === i + 1 && i === tabs.length - 1 && 'shadow-[inset_-3px_0_0_var(--color-ring)]',
+              t.id === activeId ? 'bg-background' : 'bg-muted text-muted-foreground hover:bg-background/60'
             )}
-            <span className={cn('truncate', t.untitled && 'italic')}>{t.handle.name}</span>
-            <DirtyDot tabId={t.id} ready={t.status.kind === 'ready'} />
-          </div>
-          {/* A mouse target: keyboards close the focused tab with Delete (or Ctrl/Cmd+W), and a
-              tablist may only hold tabs. */}
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden
-            className="mr-2 rounded p-0.5 opacity-60 hover:bg-accent hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            aria-label={`Close ${t.handle.name}`}
-            onMouseDown={(e) => {
-              e.stopPropagation()
-            }}
-            onClick={() => {
-              void unsaved.closeTab(t.id)
-            }}
           >
-            <X className="size-3.5" />
-          </button>
-        </div>
+            {/* The tab itself; its close button sits beside it, not inside (one control each). */}
+            <div
+              role="tab"
+              data-testid="tab"
+              data-doc-id={t.id}
+              aria-selected={t.id === activeId}
+              tabIndex={t.id === activeId ? 0 : -1}
+              title={t.untitled ? `${t.handle.name} (not saved yet)` : t.handle.path}
+              className="flex h-full min-w-0 cursor-default items-center gap-2 rounded-t-md pr-1 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onMouseDown={(e) => {
+                if (e.button === 1) void unsaved.closeTab(t.id)
+                else docs.activate(t.id)
+              }}
+            >
+              {t.status.kind === 'password' ? (
+                <Lock className="size-3.5 shrink-0" aria-label="Locked" />
+              ) : t.status.kind === 'error' ? (
+                <TriangleAlert className="size-3.5 shrink-0 text-destructive" aria-label="Error" />
+              ) : (
+                <FileText className="size-3.5 shrink-0" aria-hidden />
+              )}
+              <span className={cn('truncate', t.untitled && 'italic')}>{t.handle.name}</span>
+              <DirtyDot tabId={t.id} ready={t.status.kind === 'ready'} />
+            </div>
+            {/* A mouse target: keyboards close the focused tab with Delete (or Ctrl/Cmd+W), and a
+              tablist may only hold tabs. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              className="mr-2 rounded p-0.5 opacity-60 hover:bg-accent hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label={`Close ${t.handle.name}`}
+              onMouseDown={(e) => {
+                e.stopPropagation()
+              }}
+              onClick={() => {
+                void unsaved.closeTab(t.id)
+              }}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </TabContextMenu>
       ))}
     </nav>
   )

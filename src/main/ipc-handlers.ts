@@ -500,6 +500,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   })
 
+  handle('files:reveal', (_e, id) => {
+    const h = grants.get(expectString(id))
+    if (h) shell.showItemInFolder(h.path)
+    return undefined
+  })
   handle('files:save', async (_e, id, bytes, opts) => {
     const h = grants.get(expectString(id))
     if (!h) return { ok: false, code: 'NOT_GRANTED', message: 'File was not opened through Folio' }

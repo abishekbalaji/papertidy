@@ -23,6 +23,7 @@ import type { CommandBus } from '../../state/commands'
 import { displaySize } from '../core/layout'
 import type { RenderJob } from '../core/scheduler'
 import type { RenderService } from '../render-service'
+import { PagesContextMenu } from '../context/menus'
 import { ThumbCanvas } from '../Thumbnails'
 import { useLabels } from '../labels-store'
 import { navigation } from '../view-actions'
@@ -533,60 +534,62 @@ export function Organizer({
           )
         }}
       >
-        <div style={{ height: totalHeight, position: 'relative' }}>
-          {visible.map((page) => {
-            const b = thumbBox(page)
-            const isSel = selected.has(page)
-            return (
-              <div
-                key={page}
-                role="option"
-                aria-selected={isSel}
-                aria-label={`Page ${page + 1}`}
-                data-testid="organizer-page"
-                data-page={page}
-                className={cn(
-                  'absolute flex flex-col items-center rounded-md',
-                  isSel && 'bg-primary/15',
-                  page === focus && 'outline-2 outline-offset-0 outline-primary/60 outline-dashed'
-                )}
-                style={{
-                  left: g.left + (page % g.cols) * g.cellW + 2,
-                  top: PAD + Math.floor(page / g.cols) * g.cellH + 2,
-                  width: g.cellW - 4,
-                  height: g.cellH - 4
-                }}
-              >
-                <div style={{ marginTop: b.y - (PAD + Math.floor(page / g.cols) * g.cellH) - 2 }}>
-                  <ThumbCanvas
-                    version={pageVersion(view, page)}
-                    render={render}
-                    docId={docId}
-                    page={page}
-                    rotation={rotation}
-                    scale={scaleFor(page)}
-                    width={b.w}
-                    height={b.h}
-                    tick={tick}
-                    current={isSel}
-                  />
+        <PagesContextMenu docId={docId} commands={commands} testId="organizer-context-menu">
+          <div style={{ height: totalHeight, position: 'relative' }}>
+            {visible.map((page) => {
+              const b = thumbBox(page)
+              const isSel = selected.has(page)
+              return (
+                <div
+                  key={page}
+                  role="option"
+                  aria-selected={isSel}
+                  aria-label={`Page ${page + 1}`}
+                  data-testid="organizer-page"
+                  data-page={page}
+                  className={cn(
+                    'absolute flex flex-col items-center rounded-md',
+                    isSel && 'bg-primary/15',
+                    page === focus && 'outline-2 outline-offset-0 outline-primary/60 outline-dashed'
+                  )}
+                  style={{
+                    left: g.left + (page % g.cols) * g.cellW + 2,
+                    top: PAD + Math.floor(page / g.cols) * g.cellH + 2,
+                    width: g.cellW - 4,
+                    height: g.cellH - 4
+                  }}
+                >
+                  <div style={{ marginTop: b.y - (PAD + Math.floor(page / g.cols) * g.cellH) - 2 }}>
+                    <ThumbCanvas
+                      version={pageVersion(view, page)}
+                      render={render}
+                      docId={docId}
+                      page={page}
+                      rotation={rotation}
+                      scale={scaleFor(page)}
+                      width={b.w}
+                      height={b.h}
+                      tick={tick}
+                      current={isSel}
+                    />
+                  </div>
+                  <span className="mt-1 text-xs tabular-nums text-muted-foreground">
+                    {labels && labels[page] !== String(page + 1)
+                      ? `${labels[page] ?? ''} (${page + 1})`
+                      : page + 1}
+                  </span>
                 </div>
-                <span className="mt-1 text-xs tabular-nums text-muted-foreground">
-                  {labels && labels[page] !== String(page + 1)
-                    ? `${labels[page] ?? ''} (${page + 1})`
-                    : page + 1}
-                </span>
-              </div>
-            )
-          })}
-          {marker && (
-            <div
-              data-testid="organizer-drop-marker"
-              className="pointer-events-none absolute w-1 rounded bg-primary"
-              style={{ left: marker.x, top: marker.y, height: marker.h }}
-            />
-          )}
-        </div>
+              )
+            })}
+            {marker && (
+              <div
+                data-testid="organizer-drop-marker"
+                className="pointer-events-none absolute w-1 rounded bg-primary"
+                style={{ left: marker.x, top: marker.y, height: marker.h }}
+              />
+            )}
+          </div>
+        </PagesContextMenu>
       </div>
       {drag && (
         <div

@@ -42,6 +42,16 @@ type Gesture =
  * clears the annotation selection and selects text as before. Runs in the
  * capture phase, ahead of the text-selection handlers on the same element.
  */
+/**
+ * Each document's annotation hit test (client point → the annotation under it),
+ * for the page's right-click menu (M21): overlays let the pointer through, so
+ * the menu can't tell from the event's target.
+ */
+export const annotationHitTests = new Map<
+  string,
+  (clientX: number, clientY: number) => { readonly page: number; readonly annot: AnnotInfo } | null
+>()
+
 export function useAnnotationPointer(
   scrollRef: RefObject<HTMLDivElement | null>,
   docId: string,
@@ -68,6 +78,7 @@ export function useAnnotationPointer(
       const hit = hitAnnotation(pageAnnots(at.page), at.pt, GRAB_PX * ptPerPx(l.layout))
       return hit ? { page: at.page, pt: at.pt, annot: hit } : null
     }
+    annotationHitTests.set(docId, hitAt)
 
     const begin = (e: PointerEvent, g: Gesture): void => {
       gesture = g
@@ -249,6 +260,7 @@ export function useAnnotationPointer(
     el.addEventListener('pointerup', onUp)
     window.addEventListener('keydown', onKey, true)
     return () => {
+      if (annotationHitTests.get(docId) === hitAt) annotationHitTests.delete(docId)
       el.removeEventListener('pointerdown', onDown, true)
       el.removeEventListener('pointermove', onMove, true)
       el.removeEventListener('pointerup', onUpCapture, true)

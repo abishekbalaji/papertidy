@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils'
 import { displaySize } from './core/layout'
 import type { RenderJob } from './core/scheduler'
 import type { RenderService } from './render-service'
+import type { CommandBus } from '../state/commands'
+import { PagesContextMenu } from './context/menus'
 import { navigation } from './view-actions'
 import { useUi } from './ui-store'
 import type { TabView } from './view-store'
@@ -49,11 +51,14 @@ export function Thumbnails({
   docId,
   view,
   render,
+  commands,
   sidebarWidth
 }: {
   docId: string
   view: TabView
   render: RenderService
+  /** For the page actions in the right-click menu (M21). */
+  commands: CommandBus
   sidebarWidth: number
 }): React.JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -157,39 +162,41 @@ export function Thumbnails({
         setScrollTop(e.currentTarget.scrollTop)
       }}
     >
-      <div style={{ height: totalHeight, position: 'relative' }}>
-        {visible.map((it) => (
-          <button
-            key={it.page}
-            type="button"
-            data-testid="thumbnail"
-            data-page={it.page}
-            aria-label={`Page ${it.page + 1}`}
-            aria-current={it.page === view.page ? 'page' : undefined}
-            className="absolute flex flex-col items-center gap-1 outline-none"
-            style={{ top: it.top, left: (sidebarWidth - it.width) / 2, width: it.width }}
-            onClick={() => {
-              navigation.goTo(docId, it.page)
-            }}
-          >
-            <ThumbCanvas
-              version={pageVersion(view, it.page)}
-              render={render}
-              docId={docId}
-              page={it.page}
-              rotation={rotation}
-              scale={scaleFor(it.page)}
-              width={it.width}
-              height={it.height}
-              tick={tick}
-              current={it.page === view.page}
-            />
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {labels?.[it.page] ?? it.page + 1}
-            </span>
-          </button>
-        ))}
-      </div>
+      <PagesContextMenu docId={docId} commands={commands} testId="thumbnail-context-menu">
+        <div style={{ height: totalHeight, position: 'relative' }}>
+          {visible.map((it) => (
+            <button
+              key={it.page}
+              type="button"
+              data-testid="thumbnail"
+              data-page={it.page}
+              aria-label={`Page ${it.page + 1}`}
+              aria-current={it.page === view.page ? 'page' : undefined}
+              className="absolute flex flex-col items-center gap-1 outline-none"
+              style={{ top: it.top, left: (sidebarWidth - it.width) / 2, width: it.width }}
+              onClick={() => {
+                navigation.goTo(docId, it.page)
+              }}
+            >
+              <ThumbCanvas
+                version={pageVersion(view, it.page)}
+                render={render}
+                docId={docId}
+                page={it.page}
+                rotation={rotation}
+                scale={scaleFor(it.page)}
+                width={it.width}
+                height={it.height}
+                tick={tick}
+                current={it.page === view.page}
+              />
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {labels?.[it.page] ?? it.page + 1}
+              </span>
+            </button>
+          ))}
+        </div>
+      </PagesContextMenu>
     </div>
   )
 }

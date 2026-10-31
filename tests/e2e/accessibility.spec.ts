@@ -44,6 +44,15 @@ test('no serious or critical axe problems: welcome, viewer, every mode, the dial
   }
 
   await check('viewer')
+  // The right-click menu (M21).
+  await win
+    .getByTestId('page-slot')
+    .first()
+    .click({ button: 'right', position: { x: 40, y: 40 } })
+  await expect(win.getByTestId('page-context-menu')).toBeVisible()
+  await check('context menu')
+  await win.keyboard.press('Escape')
+  await expect(win.getByTestId('page-context-menu')).toBeHidden()
   for (const m of ['comment', 'edit', 'organize', 'fill', 'protect', 'tools']) {
     await win.getByTestId(`mode-${m}`).click()
     await check(`mode ${m}`)
