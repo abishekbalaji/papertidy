@@ -42,40 +42,44 @@ const hits = (needle: string, from = 0, to = 1): Promise<number> =>
     [doc, needle, from, to] as const
   )
 
-test('acceptance: a scanned document becomes searchable from the no-text hint; copy returns the recognized text; undo puts it back', async () => {
-  await open('scanned')
-  const requests: string[] = []
-  win.on('request', (r) => requests.push(r.url()))
-  await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
-  await win.getByTestId('no-text-ocr').first().click()
-  await expect(win.getByTestId('ocr-dialog')).toBeVisible()
-  await expect(win.getByTestId('ocr-pages-withoutText')).toBeChecked()
-  await expect(win.getByTestId('ocr-lang-eng')).toBeChecked()
-  await win.getByTestId('ocr-go').click()
-  await expect(win.getByText('Text recognized on 2 pages.')).toBeVisible({ timeout: 60_000 })
-  await expect(win.getByTestId('no-text-hint')).toHaveCount(0)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+test(
+  'acceptance: a scanned document becomes searchable from the no-text hint; copy returns the recognized text; undo puts it back',
+  { tag: '@smoke' },
+  async () => {
+    await open('scanned')
+    const requests: string[] = []
+    win.on('request', (r) => requests.push(r.url()))
+    await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
+    await win.getByTestId('no-text-ocr').first().click()
+    await expect(win.getByTestId('ocr-dialog')).toBeVisible()
+    await expect(win.getByTestId('ocr-pages-withoutText')).toBeChecked()
+    await expect(win.getByTestId('ocr-lang-eng')).toBeChecked()
+    await win.getByTestId('ocr-go').click()
+    await expect(win.getByText('Text recognized on 2 pages.')).toBeVisible({ timeout: 60_000 })
+    await expect(win.getByTestId('no-text-hint')).toHaveCount(0)
+    expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
 
-  // Searchable: each page's words are found on that page.
-  expect(await hits('Scanned page one', 0, 1)).toBe(1)
-  expect(await hits('Scanned page two', 1, 2)).toBe(1)
-  // Find selects the hit; copying gives the recognized words.
-  await menu('edit-find')
-  await win.getByTestId('find-input').fill('Scanned page one')
-  await expect(win.getByTestId('find-count')).toHaveText('1 of 1')
-  await win.getByTestId('viewer-scroll').focus()
-  await win.keyboard.press('Control+C')
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Scanned page one')
-  await win.getByTestId('find-input').press('Escape')
+    // Searchable: each page's words are found on that page.
+    expect(await hits('Scanned page one', 0, 1)).toBe(1)
+    expect(await hits('Scanned page two', 1, 2)).toBe(1)
+    // Find selects the hit; copying gives the recognized words.
+    await menu('edit-find')
+    await win.getByTestId('find-input').fill('Scanned page one')
+    await expect(win.getByTestId('find-count')).toHaveText('1 of 1')
+    await win.getByTestId('viewer-scroll').focus()
+    await win.keyboard.press('Control+C')
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Scanned page one')
+    await win.getByTestId('find-input').press('Escape')
 
-  // Only Folio's own files were loaded (rule 7).
-  expect(requests.filter((u) => !/^(folio|blob|data):/.test(u))).toEqual([])
+    // Only Folio's own files were loaded (rule 7).
+    expect(requests.filter((u) => !/^(folio|blob|data):/.test(u))).toEqual([])
 
-  // Undo: the scan has no text again.
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
-  await expect.poll(() => hits('Scanned page one')).toBe(0)
-  await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
-})
+    // Undo: the scan has no text again.
+    await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+    await expect.poll(() => hits('Scanned page one')).toBe(0)
+    await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
+  }
+)
 
 test('Cancel stops recognition and changes nothing', async () => {
   await open('scanned')

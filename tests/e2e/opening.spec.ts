@@ -171,7 +171,7 @@ test.describe('opening files', () => {
   })
 })
 
-test('a PDF on the command line opens at startup', async () => {
+test('a PDF on the command line opens at startup', { tag: '@smoke' }, async () => {
   const app = await launchApp({ args: [fixture('outline').path] })
   try {
     const win = await app.firstWindow()
@@ -182,7 +182,7 @@ test('a PDF on the command line opens at startup', async () => {
   }
 })
 
-test('a second launch forwards its file to the running app and exits', async () => {
+test('a second launch forwards its file to the running app and exits', { tag: '@smoke' }, async () => {
   const userData = makeTempDir('folio-single-')
   const app = await launchApp({ userDataDir: userData })
   try {

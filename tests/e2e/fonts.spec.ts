@@ -18,7 +18,7 @@ test.afterAll(async () => {
   await app.close()
 })
 
-test('bundled fonts load from the app under the CSP', async () => {
+test('bundled fonts load from the app under the CSP', { tag: '@smoke' }, async () => {
   for (const id of ['noto-sans', 'noto-serif-bold-italic', 'noto-sans-mono'] as const) {
     const r = await win.evaluate((i) => window.__folioTest?.fontBytes({ kind: 'bundled', id: i }), id)
     expect(r?.length, id).toBeGreaterThan(300_000)

@@ -77,39 +77,43 @@ function onSheet(x: number, y: number): [number, number] {
 const centre = (r: readonly number[]): [number, number] =>
   onSheet(((r[0] ?? 0) + (r[2] ?? 0)) / 2, ((r[1] ?? 0) + (r[3] ?? 0)) / 2)
 
-test('a range with copies to the chosen printer: Letter sheets, the A4 page turned, vector', async () => {
-  await open(fixture('printMix').path)
-  await menu('file-print')
-  const dlg = win.getByTestId('print-dialog')
-  await expect(dlg.getByTestId('print-printer')).toHaveValue('Folio Test Printer')
-  // The first page is Letter: Letter is suggested.
-  await expect(dlg.getByTestId('print-paper')).toHaveValue('Letter')
-  await dlg.getByTestId('print-printer').selectOption('Office Laser')
-  await dlg.getByTestId('print-range').fill('2-3')
-  await dlg.getByTestId('print-copies').fill('2')
-  await dlg.getByTestId('print-collate').uncheck()
-  // The preview shows the A4 landscape page turned onto the portrait sheet.
-  await expect(dlg.getByTestId('print-preview-page')).toHaveAttribute('data-rotate', '90')
-  await dlg.getByTestId('print-go').click()
-  await expect(dlg).toHaveCount(0)
+test(
+  'a range with copies to the chosen printer: Letter sheets, the A4 page turned, vector',
+  { tag: '@smoke' },
+  async () => {
+    await open(fixture('printMix').path)
+    await menu('file-print')
+    const dlg = win.getByTestId('print-dialog')
+    await expect(dlg.getByTestId('print-printer')).toHaveValue('Folio Test Printer')
+    // The first page is Letter: Letter is suggested.
+    await expect(dlg.getByTestId('print-paper')).toHaveValue('Letter')
+    await dlg.getByTestId('print-printer').selectOption('Office Laser')
+    await dlg.getByTestId('print-range').fill('2-3')
+    await dlg.getByTestId('print-copies').fill('2')
+    await dlg.getByTestId('print-collate').uncheck()
+    // The preview shows the A4 landscape page turned onto the portrait sheet.
+    await expect(dlg.getByTestId('print-preview-page')).toHaveAttribute('data-rotate', '90')
+    await dlg.getByTestId('print-go').click()
+    await expect(dlg).toHaveCount(0)
 
-  const { pdf, bytes, sent } = await job(1)
-  expect(sent).toMatchObject({
-    system: false,
-    options: { printer: 'Office Laser', copies: 2, collate: false, paper: 'Letter', grayscale: false }
-  })
-  expect(pdf.countPages()).toBe(2)
-  for (let i = 0; i < 2; i++) {
-    const [x0, y0, x1, y1] = pdf.loadPage(i).getBounds()
-    expect([Math.round(x1 - x0), Math.round(y1 - y0)]).toEqual([612, 792])
+    const { pdf, bytes, sent } = await job(1)
+    expect(sent).toMatchObject({
+      system: false,
+      options: { printer: 'Office Laser', copies: 2, collate: false, paper: 'Letter', grayscale: false }
+    })
+    expect(pdf.countPages()).toBe(2)
+    for (let i = 0; i < 2; i++) {
+      const [x0, y0, x1, y1] = pdf.loadPage(i).getBounds()
+      expect([Math.round(x1 - x0), Math.round(y1 - y0)]).toEqual([612, 792])
+    }
+    // Text went to the printer as outlines (vector): nothing to extract, no images.
+    const text = pdf.loadPage(0).toStructuredText('preserve-whitespace').asText()
+    expect(text).toBe('')
+    expect(bytes.toString('latin1')).not.toMatch(/\/Subtype\s*\/Image/)
+    await expect(win.getByText('Sent 2 pages to the printer')).toBeVisible()
+    pdf.destroy()
   }
-  // Text went to the printer as outlines (vector): nothing to extract, no images.
-  const text = pdf.loadPage(0).toStructuredText('preserve-whitespace').asText()
-  expect(text).toBe('')
-  expect(bytes.toString('latin1')).not.toMatch(/\/Subtype\s*\/Image/)
-  await expect(win.getByText('Sent 2 pages to the printer')).toBeVisible()
-  pdf.destroy()
-})
+)
 
 test('comments and form fields on and off; the no-Print note never; grayscale; print as image', async () => {
   await open(fixture('printMix').path)

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 
-test('main window opens and renders the app shell', async () => {
+test('main window opens and renders the app shell', { tag: '@smoke' }, async () => {
   const app = await launchApp()
   try {
     const win = await app.firstWindow()

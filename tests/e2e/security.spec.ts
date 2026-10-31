@@ -19,7 +19,7 @@ test('renderer is served from the app origin', () => {
   expect(win.url()).toBe('folio://app/index.html')
 })
 
-test('renderer has no Node access', async () => {
+test('renderer has no Node access', { tag: '@smoke' }, async () => {
   const result = await win.evaluate(() => ({
     require: typeof (globalThis as Record<string, unknown>)['require'],
     process: typeof (globalThis as Record<string, unknown>)['process'],
@@ -64,7 +64,7 @@ test('renderer has no Node access', async () => {
 // eval restrictions, so eval blocking can't be observed from here. Instead we
 // assert the exact header the app serves (unit-tested in security.test.ts) and
 // that it is enforced (an injected inline script does not run).
-test('strict CSP is served and enforced', async () => {
+test('strict CSP is served and enforced', { tag: '@smoke' }, async () => {
   const result = await win.evaluate(async () => {
     const res = await fetch(location.href)
     const marker = '__inlineRan'

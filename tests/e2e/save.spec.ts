@@ -69,36 +69,40 @@ async function orientations(path: string): Promise<('portrait' | 'landscape')[]>
   )
 }
 
-test('Save writes the edit into the same file (incremental, .bak kept) and the document is clean', async () => {
-  const f = copyOf('simple')
-  const docId = await open(f.path)
-  expect(await enabled('file-save')).toBe(false)
+test(
+  'Save writes the edit into the same file (incremental, .bak kept) and the document is clean',
+  { tag: '@smoke' },
+  async () => {
+    const f = copyOf('simple')
+    const docId = await open(f.path)
+    expect(await enabled('file-save')).toBe(false)
 
-  await rotate(docId)
-  await expect.poll(() => enabled('file-save')).toBe(true)
-  await menu('file-save')
-  await expect(win.getByText('Saved doc.pdf')).toBeVisible()
-  await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)
-  await expect.poll(() => enabled('file-save')).toBe(false)
+    await rotate(docId)
+    await expect.poll(() => enabled('file-save')).toBe(true)
+    await menu('file-save')
+    await expect(win.getByText('Saved doc.pdf')).toBeVisible()
+    await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)
+    await expect.poll(() => enabled('file-save')).toBe(false)
 
-  const first = readFileSync(f.path)
-  expect(first.length).toBeGreaterThan(f.original.length)
-  expect(first.subarray(0, f.original.length).equals(f.original)).toBe(true) // appended update
-  expect(readFileSync(`${f.path}.bak`).equals(f.original)).toBe(true)
-  expect(await orientations(f.path)).toEqual(['landscape', 'portrait'])
+    const first = readFileSync(f.path)
+    expect(first.length).toBeGreaterThan(f.original.length)
+    expect(first.subarray(0, f.original.length).equals(f.original)).toBe(true) // appended update
+    expect(readFileSync(`${f.path}.bak`).equals(f.original)).toBe(true)
+    expect(await orientations(f.path)).toEqual(['landscape', 'portrait'])
 
-  // A second save (a full rewrite, D-003) is valid too; .bak now holds the first save.
-  await rotate(docId)
-  await menu('file-save')
-  await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)
-  await expect.poll(() => readFileSync(`${f.path}.bak`).equals(first)).toBe(true)
-  expect(await orientations(f.path)).toEqual(['portrait', 'portrait']) // 180°
+    // A second save (a full rewrite, D-003) is valid too; .bak now holds the first save.
+    await rotate(docId)
+    await menu('file-save')
+    await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)
+    await expect.poll(() => readFileSync(`${f.path}.bak`).equals(first)).toBe(true)
+    expect(await orientations(f.path)).toEqual(['portrait', 'portrait']) // 180°
 
-  // Undo past the save makes the document unsaved again.
-  await win.getByTestId('viewer-scroll').click({ position: { x: 5, y: 5 } })
-  await win.keyboard.press('Control+Z')
-  await expect.poll(async () => (await edit(docId))?.dirty).toBe(true)
-})
+    // Undo past the save makes the document unsaved again.
+    await win.getByTestId('viewer-scroll').click({ position: { x: 5, y: 5 } })
+    await win.keyboard.press('Control+Z')
+    await expect.poll(async () => (await edit(docId))?.dirty).toBe(true)
+  }
+)
 
 test('with "keep .bak" off, no backup is written', async () => {
   const f = copyOf('simple')
