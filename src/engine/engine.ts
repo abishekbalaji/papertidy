@@ -35,6 +35,7 @@ import { joinLines, searchPage } from '@shared/text'
 import { PageTextCache, extractLines } from './text'
 import { readAnnotations, provideMupdf } from './annotations'
 import { exportXfdf } from './xfdf'
+import { copyAnnotations, type CopiedAnnotations } from './annot-clipboard'
 import { looksLikePdf, openSource } from './source'
 import { readLabelRanges } from './labels'
 import { attachmentBytes, listAttachments } from './attachments'
@@ -724,6 +725,22 @@ export class Engine {
   }
 
   /** All annotations as XFDF (File > Export Annotations, M4). */
+  /** M21: a copy of annotations of one page (a small PDF), for pasting anywhere; null when none can be copied. */
+  copyAnnotations(
+    docId: string,
+    page: number,
+    ids: readonly number[]
+  ): EngineResult<CopiedAnnotations | null> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (page < 0 || page >= d.doc.countPages()) return fail('NO_SUCH_PAGE')
+    try {
+      return ok(copyAnnotations(d.doc, page, ids))
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')

@@ -204,7 +204,7 @@ export function deleteWithReplies(doc: Mupdf.PDFDocument, pageIndex: number, ids
 let nameSeq = 0
 
 /** A unique /NM for a new annotation (XFDF import matches on it). */
-function uniqueName(): string {
+export function uniqueName(): string {
   nameSeq = (nameSeq + 1) % 1e6
   return `folio-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}-${nameSeq}`
 }
@@ -328,7 +328,7 @@ export function canResize(a: Mupdf.PDFAnnotation): boolean {
 }
 
 /** A PDF date string for "now" (/M), written directly so the appearance stays as it is. */
-function pdfNow(): string {
+export function pdfNow(): string {
   const d = new Date()
   const p = (n: number): string => String(n).padStart(2, '0')
   return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`
@@ -351,7 +351,7 @@ function shiftPairs(
 }
 
 /** Page-space point to PDF user space (the inverse of getTransform). */
-function toUser(m: Mupdf.Matrix, x: number, y: number): [number, number] {
+export function toUser(m: Mupdf.Matrix, x: number, y: number): [number, number] {
   const [a, b, c, d, e, f] = m
   const det = a * d - b * c || 1
   return [((x - e) * d - (y - f) * c) / det, ((y - f) * a - (x - e) * b) / det]
@@ -384,23 +384,36 @@ export function moveAnnotations(
   const now = doc.newString(pdfNow())
   for (const annot of page.getAnnotations()) {
     if (!moving.has(idOf(annot))) continue
-    const obj = annot.getObject()
-    for (const key of ['Rect', 'QuadPoints', 'Vertices', 'L', 'CL']) {
-      const moved = shiftPairs(doc, obj.get(key), ux, uy)
-      if (moved) obj.put(key, moved)
-    }
-    const ink = obj.get('InkList')
-    if (ink.isArray()) {
-      const strokes = doc.newArray()
-      for (let i = 0; i < ink.length; i++) strokes.push(shiftPairs(doc, ink.get(i), ux, uy) ?? doc.newArray())
-      obj.put('InkList', strokes)
-    }
-    const popup = obj.get('Popup')
-    if (popup.isDictionary()) {
-      const r = shiftPairs(doc, popup.get('Rect'), ux, uy)
-      if (r) popup.put('Rect', r)
-    }
-    obj.put('M', now)
+    shiftAnnotationObject(doc, annot.getObject(), ux, uy)
+    annot.getObject().put('M', now)
+  }
+}
+
+/**
+ * Moves one annotation dictionary's geometry by a PDF user-space offset
+ * (its own appearance moves with its /Rect): /Rect, /QuadPoints,
+ * /Vertices, /L, /CL, /InkList and its pop-up's /Rect.
+ */
+export function shiftAnnotationObject(
+  doc: Mupdf.PDFDocument,
+  obj: Mupdf.PDFObject,
+  ux: number,
+  uy: number
+): void {
+  for (const key of ['Rect', 'QuadPoints', 'Vertices', 'L', 'CL']) {
+    const moved = shiftPairs(doc, obj.get(key), ux, uy)
+    if (moved) obj.put(key, moved)
+  }
+  const ink = obj.get('InkList')
+  if (ink.isArray()) {
+    const strokes = doc.newArray()
+    for (let i = 0; i < ink.length; i++) strokes.push(shiftPairs(doc, ink.get(i), ux, uy) ?? doc.newArray())
+    obj.put('InkList', strokes)
+  }
+  const popup = obj.get('Popup')
+  if (popup.isDictionary()) {
+    const r = shiftPairs(doc, popup.get('Rect'), ux, uy)
+    if (r) popup.put('Rect', r)
   }
 }
 

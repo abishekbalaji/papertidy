@@ -1,3 +1,4 @@
+import { pasteAnnotations } from './annot-clipboard'
 import type * as Mupdf from 'mupdf'
 import { addMark } from './redact'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
@@ -830,6 +831,20 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     run(doc, cmd) {
       setLineEnds(doc, cmd.page, cmd.id, cmd.line)
     },
+    touches: (cmd) => ({ pages: [cmd.page], text: false })
+  },
+  pasteAnnotations: {
+    label: (cmd) => plural(cmd.count, 'Paste Annotation', 'Paste Annotations'),
+    permission: 'annotate',
+    // The copies are written into /Annots directly (S37).
+    resync: true,
+    check(doc, cmd) {
+      if (cmd.page < 0 || cmd.page >= doc.countPages()) return 'NO_SUCH_PAGE'
+      if (cmd.data.byteLength === 0 || cmd.data.byteLength > 64 * 1024 * 1024) return 'UNSUPPORTED'
+      if (cmd.at && !(Number.isFinite(cmd.at[0]) && Number.isFinite(cmd.at[1]))) return 'UNSUPPORTED'
+      return null
+    },
+    run: (doc, cmd) => pasteAnnotations(doc, cmd.page, cmd.data, cmd.at),
     touches: (cmd) => ({ pages: [cmd.page], text: false })
   },
   setVertices: {

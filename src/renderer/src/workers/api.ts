@@ -103,6 +103,16 @@ export interface ViewWorkerApi {
   pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]>
   annotationIndex(docId: string, from: number, to: number): EngineResult<AnnotInfo[]>
   exportXfdf(docId: string, href: string): EngineResult<{ xml: string; count: number }>
+  /** M21: annotations as a small PDF to paste anywhere (null when none can be copied). */
+  copyAnnotations(
+    docId: string,
+    page: number,
+    ids: readonly number[]
+  ): EngineResult<{
+    bytes: Uint8Array
+    count: number
+    bounds: readonly [number, number, number, number]
+  } | null>
   probe(bytes: Uint8Array, password?: string): EngineResult<{ pageCount: number }>
   currentBytes(docId: string): EngineResult<Uint8Array>
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>

@@ -283,6 +283,20 @@ export class EngineHost {
     return this.withSlot(docId, (slot) => slot.api.probe(bytes, password))
   }
 
+  copyAnnotations(
+    docId: string,
+    page: number,
+    ids: readonly number[]
+  ): Promise<
+    EngineResult<{
+      bytes: Uint8Array
+      count: number
+      bounds: readonly [number, number, number, number]
+    } | null>
+  > {
+    return this.withSlot(docId, (slot) => slot.api.copyAnnotations(docId, page, ids))
+  }
+
   exportXfdf(docId: string, href: string): Promise<EngineResult<{ xml: string; count: number }>> {
     return this.withSlot(docId, (slot) => slot.api.exportXfdf(docId, href))
   }

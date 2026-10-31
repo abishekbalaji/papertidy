@@ -14,6 +14,7 @@ import type { DocumentController, Tab } from '../../state/documents'
 import type { UnsavedGuard } from '../../state/unsaved'
 import { deleteSelectedAnnotations, flattenAnnotations } from '../annotations/actions'
 import { annotSelection } from '../annotations/annotation-store'
+import { annotClipboard } from '../annotations/clipboard'
 import { markupSelection } from '../annotations/markup'
 import { annotationHitTests } from '../annotations/useAnnotationPointer'
 import { organizer } from '../core/organizer-store'
@@ -124,6 +125,13 @@ export function PageContextMenu({
         )}
         {target.kind === 'annot' && (
           <>
+            <ContextMenuItem onSelect={() => void annotClipboard.copy(render.host, docId)}>
+              Copy <ContextMenuShortcut>{ctrl}C</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={() => void annotClipboard.cut(render.host, commands, docId)}>
+              Cut <ContextMenuShortcut>{ctrl}X</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
             <ContextMenuItem
               onSelect={() => {
                 deleteSelectedAnnotations(commands, docId)
@@ -147,6 +155,18 @@ export function PageContextMenu({
         )}
         {target.kind === 'page' && (
           <>
+            <ContextMenuItem
+              disabled={!annotClipboard.has()}
+              title={annotClipboard.has() ? undefined : 'Copy annotations first'}
+              onSelect={() => {
+                // Onto the page that was right-clicked.
+                navigation.goTo(docId, target.page)
+                void annotClipboard.paste(commands, docId)
+              }}
+            >
+              Paste Annotations <ContextMenuShortcut>{ctrl}V</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
             <ContextMenuItem onSelect={() => void selectAll(render, docId, pageCount)}>
               Select All <ContextMenuShortcut>{ctrl}A</ContextMenuShortcut>
             </ContextMenuItem>

@@ -457,6 +457,18 @@ export type EditCommand =
       readonly rect: readonly [number, number, number, number]
     }
   | {
+      /**
+       * M21: pastes annotations copied with copyAnnotations (a one-page PDF)
+       * onto a page: the group's top-left at `at` (page space), or where it
+       * was on its own page when null.
+       */
+      readonly kind: 'pasteAnnotations'
+      readonly page: number
+      readonly data: Uint8Array
+      readonly at: ShapePoint | null
+      readonly count: number
+    }
+  | {
       /** M21: moves a polyline's or polygon's vertices (all of them, in order). */
       readonly kind: 'setVertices'
       readonly page: number

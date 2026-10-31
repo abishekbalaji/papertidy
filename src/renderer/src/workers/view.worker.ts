@@ -75,6 +75,7 @@ const api: ViewWorkerApi = {
   pageAnnotations: (docId, pageIndex) => getEngine().pageAnnotations(docId, pageIndex),
   annotationIndex: (docId, from, to) => getEngine().annotationIndex(docId, from, to),
   exportXfdf: (docId, href) => getEngine().exportXfdf(docId, href),
+  copyAnnotations: (docId, page, ids) => getEngine().copyAnnotations(docId, page, ids),
   probe: (bytes, password) => getEngine().probe(bytes, password),
   pageLabels: (docId) => getEngine().pageLabels(docId),
   attachments: (docId) => getEngine().attachments(docId),

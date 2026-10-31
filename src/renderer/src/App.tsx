@@ -81,6 +81,7 @@ import { CommandPalette, commandPalette } from './components/CommandPalette'
 import { installEscapeToView, modes } from './viewer/mode-store'
 import { split, useSplit } from './state/split'
 import { installFocusRegions } from './focus-regions'
+import { annotClipboard } from './viewer/annotations/clipboard'
 import { TabContextMenu } from './viewer/context/menus'
 import { ShortcutsDialog, shortcutsDialog } from './components/ShortcutsDialog'
 import { runDialog } from './viewer/batch/run-batch'
@@ -432,12 +433,40 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     void window.folio.files.takePending().then((files) => docs.open(files))
     // Edit > Copy and Ctrl+C fire a DOM copy event; copy the PDF selection
     // unless the user is copying from a text field.
+    // Copy: the selected text, else the selected annotations (M21). Cut and
+    // paste act on annotations; a text field keeps its own.
+    const annotsSelected = (): string | null => {
+      const id = useDocuments.getState().activeId
+      const sel = annotSelection.get()
+      return id && sel.docId === id && sel.ids.length > 0 ? id : null
+    }
     const onCopy = (e: ClipboardEvent): void => {
-      if (isEditable(document.activeElement) || !selection.hasText()) return
+      if (isEditable(document.activeElement)) return
+      if (selection.hasText()) {
+        e.preventDefault()
+        void copySelection(render)
+        return
+      }
+      const id = annotsSelected()
+      if (!id) return
       e.preventDefault()
-      void copySelection(render)
+      void annotClipboard.copy(render.host, id)
+    }
+    const onCut = (e: ClipboardEvent): void => {
+      const id = annotsSelected()
+      if (isEditable(document.activeElement) || !id) return
+      e.preventDefault()
+      void annotClipboard.cut(render.host, commands, id)
+    }
+    const onPaste = (e: ClipboardEvent): void => {
+      const id = useDocuments.getState().activeId
+      if (isEditable(document.activeElement) || !id || !views.get(id) || !annotClipboard.has()) return
+      e.preventDefault()
+      void annotClipboard.paste(commands, id)
     }
     document.addEventListener('copy', onCopy)
+    document.addEventListener('cut', onCut)
+    document.addEventListener('paste', onPaste)
     // Windows/Linux: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z come here (the menu only
     // displays them), so text fields keep their native undo. macOS uses the menu.
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -511,6 +540,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
       offOpen()
       offMenu()
       document.removeEventListener('copy', onCopy)
+      document.removeEventListener('cut', onCut)
+      document.removeEventListener('paste', onPaste)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [docs, render, commands, saves, unsaved])
