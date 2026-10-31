@@ -88,6 +88,8 @@ function start(): void {
       height: 860,
       show: false,
       title: 'Folio',
+      // Windows and macOS take the icon from the app itself; Linux window managers need it set.
+      ...(process.platform === 'linux' ? { icon: windowIcon() } : {}),
       webPreferences: {
         ...SECURE_WEB_PREFERENCES,
         preload: join(__dirname, '../preload/index.js'),
@@ -334,6 +336,13 @@ function startLog(): Logger {
     log.error('main', `Unhandled rejection: ${describeError(reason)}`)
   })
   return log
+}
+
+/** The Linux window icon: beside the app when packaged, from build/ in development. */
+function windowIcon(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(__dirname, '..', '..', 'build', 'icons', '512x512.png')
 }
 
 /** The OS account name: the default author of new annotations (M4). */

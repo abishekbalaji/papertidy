@@ -13,6 +13,9 @@ files:
 extraResources:
   - from: out/cli
     to: cli
+  # The window icon on Linux, where Electron doesn't take it from the executable (M20).
+  - from: build/icons/512x512.png
+    to: icon.png
 asar: true
 fileAssociations:
   # name is the Windows ProgID; scripts/installer.nsh registers it as Folio's capability (M19).
@@ -35,6 +38,7 @@ mac:
       arch: [arm64, x64]
   category: public.app-category.productivity
 linux:
+  icon: build/icons
   target:
     - AppImage
     - deb

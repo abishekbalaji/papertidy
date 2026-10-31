@@ -13,6 +13,8 @@ export default tseslint.config(
       'tests/fixtures/generated/**',
       // A stand-in program (plain Node CommonJS), not part of the TypeScript project.
       'tests/fixtures/fake-soffice.cjs',
+      // Plain Electron script with no TS project (`pnpm icon`).
+      'scripts/make-icon.cjs',
       'test-results/**',
       'playwright-report/**'
     ]
