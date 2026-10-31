@@ -5,6 +5,7 @@ import type { RecoveryAutosaver } from './state/recovery'
 import type {} from './test-hooks-types'
 import { useDocuments } from './state/documents'
 import { annotSelection } from './viewer/annotations/annotation-store'
+import { selection, useSelection } from './viewer/selection/selection'
 import { edits } from './state/edits'
 import { typedSignature } from './viewer/sign/typed'
 import { createOcrPool } from './ocr/ocr-pool'
@@ -62,6 +63,11 @@ export function installTestHooks(
       return { docId, page, ids: [...ids] }
     },
     activeDoc: () => useDocuments.getState().activeId,
+    textSelection: () => {
+      const { docId } = useSelection.getState()
+      const r = docId ? selection.range(docId) : null
+      return r ? { docId, from: r[0].page, to: r[1].page } : null
+    },
     edit: (docId) => edits.get(docId),
     canvasPixel(x, y) {
       const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="viewer-canvas"]')

@@ -64,6 +64,8 @@ export interface FolioTestHooks {
   annotSelection(): { docId: string | null; page: number; ids: readonly number[] }
   /** The id of the active tab (= engine docId), or null. */
   activeDoc(): string | null
+  /** M21: the text selection's first and last page (null when none). */
+  textSelection(): { docId: string | null; from: number; to: number } | null
   /** The edit state the renderer holds for a document (undo labels, dirty, version). */
   edit(docId: string): EditState
   /** Reads one pixel of the viewer canvas (device pixels), or null. */

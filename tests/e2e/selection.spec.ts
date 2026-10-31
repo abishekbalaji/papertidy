@@ -108,7 +108,7 @@ test('double-click selects a word, triple-click a line; Escape and blank clicks 
   await expect(win.getByTestId('selection-overlay')).toHaveCount(0)
 })
 
-test('Select All (Ctrl+A) selects the current page; Edit > Copy works too', async () => {
+test('Select All (Ctrl+A) selects the whole document’s text; Edit > Copy works too', async () => {
   await open('textFeatures')
   await goTo(1)
   await win.getByTestId('viewer-scroll').focus()
@@ -117,8 +117,51 @@ test('Select All (Ctrl+A) selects the current page; Edit > Copy works too', asyn
       (() => void) | undefined
     click?.()
   })
-  await expect(win.getByTestId('selection-overlay')).toBeVisible()
-  expect((await copied()).split('\n')).toEqual(fixture('textFeatures').expect?.['columnOrder'])
+  await expect(win.getByTestId('selection-overlay').first()).toBeVisible()
+  // Pages 1–4 have text; page 5 has none, so the selection ends on page 4 (M21).
+  expect(await win.evaluate(() => window.__folioTest?.textSelection())).toMatchObject({ from: 0, to: 3 })
+  const expected = fixture('textFeatures').expect as { copyPage0: string; columnOrder: string[] }
+  const text = await copied()
+  expect(text.startsWith(expected.copyPage0)).toBe(true)
+  for (const line of expected.columnOrder) expect(text).toContain(line)
+  expect(text.trimEnd().endsWith('Rotate 90 page text')).toBe(true)
+})
+
+test('Select All on 1500 pages spans them all; copying shows progress, and Cancel copies nothing', async () => {
+  test.setTimeout(90_000)
+  await open('pages1500')
+  await win.getByTestId('viewer-scroll').focus()
+  await app.evaluate(({ Menu }) => {
+    ;(Menu.getApplicationMenu()?.getMenuItemById('edit-select-all')?.click as () => void)()
+  })
+  await expect
+    .poll(() => win.evaluate(() => window.__folioTest?.textSelection()))
+    .toMatchObject({
+      from: 0,
+      to: 1499
+    })
+  await app.evaluate(async ({ clipboard }) => {
+    await clipboard.writeText('<<empty>>')
+  })
+  await win.keyboard.press('Control+C')
+  const toast = win.getByText(/^Copying… page \d+ of 1500$/)
+  await expect(toast).toBeVisible()
+  await win.getByRole('button', { name: 'Cancel' }).click()
+  await expect(toast).toBeHidden()
+  await win.waitForTimeout(500)
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('<<empty>>')
+
+  // Highlighting all 1500 pages asks first; Cancel adds nothing.
+  await win.getByTestId('mode-comment').click()
+  await win.getByTestId('tool-highlight').click()
+  await expect(win.getByText('Mark up 1500 pages?')).toBeVisible()
+  await win.getByTestId('confirm-cancel').click()
+  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const annots = await win.evaluate(async (id) => {
+    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    return r?.ok ? r.value.length : -1
+  }, doc)
+  expect(annots).toBe(0)
 })
 
 test('selection across a page break joins pages with a blank line', async () => {

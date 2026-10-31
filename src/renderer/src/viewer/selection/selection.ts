@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import type { PageText } from '@shared/engine-types'
 import { orderRange, selectionText, type TextPos } from '@shared/text'
 import type { RenderService } from '../render-service'
+import { withProgress } from '../../state/progress'
 
 // --- page text, fetched once per page and kept in the renderer ---------------
 
@@ -83,16 +84,38 @@ export const selection = {
   }
 }
 
-/** The selected text, loading any page text it spans first. */
-export async function selectedText(render: RenderService): Promise<string> {
+/**
+ * The text of pages `from`..`to`, loaded one after another. A long run
+ * shows progress with Cancel (rule 5; M21: Select All spans the whole
+ * document); null when cancelled.
+ */
+export async function loadPagesText(
+  render: RenderService,
+  docId: string,
+  from: number,
+  to: number,
+  label: string
+): Promise<PageText[] | null> {
+  return withProgress(label, async (signal, report) => {
+    const pages: PageText[] = []
+    for (let p = from; p <= to; p++) {
+      if (signal.aborted) return null
+      if (to > from) report(`${label} page ${p - from + 1} of ${to - from + 1}`)
+      pages.push(await loadPageText(render, docId, p))
+    }
+    return pages
+  })
+}
+
+/** The selected text, loading any page text it spans first; null when cancelled. */
+export async function selectedText(render: RenderService): Promise<string | null> {
   const { docId } = useSelection.getState()
   if (!docId) return ''
   const r = selection.range(docId)
   if (!r) return ''
   const [start, end] = r
-  const pages: PageText[] = []
-  for (let p = start.page; p <= end.page; p++) pages.push(await loadPageText(render, docId, p))
-  return selectionText(pages, start, end)
+  const pages = await loadPagesText(render, docId, start.page, end.page, 'Copying…')
+  return pages ? selectionText(pages, start, end) : null
 }
 
 export async function copySelection(render: RenderService): Promise<void> {
@@ -105,7 +128,49 @@ export async function copySelection(render: RenderService): Promise<void> {
   }
 }
 
-/** Selects all text on a page (Ctrl+A in the page area). */
+/**
+ * Selects all the document's text (Ctrl+A in the page area, Edit > Select
+ * All; M21): from the first page with text to the last. Pages are looked at
+ * from each end until one has text, with progress for a long run of
+ * scanned pages.
+ */
+export async function selectAll(render: RenderService, docId: string, pageCount: number): Promise<void> {
+  const found = await withProgress('Finding the text…', async (signal) => {
+    // Read each time: Cancel can come between pages.
+    const stopped = (): boolean => signal.aborted
+    const has = async (p: number): Promise<PageText | null> => {
+      const t = await loadPageText(render, docId, p)
+      return t.lines.length > 0 ? t : null
+    }
+    let first = -1
+    for (let p = 0; p < pageCount && !stopped(); p++)
+      if (await has(p)) {
+        first = p
+        break
+      }
+    if (first < 0) return null
+    for (let p = pageCount - 1; p >= first && !stopped(); p--) {
+      const t = await has(p)
+      if (t) return { first, last: p, lastText: t }
+    }
+    return null
+  })
+  if (!found) {
+    selection.clear()
+    toast.message('No text to select', {
+      description: 'The pages are pictures. Tools > Recognize Text (OCR) makes their text selectable.'
+    })
+    return
+  }
+  const lastLine = found.lastText.lines.length - 1
+  selection.set(
+    docId,
+    { page: found.first, line: 0, char: 0 },
+    { page: found.last, line: lastLine, char: found.lastText.lines[lastLine]?.text.length ?? 0 }
+  )
+}
+
+/** Selects all text on a page. */
 export async function selectPage(render: RenderService, docId: string, page: number): Promise<void> {
   const t = await loadPageText(render, docId, page)
   const last = t.lines.length - 1

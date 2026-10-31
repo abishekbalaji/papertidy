@@ -62,7 +62,7 @@ async function fromSelection(
 ): Promise<{ title: string; dest: BookmarkDest } | null> {
   const range = selection.range(docId)
   if (!range) return null
-  const title = cleanTitle(await selectedText(render))
+  const title = cleanTitle((await selectedText(render)) ?? '')
   if (!title) return null
   const [start] = range
   const text = await loadPageText(render, docId, start.page)

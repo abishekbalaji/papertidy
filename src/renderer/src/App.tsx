@@ -25,7 +25,7 @@ import type { RenderService } from './viewer/render-service'
 import { ExternalLinkDialog } from './viewer/ExternalLinkDialog'
 import { PresentationMode } from './viewer/PresentationMode'
 import { views } from './viewer/view-store'
-import { copySelection, selectPage, selection } from './viewer/selection/selection'
+import { copySelection, selectAll, selection } from './viewer/selection/selection'
 import { search } from './viewer/search/search'
 import { exportText } from './viewer/export-text'
 
@@ -168,7 +168,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           if (isEditable(document.activeElement)) (document.activeElement as HTMLInputElement).select()
           else if (active && organizer.isOpen(active))
             organizer.selectAll(active, views.get(active)?.sizes.length ?? 0)
-          else if (active && views.get(active)) void selectPage(render, active, views.get(active)?.page ?? 0)
+          else if (active && views.get(active))
+            void selectAll(render, active, views.get(active)?.sizes.length ?? 0)
           break
         case 'find':
           if (active && views.get(active)) search.openBar(active)
