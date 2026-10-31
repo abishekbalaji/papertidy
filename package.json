@@ -23,6 +23,8 @@
     "test:e2e": "electron-vite build && playwright test",
     "test:e2e:packaged": "tsx scripts/e2e-packaged.ts",
     "test:smoke:packaged": "tsx scripts/e2e-packaged.ts --grep @smoke",
+    "build:os": "tsx scripts/build-os.ts",
+    "ci:smoke": "pnpm check && pnpm build:os && pnpm test:smoke:packaged",
     "build:win": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --win",
     "build:mac": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --mac",
     "build:linux": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --linux"

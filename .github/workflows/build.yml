@@ -1,0 +1,96 @@
+# Folio's builds (M20, D-043): on each OS, check, package, smoke-test the
+# package, and keep the installers as the run's artifacts. Nothing is
+# published or released; the builds are unsigned (docs/INSTALL.md).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            build: build:win
+          # Apple silicon; electron-builder makes the x64 dmg there too.
+          - name: macOS
+            os: macos-14
+            build: build:mac
+          - name: Linux
+            os: ubuntu-24.04
+            build: build:linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      # CI runners share no clipboard with a desktop: copy tests use Folio's in-memory one.
+      FOLIO_E2E_FAKE_CLIPBOARD: '1'
+      # Unsigned macOS build: don't look for a signing identity.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Ubuntu 24.04 restricts unprivileged user namespaces, which Chromium's sandbox needs.
+      - name: Let Electron's sandbox run (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Typecheck, lint, format, unit and engine tests
+        run: pnpm check
+
+      - name: Package
+        run: pnpm ${{ matrix.build }}
+
+      - name: Smoke tests on the package
+        if: runner.os != 'Linux'
+        run: pnpm test:smoke:packaged
+
+      - name: Smoke tests on the package (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum pnpm test:smoke:packaged
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: Folio-${{ matrix.name }}
+          path: |
+            release/*/*.exe
+            release/*/*.dmg
+            release/*/*.AppImage
+            release/*/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the test results when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.name }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
