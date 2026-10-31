@@ -10,10 +10,12 @@ const DELAY_MS = 2000
 
 /**
  * Page 1 of each file opened, kept by main as the file's thumbnail on the
- * welcome screen (M19, D-042). Once per file per run; a file Folio has no
- * path for yet (untitled) has none.
+ * welcome screen (M19, D-042). Once per file per run. None for a file Folio
+ * has no path for yet (untitled), or one that needed a password to open:
+ * its page would sit on disk unprotected. Main forgets a thumbnail when
+ * Folio saves over its file.
  */
-export function startRecentThumbnails(host: EngineHost): () => void {
+export function startRecentThumbnails(host: EngineHost, isProtected: (docId: string) => boolean): () => void {
   const done = new Set<string>()
   const make = async (tab: Tab): Promise<void> => {
     const size = views.get(tab.id)?.sizes[0]
@@ -26,6 +28,7 @@ export function startRecentThumbnails(host: EngineHost): () => void {
   const check = (tabs: readonly Tab[]): void => {
     for (const t of tabs) {
       if (t.status.kind !== 'ready' || t.untitled || done.has(t.handle.path)) continue
+      if (isProtected(t.id)) continue
       if (!views.get(t.id)) continue
       done.add(t.handle.path)
       // After the first pages: the thumbnail shares the document's worker with them.

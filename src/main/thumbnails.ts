@@ -43,6 +43,14 @@ export class ThumbnailStore {
     }
   }
 
+  /**
+   * Forgets a file's thumbnail. Folio does this whenever it saves over the
+   * file, so a page that was redacted or protected since never lingers here.
+   */
+  async remove(path: string): Promise<void> {
+    await fsp.rm(this.fileFor(path), { force: true })
+  }
+
   /** Removes every thumbnail but those of `keep`. */
   async prune(keep: readonly string[]): Promise<void> {
     const wanted = new Set(keep.map((p) => this.fileFor(p)))

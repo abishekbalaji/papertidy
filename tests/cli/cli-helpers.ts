@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const ROOT = join(__dirname, '..', '..')
@@ -7,18 +8,12 @@ const ROOT = join(__dirname, '..', '..')
 /** The built CLI (out/cli/folio.mjs). */
 export const CLI = join(ROOT, 'out', 'cli', 'folio.mjs')
 
-/** Electron's executable, for running the CLI on Folio's own runtime. */
-export const ELECTRON = join(
-  ROOT,
-  'node_modules',
-  'electron',
-  'dist',
-  process.platform === 'win32'
-    ? 'electron.exe'
-    : process.platform === 'darwin'
-      ? 'Electron.app/Contents/MacOS/Electron'
-      : 'electron'
-)
+/**
+ * Electron's executable, for running the CLI on Folio's own runtime.
+ * Through `require('electron')`: Electron 44 downloads its binary the first
+ * time it's asked for, and a fresh install (CI) has none until then.
+ */
+export const ELECTRON = createRequire(__filename)('electron') as unknown as string
 
 const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }
 

@@ -17,7 +17,8 @@ describe('StampStore', () => {
 
   it('adds, lists by name, reads and removes stamps', async () => {
     const store = new StampStore(dir())
-    const a = await store.add(png, 'C:\\pictures\\Signature.png')
+    // A path as this system's dialogs give it (a Windows path is one odd name on macOS and Linux).
+    const a = await store.add(png, join('pictures', 'Signature.png'))
     const b = await store.add(jpeg, 'approved by me.jpg')
     expect(await store.list()).toEqual([
       { id: b.id, name: 'approved by me', type: 'jpeg' },

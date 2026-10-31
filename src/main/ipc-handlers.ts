@@ -201,9 +201,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     })
     return undefined
   })
-  let watching: { readonly watch: FolderWatch; readonly timer: NodeJS.Timeout } | null = null
+  let watching: { readonly timer: NodeJS.Timeout; readonly release: () => void } | null = null
   const stopWatch = (): void => {
-    if (watching) clearInterval(watching.timer)
+    if (!watching) return
+    clearInterval(watching.timer)
+    watching.release()
     watching = null
   }
   handle('watch:start', async (event, folderId, outputFolderId, includeExisting) => {
@@ -226,8 +228,17 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       watch.poll().catch(() => undefined)
     }, 3000)
     timer.unref()
-    win?.once('closed', stopWatch)
-    watching = { watch, timer }
+    // The watch ends with its window; one listener per watch, removed when it stops.
+    const onClosed = (): void => {
+      stopWatch()
+    }
+    win?.once('closed', onClosed)
+    watching = {
+      timer,
+      release: () => {
+        if (win && !win.isDestroyed()) win.removeListener('closed', onClosed)
+      }
+    }
     return { ok: true }
   })
   handle('watch:stop', () => {
@@ -1125,6 +1136,8 @@ export function registerIpcHandlers(deps: IpcDeps): void {
           keepBackup: backup && settings.get().keepBackupOnSave
         })
       )
+      // The thumbnail showed the file as it was: it may have been redacted or protected since.
+      await deps.thumbnails.remove(h.path).catch(() => undefined)
       await recent.add(h.path, settings.get().recentFilesLimit)
       deps.onRecentChanged()
       return { ok: true, handle: h, backupPath }

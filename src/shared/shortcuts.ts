@@ -153,6 +153,19 @@ export function isMenuAccelerator(acc: string): boolean {
   return true
 }
 
+/**
+ * Menu items whose shortcut can't be changed (main applies, the editor shows
+ * "Fixed"): Undo and Redo, which Windows and Linux handle in the page so
+ * text fields keep their own, and the palette's and the shortcut editor's
+ * own, so they can always be found.
+ */
+export const FIXED_SHORTCUTS: ReadonlySet<string> = new Set([
+  'edit-undo',
+  'edit-redo',
+  'view-command-palette',
+  'help-shortcuts'
+])
+
 /** A comment tool's single-key shortcut: one letter. */
 export const isToolKey = (key: string): boolean => /^[A-Z]$/.test(key)
 

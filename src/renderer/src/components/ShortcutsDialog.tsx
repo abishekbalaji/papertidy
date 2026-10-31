@@ -17,6 +17,7 @@ import type { MenuEntry } from '@shared/ipc'
 import {
   acceleratorFromPress,
   displayAccelerator,
+  FIXED_SHORTCUTS,
   isMenuAccelerator,
   MODIFIER_KEYS,
   shortcutConflicts,
@@ -26,8 +27,7 @@ import {
 import { useSettings } from '../state/settings'
 import { COMMENT_TOOLS, toolKey } from '../viewer/annotations/CommentToolbar'
 
-/** Shortcuts that can't be changed (main's FIXED_SHORTCUTS). */
-const FIXED = new Set(['edit-undo', 'edit-redo', 'view-command-palette', 'help-shortcuts'])
+const FIXED = FIXED_SHORTCUTS
 
 /** The viewer's own keys (not in any menu, not changeable). */
 const VIEWER_KEYS: readonly { readonly label: string; readonly keys: string }[] = [

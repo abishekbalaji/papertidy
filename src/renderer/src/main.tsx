@@ -109,7 +109,7 @@ window.folio.settings.onChanged((s) => {
   setUiScale(s.uiScale)
 })
 const persistence = startViewPersistence()
-startRecentThumbnails(engineHost)
+startRecentThumbnails(engineHost, (id) => documents.passwordOf(id) !== undefined)
 documents.onClosing((docId) => {
   persistence.flush(docId)
   void autosaver.forget(docId)

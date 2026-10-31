@@ -1,8 +1,8 @@
-import { readdirSync } from 'node:fs'
+import { copyFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
-import { launchApp, makeTempDir } from './launch'
+import { launchApp, makeTempDir, stubDialogs } from './launch'
 
 // M19: the welcome screen's thumbnails and pinned files; the UI size.
 
@@ -120,4 +120,32 @@ test('Make Folio the default PDF app opens the system’s settings for it', asyn
   expect(await app.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual([
     packaged ? 'ms-settings:defaultapps?registeredAppUser=Folio' : 'ms-settings:defaultapps'
   ])
+})
+
+test('no thumbnail for a password-protected file; saving over a file drops its thumbnail', async () => {
+  const userData = makeTempDir('folio-e2e-welcome-')
+  const dir = makeTempDir('folio-e2e-welcome-files-')
+  const plain = join(dir, 'plain.pdf')
+  copyFileSync(fixture('simple').path, plain)
+  await start(userData, [plain])
+  await expect.poll(() => thumbs(userData).length, { timeout: 15_000 }).toBe(1)
+
+  // Saving over the file forgets its thumbnail (it may show what was redacted).
+  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await menu('doc-rotate-right')
+  await expect.poll(() => win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+  await menu('file-save')
+  await expect.poll(() => thumbs(userData).length).toBe(0)
+  await app.close()
+
+  // A file that needs a password: opened, but no thumbnail is kept.
+  await start(userData)
+  await stubDialogs(app, { open: [fixture('userPassword').path] })
+  await win.getByRole('button', { name: 'Open PDF…' }).click()
+  await win.getByTestId('password-input').fill(fixture('userPassword').userPassword ?? '')
+  await win.getByTestId('password-submit').click()
+  await expect(win.getByTestId('page-indicator')).toBeVisible()
+  await win.waitForTimeout(3500)
+  expect(thumbs(userData)).toEqual([])
 })

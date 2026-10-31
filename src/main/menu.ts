@@ -1,4 +1,5 @@
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { FIXED_SHORTCUTS } from '@shared/shortcuts'
 import { UI_SCALES, type MenuCommand, type MenuState, type RecentFile, type ThemeSetting } from '@shared/ipc'
 
 export interface MenuActions {
@@ -955,18 +956,6 @@ export const NEEDS_DOCUMENT: ReadonlySet<string> = new Set([
   'doc-optimize',
   'doc-sign-certificate',
   'doc-flatten-signatures'
-])
-
-/**
- * Shortcuts that can't be changed: Undo and Redo, which Windows and Linux
- * handle in the page so text fields keep their own (see undoItems), and
- * the palette's and the shortcut editor's own, so they can always be found.
- */
-export const FIXED_SHORTCUTS: ReadonlySet<string> = new Set([
-  'edit-undo',
-  'edit-redo',
-  'view-command-palette',
-  'help-shortcuts'
 ])
 
 /** Each item's shortcut before the owner's changes, from the last menu built. */

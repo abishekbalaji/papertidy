@@ -28,7 +28,7 @@ importers:
         version: 5.3.0
       '@signpdf/signer-p12':
         specifier: 3.3.0
-        version: 3.3.0(node-forge@1.4.0)
+        version: 3.3.0(node-forge@1.4.1)
       '@tesseract.js-data/deu':
         specifier: 1.0.0
         version: 1.0.0
@@ -69,8 +69,8 @@ importers:
         specifier: 1.28.1
         version: 1.28.1
       node-forge:
-        specifier: 1.4.0
-        version: 1.4.0
+        specifier: 1.4.1
+        version: 1.4.1
       pkijs:
         specifier: 3.4.3
         version: 3.4.3
@@ -124,8 +124,8 @@ importers:
         specifier: 6.1.2
         version: 6.1.2(vite@8.3.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       electron:
-        specifier: 44.9.0
-        version: 44.9.0
+        specifier: 44.9.1
+        version: 44.9.1
       electron-builder:
         specifier: 26.15.3
         version: 26.15.3(electron-builder-squirrel-windows@26.15.3)
@@ -2013,8 +2013,8 @@ packages:
     resolution: {integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg==}
     engines: {node: '>=8.0.0'}
 
-  electron@44.9.0:
-    resolution: {integrity: sha512-boP8zA5OIoMGYe3uWP4IqB1VJNoEzdHYgcBaVYnd1DBv5TogwXkbM4yJGSfNmYCzalVQ5J3TAIbaKOY+ILTnyg==}
+  electron@44.9.1:
+    resolution: {integrity: sha512-x/tECFFDa2OFNjMObFH0EGKWrCnFZPOR1wP2iMIVt0STecGl8FmDXdaiaryY0kf8mtw9kSLP2yK8dfdaWkfDmw==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -2712,8 +2712,8 @@ packages:
       encoding:
         optional: true
 
-  node-forge@1.4.0:
-    resolution: {integrity: sha512-LarFH0+6VfriEhqMMcLX2F7SwSXeWwnEAJEsYm5QKWchiVYVvJyV9v7UDvUv+w5HO23ZpQTXDv/GxdDdMyOuoQ==}
+  node-forge@1.4.1:
+    resolution: {integrity: sha512-w5/MfWaeMrpR/5ba6fZyAUTLSuE6aYz7H/3cYrqwZEmf5eQS3IaaLgJt4MBv7HglGFWmV22K8h4U18RJQmw/ow==}
     engines: {node: '>= 6.13.0'}
 
   node-gyp@12.4.0:
@@ -4657,10 +4657,10 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@signpdf/signer-p12@3.3.0(node-forge@1.4.0)':
+  '@signpdf/signer-p12@3.3.0(node-forge@1.4.1)':
     dependencies:
       '@signpdf/utils': 3.4.0
-      node-forge: 1.4.0
+      node-forge: 1.4.1
 
   '@signpdf/utils@3.4.0': {}
 
@@ -5318,7 +5318,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@44.9.0:
+  electron@44.9.1:
     dependencies:
       '@electron-internal/extract-zip': 1.0.5
       '@electron/get': 5.1.0
@@ -5989,7 +5989,7 @@ snapshots:
     dependencies:
       whatwg-url: 5.0.0
 
-  node-forge@1.4.0: {}
+  node-forge@1.4.1: {}
 
   node-gyp@12.4.0:
     dependencies:

@@ -8,9 +8,9 @@ Update this file at the end of every module, and before any break in the middle 
 - **Next action:** owner pushes and runs the M20 QA checklist (in the M20 log below). After that, the experimental modules (X1, X2) or fixes from CI.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
-  2. Proposed decision D-006 (D-008 was accepted for M8).
-  3. The remaining roadmap changes from the pre-M0 review.
-  4. QA for M0–M18.
+  2. The remaining roadmap changes from the pre-M0 review.
+  3. QA for M0–M20.
+  4. The follow-ups earlier modules left for M19 that M19 didn't do (see "Review after M20" below): build them, or cut them.
 
 ## Environment
 
@@ -666,6 +666,47 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### Review after M20 (2026-10-31)
+
+A full review of docs, code, rules and dependencies, at the owner's request.
+
+**Fixed:**
+- **Thumbnail privacy (M19):** page 1 of a password-protected file was stored unencrypted in `userData/thumbnails`. A thumbnail could also show a page from before it was redacted.
+  - Protected documents now get no thumbnail, and a file's thumbnail is dropped whenever Folio saves over it.
+  - Tests: `welcome.spec.ts` › "no thumbnail for a password-protected file…", `recent-pins.test.ts`.
+- **Security updates** (`pnpm audit`):
+  - **node-forge 1.4.0 → 1.4.1:** 12 advisories, among them a PKCS#12 MAC forgery and X.509 chain bypasses (Digital IDs, M9).
+  - **Electron 44.9.0 → 44.9.1:** a high advisory on compromised intermediate certificates.
+  - The production audit is now clean. Dev-only advisories (fast-uri, minimatch) don't ship.
+- **CI would have failed on every OS:** Electron 44 downloads its binary only when first asked for, and the CLI tests used a fixed path to it. They now ask through `require('electron')`.
+  - Checked with a fresh install, as on a CI runner: the binary is fetched on demand.
+- **A test that would fail on macOS and Linux:** the stamp-store test passed a Windows path. It now uses this system's.
+- **Small:**
+  - each Start Watching added a window listener that was never removed
+  - the fixed-shortcut list was kept twice (main and the editor); it's now one shared constant
+
+**Checked, nothing to fix:**
+- **Code scans:**
+  - no skipped or focused tests (two platform skips with reasons)
+  - no TODOs, no `any`, no stray `console.log`
+  - every `eslint-disable` has a reason
+- **IPC:** every handler goes through the trusted-sender check.
+- **Batch outputs:** names are made safe, and main refuses to overwrite inputs.
+- **Rule 7:** no network use apart from URL-to-PDF (user-initiated) and local files.
+- **The CLI** finds saved Actions where the packaged app keeps them.
+
+**After the fixes** (Electron 44.9.1, node-forge 1.4.1):
+- **Unit and engine:** 832 tests pass.
+- **E2E:** 320 built and 321 packaged pass (the skips are the perf tests, and the packaged-only test in the built run).
+- **The package:** rebuilt with `pnpm build:os`.
+
+**Missed: follow-ups earlier modules left for M19 that M19 didn't do** (open, the owner's call):
+- **Context menu** (right-click: Copy, Select All…): M2's follow-up.
+- **Select All in the whole document** (Ctrl+A now selects the current page): M2.
+- **Render-cache budget in Preferences** (the setting exists; no UI): M1.
+- **Annotations:** marquee select, vertex editing, copy and paste: M4.
+- **Merging non-PDF files** (images, Office) in Merge: M5, which pointed at M15; M15 became Compare.
 
 ### M20: Packaging and release (done on Windows; macOS and Linux wait for the first CI run, 2026-10-31)
 
