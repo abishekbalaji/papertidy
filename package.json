@@ -1,9 +1,10 @@
 {
   "name": "folio",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Personal cross-platform PDF editor",
   "license": "AGPL-3.0-or-later",
+  "author": "Folio",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -16,13 +17,14 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "fixtures": "tsx scripts/make-fixtures.ts",
     "build:cli": "tsx scripts/build-cli.ts",
+    "notices": "tsx scripts/third-party-notices.ts",
     "icon": "electron scripts/make-icon.cjs",
     "folio": "tsx --tsconfig tsconfig.node.json src/cli/main.ts",
     "test:e2e": "electron-vite build && playwright test",
     "test:e2e:packaged": "tsx scripts/e2e-packaged.ts",
-    "build:win": "electron-vite build && pnpm build:cli && electron-builder --win",
-    "build:mac": "electron-vite build && pnpm build:cli && electron-builder --mac",
-    "build:linux": "electron-vite build && pnpm build:cli && electron-builder --linux"
+    "build:win": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --win",
+    "build:mac": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --mac",
+    "build:linux": "electron-vite build && pnpm build:cli && pnpm notices && electron-builder --linux"
   },
   "dependencies": {
     "@expo-google-fonts/noto-sans": "^0.4.2",
