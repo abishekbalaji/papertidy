@@ -1,5 +1,5 @@
 import type { DocumentProperties, FontInfo } from '@shared/properties'
-import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink, TextLineInfo } from '@shared/engine-types'
 import type { MarkInfo } from '@shared/engine-types'
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import type { FontRef } from '@shared/fonts'
@@ -203,6 +203,10 @@ export class EngineHost {
 
   contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>> {
     return this.withSlot(docId, (slot) => slot.api.contentObjects(docId, page))
+  }
+
+  textLineAt(docId: string, page: number, x: number, y: number): Promise<EngineResult<TextLineInfo | null>> {
+    return this.withSlot(docId, (slot) => slot.api.textLineAt(docId, page, x, y))
   }
 
   editableLinks(docId: string, page: number): Promise<EngineResult<EditableLink[]>> {

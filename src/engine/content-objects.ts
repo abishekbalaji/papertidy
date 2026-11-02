@@ -289,6 +289,26 @@ export function addTextBox(
   return form.asIndirect()
 }
 
+/**
+ * Adds a one-line text box drawn with `ctm` (form space → user space), for
+ * text that replaces a line of the page's own (X1): its baseline is
+ * FIRST_BASELINE below the box's top. Returns its id.
+ */
+export function addTextBoxWith(
+  doc: Mupdf.PDFDocument,
+  pageIndex: number,
+  spec: TextBoxSpec,
+  width: number,
+  ctm: Matrix,
+  fontBytes?: Uint8Array
+): number {
+  const font = loadFont(spec.font, fontBytes)
+  const { form } = textForm(doc, font, spec, width)
+  const name = addResource(doc, pageIndex, 'XObject', 'FolioC', form)
+  appendToPage(doc, pageIndex, `q ${mat(ctm)} cm /${name} Do Q`)
+  return form.asIndirect()
+}
+
 function find(doc: Mupdf.PDFDocument, pageIndex: number, id: number): { pc: PageContent; p: Placed } | null {
   const pc = readPageContent(doc, pageIndex)
   const p = placed(doc, pageIndex, pc).find((x) => x.id === id)

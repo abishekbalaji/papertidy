@@ -31,6 +31,8 @@ export interface PdfFont {
   codeFor(ch: string): number | null
   /** Word spacing (Tw) applies to this code: the single byte 32 of a simple font. */
   isSpace(code: number): boolean
+  /** Every character `codeFor` finds a code for. */
+  available(): string[]
 }
 
 const num = (o: Mupdf.PDFObject): number => (o.isNumber() ? o.asNumber() : 0)
@@ -308,7 +310,8 @@ function build(font: Mupdf.PDFObject): PdfFont {
     advance: () => null,
     unicode: () => null,
     codeFor: () => null,
-    isSpace: () => false
+    isSpace: () => false,
+    available: () => []
   })
   const tu = toUnicodeMap(font)
 
@@ -342,7 +345,8 @@ function build(font: Mupdf.PDFObject): PdfFont {
         const code = byChar.get(ch)
         return code === undefined || (subset && !widths.has(code)) ? null : code
       },
-      isSpace: () => false
+      isSpace: () => false,
+      available: () => [...byChar.keys()].filter((ch) => !subset || widths.has(byChar.get(ch) ?? -1))
     }
   }
 
@@ -373,7 +377,8 @@ function build(font: Mupdf.PDFObject): PdfFont {
       },
       unicode: (code) => chars.get(code) ?? null,
       codeFor: () => null,
-      isSpace: (code) => code === 32
+      isSpace: (code) => code === 32,
+      available: () => []
     }
   }
 
@@ -395,6 +400,14 @@ function build(font: Mupdf.PDFObject): PdfFont {
     return missing / 1000
   }
   const byChar = invert(enc)
+  // The encoding has the character, and (for a subset, or widths with gaps) the code has a width.
+  const codeFor = (ch: string): number | null => {
+    const code = byChar.get(ch)
+    if (code === undefined) return null
+    if (builtin) return advance(code) === null ? null : code
+    const w = widths[code - first]
+    return w === undefined || (subset && w === 0) ? null : code
+  }
   return {
     kind: 'simple',
     name: base,
@@ -405,14 +418,8 @@ function build(font: Mupdf.PDFObject): PdfFont {
     codeBytes: 1,
     advance,
     unicode: (code) => chars.get(code) ?? null,
-    // The encoding has the character, and (for a subset, or widths with gaps) the code has a width.
-    codeFor: (ch) => {
-      const code = byChar.get(ch)
-      if (code === undefined) return null
-      if (builtin) return advance(code) === null ? null : code
-      const w = widths[code - first]
-      return w === undefined || (subset && w === 0) ? null : code
-    },
-    isSpace: (code) => code === 32
+    codeFor,
+    isSpace: (code) => code === 32,
+    available: () => [...byChar.keys()].filter((ch) => codeFor(ch) !== null)
   }
 }

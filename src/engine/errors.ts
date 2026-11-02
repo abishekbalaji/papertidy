@@ -33,6 +33,9 @@ const MESSAGES: Record<EngineErrorCode, string> = {
   NOT_A_SIGNATURE_FIELD: 'That field isn’t a signature field.',
   SIGN_ENCRYPTED:
     'Folio can’t sign a password-protected document yet. Save a copy without the password first, then sign that.',
+  TEXT_NOT_FOUND: 'That text is no longer there.',
+  REDACTIONS_PENDING:
+    'This page has redaction marks. Apply or remove them before replacing text on it (replacing applies redaction).',
   UNKNOWN: 'Something went wrong while processing this document.'
 }
 

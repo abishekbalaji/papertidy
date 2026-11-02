@@ -11,7 +11,7 @@ import type { ExportComparisonOptions } from '@engine/compare/export'
 import type { SecuritySpec } from '@shared/security'
 import type { DocumentProperties, FontInfo } from '@shared/properties'
 import type { BackgroundSpec, DecorationKind, PageTextSpec, WatermarkSpec } from '@shared/decorations'
-import type { ContentObjectInfo, EditableLink } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink, TextLineInfo } from '@shared/engine-types'
 import type { FontRef } from '@shared/fonts'
 import type { FlattenSelection } from '@engine/flatten'
 import type { FormEntry } from '@shared/form-data'
@@ -117,6 +117,7 @@ export interface ViewWorkerApi {
   currentBytes(docId: string): EngineResult<Uint8Array>
   pageFields(docId: string, page: number): EngineResult<FieldInfo[]>
   contentObjects(docId: string, page: number): EngineResult<ContentObjectInfo[]>
+  textLineAt(docId: string, page: number, x: number, y: number): EngineResult<TextLineInfo | null>
   editableLinks(docId: string, page: number): EngineResult<EditableLink[]>
   missingGlyphs(text: string, font: FontRef, fontBytes?: Uint8Array): EngineResult<string[]>
   signatureCount(docId: string): EngineResult<number>

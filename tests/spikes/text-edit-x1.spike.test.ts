@@ -1,16 +1,20 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { provideMupdf } from '../../src/engine/annotations'
 import { readPageContent } from '../../src/engine/content/page-content'
 import { glyphOrigin, textShows } from '../../src/engine/content/text-state'
-import type { MupdfModule } from '../../src/engine/engine'
+import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/load-mupdf'
 import { fixture } from '../support/fixtures'
-import { openPdf } from './helpers'
+import { openPdf, saveForInterop } from './helpers'
 
 // X1 spikes:
 // S87 the text-state interpreter places glyphs where MuPDF's structured
 //     text does: 99 % of glyphs within 0.5 pt, on every text fixture.
+// S88/S89 (asserted in tests/engine/text-edit.test.ts): files with lines
+//     edited in place and replaced, saved for the manual interop check.
 
 let mupdf: MupdfModule
 const log = (...a: unknown[]): void => {
@@ -127,5 +131,62 @@ describe('S87: the text-state interpreter matches structured text', () => {
     } finally {
       doc.destroy()
     }
+  })
+})
+
+describe('S88/S89: outputs for the interop check', () => {
+  const notoBytes = (): Uint8Array =>
+    new Uint8Array(
+      readFileSync(
+        join(__dirname, '../../node_modules/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf')
+      )
+    )
+
+  function editAll(name: string, edits: readonly [string, string][], out: string): void {
+    const e = new Engine(mupdf)
+    const opened = e.open('d', fixture(name).bytes())
+    if (!opened.ok) throw new Error(opened.error.message)
+    for (const [prefix, text] of edits) {
+      const t = e.pageText('d', 0)
+      if (!t.ok) throw new Error(t.error.message)
+      const l = t.value.lines.find((x) => x.text.startsWith(prefix))
+      if (!l) throw new Error(`no line ${prefix}`)
+      const info = e.textLineAt('d', 0, (l.bbox[0] + l.bbox[2]) / 2, (l.bbox[1] + l.bbox[3]) / 2)
+      if (!info.ok || !info.value) throw new Error(`no line at ${prefix}`)
+      const r = e.apply('d', {
+        kind: 'replaceTextLine',
+        page: 0,
+        line: { bbox: info.value.bbox, text: info.value.text },
+        text,
+        fallback: { kind: 'bundled', id: 'noto-sans' },
+        fontBytes: notoBytes()
+      })
+      if (!r.ok) throw new Error(`${prefix}: ${r.error.message}`)
+      log('S88/S89', name, prefix, info.value.inPlace ? 'in place' : `replaced: ${info.value.reason ?? ''}`)
+    }
+    const s = e.save('d', 'full')
+    if (!s.ok) throw new Error(s.error.message)
+    log('S88/S89 saved', saveForInterop(out, s.value.bytes))
+  }
+
+  it('writes x1-in-place.pdf and x1-replaced.pdf', () => {
+    editAll(
+      'textEditMixed',
+      [
+        ['Wave kerned', 'Wave edited'],
+        ['Line two', 'Line two, now longer'],
+        ['Rotated', 'Rotated edit'],
+        ['Scaled', 'Scaled up']
+      ],
+      'x1-in-place.pdf'
+    )
+    editAll(
+      'textEditOverlap',
+      [
+        ['Touching', 'Touching Ω'],
+        ['Upper close', 'Upper close Ω']
+      ],
+      'x1-replaced.pdf'
+    )
   })
 })

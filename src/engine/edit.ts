@@ -51,6 +51,18 @@ import {
 import { readPageContent } from './content/page-content'
 import { addLink, deleteLinks, editLink, linkIds, validLinkTarget } from './links-edit'
 import type { TextBoxSpec } from '@shared/engine-types'
+import {
+  findLine,
+  hasRedactMarks,
+  MAX_LINE,
+  missingInPlace,
+  replaceByRedaction,
+  stextLines,
+  verdict,
+  writeInPlace,
+  type InPlace,
+  type StextLine
+} from './text-edit'
 
 /** The renderer is untrusted: a text box's settings, checked at run time. */
 function validSpec(s: TextBoxSpec): boolean {
@@ -119,10 +131,11 @@ export interface EditTrack {
    */
   savedIncrementally: boolean
   /**
-   * Pages were removed since the last full save (M5). An incremental save
-   * would keep them in the file's earlier revision, so the next save is full.
+   * Pages (M5) or page text (X1) were removed since the last full save. An
+   * incremental save would keep them in the file's earlier revision, so the
+   * next save is full.
    */
-  removedPages: boolean
+  removedContent: boolean
   /**
    * What each journal step changed, keyed by the journal position after it,
    * so undo and redo can say which pages to re-render.
@@ -139,7 +152,7 @@ export function newTrack(version = 1): EditTrack {
     savedPosition: 0,
     forceDirty: false,
     savedIncrementally: false,
-    removedPages: false,
+    removedContent: false,
     steps: new Map()
   }
 }
@@ -171,6 +184,9 @@ interface CommandSpec<K extends Kind> {
 
 /** Source documents opened by check() for run() (insertPagesFrom), so they're opened once. */
 const sources = new WeakMap<object, Mupdf.PDFDocument>()
+
+/** How check() found a line should change (replaceTextLine), for run(). */
+const textPlans = new WeakMap<object, { line: StextLine; inPlace: InPlace | null }>()
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
 
@@ -581,6 +597,52 @@ const COMMANDS: { readonly [K in Kind]: CommandSpec<K> } = {
     },
     run: (doc, cmd) => [editTextBox(doc, cmd.page, cmd.id, cmd.spec, cmd.width, cmd.fontBytes)],
     touches: (cmd) => ({ pages: [cmd.page], text: true })
+  },
+  replaceTextLine: {
+    label: 'Edit Text',
+    permission: 'edit',
+    check(doc, cmd) {
+      const box: readonly number[] = cmd.line.bbox
+      if (
+        typeof cmd.text !== 'string' ||
+        cmd.text.length > MAX_LINE ||
+        /[\r\n]/.test(cmd.text) ||
+        box.length !== 4 ||
+        !box.every(Number.isFinite)
+      )
+        return 'UNKNOWN'
+      const page = doc.loadPage(cmd.page)
+      try {
+        const line = findLine(stextLines(page), cmd.line.bbox, cmd.line.text)
+        if (!line) return 'TEXT_NOT_FOUND'
+        const v = verdict(doc, cmd.page, page, line)
+        const inPlace = v.inPlace && missingInPlace(v.inPlace.chars, cmd.text).length === 0 ? v.inPlace : null
+        if (!inPlace) {
+          // Replacing removes the old glyphs by redaction, which applies every mark on the page.
+          if (hasRedactMarks(page)) return 'REDACTIONS_PENDING'
+          if (missingGlyphs({ text: cmd.text, font: cmd.fallback }, cmd.fontBytes).length > 0)
+            return 'MISSING_GLYPHS'
+        }
+        textPlans.set(cmd, { line, inPlace })
+        return null
+      } finally {
+        page.destroy()
+      }
+    },
+    run(doc, cmd) {
+      const plan = textPlans.get(cmd)
+      textPlans.delete(cmd)
+      if (!plan) throw new Error('replaceTextLine: the line was not checked')
+      if (plan.inPlace) {
+        writeInPlace(doc, cmd.page, plan.inPlace, cmd.text)
+        return []
+      }
+      const id = replaceByRedaction(doc, cmd.page, plan.line, cmd.text, cmd.fallback, cmd.fontBytes)
+      return id === null ? [] : [id]
+    },
+    touches: (cmd) => ({ pages: [cmd.page], text: true, removes: true }),
+    // Redaction creates and removes annotations MuPDF caches per page (S37).
+    resync: true
   },
   moveContent: {
     label: 'Move',

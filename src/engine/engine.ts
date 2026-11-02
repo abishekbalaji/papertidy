@@ -51,7 +51,8 @@ import { countSignedFields, signatureFields, verifySignatures } from './verify-s
 import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
 import { checkTarget, prepareSignature } from './sign-fields'
 import { listMarks } from './redact'
-import type { MarkInfo } from '@shared/engine-types'
+import type { MarkInfo, TextLineInfo } from '@shared/engine-types'
+import { lineAt, lineInfo, stextLines, verdict } from './text-edit'
 import type { FormEntry } from '@shared/form-data'
 import { labelsFor, type LabelRange } from '@shared/page-labels'
 
@@ -511,6 +512,30 @@ export class Engine {
     }
   }
 
+  /**
+   * The line of the page's own text at a page-space point, for Edit Text
+   * (X1): whether it edits in place (and with which characters) or why not.
+   * Null when there's no text there.
+   */
+  textLineAt(docId: string, pageIndex: number, x: number, y: number): EngineResult<TextLineInfo | null> {
+    const d = this.docs.get(docId)
+    if (!d) return fail('NO_SUCH_DOCUMENT')
+    if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex >= d.info.pageCount)
+      return fail('NO_SUCH_PAGE')
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return fail('UNKNOWN')
+    try {
+      const page = d.doc.loadPage(pageIndex)
+      try {
+        const line = lineAt(stextLines(page), x, y)
+        return ok(line ? lineInfo(pageIndex, line, verdict(d.doc, pageIndex, page, line)) : null)
+      } finally {
+        page.destroy()
+      }
+    } catch (err) {
+      return { ok: false, error: classifyError(err, 'other') }
+    }
+  }
+
   /** The links of a page as Edit Content edits them (M8). */
   editableLinks(docId: string, pageIndex: number): EngineResult<EditableLink[]> {
     const d = this.docs.get(docId)
@@ -585,7 +610,7 @@ export class Engine {
     if (d.info.encrypted) return fail('SIGN_ENCRYPTED')
     try {
       const incremental =
-        !d.track.savedIncrementally && !d.track.removedPages && d.doc.canBeSavedIncrementally()
+        !d.track.savedIncrementally && !d.track.removedContent && d.doc.canBeSavedIncrementally()
       // An incremental save spends this session's one good incremental save (D-003).
       if (incremental) d.track.savedIncrementally = true
       const buf = d.doc.saveToBuffer(incremental ? 'incremental' : 'garbage=1,compress')
@@ -801,7 +826,7 @@ export class Engine {
     const used =
       mode === 'incremental' &&
       !d.track.savedIncrementally &&
-      !d.track.removedPages &&
+      !d.track.removedContent &&
       d.doc.canBeSavedIncrementally()
         ? 'incremental'
         : 'full'
@@ -813,7 +838,7 @@ export class Engine {
       const bytes = buf.asUint8Array().slice()
       buf.destroy()
       // A full save leaves out unreferenced objects: removed pages are gone from the file.
-      if (used === 'full') d.track.removedPages = false
+      if (used === 'full') d.track.removedContent = false
       return ok({ bytes, mode: used, position: d.doc.getJournal().position })
     } catch (err) {
       return { ok: false, error: classifyError(err, 'other') }
@@ -841,7 +866,7 @@ export class Engine {
     d.track.version++
     const before = d.info.pageCount
     const pageCount = d.doc.countPages()
-    if (change.order && removesPages(change.order, before)) d.track.removedPages = true
+    if ((change.order && removesPages(change.order, before)) || change.removes) d.track.removedContent = true
     if (pageCount !== before) d.info = { ...d.info, pageCount }
     if (change.text) this.text.forget(docId)
     return { state: editState(d.doc, d.track), change }

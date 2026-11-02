@@ -41,6 +41,10 @@ export type EngineErrorCode =
   | 'ALREADY_SIGNED'
   | 'NOT_A_SIGNATURE_FIELD'
   | 'SIGN_ENCRYPTED'
+  /** Edit Text (X1): the line changed or went since it was opened. */
+  | 'TEXT_NOT_FOUND'
+  /** Edit Text (X1): replacing removes text by redaction, which would apply the page's own marks too. */
+  | 'REDACTIONS_PENDING'
   | 'UNKNOWN'
 
 export interface EngineError {
@@ -333,6 +337,21 @@ export type EditCommand =
       readonly fontBytes?: Uint8Array
     }
   | {
+      /**
+       * Edits one line of the page's own text (X1, D-045): in place in its
+       * own font when it can, else replaced (the old glyphs removed by
+       * text-only redaction, the new text added in `fallback`).
+       */
+      readonly kind: 'replaceTextLine'
+      readonly page: number
+      /** The line as textLineAt gave it: found again by its box and text. */
+      readonly line: { readonly bbox: readonly [number, number, number, number]; readonly text: string }
+      readonly text: string
+      /** The font for a replacement. */
+      readonly fallback: FontRef
+      readonly fontBytes?: Uint8Array
+    }
+  | {
       /** Rewrites a text box Folio added (M8); its top-left stays. */
       readonly kind: 'editTextBox'
       readonly page: number
@@ -552,6 +571,8 @@ export interface PageChange {
   readonly labels?: boolean
   /** Bookmarks or attachments changed (M16): their panels reload; no page re-renders. */
   readonly structure?: boolean
+  /** Page content was removed (X1): an incremental save would keep it in the file, so the next save is full. */
+  readonly removes?: boolean
 }
 
 export interface EditResult {
@@ -583,6 +604,34 @@ export interface TextBoxSpec {
   /** RGB, 0..1. */
   readonly color: readonly [number, number, number]
   readonly align: TextAlign
+}
+
+/** A line of the page's own text, for Edit Text (X1, D-045). Geometry in page space. */
+export interface TextLineInfo {
+  readonly page: number
+  readonly text: string
+  readonly bbox: readonly [number, number, number, number]
+  /** The first character's origin (on the baseline). */
+  readonly origin: readonly [number, number]
+  /** The baseline's direction (a unit vector). */
+  readonly dir: readonly [number, number]
+  readonly size: number
+  /** RGB, 0..1. */
+  readonly color: readonly [number, number, number]
+  readonly font: {
+    /** Without a subset prefix. */
+    readonly name: string
+    readonly bold: boolean
+    readonly italic: boolean
+    readonly serif: boolean
+    readonly mono: boolean
+  }
+  /**
+   * Edits in place, in its own font, as long as the new text uses only
+   * `chars`; null when it can't be edited in place at all (see `reason`).
+   */
+  readonly inPlace: { readonly chars: string } | null
+  readonly reason: string | null
 }
 
 /** Content Folio added to a page (M8), as the edit-content layer shows it. */

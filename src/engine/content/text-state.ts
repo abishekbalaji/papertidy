@@ -57,6 +57,8 @@ export interface TextShow {
   readonly glyphs: readonly ShownGlyph[]
   /** Every glyph was placed. */
   readonly placed: boolean
+  /** How far it moved the pen, in text space (glyphs and TJ adjustments). */
+  readonly width: number
 }
 
 const MAX_FORM_DEPTH = 8
@@ -68,6 +70,14 @@ const nameOperand = (o: Operand | undefined): string | null =>
   o && typeof o === 'object' && !Array.isArray(o) && 'kind' in o && o.kind === 'name' ? o.name : null
 
 const translate = (x: number, y: number): Matrix => [1, 0, 0, 1, x, y]
+
+/** How far `to` is along `from`'s baseline (to = translate(x, 0) × from), in text space. */
+function textX(from: Matrix, to: Matrix): number {
+  const a = from[0]
+  const b = from[1]
+  const n = a * a + b * b
+  return n === 0 ? 0 : ((to[4] - from[4]) * a + (to[5] - from[5]) * b) / n
+}
 
 function matrixOf(o: Mupdf.PDFObject): Matrix {
   if (!o.isArray() || o.length !== 6) return IDENTITY
@@ -155,7 +165,9 @@ export function textShows(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageCon
         ctm,
         tm: startTm,
         glyphs: placed ? glyphs : [],
-        placed
+        placed,
+        // Tm only moves along the baseline while showing.
+        width: placed ? textX(startTm, tm) : 0
       })
     }
 
