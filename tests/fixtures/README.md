@@ -46,6 +46,8 @@
 | textEditEmbedded | text-edit-embedded.pdf | Noto Sans as a subset Type 0 (Identity-H, ToUnicode), Latin and Greek; Noto Serif as a subset simple TrueType (X1) |
 | textEditMixed | text-edit-mixed.pdf | TJ kerning, T*/'/" in one BT, Tc/Tw, Tz, Ts, Tm scaled and rotated, cm, a form XObject, a Type 3 font, a line in two fonts (X1) |
 | textEditOverlap | text-edit-overlap.pdf | Lines touching an image, a rule, a filled panel, and each other (X1) |
+| exportTables | export-tables.pdf | Tables for export (X2): ruled with a bold header, unruled with right-aligned numbers, a header cell spanning three columns, a ruled table continuing onto the next page with its header repeated; a list, prose and label lines that are no tables |
+| exportColumns | export-columns.pdf | A full-width heading over two columns, then three columns (X2) |
 | truncated | truncated.pdf | simple.pdf cut at 55% |
 | notPdf | not-a-pdf.pdf | Text with a .pdf extension |
 | signed | signed.pdf | simple.pdf signed by a self-signed RSA ID (Grace Hopper), visible box on page 1 (M9) |
