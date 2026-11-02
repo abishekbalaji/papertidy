@@ -262,6 +262,15 @@ describe('Edit Text in place (X1, S88)', () => {
     )
   })
 
+  it('a line drawn with ligature glyphs (structured text spells them out) edits in place', () => {
+    const e = opened('textFeatures')
+    const line = find(e, 'The first')
+    expect(line.reason).toBeNull()
+    expect(line.inPlace).not.toBeNull()
+    expectOk(edit(e, line, 'The first offline test'))
+    expect(linesOf(saved(e)).some((l) => l.text === 'The first offline test')).toBe(true)
+  })
+
   it('says why a line can’t be edited in place: a form, Type 3, two fonts', () => {
     const e = opened('textEditMixed')
     expect(find(e, 'Text in a form').reason).toMatch(/form/)

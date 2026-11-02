@@ -4,11 +4,11 @@ import type { FontRef } from '../shared/fonts'
 import { FIRST_BASELINE, LINE_HEIGHT } from '../shared/text-layout'
 import { mupdfModule } from './annotations'
 import { addTextBoxWith } from './content-objects'
-import { invertMatrix, transformPoint, type Matrix } from './content/gstate'
+import { concatMatrix, invertMatrix, transformPoint, type Matrix } from './content/gstate'
 import { readPageContent, writePageContent, type PageContent } from './content/page-content'
 import type { Operand, PdfString } from './content/parse'
 import type { PdfFont } from './content/pdf-font'
-import { glyphOrigin, textShows, type TextShow } from './content/text-state'
+import { glyphOrigin, textShows, type ShownGlyph, type TextShow } from './content/text-state'
 import { operandText, text as bytesOf } from './content/write'
 import { loadFont } from './fonts'
 
@@ -265,11 +265,18 @@ export function verdict(
   const shows = textShows(doc, pageIndex, pc)
   const tm = page.getTransform()
   const glyphs = shows.flatMap((s, si) =>
-    s.glyphs.map((g, gi) => ({ si, gi, at: glyphOrigin(g, tm), used: false }))
+    s.glyphs.map((g, gi) => ({
+      si,
+      gi,
+      at: glyphOrigin(g, tm),
+      // Where its advance ends (glyph space at size 1 runs size × Tz per text-space unit).
+      end: glyphEnd(g, tm, s.state.size * s.state.th),
+      used: false
+    }))
   )
   // Each character to the glyph that drew it.
   const used = new Map<number, Set<number>>()
-  let prev: Point | null = null
+  let prev: { at: Point; end: Point } | null = null
   for (const ch of line.chars) {
     let best: (typeof glyphs)[number] | null = null
     let bestD = MATCH
@@ -286,9 +293,10 @@ export function verdict(
       const set = used.get(best.si) ?? new Set<number>()
       set.add(best.gi)
       used.set(best.si, set)
+      prev = best
     } else if (ch.c.trim() !== '') {
-      // A ligature's later letters share its origin.
-      const lig = prev && Math.hypot(prev[0] - ch.origin[0], prev[1] - ch.origin[1]) < MATCH
+      // A ligature's later letters: placed within its advance (structured text splits its box between them).
+      const lig = prev !== null && within(ch.origin, prev.at, prev.end)
       if (!lig) {
         const unplaced = shows.some((s) => !s.placed)
         return no(
@@ -299,7 +307,6 @@ export function verdict(
         )
       }
     }
-    prev = ch.origin
   }
   const mine = [...used.keys()].sort((a, b) => a - b)
   const own = mine.map((si) => shows[si]).filter((s): s is TextShow => s !== undefined)
@@ -332,6 +339,23 @@ export function verdict(
   if (!fontObj) return no('The text’s font is missing')
   const chars = drawable(doc, fontObj, font)
   return { inPlace: { pc, shows: own, font, chars }, reason: null }
+}
+
+/** The end of a glyph's advance, in page space. */
+function glyphEnd(g: ShownGlyph, pageTransform: Mupdf.Matrix, unit: number): Point {
+  const m = concatMatrix(g.trm, pageTransform)
+  return unit === 0 ? [m[4], m[5]] : transformPoint(m, g.advance / unit, 0)
+}
+
+/** `p` lies on the segment from `a` to `b` (past `a`, within MATCH of it). */
+function within(p: Point, a: Point, b: Point): boolean {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const n = dx * dx + dy * dy
+  if (n === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]) < MATCH
+  const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n
+  if (t <= 0 || t >= 1) return false
+  return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) < MATCH
 }
 
 function fontObject(doc: Mupdf.PDFDocument, pageIndex: number, s: TextShow): Mupdf.PDFObject | null {
