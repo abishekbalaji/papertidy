@@ -217,3 +217,13 @@ const WIN_ANSI_EXTRA = new Map<number, number>([
   [0x017e, 0x9e],
   [0x0178, 0x9f]
 ])
+
+const WIN_ANSI_BY_BYTE = new Map<number, string>(
+  [...WIN_ANSI_EXTRA].map(([u, b]) => [b, String.fromCodePoint(u)])
+)
+
+/** The character a WinAnsi byte stands for, or null (unassigned bytes). */
+export function winAnsiChar(byte: number): string | null {
+  if ((byte >= 0x20 && byte <= 0x7e) || (byte >= 0xa0 && byte <= 0xff)) return String.fromCharCode(byte)
+  return WIN_ANSI_BY_BYTE.get(byte) ?? null
+}
