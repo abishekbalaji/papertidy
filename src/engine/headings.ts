@@ -23,7 +23,7 @@ export function headingBookmarks(
   opts: HeadingOptions,
   onPage?: (done: number, total: number) => void
 ): NewBookmark[] {
-  const model = buildModel(doc, { images: false, from: opts.from, to: opts.to }, onPage)
+  const model = buildModel(doc, { images: false, from: opts.from, to: opts.to, tables: false }, onPage)
   const top: Building[] = []
   const stack: { level: number; node: Building }[] = []
   let page = opts.from
