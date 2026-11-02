@@ -538,7 +538,7 @@ Found by the review after M20: follow-ups earlier modules left for M19 that M19 
 - [x] Clearly flag runs that can't be edited faithfully. Expect imperfection; this is Acrobat's hardest feature.
 
 ### X2: Higher-fidelity PDF → DOCX
-- [ ] Investigate options and report trade-offs before building anything.
+- [x] Investigate options and report trade-offs before building anything (D-046: Folio's own writer, with tables and page columns).
 
 ---
 

@@ -822,7 +822,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Writers:**
     - **Markdown** (replaces M2's page-by-page export): no images, which leave a mark.
     - **HTML:** one file, images as data URLs.
-    - **Word (.docx), experimental:** Word's Title and Heading styles, bold and italic, lists as indented paragraphs with their markers, inline images (at most 6.5 in wide), page breaks. It uses Folio's own zip writer (`engine/export/zip.ts`, CRC-32, `CompressionStream('deflate-raw')`); there are no tables or columns, and X2 covers fidelity. Plain text is unchanged.
+    - **Word (.docx), experimental:** Word's Title and Heading styles, bold and italic, lists as indented paragraphs with their markers, inline images (at most 6.5 in wide), page breaks. It uses Folio's own zip writer (`engine/export/zip.ts`, CRC-32, `CompressionStream('deflate-raw')`); there are no tables or columns, and X2 covers fidelity (since X2: tables and page columns, D-046). Plain text is unchanged.
 - **HTML into PDF** (answer 3): a hidden, sandboxed window in a throwaway in-memory session, laid out and printed with `printToPDF` (A4/Letter/Legal, orientation, margins, background).
   - **A local file:** scripts off, and only files from its own folder load (rule 7).
   - **A web page:** only when the user types the address (http or https). Network and scripts are allowed there, local files aren't. Pop-ups, downloads and permission requests are refused, with a 60 s load timeout. The session is cleared afterwards.
@@ -1049,6 +1049,31 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **One undo step,** "Edit Text" (`replaceTextLine`, re-synced like other commands that touch annotations, S37).
 - **The old text is gone from the file:** the edit sets `removedContent`, so the next save is full (an incremental save would keep the old content stream in the earlier revision). For signed documents this makes it signature-breaking ('rewrite').
 - **Session marker** (answer 5): a replaced line's text box has an amber outline and a "Replaced" tag on hover, with the font it was set in, until Folio closes. Clicking text Folio added, with the Edit Text tool, opens its own text-box editor.
+- **Dependencies:** none new.
+
+### D-046: Higher-fidelity PDF → Word (X2)
+
+- **Status:** Accepted · 2026-11-02 · X2 (owner's answers 1–5, all as recommended).
+- **The investigation** (before building, as the roadmap asked). Four routes were measured on three PDFs (a report with a ruled table, a list and two columns plus an invoice; `export-structure`; `text-features`), for words kept in order, Word styles, tables and columns:
+  - **Folio's own writer (M14):** 94–100 % of words, real Heading styles; no tables (rows became lines) and no columns.
+  - **MuPDF's DOCX writer** (Artifex "extract"): not in the WASM build ("DOCX/ODT writer not enabled"). Tried through PyMuPDF 2.0, it kept only 59–84 % of words (it dropped list items and lines), had no styles, and wrote a table without the `w:tblGrid` DOCX requires. Rejected: it would also mean building MuPDF's WASM ourselves.
+  - **pdf2docx 0.5.13** (Python, MIT): 94–100 % of words, every table (ruled and not) and columns, but no styles (fixed sizes and exact line spacing). It needs Python, PyMuPDF and OpenCV installed. Not used (answer 4), but its methods were the model for Folio's.
+  - **Word:** unattended automation hung behind a hidden dialog; Windows and Mac only. Rejected.
+  - **LibreOffice:** not measured (not installed); its PDF import makes positioned frames.
+- **Decision** (answers 1–2): extend Folio's export model and writers, keeping flowing, editable output with Word's own styles. No "keep layout" mode.
+- **Ruled tables:** MuPDF's own table finder (structured text with `table-hunt`; `vectors` reports drawn rules) gives each table's grid and, per cell, flags for a line on its left (4) and top (8) edge (16: it has text). A missing line inside the grid merges cells.
+  - **Text** comes from the ordinary pass, each character to the cell its middle falls in.
+  - **Cost:** the finder runs only on pages that draw 4 or more vector paths.
+- **Tables without lines:** rows of text that share a vertical middle, at least 3 rows of at least 2 cells, no more than 2.5 lines apart, falling into at least 3 columns (each used by half the rows), with short cells (40 characters at most, 4 words on average). This is pdf2docx's "stream table" idea, made stricter: two-column label lists, bullets and prose columns stay paragraphs.
+- **Header rows:** leading rows whose text is all bold; repeated on each page in Word (`w:tblHeader`), `<thead>` in HTML.
+- **Across pages:** a table ending one page and one starting the next, with the same columns (within 3 pt), are one table. The next page's repeated header goes, and the page marker moves after the table.
+- **Page columns:** text blocks narrower than 60 % of the text width, falling in 2 or more x bands of 3 lines or more that stand side by side. They're read band by band, top to bottom.
+- **Writers:**
+  - **Word:** tables with the PDF's column widths (fitted to the 6.5 in text column), single borders when ruled, `gridSpan` and `vMerge`, and a paragraph after each table (Word joins tables that touch). Page columns are continuous sections with `w:cols`.
+  - **HTML:** tables with `colspan`/`rowspan` and bordered when ruled; columns as CSS `column-count`.
+  - **Markdown:** pipe tables, the first row as header; a merged cell's text in its first cell; columns read in order (answer 3).
+- **Still experimental** (answer 5): Word export keeps the label until the owner has tried it on real files.
+- **Verified outside Folio:** python-docx 1.2.0 reads every table (rows, columns, merged header) and section. Throwaway environment, as in M14.
 - **Dependencies:** none new.
 
 ### Amendments to D-014 (viewer) from M2

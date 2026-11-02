@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** X1 (edit existing text, experimental) is done on Windows. The roadmap's phases were done before it. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** X2 (PDF → DOCX): investigate the options and report before building. Also: the owner pushes, then runs the M20, M21 and X1 QA checklists (in their logs below).
+- **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
+- **Next action:** the owner pushes, then runs the M20, M21, X1 and X2 QA checklists (in their logs below); fixes from CI and QA follow.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
   3. QA for M0–M20.
-  4. QA for M21 and X1.
+  4. QA for M21, X1 and X2.
 
 ## Environment
 
@@ -52,7 +52,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M20 Packaging | done (Windows; CI pending) | Icon, packages for all three OSes (0.1.0, unsigned), licence files, @smoke suite on the package, GitHub Actions matrix (first run waits for a push), docs/INSTALL.md; D-012 kept; D-043 |
 | M21 Review follow-ups | done (Windows) | Cache budget in Preferences, Select All in the document, context menus, annotation marquee, vertex editing, copy/cut/paste across documents, merging images and Office files; D-044 |
 | X1 Edit text in place | done (Windows, experimental) | One line at a time: in place in its own font when the operations allow, else replaced (text-only redaction + closest font), with the verdict and reason shown first; D-045 |
-| X2 PDF to DOCX | todo | |
+| X2 PDF to DOCX | done (Windows) | Investigated four routes (D-046); Folio's own export now writes tables (ruled from MuPDF's table finder, unruled by alignment, merged cells, header rows, joined across pages) and page columns to Word, HTML and Markdown |
 
 ## Spike results (M0)
 
@@ -667,6 +667,71 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### X2: Higher-fidelity PDF → Word (done on Windows, 2026-11-02)
+
+**Investigated first** (D-046), on three PDFs:
+- **Folio's own writer:** good text and styles, but no tables or columns.
+- **MuPDF's DOCX writer:** not in the WASM build; through PyMuPDF it lost 16–41 % of the words and wrote an invalid table.
+- **pdf2docx:** good tables and columns, but no styles, and it needs Python, PyMuPDF and OpenCV.
+- **Word automation:** hung unattended.
+- **LibreOffice:** not installed, so not measured.
+
+The owner approved extending Folio's own writer, with pdf2docx's methods.
+
+**Built:**
+- **Tables in the export model:**
+  - Ruled ones come from MuPDF's table finder, with merged cells where a line is missing.
+  - Unruled ones come from rows lined up in 3 or more columns of short cells.
+  - Header rows are the leading bold rows.
+  - A table that runs onto the next page, its header repeated, becomes one table.
+- **Page columns:** blocks standing side by side.
+- **Word:** real tables (the PDF's widths, borders where the PDF had lines, merged cells, header rows repeated on each page) and column sections.
+- **HTML:** tables (`thead`, `colspan`/`rowspan`) and CSS columns.
+- **Markdown:** pipe tables.
+- **The export toast** now says Word keeps tables and columns (still experimental).
+- **Code:** `engine/export/tables.ts` (new), plus `model.ts`, `docx.ts`, `html.ts` and `markdown.ts`. Headings for bookmarks skip table finding.
+- **Fixtures** (version 23): `export-tables.pdf` and `export-columns.pdf`.
+
+**Evidence:**
+- **Detection:** `export-x2.spike.test.ts` (S90):
+  - every fixture table with its rows, columns, header and cell text, including the "Q3" cell spanning 3 columns and the 15-row table joined across pages
+  - 2 and 3 columns found
+  - no tables in 14 other fixtures (simple, exportStructure, textFeatures, nonLatinGenerated, properties, secrets, sanitize, organizer, forms, annotated, three text-edit fixtures, 20 pages of pages500)
+- **Writers:** `export-tables.test.ts`:
+  - **Word:** 4 tables with the right columns and rows; borders only on the ruled ones; header rows; `gridSpan` 3 for Q3; the page-crossing table's header once; the list, prose and labels left as paragraphs; a `vMerge` placeholder for a cell merged down; sections with 1, 2, 1, 3, 1 columns.
+  - **HTML:** ruled and plain tables, `colspan`, `thead`, column divs.
+  - **Markdown:** pipe tables.
+- **UI:** `export-document.spec.ts` › "Word export of tables and columns…": File > Export > Word through the menu gives 4 tables, 3 with borders, a span and header rows.
+- **Outside Folio** (python-docx 1.2.0, throwaway environment): every table and section reads back.
+- **Re-measured:** on the investigation's report PDF, Folio now writes both tables (40 cells) and the columns, with 100 % of words and its Heading styles.
+- **Interop files** for the owner: `tests/fixtures/generated/spikes/x2-tables.docx`, `x2-columns.docx` and `x2-tables.html`.
+- **Totals:**
+  - **Unit and engine:** 133 files, 874 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+    - **Built:** 334 of 335 passed (5 skipped). The failure was Fill & Sign's typewriter test, flaky since M19: its second Escape sometimes went back to View. The test was fixed to stop at Select, then passed 10 of 10 (`--repeat-each=10`).
+    - **Packaged** (0.1.0, rebuilt): 336 passed, 4 skipped (perf).
+
+**Known gaps:**
+- **Flowing, not positioned:** no exact layout, fonts or line breaks (by choice, answer 2).
+- **Lists** still need the marker and text in one line of the PDF.
+- **Unruled tables** need 3 columns or more; two-column label lists stay paragraphs.
+- **Tables inside page columns** are fitted to the full text width.
+- **Merged cells** come only from ruled tables. Shaded cells and cell colours aren't kept.
+- **Markdown** has no merged cells.
+
+**Follow-ups:** none planned. The roadmap's modules are all done.
+
+**Interop check:** Word ☐  LibreOffice ☐  Google Docs ☐ (owner, with the spike files and a real document)
+
+**Manual QA checklist (owner):**
+1. **Export `x2-tables.docx`'s source** (`tests/fixtures/generated/export-tables.pdf`) to Word and open it in Word:
+   - 4 tables, the first three with lines
+   - "Q3" spans three months
+   - the long table is one table whose header repeats if it crosses a page
+2. **Export a real invoice or report with tables** and compare it with the PDF: cells in the right places; no table made out of ordinary text.
+3. **Export a two-column article:** Word shows two columns where the PDF had them.
+4. **The same file to HTML and Markdown:** tables render in a browser and in a Markdown viewer.
 
 ### X1: Edit existing text (done on Windows, experimental, 2026-11-02)
 
