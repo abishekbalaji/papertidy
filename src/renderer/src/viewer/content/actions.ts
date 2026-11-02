@@ -1,9 +1,10 @@
 import { toast } from 'sonner'
-import type { EditCommand, TextBoxSpec } from '@shared/engine-types'
+import type { EditCommand, TextBoxSpec, TextLineInfo } from '@shared/engine-types'
+import { fontCandidates, missingInPlace, type FontMatch } from '@shared/font-match'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
-import { contentEdit, specOf, type PendingImage, type TextEditing } from './content-store'
-import { fontBytes } from './font-source'
+import { contentEdit, specOf, type LineEditing, type PendingImage, type TextEditing } from './content-store'
+import { fontBytes, useFontFamilies } from './font-source'
 
 /**
  * Writes a text box (new or edited) into the page. Text the font can't show
@@ -119,5 +120,74 @@ export async function deleteSelectedContent(commands: CommandBus): Promise<boole
       ? { kind: 'deleteLinks', page: sel.page, ids: [sel.id] }
       : { kind: 'deleteContent', page: sel.page, ids: [sel.id] }
   )
+  return true
+}
+
+/** Edit Text (X1): the line keeps its own font for `text`. */
+export function editsInPlace(info: TextLineInfo, text: string): boolean {
+  return info.inPlace !== null && missingInPlace(info.inPlace.chars, text).length === 0
+}
+
+/** The closest font for replacing a line (before checking it can show the text). */
+export function closestFont(info: TextLineInfo, text: string): FontMatch | undefined {
+  return fontCandidates(info, useFontFamilies.getState().system ?? [], text)[0]
+}
+
+/**
+ * The first candidate font that can show `text`, with its file (none for
+ * the standard 14); null when none can.
+ */
+export async function replacementFont(
+  render: RenderService,
+  docId: string,
+  info: TextLineInfo,
+  text: string
+): Promise<{ match: FontMatch; bytes: Uint8Array | undefined } | null> {
+  for (const match of fontCandidates(info, useFontFamilies.getState().system ?? [], text)) {
+    let bytes: Uint8Array | undefined
+    try {
+      bytes = await fontBytes(match.font)
+    } catch {
+      continue
+    }
+    const missing = await render.host.missingGlyphs(docId, text, match.font, bytes)
+    if (missing.ok && missing.value.length === 0) return { match, bytes }
+  }
+  return null
+}
+
+/**
+ * Writes an edited line (X1): in place, or replaced in the closest font
+ * (then marked for the session). Resolves to true when the editor can close.
+ */
+export async function commitLine(
+  render: RenderService,
+  commands: CommandBus,
+  e: LineEditing
+): Promise<boolean> {
+  if (e.text === e.info.text) return true
+  const font = await replacementFont(render, e.docId, e.info, e.text)
+  if (!font) {
+    toast.error('No font Folio has can show this text', {
+      description: 'Remove the characters it can’t show.'
+    })
+    return false
+  }
+  const r = await commands.runEdit(e.docId, {
+    kind: 'replaceTextLine',
+    page: e.page,
+    line: { bbox: e.info.bbox, text: e.info.text },
+    text: e.text,
+    fallback: font.match.font,
+    ...(font.bytes ? { fontBytes: font.bytes } : {})
+  })
+  if (!r.ok) return r.error.code !== 'TEXT_NOT_FOUND' ? false : true
+  const id = r.value.created[0]
+  if (id !== undefined)
+    contentEdit.markReplaced(
+      e.docId,
+      id,
+      `Replaced text, set in ${font.match.family.name} (the closest font to ${e.info.font.name})`
+    )
   return true
 }

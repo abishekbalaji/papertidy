@@ -339,13 +339,6 @@ function fontObject(doc: Mupdf.PDFDocument, pageIndex: number, s: TextShow): Mup
   return f.isDictionary() ? f : null
 }
 
-/** The characters of `text` the font can't show in place (each once). */
-export function missingInPlace(chars: ReadonlySet<string>, text: string): string[] {
-  const out: string[] = []
-  for (const ch of text) if (ch !== ' ' && !chars.has(ch) && !out.includes(ch)) out.push(ch)
-  return out
-}
-
 // --- writing ---------------------------------------------------------------------------
 
 const fmt = (v: number): string => operandText(Math.round(v * 1000) / 1000)

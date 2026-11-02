@@ -409,6 +409,8 @@ export const SIGNATURE_BREAKING: ReadonlyMap<EditCommand['kind'], 'change' | 're
   ['removeAttachment', 'change'],
   ['addTextBox', 'change'],
   ['editTextBox', 'change'],
+  // The next save is full (the old text mustn't stay in an earlier revision, X1).
+  ['replaceTextLine', 'rewrite'],
   ['moveContent', 'change'],
   ['resizeContent', 'change'],
   ['addImage', 'change'],

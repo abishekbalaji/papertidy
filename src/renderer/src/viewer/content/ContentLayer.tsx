@@ -16,7 +16,9 @@ import {
   type TextEditing
 } from './content-store'
 import { LINE_HEIGHT } from '@shared/text-layout'
+import { loadPageText, peekPageText } from '../selection/selection'
 import { rgbCss, textCss } from './text-css'
+import { TextLineEditor } from './TextLineEditor'
 
 type Pt = readonly [number, number]
 type View = { pageBounds: readonly [number, number, number, number]; scale: number; rotation: ViewRotation }
@@ -59,6 +61,9 @@ export function ContentLayer({
   const editing = useContentEdit((s) =>
     s.editing?.docId === docId && s.editing.page === page ? s.editing : null
   )
+  const line = useContentEdit((s) => (s.line?.docId === docId && s.line.page === page ? s.line : null))
+  const replaced = useContentEdit((s) => s.replaced[docId])
+  const [hover, setHover] = useState<readonly [number, number, number, number] | null>(null)
   const [objects, setObjects] = useState<readonly ContentObjectInfo[]>([])
   const [links, setLinks] = useState<readonly EditableLink[]>([])
   const [drag, setDrag] = useState<{
@@ -83,6 +88,10 @@ export function ContentLayer({
       live = false
     }
   }, [on, render, docId, page, version])
+  // Edit Text: the page's lines, for the outline under the pointer.
+  useEffect(() => {
+    if (on && tool === 'edittext') void loadPageText(render, docId, page)
+  }, [on, tool, render, docId, page, version])
   if (!on) return null
 
   const view: View = { pageBounds: [0, 0, size.width, size.height], scale: zoom * CSS_PX_PER_PT, rotation }
@@ -91,15 +100,42 @@ export function ContentLayer({
     return pixelToPage([e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)], view)
   }
 
+  /** Edit Text: the smallest line of the page's text under a page-space point. */
+  const lineBoxAt = (p: Pt): readonly [number, number, number, number] | null => {
+    let best: readonly [number, number, number, number] | null = null
+    for (const l of peekPageText(docId, page)?.lines ?? []) {
+      const [x0, y0, x1, y1] = l.bbox
+      if (p[0] < x0 - 1 || p[0] > x1 + 1 || p[1] < y0 - 1 || p[1] > y1 + 1) continue
+      if (!best || (x1 - x0) * (y1 - y0) < (best[2] - best[0]) * (best[3] - best[1])) best = l.bbox
+    }
+    return best
+  }
+  /** Edit Text: opens the line under the click, with what editing it will do. */
+  const openLine = async (p: Pt): Promise<void> => {
+    const r = await render.host.textLineAt(docId, page, p[0], p[1])
+    if (!r.ok || !r.value) return
+    setHover(null)
+    contentEdit.editLine({ docId, page, info: r.value, text: r.value.text })
+  }
+
   /** The text tool: drag a box (or click for a default width), then type. */
   const onDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     if (tool === 'select' || e.button !== 0 || e.target !== e.currentTarget) return
     e.preventDefault()
+    if (tool === 'edittext') {
+      void openLine(toPage(e))
+      return
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     const p = toPage(e)
     setDraft([p[0], p[1], p[0], p[1]])
   }
   const onMove = (e: React.PointerEvent<HTMLDivElement>): void => {
+    if (tool === 'edittext') {
+      const box = line ? null : lineBoxAt(toPage(e))
+      if (box !== hover) setHover(box)
+      return
+    }
     if (!draft) return
     const p = toPage(e)
     setDraft([draft[0], draft[1], p[0], p[1]])
@@ -176,12 +212,34 @@ export function ContentLayer({
       style={{
         pointerEvents: tool === 'select' ? 'none' : 'auto',
         cursor:
-          tool === 'text' ? 'text' : tool === 'image' ? 'copy' : tool === 'link' ? 'crosshair' : undefined
+          tool === 'text' || tool === 'edittext'
+            ? 'text'
+            : tool === 'image'
+              ? 'copy'
+              : tool === 'link'
+                ? 'crosshair'
+                : undefined
       }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
+      onPointerLeave={() => {
+        setHover(null)
+      }}
     >
+      {tool === 'edittext' &&
+        !line &&
+        hover &&
+        (() => {
+          const [x0, y0, x1, y1] = pageRectToPixels(hover, view)
+          return (
+            <div
+              data-testid="line-hover"
+              className="pointer-events-none absolute rounded-[1px] outline-1 outline-sky-500 outline-solid"
+              style={{ left: x0 - 1, top: y0 - 1, width: x1 - x0 + 2, height: y1 - y0 + 2 }}
+            />
+          )
+        })()}
       {links.map((l) => (
         <LinkBox
           key={`link-${l.id}`}
@@ -209,6 +267,7 @@ export function ContentLayer({
         ]
         const [x0, y0, x1, y1] = pageRectToPixels(rect, view)
         const isSel = selected === o.id
+        const note = replaced?.[o.id]
         return (
           <div
             key={o.id}
@@ -217,13 +276,16 @@ export function ContentLayer({
             data-content-id={o.id}
             data-kind={o.kind}
             data-editable={o.editable}
+            data-replaced={note ? true : undefined}
             aria-label={o.kind === 'text' ? `Text: ${o.text?.text.slice(0, 40) ?? ''}` : 'Image'}
-            title={o.editable ? undefined : 'Part of a group: Folio can’t change this picture.'}
+            title={note ?? (o.editable ? undefined : 'Part of a group: Folio can’t change this picture.')}
             className={cn(
-              'pointer-events-auto absolute outline-1 outline-dashed',
+              'group pointer-events-auto absolute outline-1 outline-dashed',
               o.editable
                 ? 'cursor-move outline-sky-400/60 hover:outline-sky-500'
                 : 'cursor-not-allowed outline-neutral-400/60',
+              note && 'outline-amber-500/70 hover:outline-amber-600',
+              tool === 'edittext' && o.kind === 'text' && 'cursor-text',
               isSel && 'outline-2 outline-sky-600'
             )}
             style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }}
@@ -231,6 +293,20 @@ export function ContentLayer({
               if (e.button !== 0 || !o.editable) return
               e.stopPropagation()
               e.preventDefault()
+              // Edit Text on text Folio added: its own editor.
+              if (tool === 'edittext' && o.kind === 'text' && o.text) {
+                contentEdit.edit({
+                  docId,
+                  page,
+                  id: o.id,
+                  x: o.rect[0],
+                  y: o.rect[1],
+                  width: o.width,
+                  text: o.text.text,
+                  style: styleOf(o.text)
+                })
+                return
+              }
               contentEdit.select(docId, page, o.id, o.kind)
               const start = toPage(e)
               const el = e.currentTarget
@@ -275,6 +351,14 @@ export function ContentLayer({
               })
             }}
           >
+            {note && (
+              <span
+                data-testid="replaced-marker"
+                className="pointer-events-none absolute -top-4 left-0 hidden rounded-sm bg-amber-100 px-1 text-[10px] leading-4 whitespace-nowrap text-amber-950 group-hover:block dark:bg-amber-950 dark:text-amber-100"
+              >
+                Replaced
+              </span>
+            )}
             {isSel && o.kind === 'image' && o.editable && (
               <div
                 data-content-edit
@@ -358,6 +442,9 @@ export function ContentLayer({
             />
           )
         })()}
+      {line && (
+        <TextLineEditor key={line.info.text} e={line} view={view} render={render} commands={commands} />
+      )}
       {editing && (
         <TextBoxEditor
           key={`${editing.id ?? 'new'}`}

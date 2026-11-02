@@ -90,6 +90,7 @@ const BREAKING_ACTION: Partial<Record<EditCommand['kind'], string>> = {
   removeAttachment: 'Removing attachments',
   addTextBox: 'Adding text',
   editTextBox: 'Editing text',
+  replaceTextLine: 'Editing the page’s text',
   moveContent: 'Moving page content',
   resizeContent: 'Resizing page content',
   addImage: 'Adding a picture',

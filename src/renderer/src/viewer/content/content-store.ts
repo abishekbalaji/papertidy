@@ -1,5 +1,11 @@
 import { create } from 'zustand'
-import type { ContentObjectInfo, EditableLink, LinkEditTarget, TextBoxSpec } from '@shared/engine-types'
+import type {
+  ContentObjectInfo,
+  EditableLink,
+  LinkEditTarget,
+  TextBoxSpec,
+  TextLineInfo
+} from '@shared/engine-types'
 import { familyStyle, fontKey, type FontFamily, type FontRef } from '@shared/fonts'
 import type { TextAlign } from '@shared/text-layout'
 import type { RenderService } from '../render-service'
@@ -16,7 +22,8 @@ export interface TextStyle {
   readonly align: TextAlign
 }
 
-export type ContentTool = 'select' | 'text' | 'image' | 'link'
+/** `edittext`: Edit Text (X1), a line of the page's own text. */
+export type ContentTool = 'select' | 'text' | 'image' | 'link' | 'edittext'
 
 /** A picture chosen with Add image, waiting to be placed (pixels, for its proportions). */
 export interface PendingImage {
@@ -38,6 +45,14 @@ export interface TextEditing {
   readonly style: TextStyle
 }
 
+/** A line of the page's own text being changed (X1). */
+export interface LineEditing {
+  readonly docId: string
+  readonly page: number
+  readonly info: TextLineInfo
+  readonly text: string
+}
+
 interface ContentEditState {
   /** View > Edit Content (M8). */
   readonly on: boolean
@@ -53,6 +68,12 @@ interface ContentEditState {
   readonly image: PendingImage | null
   /** The link dialog: a new link over `rect` (id null) or an existing one. */
   readonly linkDialog: LinkDialogState | null
+  readonly line: LineEditing | null
+  /**
+   * Lines replaced this session (X1): by document, the text box that
+   * replaced each, with what it says (shown on hover).
+   */
+  readonly replaced: Readonly<Record<string, Readonly<Record<number, string>>>>
 }
 
 export interface LinkDialogState {
@@ -70,6 +91,8 @@ export const useContentEdit = create<ContentEditState>(() => ({
   editing: null,
   image: null,
   linkDialog: null,
+  line: null,
+  replaced: {},
   style: { family: 'Helvetica', bold: false, italic: false, size: 12, color: [0, 0, 0], align: 'left' }
 }))
 
@@ -77,12 +100,17 @@ export const contentEdit = {
   get: (): ContentEditState => useContentEdit.getState(),
   toggle(): void {
     const on = !useContentEdit.getState().on
-    useContentEdit.setState({ on, tool: 'select', selected: null, editing: null })
+    useContentEdit.setState({ on, tool: 'select', selected: null, editing: null, line: null })
     // One editing mode at a time: comments and Fill & Sign close.
     if (on) useTools.setState({ toolbarOpen: false, fillSignOpen: false, tool: 'select' })
   },
   setTool(tool: ContentTool): void {
-    useContentEdit.setState({ tool, selected: null, ...(tool !== 'image' ? { image: null } : {}) })
+    useContentEdit.setState({
+      tool,
+      selected: null,
+      line: null,
+      ...(tool !== 'image' ? { image: null } : {})
+    })
   },
   /** Add image: the picture is chosen first, then placed with a click or a drag. */
   placeImage(image: PendingImage): void {
@@ -96,6 +124,14 @@ export const contentEdit = {
   },
   edit(e: TextEditing | null): void {
     useContentEdit.setState({ editing: e })
+  },
+  editLine(l: LineEditing | null): void {
+    useContentEdit.setState({ line: l })
+  },
+  markReplaced(docId: string, id: number, note: string): void {
+    useContentEdit.setState((s) => ({
+      replaced: { ...s.replaced, [docId]: { ...s.replaced[docId], [id]: note } }
+    }))
   },
   linkDialog(d: LinkDialogState | null): void {
     useContentEdit.setState({ linkDialog: d })
@@ -111,7 +147,7 @@ export const contentEdit = {
 // Opening the Comment or Fill & Sign toolbar leaves Edit Content.
 useTools.subscribe((s, prev) => {
   if ((s.toolbarOpen && !prev.toolbarOpen) || (s.fillSignOpen && !prev.fillSignOpen))
-    useContentEdit.setState({ on: false, selected: null, editing: null })
+    useContentEdit.setState({ on: false, selected: null, editing: null, line: null })
 })
 
 export function allFamilies(): FontFamily[] {

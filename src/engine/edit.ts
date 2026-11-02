@@ -51,11 +51,11 @@ import {
 import { readPageContent } from './content/page-content'
 import { addLink, deleteLinks, editLink, linkIds, validLinkTarget } from './links-edit'
 import type { TextBoxSpec } from '@shared/engine-types'
+import { missingInPlace } from '@shared/font-match'
 import {
   findLine,
   hasRedactMarks,
   MAX_LINE,
-  missingInPlace,
   replaceByRedaction,
   stextLines,
   verdict,

@@ -7,6 +7,7 @@ import {
   TextAlignEnd,
   TextAlignJustify,
   TextAlignStart,
+  TextCursorInput,
   Type,
   X,
   ImagePlus,
@@ -37,6 +38,7 @@ import { rgbCss } from './text-css'
 
 const TOOLS: readonly { readonly id: ContentTool; readonly label: string; readonly icon: LucideIcon }[] = [
   { id: 'select', label: 'Select content', icon: MousePointer2 },
+  { id: 'edittext', label: 'Edit the page’s text', icon: TextCursorInput },
   { id: 'text', label: 'Add text', icon: Type },
   { id: 'image', label: 'Add image', icon: ImagePlus },
   { id: 'link', label: 'Add a link', icon: Link2 }
@@ -299,13 +301,15 @@ export function EditContentToolbar({
         </>
       )}
       <span className="ml-3 truncate text-xs text-muted-foreground">
-        {tool === 'text'
-          ? 'Click or drag on the page, then type.'
-          : tool === 'image'
-            ? 'Click or drag on the page to place the picture.'
-            : tool === 'link'
-              ? 'Drag over the area that should be a link.'
-              : 'Double-click text to change it. Drag a corner to resize a picture.'}
+        {tool === 'edittext'
+          ? 'Click a line of the page’s text to change it (experimental).'
+          : tool === 'text'
+            ? 'Click or drag on the page, then type.'
+            : tool === 'image'
+              ? 'Click or drag on the page to place the picture.'
+              : tool === 'link'
+                ? 'Drag over the area that should be a link.'
+                : 'Double-click text to change it. Drag a corner to resize a picture.'}
       </span>
       <Button
         variant="ghost"
