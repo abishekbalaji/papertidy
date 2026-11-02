@@ -87,10 +87,15 @@ test('typewriter text: click and type; the box fits the text; an empty one is dr
   expect(x1 - x0).toBeLessThan(85)
   expect(y1 - y0).toBeLessThan(20)
   await expect(win.getByTestId('tool-fs-text')).toHaveAttribute('aria-pressed', 'true')
-  // Esc again leaves the tool.
-  await win.keyboard.press('Escape')
-  await win.keyboard.press('Escape')
-  await expect(win.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true')
+  // Esc again leaves the tool: one or two presses (the first clears the new box's
+  // selection when it has one). One more would leave Fill & Sign (M19), so stop at Select.
+  await expect
+    .poll(async () => {
+      if ((await win.getByTestId('tool-select').getAttribute('aria-pressed')) === 'true') return true
+      await win.keyboard.press('Escape')
+      return false
+    })
+    .toBe(true)
 })
 
 test('date, check mark, cross and dot each go where clicked, one undo step each', async () => {
