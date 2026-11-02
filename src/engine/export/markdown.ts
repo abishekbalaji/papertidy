@@ -1,11 +1,13 @@
 import { mdEscape } from '@shared/markdown'
-import type { ExportModel, Span } from './model'
+import type { Block, ExportModel, Span } from './model'
 
 /**
  * Markdown from the export model (M14, D-037): the title as "#", headings
  * a level below it, **bold** and *italic*, lists, and a rule between
  * pages. Images aren't written (Markdown has no way to hold them in one
- * file); "_[Image]_" marks where they were.
+ * file); "_[Image]_" marks where they were. Tables (X2) are pipe tables,
+ * their first row the header; a merged cell's text is in its first cell.
+ * Page columns are read one after the other.
  */
 
 export const NO_TEXT_PAGE = '[No text on this page. It may be a scanned image.]'
@@ -21,6 +23,17 @@ function spans(list: readonly Span[]): string {
       return `${lead}${mark}${body}${mark}${trail}`
     })
     .join('')
+}
+
+function table(b: Extract<Block, { kind: 'table' }>): string {
+  const n = b.widths.length
+  const line = (cells: (typeof b.rows)[number]): string =>
+    `| ${Array.from({ length: n }, (_, k) => {
+      const c = cells[k]
+      return c ? spans(c.spans).trim() : ''
+    }).join(' | ')} |`
+  const [first, ...rest] = b.rows
+  return [line(first ?? []), `|${' --- |'.repeat(n)}`, ...rest.map(line)].join('\n')
 }
 
 export function modelToMarkdown(model: ExportModel, fallbackTitle: string): string {
@@ -54,6 +67,12 @@ export function modelToMarkdown(model: ExportModel, fallbackTitle: string): stri
       case 'image':
         out.push('_[Image]_')
         pageHasContent = true
+        break
+      case 'table':
+        out.push(table(b))
+        pageHasContent = true
+        break
+      case 'columns':
         break
     }
   }
