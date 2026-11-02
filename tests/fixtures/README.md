@@ -42,6 +42,10 @@
 | secrets | secrets.pdf | Secret strings in text, hidden text, image pixels, vector art, metadata, an annotation |
 | sanitize | sanitize.pdf | Hidden content (M10): invisible (`3 Tr`), white, off-page and covered text; a layer that is off (marked content and a form); scripts (name tree, open action, page and link actions); an attachment; XMP, Info, PieceInfo; a note; a field. Visible text, a visible layer and a web link must stay |
 | nonLatinGenerated | non-latin-generated.pdf | Cyrillic, Greek, Polish |
+| textEditStandard | text-edit-standard.pdf | Unembedded standard-14 fonts (WinAnsi): four families, a coloured line, accents, a paragraph in one BT; a /Rotate 90 page, an offset CropBox (X1) |
+| textEditEmbedded | text-edit-embedded.pdf | Noto Sans as a subset Type 0 (Identity-H, ToUnicode), Latin and Greek; Noto Serif as a subset simple TrueType (X1) |
+| textEditMixed | text-edit-mixed.pdf | TJ kerning, T*/'/" in one BT, Tc/Tw, Tz, Ts, Tm scaled and rotated, cm, a form XObject, a Type 3 font, a line in two fonts (X1) |
+| textEditOverlap | text-edit-overlap.pdf | Lines touching an image, a rule, a filled panel, and each other (X1) |
 | truncated | truncated.pdf | simple.pdf cut at 55% |
 | notPdf | not-a-pdf.pdf | Text with a .pdf extension |
 | signed | signed.pdf | simple.pdf signed by a self-signed RSA ID (Grace Hopper), visible box on page 1 (M9) |

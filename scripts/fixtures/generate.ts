@@ -28,6 +28,7 @@ import { convertFixtures } from './convert'
 import { compareFixtures } from './compare'
 import { structureFixtures } from './structure'
 import { printFixtures } from './print'
+import { textEditFixtures } from './text-edit'
 import { signedFixtures } from './signed'
 
 export const GENERATED_DIR = join(__dirname, '..', '..', 'tests', 'fixtures', 'generated')
@@ -858,6 +859,9 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
 
   // --- print (M17) -------------------------------------------------------------
   for (const f of printFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
+
+  // --- edit existing text (X1) ---------------------------------------------------
+  for (const f of textEditFixtures(mupdf)) write(f.name, f.file, f.bytes, f.entry, out)
 
   // --- huge images -----------------------------------------------------------
   write(
