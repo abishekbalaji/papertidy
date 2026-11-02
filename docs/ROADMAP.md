@@ -532,10 +532,10 @@ Found by the review after M20: follow-ups earlier modules left for M19 that M19 
 ## Experimental (only after Phase 3)
 
 ### X1: Edit existing text in place
-- [ ] Spike: click a text run to edit it
+- [x] Spike: click a text run to edit it (one line at a time, D-045)
   - If the font is embedded with the needed glyphs and the edit fits, rewrite the run in the content stream.
   - Otherwise, fall back to redact-the-run + overlay new text in the closest matching font.
-- [ ] Clearly flag runs that can't be edited faithfully. Expect imperfection; this is Acrobat's hardest feature.
+- [x] Clearly flag runs that can't be edited faithfully. Expect imperfection; this is Acrobat's hardest feature.
 
 ### X2: Higher-fidelity PDF → DOCX
 - [ ] Investigate options and report trade-offs before building anything.

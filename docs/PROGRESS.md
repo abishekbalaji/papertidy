@@ -4,13 +4,13 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** M21 (the review's follow-ups) is done on Windows, and so are the roadmap's phases. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** owner pushes, then runs the M20 and M21 QA checklists (in their logs below). After that, the experimental modules (X1, X2) or fixes from CI.
+- **Current module:** X1 (edit existing text, experimental) is done on Windows. The roadmap's phases were done before it. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
+- **Next action:** X2 (PDF → DOCX): investigate the options and report before building. Also: the owner pushes, then runs the M20, M21 and X1 QA checklists (in their logs below).
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
   3. QA for M0–M20.
-  4. QA for M21.
+  4. QA for M21 and X1.
 
 ## Environment
 
@@ -51,7 +51,7 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M19 UX polish | done (Windows) | Command palette over the live menu, shortcut cheat sheet and editor, tool modes, UI size, welcome thumbnails and pins, tab reorder, split view, default PDF app, axe-clean accessibility with F6 regions, local log, performance harness; D-042 |
 | M20 Packaging | done (Windows; CI pending) | Icon, packages for all three OSes (0.1.0, unsigned), licence files, @smoke suite on the package, GitHub Actions matrix (first run waits for a push), docs/INSTALL.md; D-012 kept; D-043 |
 | M21 Review follow-ups | done (Windows) | Cache budget in Preferences, Select All in the document, context menus, annotation marquee, vertex editing, copy/cut/paste across documents, merging images and Office files; D-044 |
-| X1 Edit text in place | todo | |
+| X1 Edit text in place | done (Windows, experimental) | One line at a time: in place in its own font when the operations allow, else replaced (text-only redaction + closest font), with the verdict and reason shown first; D-045 |
 | X2 PDF to DOCX | todo | |
 
 ## Spike results (M0)
@@ -667,6 +667,82 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### X1: Edit existing text (done on Windows, experimental, 2026-11-02)
+
+**Built** (D-045):
+- **Edit Content > Edit the page's text** (the new tool after Select): the line under the pointer is outlined. A click opens a one-line editor over it, with the verdict:
+  - **Edits in place** (green), in its font and size; or
+  - **Replaced: closest font X** (amber), with the reason: "Its font can't show Ω", "The line mixes fonts or styles", "The text is inside a form…", "A Type 3 font…", "Vertical text", and others.
+  - It updates as you type; the engine is asked which font can really show the text, and "No font Folio has can show this text" (red) says so before Enter.
+  - Enter or leaving writes it, Esc drops it. One undo step, "Edit Text".
+- **In place:** the line's own operations are rewritten in its own font. Font, size, colour, position and direction are kept, and text after it doesn't move. The characters it accepts are those the font can really draw (a subset offers only what it kept).
+- **Replaced:** the old glyphs go by text-only redaction (images, vector art and neighbouring lines stay), and the new text is set on the same baseline in the closest font. The replaced line has an amber outline and a "Replaced" tag on hover for the session.
+- **The old text is gone from the saved file:** the next save after an edit is full; on a signed document, Folio warns first.
+- **Code:**
+  - engine: `engine/content/text-state.ts` (interpreter), `engine/content/pdf-font.ts` (font dictionaries), `engine/text-edit.ts`, the `replaceTextLine` command and `textLineAt`
+  - shared: `shared/font-match.ts`
+  - renderer: `viewer/content/TextLineEditor.tsx`, the Edit Text tool in `ContentLayer.tsx` and `EditContentToolbar.tsx`
+- **Fixtures** (version 22): `text-edit-standard`, `-embedded`, `-mixed` and `-overlap`.
+
+**Evidence:**
+- **The interpreter:** `text-edit-x1.spike.test.ts` › S87. All placed glyphs (about 45,000 on 11 fixtures: the four new ones, simple, textFeatures, nonLatinGenerated, properties, exportStructure, secrets, the first 20 pages of pages500) are within 0.5 pt of structured text.
+- **In place keeps font, size, colour and position; the old text is gone from the bytes; one undo step:** `text-edit.test.ts` › "a standard-14 line…". Every decoded stream of the saved file is searched for the old number.
+- **Other lines don't move:** every in-place test compares every other line's position before and after. Cases covered:
+  - TJ kerning
+  - T*, ' and "
+  - Tc/Tw, Tz and Ts
+  - Tm scaled and rotated 45°
+  - cm
+  - a paragraph's middle line
+  - a /Rotate 90 page and an offset crop
+  - accents in WinAnsi
+  - an embedded subset (Latin and Greek)
+  - a simple embedded TrueType
+  - a ligature line
+- **A subset offers only its glyphs:** "an embedded subset…": every letter the page uses is offered, and q, z, Q, Z aren't.
+- **Replacement:** "a character the font lacks…": the standard 14 is refused (MISSING_GLYPHS); in Noto Sans the old glyphs are gone, and the new line sits at the old origin and size.
+- **Nothing else changes:** "images, vector art and touching lines are untouched". After replacing four lines, pixels of the image, the rule and the panel equal the original's, and the line 13 pt below is intact.
+- **Says why:** "says why a line can't be edited in place" (form, Type 3, two fonts).
+- **Refusals:**
+  - with redaction marks on the page (REDACTIONS_PENDING)
+  - when the line has changed (TEXT_NOT_FOUND)
+  - "the next save … is full"
+- **Closest font:** `font-match.test.ts`: family keys from PDF names, bundled then system by name, standard 14 by name or style, Noto for non-WinAnsi text.
+- **UI:** `edit-text.spec.ts`:
+  - hover outline, "Edits in place", Enter, search finds the new text and not the old, "Edit Text", undo
+  - Ω gives "Replaced: closest font Noto Sans"; → gives "No font Folio has…"; Esc changes nothing; the replaced box is marked and shows "Replaced" on hover
+  - the mixed-fonts line says why before typing
+- **Interop files** for the owner: `tests/fixtures/generated/spikes/x1-in-place.pdf` and `x1-replaced.pdf` (made by the S88/S89 spike).
+- **Totals:**
+  - **Unit and engine:** 131 files, 866 tests, all passing (`pnpm check`).
+  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+    - **Built:** 334 passed, 5 skipped (perf, packaged-only).
+    - **Packaged** (0.1.0, rebuilt): 335 passed, 4 skipped (perf).
+
+**Known gaps:**
+- **One line at a time;** no reflow into the next line, and kerning inside an edited line is not kept.
+- **Read-only cases, always replaced:**
+  - CMaps other than Identity-H
+  - vertical text
+  - Type 3 fonts
+  - text in forms (including OCR layers and Folio's own text boxes, which open their own editor)
+  - lines drawn in pieces or mixing fonts or colours
+- **Fonts with very many glyphs:** over 4,000 codes aren't ink-tested, so only what the page shows is offered in place.
+- **A replaced line** becomes a Folio text box (editable as one later, upright).
+- **Replacing needs the page's redaction marks** applied or removed first.
+- **The session marker** goes when Folio closes.
+
+**Follow-ups:** none planned. X2 (PDF → DOCX) is next: investigate and report first.
+
+**Interop check:** Acrobat ☐  Preview ☐  Chrome ☐ (owner; the two spike files, and a real document after QA step 2)
+
+**Manual QA checklist (owner):**
+1. **Open a real invoice or letter** (Word or Acrobat made). Edit > Edit Text & Images, then the Edit Text tool (the second button). Hover lines: each is outlined.
+2. **Change a number in a line** that says "Edits in place". The line looks the same apart from the change, and text after it hasn't moved. Save, then open in Acrobat, Preview and Chrome, and search for the old number: not found. Acrobat ☐ Preview ☐ Chrome ☐
+3. **Type a character the font lacks** (or edit a line marked "Replaced"). The badge names the font it will use and why. After Enter, nearby lines, pictures and rules are unchanged, and hovering the new text shows "Replaced".
+4. **Ctrl+Z** brings the old line back; Esc while typing leaves it unchanged.
+5. **On a signed document,** editing a line warns first.
 
 ### M21: Review follow-ups (done on Windows, 2026-10-31)
 

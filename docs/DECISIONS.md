@@ -143,6 +143,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Signatures (M9):** MuPDF.js has no sign or verify API, and `validateChangeHistory()` returned 0 even after the page content was replaced (D-007).
 - **`resetForm` clears signature fields** (removes the signature). Folio never passes them to it.
 - **`resetForm(list, true)` resets nothing with a non-empty list too** (S26b found it for an empty one). Folio always lists the fields to reset, with `exclude = false`.
+- **`applyRedactions` applies every Redact annotation on the page,** not just ones you made for the call. Code that redacts for its own purposes (X1's text replacement) must refuse while the page has the user's marks.
+- **A font made with `new Font(name, bytes)` keeps `name` as its PostScript name** when embedded: Folio's bundled fonts are written as `ABCDEF+noto-sans` (X1 found it in extracted text).
 - **Redaction (M10):** `applyRedactions` removes link annotations under a mark but keeps notes and form fields, values included: Folio removes those itself.
 - **Text in a layer that is off** is in the structured text, but redaction leaves it alone: the hidden-layers option removes it.
 - **Invisible text (`3 Tr`) is reported black** in the structured text, whatever its fill.
@@ -1028,6 +1030,25 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Cut** deletes only once the copy has succeeded.
   - **Not copied:** form fields and links.
 - **Merge, non-PDF** (answer 5): images become one page each at their own size (as Create PDF from Images), and Office documents go through LibreOffice when it's installed (`convert:officeFileToPdf`, for a file the Merge dialog granted). Dropping files on Merge still takes PDFs only (D-013).
+- **Dependencies:** none new.
+
+### D-045: Editing existing text (X1, experimental)
+
+- **Status:** Accepted · 2026-11-02 · X1 (owner's answers to the plan's questions 1–5, all as recommended).
+- **Unit:** one line at a time, as MuPDF's structured text has it (Edit Content > Edit the page's text). Clicking a line opens a one-line editor over it with a verdict before anything changes: **Edits in place** (in its own font and size), or **Replaced: closest font X** with the reason.
+- **The text-state interpreter** (`engine/content/text-state.ts`, S87) runs the page's text operators (Tj, TJ, ', "; Tc Tw Tz TL Tf Tr Ts; Td TD Tm T*; q/Q/cm; form XObjects, not editable) and places every glyph. Text state is graphics state: q/Q save it and it outlives ET.
+  - **Fonts** are read from their dictionaries (`pdf-font.ts`): code length (simple fonts 1 byte, Type 0 only with Identity-H), widths (/Widths, /W and /DW, a Type 3's FontMatrix; for an unembedded standard 14 without widths, MuPDF's own metrics), and characters (ToUnicode, else the encoding with /Differences through glyph names).
+  - **Not read:** other CMaps, vertical writing, simple fonts with no widths that aren't standard 14. Those lines are replaced.
+  - **S87:** on 11 text fixtures (about 45,000 glyphs), every glyph lands within 0.5 pt of structured text's origin.
+- **In place** (S88): the line's characters are matched to glyphs (within 0.5 pt; a ligature's later letters lie within its advance). It edits in place when one run of operations, in one BT, drew exactly that line, in one readable font and style, with only line moves and unchanged text state between them, and not in a form or Type 3 font.
+  - **Writing:** the first operation becomes a TJ of the new codes (its leading adjustment kept; a quarter-em gap for a space the font has none of). The others keep only their side effects (' and " still move to the next line and set Tw/Tc). A last adjustment puts the pen back where the old text left it, so text after it in the same BT doesn't move. Kerning inside the old line is not kept.
+  - **Which characters:** those with a code in the font, and, for an embedded font, a glyph that actually draws. Each candidate is drawn with the document's own font program in a scratch page and kept if it leaves ink, so a subset offers only the glyphs it kept (answer 4: when unsure, replace).
+- **Replaced** (S89, answers 2 and 3): every glyph of the line (spaces too) goes by text-only redaction: a Redact annotation over the middle 40 % of each glyph's box, applied with black boxes off, images and line art NONE, text REMOVE. The new text is a Folio text box on the same baseline, along the line's direction, in the line's size and colour.
+  - **Closest font** (`shared/font-match.ts`): the same family by name (subset prefix and style suffixes dropped) among the bundled Noto and this computer's embeddable fonts (M8's licence rule); then the standard 14 by name or by style (serif, mono, sans) when the text is WinAnsi, or Noto by style; in the line's weight and slant. The editor asks the engine which candidate can show the text and says so before Enter, including "No font Folio has can show this text".
+  - **Pending marks:** redaction applies every mark on a page, so a replacement is refused while the page has redaction marks (REDACTIONS_PENDING). In-place edits don't need it.
+- **One undo step,** "Edit Text" (`replaceTextLine`, re-synced like other commands that touch annotations, S37).
+- **The old text is gone from the file:** the edit sets `removedContent`, so the next save is full (an incremental save would keep the old content stream in the earlier revision). For signed documents this makes it signature-breaking ('rewrite').
+- **Session marker** (answer 5): a replaced line's text box has an amber outline and a "Replaced" tag on hover, with the font it was set in, until Folio closes. Clicking text Folio added, with the Edit Text tool, opens its own text-box editor.
 - **Dependencies:** none new.
 
 ### Amendments to D-014 (viewer) from M2
