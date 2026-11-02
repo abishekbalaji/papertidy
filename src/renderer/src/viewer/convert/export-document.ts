@@ -54,7 +54,7 @@ export async function exportDocument(
   toast.success(`Exported to ${target.name}`, {
     description:
       format === 'docx'
-        ? 'Experimental: text, headings, lists and images; no tables, columns or exact layout.'
+        ? 'Experimental: text, headings, lists, tables, columns and images; not the exact layout.'
         : undefined
   })
   return true

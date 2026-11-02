@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { inflateRawSync } from 'node:zlib'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fixture } from '../support/fixtures'
@@ -73,3 +74,37 @@ test('Markdown, HTML and Word exports of a structured document', async () => {
     'export-structure.docx'
   ])
 })
+
+test('Word export of tables and columns (X2): Word tables with borders, merged cells and header rows', async () => {
+  const dir = makeTempDir('folio-e2e-export-tables-')
+  app = await launchApp({ args: [fixture('exportTables').path] })
+  win = await app.firstWindow()
+  await expect(win.getByTestId('page-indicator')).toBeVisible()
+  await saveTo(join(dir, 'tables.docx'))
+  await menu('file-export-docx')
+  await expect(win.getByText('Exported to tables.docx')).toBeVisible({ timeout: 30_000 })
+  await expect(win.getByText(/tables, columns and images/)).toBeVisible()
+  const xml = documentXml(readFileSync(join(dir, 'tables.docx')))
+  expect(xml.match(/<w:tbl>/g)).toHaveLength(4)
+  expect(xml.match(/<w:tblBorders>/g)).toHaveLength(3)
+  expect(xml).toContain('<w:gridSpan w:val="3"/>')
+  expect(xml).toContain('<w:tblHeader/>')
+})
+
+/** word/document.xml from a .docx (Folio's zip: stored or deflated entries). */
+function documentXml(bytes: Buffer): string {
+  const eocd = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]))
+  let at = bytes.readUInt32LE(eocd + 16)
+  for (let k = 0; k < bytes.readUInt16LE(eocd + 10); k++) {
+    const nameLen = bytes.readUInt16LE(at + 28)
+    const name = bytes.subarray(at + 46, at + 46 + nameLen).toString('utf8')
+    if (name === 'word/document.xml') {
+      const local = bytes.readUInt32LE(at + 42)
+      const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28)
+      const data = bytes.subarray(start, start + bytes.readUInt32LE(at + 20))
+      return (bytes.readUInt16LE(at + 10) === 8 ? inflateRawSync(data) : data).toString('utf8')
+    }
+    at += 46 + nameLen + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32)
+  }
+  throw new Error('no word/document.xml')
+}
