@@ -689,7 +689,23 @@ A review of X1 and X2 against the rules, with probes for suspected bugs, at the 
 - **Audit:** the production audit is clean. The dev-only advisories (fast-uri, minimatch) are unchanged.
 - **Code scans:** no `any`, TODOs or `console.log`; every test skip has a reason.
 
-**Proposed, not built:** **keyboard access to Edit Text.** Lines are picked with the mouse only; a keyboard user can't choose a line to edit. One way: while the tool is on, each line of the page is a focusable item (Tab, then Enter to edit).
+**Built after it, on the owner's approval:** **keyboard access to Edit Text** (D-045).
+- **How it works:**
+  - The page's lines are one tab stop, the arrows move between them (across pages), and Enter edits.
+  - Choosing the tool from the keyboard lands on the first line.
+  - Closing the editor comes back to the line.
+- **Tests:**
+  - `edit-text.spec.ts` › "keyboard only…": the tool from the keyboard, Down twice, Enter, type, Enter (written; focus back on the line), Esc, End then Down onto page 2, Page Up, and Enter on a replaced line opening its text-box editor.
+  - The axe scan has the line group focused.
+- **QA for the owner:** with the keyboard only, Edit > Edit Text & Images, Tab to the Edit Text tool, Enter, then arrows, Enter, type, Enter. A screen reader says "Line n of m: …" on each line.
+- **Runs:**
+  - **Unit:** 878 tests pass.
+  - **Built E2E:** a first full run had 336 of 338 pass; a second was clean (338 passed, 5 skipped).
+  - **Packaged:** 338 of 339 passed (4 skipped).
+- **Flaky tests to watch:** the failures were three timing-sensitive annotation tests, one each, in Comment mode where Edit Text doesn't run. Each passed when repeated (24 of 24, and 33 of 33 on the package). Root causes not found.
+  - `ink.spec.ts` › "the pen draws smoothed ink…": 137 points kept, fewer than 80 expected
+  - `move-resize.spec.ts` › "drag moves an annotation…": the Esc-cancelled drag moved it
+  - `shapes.spec.ts` › "drawing on a /Rotate 90 page…": timed out
 
 **After the fixes:**
 - **Unit and engine:** 878 tests pass.

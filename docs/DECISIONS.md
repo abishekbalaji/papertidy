@@ -1051,6 +1051,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **What may be rewritten in place:** every glyph the line's operations draw must be on the line, except a space. A glyph whose character the font doesn't name counts as other text (review after X2), so such a line is replaced.
 - **One undo step,** "Edit Text" (`replaceTextLine`, re-synced like other commands that touch annotations, S37).
 - **The old text is gone from the file:** the edit sets `removedContent`, so the next save is full (an incremental save would keep the old content stream in the earlier revision). For signed documents this makes it signature-breaking ('rewrite').
+- **From the keyboard** (after the review after X2; owner's answers: one tab stop, focus to the first line, back to the same line, across pages):
+  - **The line group:** while the tool is on, the page's lines are a group of buttons ("Lines on page 3", "Line 2 of 14: …") with one tab stop, like the tab and mode bars (D-042). The group is drawn for the current page, or for the page a focus request names (`lineFocus`).
+  - **Keys:** Up and Down move line by line and on to the next or previous page with text (up to 50 pages away); Page Up and Down jump a page; Home and End go to the page's first and last line. The viewer scrolls the line into view.
+  - **Enter or Space** opens the line's editor; on text Folio added, its own text-box editor. Choosing the tool with Enter or Space moves focus to the current page's first line.
+  - **Coming back:** closing either editor sends focus back to the line, found again by its box (nearest middle), once the page's text has reloaded after the edit.
+  - **The mouse** is unchanged: the buttons let clicks through.
 - **Session marker** (answer 5): a replaced line's text box has an amber outline and a "Replaced" tag on hover, with the font it was set in, until Folio closes. Clicking text Folio added, with the Edit Text tool, opens its own text-box editor.
 - **Dependencies:** none new.
 
