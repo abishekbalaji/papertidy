@@ -82,9 +82,13 @@ export function TextLineEditor({
   const finish = async (save: boolean): Promise<void> => {
     if (busy.current) return
     busy.current = true
-    const now = contentEdit.get().line ?? e
-    if (!save || (await commitLine(render, commands, now))) contentEdit.editLine(null)
-    else ref.current?.focus()
+    // This line's latest text (another line may be open by now).
+    const current = contentEdit.get().line
+    const now = current?.info === e.info ? current : e
+    const done = !save || (await commitLine(render, commands, now))
+    // Another line may have been opened meanwhile (clicking it is what ended this one): leave it open.
+    if (done && contentEdit.get().line?.info === e.info) contentEdit.editLine(null)
+    else if (!done) ref.current?.focus()
     busy.current = false
   }
   const [bx0, by0] = pageToPixel([info.bbox[0], info.bbox[1]], view)

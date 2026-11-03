@@ -129,3 +129,16 @@ test('says why a line can’t edit in place before typing', async () => {
   await expect(verdict).toContainText('mixes fonts')
   await win.keyboard.press('Escape')
 })
+
+test('clicking another line while typing writes the first and opens the second', async () => {
+  await open('textEditStandard')
+  await openLine(110, 68)
+  await win.getByTestId('line-editor').fill('Invoice number 7')
+  // "Total due: $250.00": baseline y 102, 14 pt.
+  const at = await screen(110, 97)
+  await win.mouse.click(at.x, at.y)
+  await expect.poll(() => search('Invoice number 7')).toBe(1)
+  const editor = win.getByTestId('line-editor')
+  await expect(editor).toHaveValue('Total due: $250.00')
+  await expect(editor).toBeFocused()
+})

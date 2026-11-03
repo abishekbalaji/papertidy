@@ -123,6 +123,14 @@ export function ContentLayer({
     if (tool === 'select' || e.button !== 0 || e.target !== e.currentTarget) return
     e.preventDefault()
     if (tool === 'edittext') {
+      // The press keeps focus where it is (preventDefault): a line being typed is written first.
+      const active = document.activeElement
+      if (
+        contentEdit.get().line &&
+        active instanceof HTMLElement &&
+        active.dataset['testid'] === 'line-editor'
+      )
+        active.blur()
       void openLine(toPage(e))
       return
     }
