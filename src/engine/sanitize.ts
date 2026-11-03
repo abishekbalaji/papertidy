@@ -5,7 +5,7 @@ import { indicesOf, markedSections } from './content/filter'
 import { readPageContent, writePageContent } from './content/page-content'
 import { parseContent, type Operand, type Operation } from './content/parse'
 import { spliceOperations } from './content/write'
-import { countMarks, intersects, type Box } from './redact'
+import { countMarks, intersects, keepingLinks, type Box } from './redact'
 
 /**
  * Sanitize (M10): removes what a reader of the page doesn't see but the
@@ -541,12 +541,15 @@ export function removeHiddenText(
           const r = page.createAnnotation('Redact')
           r.setRect([ch.box[0] + w * 0.3, ch.box[1] + h * 0.3, ch.box[2] - w * 0.3, ch.box[3] - h * 0.3])
         }
-        page.applyRedactions(
-          false,
-          M.PDFPage.REDACT_IMAGE_NONE,
-          M.PDFPage.REDACT_LINE_ART_NONE,
-          M.PDFPage.REDACT_TEXT_REMOVE
-        )
+        // Hidden text goes; a link over it stays (MuPDF would delete it too).
+        keepingLinks(doc, i, () => {
+          page.applyRedactions(
+            false,
+            M.PDFPage.REDACT_IMAGE_NONE,
+            M.PDFPage.REDACT_LINE_ART_NONE,
+            M.PDFPage.REDACT_TEXT_REMOVE
+          )
+        })
         removed += found.hidden.length
       }
       onPage?.(i + 1, total)

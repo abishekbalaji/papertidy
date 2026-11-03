@@ -1,3 +1,4 @@
+import type * as Mupdf from 'mupdf'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -271,6 +272,37 @@ describe('Edit Text in place (X1, S88)', () => {
     expect(linesOf(saved(e)).some((l) => l.text === 'The first offline test')).toBe(true)
   })
 
+  it('an operation that also draws other text, in characters the font can’t name, isn’t rewritten', () => {
+    // A TJ that draws "Hello", then jumps right to draw codes its ToUnicode doesn't map.
+    const doc = new mupdf.PDFDocument()
+    const tu = doc.addStream(
+      '/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange 4 beginbfchar <48> <0048> <65> <0065> <6C> <006C> <6F> <006F> endbfchar endcmap CMapName currentdict /CMap defineresource pop end end',
+      {}
+    )
+    const font = doc.addObject({
+      Type: doc.newName('Font'),
+      Subtype: doc.newName('Type1'),
+      BaseFont: doc.newName('Helvetica'),
+      Encoding: doc.newName('WinAnsiEncoding'),
+      ToUnicode: tu
+    })
+    doc.insertPage(
+      -1,
+      doc.addPage(
+        [0, 0, 612, 792],
+        0,
+        doc.addObject({ Font: { F1: font } }),
+        'BT /F1 12 Tf 72 700 Td [(Hello) -20000 (xyz)] TJ ET'
+      )
+    )
+    const e = new Engine(mupdf)
+    expectOk(e.open('d', doc.saveToBuffer('').asUint8Array().slice()))
+    doc.destroy()
+    const line = find(e, 'Hello')
+    expect(line.inPlace).toBeNull()
+    expect(line.reason).toMatch(/other text/)
+  })
+
   it('says why a line can’t be edited in place: a form, Type 3, two fonts', () => {
     const e = opened('textEditMixed')
     expect(find(e, 'Text in a form').reason).toMatch(/form/)
@@ -361,6 +393,29 @@ describe('Edit Text by replacement (X1, S89)', () => {
     const right = [(imageRight[0] ?? 0) + 60, imageRight[1] ?? 0, imageRight[2] ?? 0, imageRight[3] ?? 0]
     expect(region(bytes, right)).toEqual(region(src, right))
     expect(after.find((l) => l.text === 'Lower close line')).toBeTruthy()
+  })
+
+  it('a link over the replaced line stays, and so does a highlight', () => {
+    const src = mupdf.Document.openDocument(fixture('textEditStandard').bytes(), 'application/pdf').asPDF()
+    if (!src) throw new Error('not a PDF')
+    const page = src.loadPage(0) as Mupdf.PDFPage
+    page.createLink([70, 60, 200, 76], 'https://example.com')
+    const hl = page.createAnnotation('Highlight')
+    hl.setQuadPoints([[72, 62, 180, 62, 72, 75, 180, 75]])
+    hl.update()
+    const e = new Engine(mupdf)
+    expectOk(e.open('d', src.saveToBuffer('').asUint8Array().slice()))
+    src.destroy()
+    expectOk(edit(e, find(e, 'Invoice'), 'Invoice Ω 1042', NOTO, notoBytes()))
+    const out = mupdf.Document.openDocument(saved(e), 'application/pdf')
+    expect(
+      out
+        .loadPage(0)
+        .getLinks()
+        .map((l) => l.getURI())
+    ).toEqual(['https://example.com'])
+    expect(expectOk(e.pageAnnotations('d', 0)).map((a) => a.type)).toEqual(['Highlight'])
+    out.destroy()
   })
 
   it('refuses while the page has redaction marks; refuses a line that changed', () => {

@@ -237,6 +237,32 @@ export function drawFills(
   appendToPage(doc, pageIndex, `${ops.join('\n')}\n`)
 }
 
+/**
+ * Runs a redaction that should remove only page content (X1's text
+ * replacement, Sanitize's hidden text): MuPDF also deletes the links under
+ * the marks, so each one it removed goes back into /Annots. Apply
+ * Redactions itself means to remove them, and doesn't use this.
+ */
+export function keepingLinks(doc: Mupdf.PDFDocument, pageIndex: number, redact: () => void): void {
+  const links: Mupdf.PDFObject[] = []
+  const before = doc.findPage(pageIndex).get('Annots')
+  if (before.isArray())
+    before.forEach((a) => {
+      const sub = a.get('Subtype')
+      if (a.isIndirect() && sub.isName() && sub.asName() === 'Link') links.push(a)
+    })
+  redact()
+  if (links.length === 0) return
+  const pageObj = doc.findPage(pageIndex)
+  if (!pageObj.get('Annots').isArray()) pageObj.put('Annots', doc.newArray())
+  const annots = pageObj.get('Annots')
+  const present = new Set<number>()
+  annots.forEach((a) => {
+    if (a.isIndirect()) present.add(a.asIndirect())
+  })
+  for (const l of links) if (!present.has(l.asIndirect())) annots.push(l)
+}
+
 /** How many link annotations a box covers. */
 function linksUnder(doc: Mupdf.PDFDocument, pageIndex: number, boxes: readonly Box[]): number {
   const page = doc.loadPage(pageIndex)

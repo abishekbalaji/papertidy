@@ -190,6 +190,31 @@ describe('redaction (M10)', () => {
     expect(doc.loadPage(0).toStructuredText('').asText()).toContain('Visible line here')
   })
 
+  it('hidden text goes; a link over it stays (MuPDF deletes links under its marks)', () => {
+    const doc = new mupdf.PDFDocument()
+    const font = doc.addSimpleFont(new mupdf.Font('Helvetica'))
+    doc.insertPage(
+      -1,
+      doc.addPage(
+        [0, 0, 612, 792],
+        0,
+        doc.addObject({ Font: { F1: font } }),
+        'BT /F1 14 Tf 72 400 Td (Visible elsewhere) Tj ET\nq BT 3 Tr /F1 14 Tf 72 700 Td (INVISIBLE) Tj ET Q'
+      )
+    )
+    doc.loadPage(0).createLink([70, 85, 200, 100], 'https://example.com')
+    const counts = sanitize(doc, { ...NO_SANITIZE, hiddenText: true })
+    expect(counts.hiddenText).toBeGreaterThan(0)
+    const reopened = openPdf(mupdf, save(doc, ''))
+    expect(reopened.loadPage(0).toStructuredText('').asText()).not.toContain('INVISIBLE')
+    expect(
+      reopened
+        .loadPage(0)
+        .getLinks()
+        .map((l) => l.getURI())
+    ).toEqual(['https://example.com'])
+  })
+
   it('hidden text is refused while marks are waiting (redaction applies every mark on a page)', () => {
     const doc = openPdf(mupdf, fixture('simple').bytes())
     addMark(doc, 0, { rect: [72, 72, 200, 100] })

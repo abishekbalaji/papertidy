@@ -11,6 +11,7 @@ import type { PdfFont } from './content/pdf-font'
 import { glyphOrigin, textShows, type ShownGlyph, type TextShow } from './content/text-state'
 import { operandText, text as bytesOf } from './content/write'
 import { loadFont } from './fonts'
+import { keepingLinks } from './redact'
 
 /**
  * Editing existing text (X1, D-045), one line at a time. A line of MuPDF's
@@ -326,13 +327,14 @@ export function verdict(
     const op = pc.ops[i]?.op ?? ''
     if (!BETWEEN.has(op)) return no('Other drawing happens in the middle of the line')
   }
-  // Every glyph of those operations is in this line (a space the line doesn't list may go too).
+  // Every glyph of those operations is in this line (a space the line doesn't list may go
+  // too; a glyph whose character is unknown may not).
   for (const [k, si] of mine.entries()) {
     const s = own[k]
     const got = used.get(si)
     if (!s || !got) continue
     for (const [gi, g] of s.glyphs.entries())
-      if (!got.has(gi) && (font.unicode(g.code) ?? '').trim() !== '')
+      if (!got.has(gi) && (font.unicode(g.code)?.trim() ?? 'unknown') !== '')
         return no('The same operation draws other text too')
   }
   const fontObj = fontObject(doc, pageIndex, first)
@@ -489,12 +491,15 @@ export function replaceByRedaction(
       const h = y1 - y0
       page.createAnnotation('Redact').setRect([x0 + w * 0.3, y0 + h * 0.3, x1 - w * 0.3, y1 - h * 0.3])
     }
-    page.applyRedactions(
-      false,
-      M.PDFPage.REDACT_IMAGE_NONE,
-      M.PDFPage.REDACT_LINE_ART_NONE,
-      M.PDFPage.REDACT_TEXT_REMOVE
-    )
+    // A link over the line stays (MuPDF would delete it with the glyphs).
+    keepingLinks(doc, pageIndex, () => {
+      page.applyRedactions(
+        false,
+        M.PDFPage.REDACT_IMAGE_NONE,
+        M.PDFPage.REDACT_LINE_ART_NONE,
+        M.PDFPage.REDACT_TEXT_REMOVE
+      )
+    })
     if (text === '') return null
     const size = line.size
     const loaded = loadFont(font, fontBytes)
