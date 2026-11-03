@@ -142,3 +142,60 @@ test('clicking another line while typing writes the first and opens the second',
   await expect(editor).toHaveValue('Total due: $250.00')
   await expect(editor).toBeFocused()
 })
+
+/** The focused element's accessible name. */
+const focused = (): Promise<string> =>
+  win.evaluate(
+    () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? ''
+  )
+
+test('keyboard only: choose the tool, move through lines and pages, edit, and come back to the line', async () => {
+  await open('textEditStandard')
+  await win.getByTestId('content-tool-select').click()
+  // The tool from the keyboard: focus goes to the current page's first line.
+  await win.getByTestId('content-tool-edittext').focus()
+  await win.keyboard.press('Enter')
+  await expect.poll(focused).toBe('Line 1 of 9: Invoice number 1042')
+  await expect(win.getByTestId('line-group')).toHaveAttribute('aria-label', 'Lines on page 1')
+  await win.keyboard.press('ArrowDown')
+  await win.keyboard.press('ArrowDown')
+  await expect.poll(focused).toBe('Line 3 of 9: Bold heading here')
+
+  // Enter edits it; Enter writes it; focus is back on the line.
+  await win.keyboard.press('Enter')
+  const editor = win.getByTestId('line-editor')
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveValue('Bold heading here')
+  await editor.fill('Bold heading, edited')
+  await win.keyboard.press('Enter')
+  await expect.poll(() => search('Bold heading, edited')).toBe(1)
+  await expect.poll(focused).toBe('Line 3 of 9: Bold heading, edited')
+  // Esc drops a change and comes back too.
+  await win.keyboard.press('Enter')
+  await expect(editor).toBeFocused()
+  await editor.fill('Never written')
+  await win.keyboard.press('Escape')
+  await expect.poll(focused).toBe('Line 3 of 9: Bold heading, edited')
+  expect(await search('Never written')).toBe(0)
+
+  // End, then on past the page's last line to the next page; Page Up back.
+  await win.keyboard.press('End')
+  await expect.poll(focused).toBe('Line 9 of 9: Third paragraph line')
+  await win.keyboard.press('ArrowDown')
+  await expect.poll(focused).toBe('Line 1 of 1: On a rotated page')
+  await expect(win.getByTestId('line-group')).toHaveAttribute('aria-label', 'Lines on page 2')
+  await win.keyboard.press('PageUp')
+  await expect.poll(focused).toBe('Line 1 of 9: Invoice number 1042')
+  await win.keyboard.press('Home')
+
+  // A replaced line is a text box Folio added: Enter opens its own editor.
+  await win.keyboard.press('Enter')
+  await editor.fill('Invoice Ω 1042')
+  await win.keyboard.press('Enter')
+  await expect.poll(() => search('Invoice Ω 1042')).toBe(1)
+  await expect.poll(focused).toMatch(/^Line \d+ of \d+: Invoice Ω 1042$/)
+  await win.keyboard.press('Enter')
+  await expect(win.getByTestId('content-text-editor')).toBeFocused()
+  await win.keyboard.press('Escape')
+  await expect.poll(focused).toMatch(/^Line \d+ of \d+: Invoice Ω 1042$/)
+})

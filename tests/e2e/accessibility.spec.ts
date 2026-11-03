@@ -193,7 +193,11 @@ test('Edit Text: no serious or critical axe problems with the line editor and it
   await expect(win.getByTestId('page-indicator')).toBeVisible()
   await win.getByTestId('mode-edit').click()
   await expect(win.getByTestId('edit-content-toolbar')).toBeVisible()
-  await win.getByTestId('content-tool-edittext').click()
+  // From the keyboard: the page's lines, one focused.
+  await win.getByTestId('content-tool-edittext').focus()
+  await win.keyboard.press('Enter')
+  await expect(win.getByTestId('line-item').first()).toBeFocused()
+  expect(await problems(), 'line group').toEqual([])
   const id = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
   // "Invoice number 1042", once the page's text has loaded.
   await win.waitForFunction((d) => window.__folioTest?.charPoint(d, 0, 0, 3, 'center') != null, id)

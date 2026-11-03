@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ContentObjectInfo, EditableLink, PageSize, ViewRotation } from '@shared/engine-types'
+import type { ContentObjectInfo, EditableLink, PageSize, TextLine, ViewRotation } from '@shared/engine-types'
 import { pageRectToPixels, pageToPixel, pixelToPage } from '@shared/geometry'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'
@@ -19,6 +19,8 @@ import { LINE_HEIGHT } from '@shared/text-layout'
 import { loadPageText, peekPageText } from '../selection/selection'
 import { rgbCss, textCss } from './text-css'
 import { TextLineEditor } from './TextLineEditor'
+import { LineNavigator } from './LineNavigator'
+import { useViews } from '../view-store'
 
 type Pt = readonly [number, number]
 type View = { pageBounds: readonly [number, number, number, number]; scale: number; rotation: ViewRotation }
@@ -63,6 +65,10 @@ export function ContentLayer({
   )
   const line = useContentEdit((s) => (s.line?.docId === docId && s.line.page === page ? s.line : null))
   const replaced = useContentEdit((s) => s.replaced[docId])
+  // Edit Text's keyboard line group: on the page asked for, else the current page.
+  const keyboardPage = useContentEdit((s) => (s.lineFocus?.docId === docId ? s.lineFocus.page : null))
+  const currentPage = useViews((s) => s.views[docId]?.page ?? 0)
+  const [pageLines, setPageLines] = useState<readonly TextLine[]>([])
   const [hover, setHover] = useState<readonly [number, number, number, number] | null>(null)
   const [objects, setObjects] = useState<readonly ContentObjectInfo[]>([])
   const [links, setLinks] = useState<readonly EditableLink[]>([])
@@ -88,9 +94,16 @@ export function ContentLayer({
       live = false
     }
   }, [on, render, docId, page, version])
-  // Edit Text: the page's lines, for the outline under the pointer.
+  // Edit Text: the page's lines, for the outline under the pointer and the keyboard.
   useEffect(() => {
-    if (on && tool === 'edittext') void loadPageText(render, docId, page)
+    if (!on || tool !== 'edittext') return
+    let live = true
+    void loadPageText(render, docId, page).then((t) => {
+      if (live) setPageLines(t.lines)
+    })
+    return () => {
+      live = false
+    }
   }, [on, tool, render, docId, page, version])
   if (!on) return null
 
@@ -450,6 +463,16 @@ export function ContentLayer({
             />
           )
         })()}
+      {tool === 'edittext' && page === (keyboardPage ?? currentPage) && (
+        <LineNavigator
+          docId={docId}
+          page={page}
+          lines={pageLines}
+          view={view}
+          objects={objects}
+          render={render}
+        />
+      )}
       {line && (
         <TextLineEditor key={line.info.text} e={line} view={view} render={render} commands={commands} />
       )}
@@ -587,8 +610,11 @@ function TextBoxEditor({
     if (busy.current) return
     busy.current = true
     const now = contentEdit.get().editing ?? e
-    if (!save || (await commitText(render, commands, now))) contentEdit.edit(null)
-    else ref.current?.focus()
+    if (!save || (await commitText(render, commands, now))) {
+      contentEdit.edit(null)
+      // Opened from Edit Text's line group: focus goes back to that line.
+      if (e.returnTo) contentEdit.focusLine(e.returnTo)
+    } else ref.current?.focus()
     busy.current = false
   }
   return (

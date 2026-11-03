@@ -43,6 +43,18 @@ export interface TextEditing {
   readonly width: number
   readonly text: string
   readonly style: TextStyle
+  /** Opened from the keyboard on a line of Edit Text: focus goes back to it after. */
+  readonly returnTo?: LineTarget
+}
+
+/** A line of a page's text, for keyboard focus in Edit Text (X1): by index, or nearest a box. */
+export interface LineTarget {
+  readonly docId: string
+  readonly page: number
+  /** Its index in the page's lines; −1 for the last. */
+  readonly index: number
+  /** When set, the line nearest this box wins (lines may have moved after an edit). */
+  readonly bbox?: readonly [number, number, number, number]
 }
 
 /** A line of the page's own text being changed (X1). */
@@ -51,6 +63,8 @@ export interface LineEditing {
   readonly page: number
   readonly info: TextLineInfo
   readonly text: string
+  /** Opened from the keyboard: focus goes back to that line after. */
+  readonly returnTo?: LineTarget
 }
 
 interface ContentEditState {
@@ -69,6 +83,11 @@ interface ContentEditState {
   /** The link dialog: a new link over `rect` (id null) or an existing one. */
   readonly linkDialog: LinkDialogState | null
   readonly line: LineEditing | null
+  /**
+   * Edit Text from the keyboard: the line that has (or should take) focus.
+   * `seq` grows with each request, so the page's line group moves focus once.
+   */
+  readonly lineFocus: (LineTarget & { readonly seq: number }) | null
   /**
    * Lines replaced this session (X1): by document, the text box that
    * replaced each, with what it says (shown on hover).
@@ -92,6 +111,7 @@ export const useContentEdit = create<ContentEditState>(() => ({
   image: null,
   linkDialog: null,
   line: null,
+  lineFocus: null,
   replaced: {},
   style: { family: 'Helvetica', bold: false, italic: false, size: 12, color: [0, 0, 0], align: 'left' }
 }))
@@ -100,7 +120,14 @@ export const contentEdit = {
   get: (): ContentEditState => useContentEdit.getState(),
   toggle(): void {
     const on = !useContentEdit.getState().on
-    useContentEdit.setState({ on, tool: 'select', selected: null, editing: null, line: null })
+    useContentEdit.setState({
+      on,
+      tool: 'select',
+      selected: null,
+      editing: null,
+      line: null,
+      lineFocus: null
+    })
     // One editing mode at a time: comments and Fill & Sign close.
     if (on) useTools.setState({ toolbarOpen: false, fillSignOpen: false, tool: 'select' })
   },
@@ -109,6 +136,7 @@ export const contentEdit = {
       tool,
       selected: null,
       line: null,
+      lineFocus: null,
       ...(tool !== 'image' ? { image: null } : {})
     })
   },
@@ -127,6 +155,10 @@ export const contentEdit = {
   },
   editLine(l: LineEditing | null): void {
     useContentEdit.setState({ line: l })
+  },
+  /** Moves keyboard focus to a line of Edit Text (its page's line group does it when shown). */
+  focusLine(t: LineTarget): void {
+    useContentEdit.setState((s) => ({ lineFocus: { ...t, seq: (s.lineFocus?.seq ?? 0) + 1 } }))
   },
   markReplaced(docId: string, id: number, note: string): void {
     useContentEdit.setState((s) => ({
@@ -147,7 +179,7 @@ export const contentEdit = {
 // Opening the Comment or Fill & Sign toolbar leaves Edit Content.
 useTools.subscribe((s, prev) => {
   if ((s.toolbarOpen && !prev.toolbarOpen) || (s.fillSignOpen && !prev.fillSignOpen))
-    useContentEdit.setState({ on: false, selected: null, editing: null, line: null })
+    useContentEdit.setState({ on: false, selected: null, editing: null, line: null, lineFocus: null })
 })
 
 export function allFamilies(): FontFamily[] {

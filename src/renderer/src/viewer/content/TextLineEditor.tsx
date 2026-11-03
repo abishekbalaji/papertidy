@@ -87,8 +87,11 @@ export function TextLineEditor({
     const now = current?.info === e.info ? current : e
     const done = !save || (await commitLine(render, commands, now))
     // Another line may have been opened meanwhile (clicking it is what ended this one): leave it open.
-    if (done && contentEdit.get().line?.info === e.info) contentEdit.editLine(null)
-    else if (!done) ref.current?.focus()
+    if (done && contentEdit.get().line?.info === e.info) {
+      contentEdit.editLine(null)
+      // Opened from the keyboard: back to its line in the page's line group.
+      if (e.returnTo) contentEdit.focusLine(e.returnTo)
+    } else if (!done) ref.current?.focus()
     busy.current = false
   }
   const [bx0, by0] = pageToPixel([info.bbox[0], info.bbox[1]], view)

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   Bold,
   Italic,
@@ -23,6 +23,7 @@ import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
 import { pageVersion, useViews, views } from '../view-store'
 import { LinkDialog } from './LinkDialog'
+import { focusPageLines } from './LineNavigator'
 import { chooseImage, deleteSelectedContent, replaceSelectedImage, writeText } from './actions'
 import {
   contentEdit,
@@ -82,6 +83,8 @@ export function EditContentToolbar({
   const selectedKind = useContentEdit((s) => (s.selected?.docId === docId ? s.selected.kind : null))
   const linkDialog = useContentEdit((s) => s.linkDialog)
   const pageCount = useViews((s) => s.views[docId]?.sizes.length ?? 0)
+  // Chromium reports no click count (D-003), so keyboard presses are told apart by their keys.
+  const byKeyboard = useRef(false)
 
   useEffect(() => {
     if (on) void loadSystemFonts()
@@ -145,9 +148,18 @@ export function EditContentToolbar({
           title={t.label}
           data-testid={`content-tool-${t.id}`}
           className={cn(tool === t.id && 'bg-accent text-accent-foreground')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') byKeyboard.current = true
+          }}
+          onPointerDown={() => {
+            byKeyboard.current = false
+          }}
           onClick={() => {
             if (t.id !== 'image') {
               contentEdit.setTool(t.id)
+              // Edit Text chosen from the keyboard: on to the current page's lines (X1).
+              if (t.id === 'edittext' && byKeyboard.current)
+                void focusPageLines(render, docId, views.get(docId)?.page ?? 0, 1, 'first', true)
               return
             }
             // The picture first, then click or drag where it goes.
