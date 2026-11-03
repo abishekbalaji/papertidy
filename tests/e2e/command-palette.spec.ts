@@ -96,9 +96,20 @@ test('runs a menu action and a comment tool on the open document', async () => {
   const before = await box()
   expect(before && before.width < before.height).toBe(true)
 
-  await palette()
-  await win.getByTestId('palette-input').fill('rpr')
-  await expect(win.getByTestId('palette-item').first()).toContainText('Rotate Page Right')
+  // The palette lists the menu as it was when it opened: just after a file opens, the
+  // menu may not have enabled the page commands yet. Reopen until it has.
+  await expect
+    .poll(async () => {
+      await palette()
+      await win.getByTestId('palette-input').fill('rpr')
+      const item = win.getByTestId('palette-item').first()
+      await expect(item).toContainText('Rotate Page Right')
+      if ((await item.getAttribute('aria-disabled')) !== 'true') return true
+      await win.keyboard.press('Escape')
+      await expect(win.getByTestId('command-palette')).toBeHidden()
+      return false
+    })
+    .toBe(true)
   await win.getByTestId('palette-input').press('Enter')
   await expect
     .poll(async () => {
