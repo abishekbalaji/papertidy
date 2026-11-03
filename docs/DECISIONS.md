@@ -686,6 +686,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
     - Each page is rendered with and without its text (all text stripped from a scratch copy, forms included). A character whose box doesn't change, or that lies off the page, is hidden.
     - Hidden characters are removed by text-only redaction over each glyph's centre (owner's answer 2).
     - Refused while marks wait, since redaction applies every mark on a page.
+    - A link over hidden text stays (review after X2): MuPDF deletes the links under its marks, so each one it drops goes back into /Annots (`keepingLinks`).
 - **Every output is a full rewrite with `garbage=compact`:** old revisions, and objects nothing refers to, are gone.
 - **Verification** (`engine/verify-redaction.ts`): the marked texts, and the contents of what was removed under marks, are looked for in the result:
   - page text (off-page too), annotation and field strings, Info, bookmarks
@@ -1046,6 +1047,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Replaced** (S89, answers 2 and 3): every glyph of the line (spaces too) goes by text-only redaction: a Redact annotation over the middle 40 % of each glyph's box, applied with black boxes off, images and line art NONE, text REMOVE. The new text is a Folio text box on the same baseline, along the line's direction, in the line's size and colour.
   - **Closest font** (`shared/font-match.ts`): the same family by name (subset prefix and style suffixes dropped) among the bundled Noto and this computer's embeddable fonts (M8's licence rule); then the standard 14 by name or by style (serif, mono, sans) when the text is WinAnsi, or Noto by style; in the line's weight and slant. The editor asks the engine which candidate can show the text and says so before Enter, including "No font Folio has can show this text".
   - **Pending marks:** redaction applies every mark on a page, so a replacement is refused while the page has redaction marks (REDACTIONS_PENDING). In-place edits don't need it.
+  - **Links stay** (review after X2): MuPDF deletes the links under its marks, so each one it drops goes back into /Annots. Annotations other than links were never touched.
+- **What may be rewritten in place:** every glyph the line's operations draw must be on the line, except a space. A glyph whose character the font doesn't name counts as other text (review after X2), so such a line is replaced.
 - **One undo step,** "Edit Text" (`replaceTextLine`, re-synced like other commands that touch annotations, S37).
 - **The old text is gone from the file:** the edit sets `removedContent`, so the next save is full (an incremental save would keep the old content stream in the earlier revision). For signed documents this makes it signature-breaking ('rewrite').
 - **Session marker** (answer 5): a replaced line's text box has an amber outline and a "Replaced" tag on hover, with the font it was set in, until Folio closes. Clicking text Folio added, with the Edit Text tool, opens its own text-box editor.
@@ -1065,7 +1068,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Text** comes from the ordinary pass, each character to the cell its middle falls in.
   - **Cost:** the finder runs only on pages that draw 4 or more vector paths.
 - **Tables without lines:** rows of text that share a vertical middle, at least 3 rows of at least 2 cells, no more than 2.5 lines apart, falling into at least 3 columns (each used by half the rows), with short cells (40 characters at most, 4 words on average). This is pdf2docx's "stream table" idea, made stricter: two-column label lists, bullets and prose columns stay paragraphs.
-- **Header rows:** leading rows whose text is all bold; repeated on each page in Word (`w:tblHeader`), `<thead>` in HTML.
+- **Header rows:** leading rows whose text is all bold, at most 3; a table bold throughout has 1 (review after X2). Repeated on each page in Word (`w:tblHeader`), `<thead>` in HTML.
 - **Across pages:** a table ending one page and one starting the next, with the same columns (within 3 pt), are one table. The next page's repeated header goes, and the page marker moves after the table.
 - **Page columns:** text blocks narrower than 60 % of the text width, falling in 2 or more x bands of 3 lines or more that stand side by side. They're read band by band, top to bottom.
 - **Writers:**

@@ -668,6 +668,36 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### Review after X2 (2026-11-03)
+
+A review of X1 and X2 against the rules, with probes for suspected bugs, at the owner's request.
+
+**Fixed:**
+- **Links lost under text-only redaction:** MuPDF deletes the links under redaction marks.
+  - **Where it bit:** Edit Text's replacement removed a hyperlink over the line, and Sanitize's hidden-text removal did the same over hidden text.
+  - **The fix:** both now put back every link the redaction dropped. Apply Redactions still removes them, as it should.
+  - **Tests:** `text-edit.test.ts` › "a link over the replaced line stays…"; `redact.test.ts` › "hidden text goes; a link over it stays".
+- **Edit Text could delete unseen text:** a glyph whose character the font doesn't name counted as a space when checking that an operation draws only the edited line. Such a line is now replaced instead. Test: "an operation that also draws other text…".
+- **Typing lost when switching lines:** clicking another line while editing one opened the new editor and dropped the typing, because the press kept focus in the old editor. The open editor is now written first. Test: `edit-text.spec.ts` › "clicking another line while typing…".
+- **Export header rows:** a table bold throughout made all but its last row header rows. It now gets 1, and any table at most 3. Test: `export-tables.test.ts` › "a table bold throughout…".
+- **Accessibility:** the Edit Text editor and its three verdicts are now in the axe scan (no problems found).
+
+**Checked, nothing to fix:**
+- **Speed:**
+  - `textLineAt` on a whole embedded Noto Sans (3,035 characters ink-tested): 122 ms the first time, 7 ms after (cached).
+  - Export with table finding on the vector stress fixtures: 86 ms and 175 ms.
+- **Audit:** the production audit is clean. The dev-only advisories (fast-uri, minimatch) are unchanged.
+- **Code scans:** no `any`, TODOs or `console.log`; every test skip has a reason.
+
+**Proposed, not built:** **keyboard access to Edit Text.** Lines are picked with the mouse only; a keyboard user can't choose a line to edit. One way: while the tool is on, each line of the page is a focusable item (Tab, then Enter to edit).
+
+**After the fixes:**
+- **Unit and engine:** 878 tests pass.
+- **E2E, built:** 336 of 337 passed (5 skipped). The failure was the command palette's "Rotate Page Right": the page didn't turn within 5 s, once, and the test passed 10 of 10 alone.
+  - **Likely cause** (the failure's snapshot was lost to the reruns): the palette lists the menu as it was when it opened, and just after a file opens the page commands may still be disabled. Enter on a disabled entry does nothing.
+  - **The fix:** the test now reopens the palette until Rotate is enabled. It passed 10 of 10.
+- **E2E, packaged** (0.1.0, rebuilt): 338 passed, 4 skipped (perf).
+
 ### X2: Higher-fidelity PDF → Word (done on Windows, 2026-11-02)
 
 **Investigated first** (D-046), on three PDFs:
