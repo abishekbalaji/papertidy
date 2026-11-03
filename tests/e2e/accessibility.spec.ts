@@ -185,3 +185,29 @@ test('every visible button has a name a screen reader can say', async () => {
     expect(unnamed, m).toEqual([])
   }
 })
+
+test('Edit Text: no serious or critical axe problems with the line editor and its verdict (X1)', async () => {
+  app = await launchApp({ args: [fixture('textEditStandard').path] })
+  win = await app.firstWindow()
+  await win.setViewportSize({ width: 1300, height: 900 })
+  await expect(win.getByTestId('page-indicator')).toBeVisible()
+  await win.getByTestId('mode-edit').click()
+  await expect(win.getByTestId('edit-content-toolbar')).toBeVisible()
+  await win.getByTestId('content-tool-edittext').click()
+  const id = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  // "Invoice number 1042", once the page's text has loaded.
+  await win.waitForFunction((d) => window.__folioTest?.charPoint(d, 0, 0, 3, 'center') != null, id)
+  const at = await win.evaluate((d) => window.__folioTest?.charPoint(d, 0, 0, 3, 'center') ?? null, id)
+  if (!at) throw new Error('no line to edit')
+  await win.mouse.click(at.x, at.y)
+  await expect(win.getByTestId('line-editor')).toBeFocused()
+  await expect(win.getByTestId('line-verdict')).toHaveAttribute('data-verdict', 'in-place')
+  expect(await problems(), 'in place').toEqual([])
+  await win.getByTestId('line-editor').fill('Invoice Ω')
+  await expect(win.getByTestId('line-verdict')).toHaveAttribute('data-verdict', 'replace')
+  expect(await problems(), 'replaced').toEqual([])
+  await win.getByTestId('line-editor').fill('Invoice →')
+  await expect(win.getByTestId('line-verdict')).toHaveAttribute('data-verdict', 'none')
+  expect(await problems(), 'no font').toEqual([])
+  await win.keyboard.press('Escape')
+})
