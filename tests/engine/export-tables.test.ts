@@ -1,5 +1,6 @@
 import { inflateRawSync } from 'node:zlib'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { DocBuilder } from '../../scripts/fixtures/builders'
 import type { TableSpec } from '../../scripts/fixtures/export-tables'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { modelToDocx } from '../../src/engine/export/docx'
@@ -119,6 +120,28 @@ describe('tables in Word (X2)', () => {
     const xml = await documentXml(model('exportColumns'), 'x2-columns.docx')
     expect([...xml.matchAll(/<w:cols w:num="(\d)"/g)].map((m) => Number(m[1]))).toEqual([1, 2, 1, 3, 1])
     expect(xml.match(/<w:type w:val="continuous"\/>/g)).toHaveLength(5)
+  })
+})
+
+describe('header rows (X2)', () => {
+  it('a table bold throughout has one header row, not all but its last', () => {
+    const b = new DocBuilder(mupdf)
+    const ops = ['0.75 w']
+    const xs = [72, 200, 300, 400]
+    const ys = [100, 120, 140, 160, 180]
+    for (const y of ys) ops.push(`72 ${792 - y} m 400 ${792 - y} l S`)
+    for (const x of xs) ops.push(`${x} ${792 - 100} m ${x} ${792 - 180} l S`)
+    ys.slice(0, 4).forEach((y, r) => {
+      xs.slice(0, 3).forEach((x, c) =>
+        ops.push(`BT /F2 11 Tf ${x + 5} ${792 - y - 14} Td (R${r}C${c}) Tj ET`)
+      )
+    })
+    b.addRawPage([0, 0, 612, 792], ops.join('\n'))
+    const doc = mupdf.Document.openDocument(b.save(), 'application/pdf')
+    b.destroy()
+    const t = buildModel(doc, { images: false }).blocks.find((x) => x.kind === 'table')
+    doc.destroy()
+    expect(t?.kind === 'table' ? [t.rows.length, t.header] : null).toEqual([4, 1])
   })
 })
 

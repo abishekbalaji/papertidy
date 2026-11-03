@@ -337,6 +337,9 @@ function tableBlock(t: FilledGrid): Extract<Block, { kind: 'table' }> {
   }
   let header = 0
   while (header < rows.length - 1 && bold(rows[header] ?? [])) header++
+  // A table bold throughout has no header to tell apart: its first row, at most; never more than 3.
+  if (rows.every(bold)) header = Math.min(1, rows.length - 1)
+  header = Math.min(header, 3)
   return { kind: 'table', ruled: t.grid.left !== null, widths: t.widths, header, rows }
 }
 
