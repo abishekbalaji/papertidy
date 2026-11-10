@@ -703,7 +703,7 @@ A check of dependencies, Electron settings, IPC, child processes, content handli
 **QA for the owner:**
 1. Open a `.docx` attachment: Word opens it in Protected View.
 2. A `.zip` or `.html` attachment is refused, with a Save button.
-3. Convert a web page (File > Create > From Web Page) as before.
+3. Convert a web page (File > Create PDF > From Web Page…) as before.
 
 ### Review after X2 (2026-11-03)
 
