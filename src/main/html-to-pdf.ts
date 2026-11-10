@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { BrowserWindow, session } from 'electron'
 import type { HtmlPdfOptions } from '@shared/convert'
 import { insideFolder } from './folder-check'
+import { allowedFromPage } from './net-address'
 
 /**
  * HTML to PDF (M14, D-037): the page is laid out in a hidden, sandboxed
@@ -11,7 +12,8 @@ import { insideFolder } from './folder-check'
  *   (nothing from the network: rule 7).
  * - A web page (an address the user typed): the network and the page's
  *   scripts are allowed, but no local files; pop-ups, downloads and
- *   permission requests are refused.
+ *   permissions (requests and checks) are refused. A page on the internet
+ *   can't reach this computer or the local network (net-address.ts).
  * Cancel destroys the window.
  */
 
@@ -41,13 +43,14 @@ export async function htmlToPdf(
     const u = details.url
     const ok = local
       ? u.startsWith('file:') && insideFolder(u, dir)
-      : /^https?:/i.test(u) || u.startsWith('data:')
+      : (/^https?:/i.test(u) && allowedFromPage(source.url, u)) || u.startsWith('data:')
     if (!ok) blocked.push(u)
     cb({ cancel: !ok })
   })
   ses.setPermissionRequestHandler((_wc, _perm, cb) => {
     cb(false)
   })
+  ses.setPermissionCheckHandler(() => false)
   ses.on('will-download', (e) => {
     e.preventDefault()
   })
