@@ -668,6 +668,43 @@ Add a section per module when it finishes (or pauses), using this template:
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
+### Security check (2026-11-10)
+
+A check of dependencies, Electron settings, IPC, child processes, content handling and stored data, at the owner's request. No high-severity issues.
+
+**Checked and fine:**
+- **Dependencies:** the production audit is clean.
+- **Electron settings:** sandbox and context isolation everywhere; a strict CSP (only `wasm-unsafe-eval`); pop-ups, navigation, webviews and permissions blocked; the app window's network limited to its own origin.
+- **IPC:** every handler checks its sender; files come only through dialog grants, and fonts only from Folio's own scan.
+- **Links and PDF scripts:** links open for http, https and mailto only; PDF JavaScript can't run.
+- **Child processes:** started without a shell.
+- **The hidden windows** for local HTML and print are confined to their own folder.
+- **Stored data:** the keychain seals signatures, the log scrubs passwords, and temp folders are owner-only.
+
+**Fixed** (owner's answers: an allowlist, archives save-only, private addresses blocked only from public pages):
+1. **Attachments** open only known-safe types (documents, pictures, audio, video), marked as downloaded (Mark of the Web; macOS quarantine).
+   - Tests: `attachments.test.ts` (including the Windows types the old list missed), `attachment-files.test.ts` (the mark read back on Windows; macOS's on macOS only).
+2. **Web Page to PDF** denies permission checks, and a public page can't reach localhost or private networks.
+   - Tests: `net-address.test.ts`; `html-office.spec.ts` still converts a page served from localhost.
+3. **Office conversions** use an owner-only temporary folder. Test: `office.test.ts` (0700; macOS and Linux).
+4. **Electron 44.9.1 → 44.10.2:** upstream Chromium, V8, Skia and PDFium backports.
+
+**Left as they are:**
+- **Test switches** (`FOLIO_SOFFICE`, `FOLIO_E2E_PRINT`, the test-hooks flag) work in packaged builds; the packaged tests need them, and using them requires control of the environment or command line.
+- **Dev-only advisories** (fast-uri, minimatch) don't ship.
+
+**Open for the owner:** Electron 45 is now the current stable (Folio is on 44, still supported). The stack says "current stable", so upgrading is a decision to make.
+
+**Runs** (Electron 44.10.2):
+- **Unit and engine:** 883 passed, 2 skipped (the macOS quarantine and macOS/Linux folder-permission checks).
+- **Built E2E:** 337 of 338 passed (5 skipped). The failure was `bookmarks.spec.ts`: its drag selected the whole line, likely from character positions read while the view was still scrolling. The test now waits for the view to settle, then passed 15 of 15.
+- **Packaged** (0.1.0, rebuilt): 339 passed, 4 skipped (perf).
+
+**QA for the owner:**
+1. Open a `.docx` attachment: Word opens it in Protected View.
+2. A `.zip` or `.html` attachment is refused, with a Save button.
+3. Convert a web page (File > Create > From Web Page) as before.
+
 ### Review after X2 (2026-11-03)
 
 A review of X1 and X2 against the rules, with probes for suspected bugs, at the owner's request.

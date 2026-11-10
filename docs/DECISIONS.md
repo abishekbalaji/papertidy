@@ -827,9 +827,14 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **HTML into PDF** (answer 3): a hidden, sandboxed window in a throwaway in-memory session, laid out and printed with `printToPDF` (A4/Letter/Legal, orientation, margins, background).
   - **A local file:** scripts off, and only files from its own folder load (rule 7).
   - **A web page:** only when the user types the address (http or https). Network and scripts are allowed there, local files aren't. Pop-ups, downloads and permission requests are refused, with a 60 s load timeout. The session is cleared afterwards.
+    - **Since the security check (2026-11):**
+      - permission checks are refused too
+      - a page on the internet can't reach this computer or the local network (`main/net-address.ts`: localhost, `.localhost`, `.local`, loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.168/16, `::1`, fc00::/7, fe80::/10 and IPv4-mapped forms)
+      - a page typed on a private address (your own server) still loads normally
+      - **Not caught:** a public name that resolves to a private address (DNS rebinding).
 - **Office into PDF:**
   - **Finding LibreOffice:** `soffice` on PATH, then the standard install folders. `FOLIO_SOFFICE` names a program instead (a `.js` stand-in runs with Electron's Node, which the tests use).
-  - **Running it:** headless with a throwaway profile (so an open LibreOffice doesn't take the request), into a temporary folder, with a 3-minute timeout and Cancel.
+  - **Running it:** headless with a throwaway profile (so an open LibreOffice doesn't take the request), into a temporary folder (owner-only, `mkdtemp`, since the security check), with a 3-minute timeout and Cancel.
   - **Without LibreOffice:** the menu item stays and explains what to install. Folio never downloads it.
 - **Outside checks** (answer 5): python-docx 1.2.0, pypdf 6.13.1 and Pillow, in a throwaway virtual environment outside the project.
 - **Dependencies:** none.
@@ -873,6 +878,10 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Removing:** a document attachment through `deleteEmbeddedFile`; an annotation through M4's `deleteAnnotations`. Both are undoable.
   - **Size:** over 100 MB asks first.
   - **Open** (answer 2): a PDF opens in Folio as a new untitled tab. Other files open with the system's default app from a private temporary copy (`folio-attachments-*`, removed on quit), after an in-app confirmation. Programs and scripts (`shared/structure.ts` `NEVER_OPEN`: exe, bat, msi, js, ps1, sh, app, py, …; and names without an extension) never open; main checks again before `shell.openPath`. Save writes where the user chooses.
+    - **Since the security check (2026-11):** an allowlist instead (`SAFE_TO_OPEN`), because the banned list missed Windows types that run code (.chm, .msc, .scf, .jnlp, .msix, .appinstaller, .diagcab, .settingcontent-ms, .xll, …).
+      - **What opens:** documents (txt, md, csv, rtf, doc(x), xls(x), ppt(x), odt, ods, odp), pictures (png, jpg, gif, webp, bmp, tif(f), heic), audio and video (mp3, wav, m4a, mp4, mov).
+      - **Save only:** everything else, including macro-enabled Office files, html/svg/xml and archives.
+      - **Marked as downloaded:** the copy carries Mark of the Web on Windows (`Zone.Identifier`, Internet zone) and the quarantine attribute on macOS, so SmartScreen, Office's protected view and macro blocking, and Gatekeeper apply.
 - **Layers** (answer 3): view state, never written.
   - **The list:** names, order, nesting and group labels from `/OCProperties /D /Order`, matched to MuPDF's numbers (reverse `/OCGs`, checked by name). Each layer has a Show and a Print toggle.
   - **Show:** `setLayerVisible` in the view worker, with a new version (all pages re-render, text too). It isn't an undo step, isn't unsaved and isn't saved (S72). Locked layers (`/Locked`) and layers whose screen visibility the document's `/AS` View event decides can't be toggled.
