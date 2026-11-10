@@ -20,7 +20,7 @@ Update this file at the end of every module, and before any break in the middle 
 | Node | 24.8.0 | 2026-10-18 |
 | pnpm | 11.5.2 | 2026-10-18 |
 | mupdf | 1.28.1 (pinned) | 2026-10-18 |
-| Electron | 44.9.0 | 2026-10-18 |
+| Electron | 44.10.2 | 2026-11-10 |
 | TypeScript | 6.0.3 (pinned below 7, see DECISIONS dependencies) | 2026-10-18 |
 
 ## Module status
