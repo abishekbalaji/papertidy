@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import { mkdtempSync, promises as fsp, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -31,6 +32,7 @@ class AttachmentTemp {
     const folder = await fsp.mkdtemp(join(this.dir, 'f-'))
     const path = join(folder, name)
     await fsp.writeFile(path, bytes)
+    await markDownloaded(path)
     return path
   }
 
@@ -46,3 +48,33 @@ class AttachmentTemp {
 }
 
 export const attachmentTemp = new AttachmentTemp()
+
+/**
+ * Marks a file as come from elsewhere, as a browser marks a download
+ * (security check, 2026-11), so the system and the app that opens it treat
+ * it with the same care: Windows' Mark of the Web (a Zone.Identifier
+ * stream, Internet zone: SmartScreen and Office's protected view and
+ * macro blocking apply) and macOS's quarantine attribute (Gatekeeper).
+ * Linux has no such mark. A file system that can't hold the mark (FAT)
+ * leaves the file as it is.
+ */
+export async function markDownloaded(
+  path: string,
+  platform: NodeJS.Platform = process.platform
+): Promise<void> {
+  try {
+    if (platform === 'win32') {
+      await fsp.writeFile(`${path}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n')
+    } else if (platform === 'darwin') {
+      // flags;time (hex seconds);agent;event id: as a download Folio made.
+      const value = `0083;${Math.floor(Date.now() / 1000).toString(16)};Folio;`
+      await new Promise<void>((resolve) => {
+        execFile('/usr/bin/xattr', ['-w', 'com.apple.quarantine', value, path], { timeout: 5_000 }, () => {
+          resolve()
+        })
+      })
+    }
+  } catch {
+    // Not every file system can hold the mark.
+  }
+}

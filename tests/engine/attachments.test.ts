@@ -92,19 +92,46 @@ describe('attachments (M16)', () => {
     expect(expectOk(e.attachments('d')).map((a) => a.name)).toEqual(before)
   })
 
-  it('which files may be opened with their default app', () => {
-    for (const ok of ['report.docx', 'photo.JPG', 'data.csv', 'notes.txt', 'archive.zip'])
+  it('which files may be opened with their default app: documents, pictures, audio and video only', () => {
+    for (const ok of [
+      'report.docx',
+      'photo.JPG',
+      'data.csv',
+      'notes.txt',
+      'slides.pptx',
+      'clip.mp4',
+      'scan.tiff'
+    ])
       expect(mayOpen(ok)).toBe(true)
     for (const no of [
+      // Programs and scripts
       'setup.exe',
       'run.BAT',
       'x.js',
       'script.ps1',
       'app.msi',
       'tool.sh',
+      // What the old list of banned types missed
+      'help.chm',
+      'console.msc',
+      'shell.scf',
+      'app.jnlp',
+      'package.msix',
+      'installer.appinstaller',
+      'fix.diagcab',
+      'link.settingcontent-ms',
+      'addin.xll',
+      // Macro-enabled Office, pages a browser runs, archives
+      'budget.xlsm',
+      'letter.docm',
+      'page.html',
+      'image.svg',
+      'archive.zip',
+      'bundle.7z',
+      // No usable extension
       'noext',
       'trailing.'
     ])
-      expect(mayOpen(no)).toBe(false)
+      expect(mayOpen(no), no).toBe(false)
   })
 })

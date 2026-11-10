@@ -1022,7 +1022,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const safe = safeFileName(expectString(name))
     // Checked again here: the renderer's word isn't enough to run something.
     if (!mayOpen(safe))
-      return { ok: false, message: 'Folio doesn’t open programs or scripts. Save it instead.' }
+      return { ok: false, message: 'Folio only opens documents, pictures, audio and video. Save it instead.' }
     const path = await attachmentTemp.write(safe, new Uint8Array(expectArrayBuffer(bytes)))
     const err = await shell.openPath(path)
     return err ? { ok: false, message: err } : { ok: true }

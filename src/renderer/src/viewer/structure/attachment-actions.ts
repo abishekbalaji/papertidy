@@ -123,7 +123,8 @@ export async function openAttachment(
   const isPdf = a.name.toLowerCase().endsWith('.pdf') || a.mime === 'application/pdf'
   if (!isPdf && !mayOpen(a.name)) {
     toast.error(`Folio doesn’t open “${a.name}”`, {
-      description: 'Programs and scripts can harm your computer. Save it instead, if you trust it.',
+      description:
+        'Folio only opens documents, pictures, audio and video: other files can harm your computer. Save it instead, if you trust it.',
       action: { label: 'Save…', onClick: () => void saveAttachment(host, docId, a) }
     })
     return

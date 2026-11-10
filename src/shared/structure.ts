@@ -95,71 +95,49 @@ export interface AttachmentInfo {
 export const LARGE_ATTACHMENT = 100 * 1024 * 1024
 
 /**
- * File types Folio never opens (answer 2): programs and scripts, which the
- * system would run rather than show. They can still be saved.
+ * File types Folio opens with their default app (M16 answer 2; an allowlist
+ * since the security check of 2026-11): documents, images, audio and video.
+ * Everything else (programs, scripts, macro-enabled Office files, pages a
+ * browser would run, archives) can only be saved. PDFs open in Folio.
  */
-export const NEVER_OPEN: ReadonlySet<string> = new Set([
-  'exe',
-  'com',
-  'bat',
-  'cmd',
-  'msi',
-  'msp',
-  'scr',
-  'pif',
-  'cpl',
-  'dll',
-  'sys',
-  'lnk',
-  'url',
-  'reg',
-  'inf',
-  'ps1',
-  'psm1',
-  'vbs',
-  'vbe',
-  'js',
-  'jse',
-  'mjs',
-  'wsf',
-  'wsh',
-  'hta',
-  'jar',
-  'appref-ms',
-  'application',
-  'sh',
-  'bash',
-  'zsh',
-  'csh',
-  'command',
-  'app',
-  'pkg',
-  'dmg',
-  'run',
-  'bin',
-  'deb',
-  'rpm',
-  'appimage',
-  'py',
-  'pyw',
-  'pl',
-  'rb',
-  'php',
-  'scpt',
-  'workflow',
-  'action',
-  'desktop',
-  'iso',
-  'img',
-  'vhd',
-  'vhdx'
+export const SAFE_TO_OPEN: ReadonlySet<string> = new Set([
+  // Documents
+  'txt',
+  'md',
+  'csv',
+  'rtf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'odt',
+  'ods',
+  'odp',
+  // Images
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'bmp',
+  'tif',
+  'tiff',
+  'heic',
+  // Audio and video
+  'mp3',
+  'wav',
+  'm4a',
+  'mp4',
+  'mov'
 ])
 
 /** Whether Folio may open a file of this name with its default app. */
 export function mayOpen(name: string): boolean {
   const dot = name.lastIndexOf('.')
   if (dot <= 0 || dot === name.length - 1) return false
-  return !NEVER_OPEN.has(name.slice(dot + 1).toLowerCase())
+  return SAFE_TO_OPEN.has(name.slice(dot + 1).toLowerCase())
 }
 
 /** A layer (optional content group) as the layers panel lists it (M16). */

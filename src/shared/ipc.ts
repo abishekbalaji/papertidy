@@ -280,7 +280,7 @@ export interface IpcContract {
   'files:chooseAttachmentPath': { args: [name: string]; result: { id: string; name: string } | null }
   /**
    * M16: opens an attachment with the system's default app, from a private
-   * temporary copy. Programs and scripts are refused (shared/structure NEVER_OPEN).
+   * temporary copy. Only types on shared/structure SAFE_TO_OPEN open.
    */
   'files:openAttachment': {
     args: [name: string, bytes: ArrayBuffer]
