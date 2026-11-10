@@ -64,15 +64,20 @@ test('add from the view (renamed in place) and from selected text; undo removes 
   await win.getByTestId('page-input').fill('1')
   await win.getByTestId('page-input').press('Enter')
   const at = async (char: number, edge: 'start' | 'end') => {
+    // Until the jump to page 1 has stopped scrolling: the same point twice running.
+    let last = ''
     await expect
-      .poll(() =>
-        win.evaluate(({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge) ?? null, {
-          id: doc,
-          char,
-          edge
-        })
-      )
-      .not.toBeNull()
+      .poll(async () => {
+        const p = await win.evaluate(
+          ({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge) ?? null,
+          { id: doc, char, edge }
+        )
+        const now = JSON.stringify(p)
+        const still = p !== null && now === last
+        last = now
+        return still
+      })
+      .toBe(true)
     const p = await win.evaluate(
       ({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge),
       { id: doc, char, edge }
