@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
 import { constants, promises as fsp } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, delimiter, extname, join } from 'node:path'
@@ -99,13 +98,21 @@ export class OfficeError extends Error {
   }
 }
 
+/**
+ * A fresh folder for one conversion, readable only by this user (mkdtemp:
+ * 0700), since it holds a copy of the document (security check, 2026-11).
+ */
+export function workFolder(): Promise<string> {
+  return fsp.mkdtemp(join(tmpdir(), 'folio-office-'))
+}
+
 /** Converts `input` to PDF with `soffice`; the PDF's bytes. Cancel kills the process. */
 export async function convertOffice(
   soffice: string,
   input: string,
   signal: AbortSignal
 ): Promise<Uint8Array> {
-  const work = join(tmpdir(), `folio-office-${randomUUID()}`)
+  const work = await workFolder()
   const outDir = join(work, 'out')
   const profile = join(work, 'profile')
   await fsp.mkdir(outDir, { recursive: true })

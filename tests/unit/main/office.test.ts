@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,7 +9,8 @@ import {
   findSoffice,
   OfficeError,
   sofficeArgs,
-  standardLocations
+  standardLocations,
+  workFolder
 } from '../../../src/main/office'
 import { sanitizeHtmlPdfOptions, webAddress } from '../../../src/shared/convert'
 
@@ -49,6 +50,18 @@ describe('LibreOffice (M14)', () => {
     )
     expect(args[args.length - 1]).toBe('/in/report.docx')
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'the work folder is readable only by this user (it holds a copy of the document)',
+    async () => {
+      const dir = await workFolder()
+      try {
+        expect(statSync(dir).mode & 0o777).toBe(0o700)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
 
   it('converts with the stand-in; a failure and Cancel are reported', async () => {
     const dir = temp()
