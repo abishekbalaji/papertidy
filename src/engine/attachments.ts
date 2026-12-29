@@ -11,9 +11,32 @@ import { pdfDate } from '@shared/digital-signatures'
 
 const str = (o: Mupdf.PDFObject): string | null => (o.isString() ? o.asString() : null)
 
-/** The /EmbeddedFiles name tree, by key (empty when there is none). */
+/**
+ * The /EmbeddedFiles name tree, by key (empty when there is none). Walked
+ * here, not by MuPDF's `getEmbeddedFiles`: a tree that contains itself sent
+ * that round until the engine stopped (D-047). Each node counts once.
+ */
 export function embeddedFiles(doc: Mupdf.PDFDocument): Record<string, Mupdf.PDFObject> {
-  return doc.getEmbeddedFiles()
+  const out: Record<string, Mupdf.PDFObject> = {}
+  const seen = new Set<number>()
+  const waiting = [doc.getTrailer().get('Root', 'Names', 'EmbeddedFiles')]
+  for (let node = waiting.pop(); node; node = waiting.pop()) {
+    if (node.isIndirect()) {
+      const id = node.asIndirect()
+      if (seen.has(id)) continue
+      seen.add(id)
+    }
+    if (!node.isDictionary()) continue
+    const names = node.get('Names')
+    for (let i = 0; names.isArray() && i + 1 < names.length; i += 2) {
+      const key = str(names.get(i))
+      if (key !== null) out[key] = names.get(i + 1)
+    }
+    const kids = node.get('Kids')
+    // Last first, so they come off in the tree's order.
+    for (let i = kids.isArray() ? kids.length - 1 : -1; i >= 0; i--) waiting.push(kids.get(i))
+  }
+  return out
 }
 
 /** A PDF date (D:YYYYMMDDHHmmSS and an optional Z or ±HH'mm') as ISO, or null. */

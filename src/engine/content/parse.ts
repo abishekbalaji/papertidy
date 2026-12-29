@@ -85,6 +85,10 @@ type Token =
   | { t: 'close'; c: ']' | '>>'; start: number }
   | { t: 'keyword'; word: string; start: number; end: number }
 
+/** Arrays and dictionaries inside each other, and an unbroken word, past these are damage or an attack (D-047). */
+const MAX_NESTING = 256
+const MAX_WORD = 1024
+
 /** Splits content bytes into operations. Throws ContentSyntaxError on input it can't make sense of. */
 export function parseContent(src: Uint8Array): Operation[] {
   const n = src.length
@@ -213,6 +217,7 @@ export function parseContent(src: Uint8Array): Operation[] {
       throw new ContentSyntaxError(`Unexpected ${String.fromCharCode(c)}`, start)
     // A regular token: number, true/false/null, or an operator.
     while (i < n && isRegular(src[i] ?? 0)) i++
+    if (i - start > MAX_WORD) throw new ContentSyntaxError('A word is too long', start)
     const word = String.fromCharCode(...src.subarray(start, i))
     if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) return { t: 'value', v: Number(word), start }
     if (word === 'true' || word === 'false') return { t: 'value', v: word === 'true', start }
@@ -221,7 +226,8 @@ export function parseContent(src: Uint8Array): Operation[] {
   }
 
   /** Reads the rest of an array or dictionary whose opening token was just read. */
-  const readComposite = (open: '[' | '<<', at: number): Operand => {
+  const readComposite = (open: '[' | '<<', at: number, depth = 1): Operand => {
+    if (depth > MAX_NESTING) throw new ContentSyntaxError('Nested too deep', at)
     const items: Operand[] = []
     for (;;) {
       const tok = next()
@@ -230,7 +236,7 @@ export function parseContent(src: Uint8Array): Operation[] {
         if ((tok.c === ']') !== (open === '[')) throw new ContentSyntaxError('Mismatched brackets', tok.start)
         break
       }
-      if (tok.t === 'open') items.push(readComposite(tok.c, tok.start))
+      if (tok.t === 'open') items.push(readComposite(tok.c, tok.start, depth + 1))
       else if (tok.t === 'value') items.push(tok.v)
       // Some producers write operator-like words in arrays (rare); keep them as names.
       else items.push({ kind: 'name', name: tok.word })

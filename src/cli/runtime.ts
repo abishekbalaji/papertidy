@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { provideMupdf } from '@engine/annotations'
 import type { MupdfModule } from '@engine/engine'
 import { loadMupdf } from '@engine/load-mupdf'
+import { exposeStackPointer } from '@shared/wasm-guard'
 
 /**
  * The CLI's files (M18, D-041): the bundle sits in a folder with MuPDF's
@@ -32,7 +33,7 @@ export function cliMupdf(): Promise<MupdfModule> {
     const { WebAssembly: wasmApi } = globalThis as unknown as {
       WebAssembly: { compile(bytes: Uint8Array): Promise<object> }
     }
-    const wasmModule = await wasmApi.compile(readFileSync(wasm))
+    const wasmModule = await wasmApi.compile(exposeStackPointer(new Uint8Array(readFileSync(wasm))))
     const m = await loadMupdf({ wasmModule })
     m.setLog(null)
     provideMupdf(m)

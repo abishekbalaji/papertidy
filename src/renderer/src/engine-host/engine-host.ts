@@ -30,6 +30,7 @@ import type {
   TextSearchOptions,
   ViewRotation
 } from '@shared/engine-types'
+import { exposeStackPointer } from '@shared/wasm-guard'
 import type { JobWorkerApi, RenderedBitmap, ViewWorkerApi } from '../workers/api'
 import JobWorker from '../workers/job.worker?worker'
 import ViewWorker from '../workers/view.worker?worker'
@@ -59,9 +60,14 @@ export function defaultMaxWorkers(): number {
 
 let compiled: Promise<WebAssembly.Module> | undefined
 
-/** Fetches and compiles mupdf-wasm.wasm once per renderer; workers only instantiate it. */
+/**
+ * Fetches and compiles mupdf-wasm.wasm once per renderer, its stack pointer
+ * exported for the workers' guard (D-047); workers only instantiate it.
+ */
 function compileWasm(): Promise<WebAssembly.Module> {
-  compiled ??= WebAssembly.compileStreaming(fetch(wasmUrl))
+  compiled ??= fetch(wasmUrl)
+    .then((r) => r.arrayBuffer())
+    .then((b) => WebAssembly.compile(exposeStackPointer(new Uint8Array(b))))
   return compiled
 }
 
@@ -452,11 +458,12 @@ export class EngineHost {
     try {
       await Promise.race([slot.ready, slot.died])
       const result = await Promise.race([fn(), slot.died])
-      // After an out-of-memory failure the heap can't be trusted: recycle the
-      // worker. Only documents on this worker are affected.
-      if (!result.ok && result.error.code === 'OUT_OF_MEMORY') {
+      // After an out-of-memory failure or a memory fault the heap can't be
+      // trusted: recycle the worker. Only documents on this worker are affected.
+      const code = result.ok ? null : result.error.code
+      if (code === 'OUT_OF_MEMORY' || code === 'WORKER_CRASHED') {
         queueMicrotask(() => {
-          slot.kill('out-of-memory')
+          slot.kill(code === 'OUT_OF_MEMORY' ? 'out-of-memory' : 'memory fault')
         })
       }
       return result

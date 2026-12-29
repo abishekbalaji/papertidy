@@ -1,4 +1,5 @@
 import type { EngineError, EngineErrorCode, EngineResult } from '@shared/engine-types'
+import { ENGINE_FAULT } from '@shared/wasm-guard'
 
 const MESSAGES: Record<EngineErrorCode, string> = {
   PASSWORD_REQUIRED: 'This document is password protected.',
@@ -58,6 +59,9 @@ export function fail<T>(code: EngineErrorCode, detail?: string): EngineResult<T>
 export function classifyError(err: unknown, context: 'open' | 'other'): EngineError {
   const detail = err instanceof Error ? err.message : String(err)
   const msg = detail.toLowerCase()
+  // A trap inside WASM, or a call after one: the host replaces the worker (D-047).
+  if (detail.startsWith(ENGINE_FAULT) || (err instanceof Error && err.name === 'RuntimeError'))
+    return engineError('WORKER_CRASHED', detail)
   if (
     err instanceof RangeError ||
     msg.includes('out of memory') ||

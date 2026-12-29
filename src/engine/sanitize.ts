@@ -1,6 +1,7 @@
 import type * as Mupdf from 'mupdf'
 import type { SanitizeOptions } from '../shared/redaction'
 import { mupdfModule } from './annotations'
+import { embeddedFiles } from './attachments'
 import { indicesOf, markedSections } from './content/filter'
 import { readPageContent, writePageContent } from './content/page-content'
 import { parseContent, type Operand, type Operation } from './content/parse'
@@ -84,7 +85,7 @@ export function removeComments(doc: Mupdf.PDFDocument): number {
 // --- attachments ------------------------------------------------------------
 
 export function removeAttachments(doc: Mupdf.PDFDocument): number {
-  const files = Object.keys(doc.getEmbeddedFiles()).length
+  const files = Object.keys(embeddedFiles(doc)).length
   const root = doc.getTrailer().get('Root')
   const names = root.get('Names')
   if (names.isDictionary()) names.delete('EmbeddedFiles')
