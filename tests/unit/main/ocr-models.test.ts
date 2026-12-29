@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { OcrModelStore, looksLikeTraineddata } from '../../../src/main/ocr-models'
-import { DEFAULT_SETTINGS, sanitizeSettings } from '../../../src/main/settings-store'
-import { isOcrCode, sanitizeOcrLanguages } from '../../../src/shared/ocr'
+import { OcrModelStore, looksLikeTraineddata } from '../../../src/main/stores/ocr-models'
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../../../src/main/stores/settings-store'
+import { isOcrCode, sanitizeOcrLanguages } from '../../../src/shared/text/ocr'
 
 const ENG_GZ = join(
   __dirname,

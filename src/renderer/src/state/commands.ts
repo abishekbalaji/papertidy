@@ -9,7 +9,7 @@ import type {
 } from '@shared/engine-types'
 
 const ALL_PAGES: PageChange = { pages: 'all', text: true }
-import { SIGNATURE_BREAKING } from '@shared/digital-signatures'
+import { SIGNATURE_BREAKING } from '@shared/signing/digital-signatures'
 import type { EngineHost } from '../engine-host/engine-host'
 import { forgetLinks } from '../viewer/links'
 import type { RenderService } from '../viewer/render-service'
@@ -18,7 +18,7 @@ import { forgetNoText } from '../viewer/selection/NoTextHint'
 import { forgetPageText, selection, useSelection } from '../viewer/selection/selection'
 import { pageVersion, views } from '../viewer/view-store'
 import { annotSelection, forgetAnnotations } from '../viewer/annotations/annotation-store'
-import { newIndexOf } from '@shared/page-order'
+import { newIndexOf } from '@shared/pages/page-order'
 import { organizer } from '../viewer/core/organizer-store'
 import { viewerLocation } from '../viewer/viewer-debug'
 import type { DocumentController } from './documents'

@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import { SIZE_CATEGORIES, type SizeBreakdown, type SizeCategory } from '@shared/optimize'
+import { SIZE_CATEGORIES, type SizeBreakdown, type SizeCategory } from '@shared/convert/optimize'
 
 /**
  * The size breakdown (M12): every object of the file sorted into images,

@@ -1,8 +1,8 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
-import { flattenAnnotations } from '../../src/engine/flatten'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { flattenAnnotations } from '../../src/engine/annotations/flatten'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb } from '../spikes/helpers'
 

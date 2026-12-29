@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import type { ConvertResult, HtmlPdfOptions } from '@shared/convert'
+import type { ConvertResult, HtmlPdfOptions } from '@shared/convert/convert'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'
 

@@ -1,10 +1,10 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { nodeRecognizer } from '../../src/cli/recognizer'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import { runSteps, type StepContext } from '../../src/engine/batch/pipeline'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import {
   newStep,
   outputName,
@@ -14,8 +14,8 @@ import {
   stepLabel,
   type ActionStep,
   type StepKind
-} from '../../src/shared/actions'
-import { batchLog, overwritesInput, runBatch, type BatchInput } from '../../src/shared/batch'
+} from '../../src/shared/automation/actions'
+import { batchLog, overwritesInput, runBatch, type BatchInput } from '../../src/shared/automation/batch'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule

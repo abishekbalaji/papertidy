@@ -10,7 +10,7 @@ import { flattenCopy, flattenSignatures } from '../viewer/sign/flatten'
 import { ipcMessage } from '../lib/ipc-message'
 import { isRedacted } from '../viewer/redact/apply'
 import { isOptimized } from '../viewer/optimize/optimize'
-import type { SignatureDetails, SignatureTarget } from '@shared/digital-signatures'
+import type { SignatureDetails, SignatureTarget } from '@shared/signing/digital-signatures'
 
 /** Show "Saving…" only for saves that take longer than this (rule 5). */
 const PROGRESS_AFTER_MS = 200

@@ -7,7 +7,7 @@ import {
   isSaneByteRange,
   latin1,
   pdfDate
-} from '../../../src/shared/digital-signatures'
+} from '../../../src/shared/signing/digital-signatures'
 
 const enc = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0))
 const STARS = '/**********'

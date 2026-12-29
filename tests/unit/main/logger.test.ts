@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { Logger, scrub } from '../../../src/main/logger'
+import { Logger, scrub } from '../../../src/main/app/logger'
 import { LIBRARY_VERSIONS } from '../../../src/shared/constants'
 
 const dir = (): string => mkdtempSync(join(tmpdir(), 'papertidy-log-'))

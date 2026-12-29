@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { findMenuItem, snapshotMenu, type MenuItemLike, type MenuLike } from '../../../src/main/menu-snapshot'
+import {
+  findMenuItem,
+  snapshotMenu,
+  type MenuItemLike,
+  type MenuLike
+} from '../../../src/main/menu/menu-snapshot'
 
 const item = (p: Partial<MenuItemLike>): MenuItemLike => ({
   id: '',

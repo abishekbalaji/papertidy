@@ -15,8 +15,8 @@ import {
   IDENTITY_PROBLEM_TEXT,
   type DigitalId,
   type SignatureDetails
-} from '@shared/digital-signatures'
-import { winAnsiByte } from '@shared/fonts'
+} from '@shared/signing/digital-signatures'
+import { winAnsiByte } from '@shared/text/fonts'
 import type { SaveController } from '../../state/save'
 import { ipcMessage } from '../../lib/ipc-message'
 import { PayloadPreview } from '../sign/SignaturePreview'

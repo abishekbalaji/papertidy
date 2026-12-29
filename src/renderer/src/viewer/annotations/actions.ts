@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { clampMove } from '@shared/annot-transform'
+import { clampMove } from '@shared/annotations/annot-transform'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import type { EngineHost } from '../../engine-host/engine-host'

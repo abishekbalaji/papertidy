@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { attachmentTemp, safeFileName } from '../../../src/main/attachment-files'
+import { attachmentTemp, safeFileName } from '../../../src/main/files/attachment-files'
 
 // Attachments opened with their default app (M16): a private copy, marked as
 // downloaded (security check, 2026-11).

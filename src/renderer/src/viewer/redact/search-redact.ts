@@ -1,6 +1,6 @@
 import * as Comlink from 'comlink'
 import type { EngineResult } from '@shared/engine-types'
-import type { PatternHit, PatternSpec } from '@shared/redact-patterns'
+import type { PatternHit, PatternSpec } from '@shared/redaction/redact-patterns'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'

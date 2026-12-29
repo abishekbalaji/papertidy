@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import * as Comlink from 'comlink'
-import type { OptimizeOptions, OptimizeReport } from '@shared/optimize'
+import type { OptimizeOptions, OptimizeReport } from '@shared/convert/optimize'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

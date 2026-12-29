@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { RecentFile } from '../../../src/shared/ipc'
-import { pinRecent, pushRecent } from '../../../src/main/recent-files'
-import { MAX_THUMBNAIL_BYTES, ThumbnailStore } from '../../../src/main/thumbnails'
+import { pinRecent, pushRecent } from '../../../src/main/stores/recent-files'
+import { MAX_THUMBNAIL_BYTES, ThumbnailStore } from '../../../src/main/stores/thumbnails'
 
 const p = (name: string): string => resolve('/docs', name)
 const names = (l: readonly RecentFile[]): string[] => l.map((r) => `${r.name}${r.pinned ? '*' : ''}`)

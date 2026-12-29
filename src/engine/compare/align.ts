@@ -1,4 +1,4 @@
-import { MOVED_SIMILARITY, PAIR_SIMILARITY, type PageRow } from '@shared/compare'
+import { MOVED_SIMILARITY, PAIR_SIMILARITY, type PageRow } from '@shared/compare/compare'
 
 /**
  * Page alignment by similarity (D-038). Each page has a fingerprint: a

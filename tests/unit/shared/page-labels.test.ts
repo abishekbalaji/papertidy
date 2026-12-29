@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLabel, labelsFor, pageForInput, plainNumbers } from '../../../src/shared/page-labels'
+import { formatLabel, labelsFor, pageForInput, plainNumbers } from '../../../src/shared/pages/page-labels'
 
 describe('page labels (M5)', () => {
   it('formats every style', () => {

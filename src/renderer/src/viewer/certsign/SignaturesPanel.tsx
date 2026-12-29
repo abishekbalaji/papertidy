@@ -7,7 +7,7 @@ import {
   type SignatureField,
   type SignedInfo,
   type VerdictLevel
-} from '@shared/digital-signatures'
+} from '@shared/signing/digital-signatures'
 import type { RenderService } from '../render-service'
 import { useViews, views } from '../view-store'
 import { useSignatureReport } from './signature-report'

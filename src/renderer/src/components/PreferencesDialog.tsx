@@ -11,10 +11,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UI_SCALES, type Settings } from '@shared/ipc'
-import type { SignatureLibrary } from '@shared/signatures'
+import type { SignatureLibrary } from '@shared/signing/signatures'
 import { DigitalIdsSection } from '@/viewer/certsign/DigitalIds'
 import { useOcrLanguages } from '@/ocr/OcrDialog'
-import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/ocr'
+import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/text/ocr'
 
 const INTERVALS = [5, 15, 30, 60, 120, 300, 600] as const
 

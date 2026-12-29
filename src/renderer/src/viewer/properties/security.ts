@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import { reopenPassword, type SecuritySpec } from '@shared/security'
+import { reopenPassword, type SecuritySpec } from '@shared/document/security'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

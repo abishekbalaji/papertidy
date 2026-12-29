@@ -13,7 +13,7 @@ import type {
   ViewRotation
 } from '../../shared/engine-types'
 import type { ViewerDebug } from './viewer/viewer-debug'
-import type { FontRef } from '../../shared/fonts'
+import type { FontRef } from '../../shared/text/fonts'
 
 /** What E2E tests can call through `window.__papertidyTest`. Installed only with --papertidy-test-hooks. */
 export interface PaperTidyTestHooks {

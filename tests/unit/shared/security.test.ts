@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPdfDate, formatXmpDate, parsePdfDate } from '../../../src/shared/pdf-date'
+import { formatPdfDate, formatXmpDate, parsePdfDate } from '../../../src/shared/document/pdf-date'
 import {
   ALL_PERMISSIONS,
   permissionsFrom,
@@ -8,7 +8,7 @@ import {
   securityProblem,
   securityWriteOptions,
   type SecuritySpec
-} from '../../../src/shared/security'
+} from '../../../src/shared/document/security'
 
 describe('PDF dates (M13)', () => {
   it('parses full, partial and zoned dates', () => {

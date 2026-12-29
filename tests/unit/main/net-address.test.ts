@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowedFromPage, isPrivateHost } from '../../../src/main/net-address'
+import { allowedFromPage, isPrivateHost } from '../../../src/main/security/net-address'
 
 // Web Page to PDF (security check, 2026-11): a page on the internet can't
 // reach this computer or the local network.

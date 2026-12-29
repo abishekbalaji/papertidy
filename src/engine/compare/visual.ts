@@ -1,4 +1,4 @@
-import { CELL_PX } from '@shared/compare'
+import { CELL_PX } from '@shared/compare/compare'
 
 export interface Rgb {
   readonly width: number

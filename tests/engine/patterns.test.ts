@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { compilePatterns, dedupeHits, findInLines } from '../../src/engine/patterns'
-import { extractLines } from '../../src/engine/text'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { compilePatterns, dedupeHits, findInLines } from '../../src/engine/redaction/patterns'
+import { extractLines } from '../../src/engine/text/text'
 import {
   DEFAULT_PRESETS,
   presetPattern,
   termPattern,
   type PatternHit
-} from '../../src/shared/redact-patterns'
+} from '../../src/shared/redaction/redact-patterns'
 import { fixture } from '../support/fixtures'
 import { openPdf } from '../spikes/helpers'
 

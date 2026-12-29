@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { readActionFile } from '../../src/shared/actions'
+import { readActionFile } from '../../src/shared/automation/actions'
 import { launchApp, makeTempDir } from './launch'
 
 // Tools > Actions… (M18): make an Action, save it, reopen it; export and

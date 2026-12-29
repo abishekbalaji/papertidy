@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { confirm } from '@/components/confirm'
-import { LARGE_ATTACHMENT, mayOpen, type AttachmentInfo } from '@shared/structure'
+import { LARGE_ATTACHMENT, mayOpen, type AttachmentInfo } from '@shared/document/structure'
 import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'

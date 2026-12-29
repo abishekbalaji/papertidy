@@ -2,8 +2,8 @@ import { mkdtempSync, promises as fsp, readdirSync, readFileSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { writeFileAtomic, type AtomicFs } from '../../../src/main/atomic-write'
-import { describeSaveError } from '../../../src/main/save-errors'
+import { writeFileAtomic, type AtomicFs } from '../../../src/main/files/atomic-write'
+import { describeSaveError } from '../../../src/main/files/save-errors'
 
 let dir: string
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s)

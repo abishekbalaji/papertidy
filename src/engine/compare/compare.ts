@@ -7,9 +7,9 @@ import {
   type PageSizePt,
   type TextChange,
   type VisualDiff
-} from '@shared/compare'
-import { mupdfModule } from '../annotations'
-import { extractLines } from '../text'
+} from '@shared/compare/compare'
+import { mupdfModule } from '../annotations/annotations'
+import { extractLines } from '../text/text'
 import { alignPages, textHashes, THUMB, type PagePrint } from './align'
 import { diffTokens } from './diff'
 import { cellDiff, greyThumb, type Rgb } from './visual'

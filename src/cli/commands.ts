@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { homedir } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { mergeDocuments, extractDocument, planParts, safeFileLabel } from '@engine/assemble'
+import { mergeDocuments, extractDocument, planParts, safeFileLabel } from '@engine/pages/assemble'
 import { runSteps, type StepContext } from '@engine/batch/pipeline'
-import { saveOutput } from '@engine/output'
-import { openSource } from '@engine/source'
+import { saveOutput } from '@engine/core/output'
+import { openSource } from '@engine/core/source'
 import {
   newStep,
   readActionFile,
@@ -14,15 +14,15 @@ import {
   type Action,
   type ActionStep,
   type WatermarkStep
-} from '@shared/actions'
-import { ANCHORS, type Anchor } from '@shared/decorations'
-import type { FontRef } from '@shared/fonts'
-import { batchLog, overwritesInput, runBatch, today, type BatchInput } from '@shared/batch'
-import { PRESETS, type PresetName } from '@shared/optimize'
-import { parseRangeGroups } from '@shared/page-ranges'
-import { sanitizeAction } from '@shared/actions'
+} from '@shared/automation/actions'
+import { ANCHORS, type Anchor } from '@shared/document/decorations'
+import type { FontRef } from '@shared/text/fonts'
+import { batchLog, overwritesInput, runBatch, today, type BatchInput } from '@shared/automation/batch'
+import { PRESETS, type PresetName } from '@shared/convert/optimize'
+import { parseRangeGroups } from '@shared/pages/page-ranges'
+import { sanitizeAction } from '@shared/automation/actions'
 import type { SplitPlan } from '@shared/engine-types'
-import { ALL_PERMISSIONS, type Permissions } from '@shared/security'
+import { ALL_PERMISSIONS, type Permissions } from '@shared/document/security'
 import { nodeRecognizer } from './recognizer'
 import { asset, cliMupdf } from './runtime'
 

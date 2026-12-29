@@ -1,6 +1,6 @@
 import type { TextLine } from '@shared/engine-types'
-import type { WordSpot } from '@shared/compare'
-import { joinLines } from '@shared/text'
+import type { WordSpot } from '@shared/compare/compare'
+import { joinLines } from '@shared/text/text'
 
 export interface Word extends WordSpot {
   /** As compared: NFKC, the way search and copy join lines (D-018). */

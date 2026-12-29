@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillMarkSpec, todayText } from '../../../src/shared/fill-marks'
+import { fillMarkSpec, todayText } from '../../../src/shared/annotations/fill-marks'
 
 const page = { width: 612, height: 792 }
 const style = { author: 'Me', color: [0, 0, 0], size: 12 }

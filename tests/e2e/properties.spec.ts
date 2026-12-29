@@ -1,7 +1,7 @@
 import { copyFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir } from './launch'
 

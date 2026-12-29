@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { classifyError } from '../../src/engine/errors'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { ENGINE_FAULT, exposeStackPointer, guardExports, STACK_BYTES } from '../../src/shared/wasm-guard'
+import { classifyError } from '../../src/engine/core/errors'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { ENGINE_FAULT, exposeStackPointer, guardExports, STACK_BYTES } from '../../src/shared/util/wasm-guard'
 import { fixture } from '../support/fixtures'
 
 // D-047 (spike S91): MuPDF's errors leaked C stack; after about 965 the

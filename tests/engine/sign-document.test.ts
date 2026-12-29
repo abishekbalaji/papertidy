@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { verifySignatures } from '../../src/engine/verify-signatures'
-import { createSelfSignedIdentity, signPrepared } from '../../src/main/signing'
-import type { SignatureDetails } from '../../src/shared/digital-signatures'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { verifySignatures } from '../../src/engine/signing/verify-signatures'
+import { createSelfSignedIdentity, signPrepared } from '../../src/main/services/signing'
+import type { SignatureDetails } from '../../src/shared/signing/digital-signatures'
 import type { EditCommand, EngineResult } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
 

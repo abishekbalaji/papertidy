@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { confirm } from '@/components/confirm'
-import { fuzzyFilter } from '@shared/fuzzy'
+import { fuzzyFilter } from '@shared/util/fuzzy'
 import type { MenuEntry } from '@shared/ipc'
 import {
   acceleratorFromPress,

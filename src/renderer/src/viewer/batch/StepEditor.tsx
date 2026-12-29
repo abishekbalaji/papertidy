@@ -1,13 +1,13 @@
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import type { ActionStep, PageTextStep, WatermarkStep } from '@shared/actions'
-import { ANCHORS, type Anchor, type Slot } from '@shared/decorations'
-import type { FontRef } from '@shared/fonts'
-import { BUNDLED_LANGUAGES } from '@shared/ocr'
-import { PRESET_LABELS, type PresetName } from '@shared/optimize'
-import type { SanitizeOptions } from '@shared/redaction'
-import type { Permissions } from '@shared/security'
+import type { ActionStep, PageTextStep, WatermarkStep } from '@shared/automation/actions'
+import { ANCHORS, type Anchor, type Slot } from '@shared/document/decorations'
+import type { FontRef } from '@shared/text/fonts'
+import { BUNDLED_LANGUAGES } from '@shared/text/ocr'
+import { PRESET_LABELS, type PresetName } from '@shared/convert/optimize'
+import type { SanitizeOptions } from '@shared/redaction/redaction'
+import type { Permissions } from '@shared/document/security'
 
 /**
  * Compact settings for each step of an Action (M18, answer 2): the common

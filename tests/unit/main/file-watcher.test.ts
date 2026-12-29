@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FileWatcher, type ExternalChange } from '../../../src/main/file-watcher'
+import { FileWatcher, type ExternalChange } from '../../../src/main/files/file-watcher'
 
 function setup() {
   const disk = new Map<string, { mtimeMs: number; size: number }>()

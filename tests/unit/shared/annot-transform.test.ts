@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampMove, handlePoint, mapPoint, resizeBox } from '../../../src/shared/annot-transform'
+import { clampMove, handlePoint, mapPoint, resizeBox } from '../../../src/shared/annotations/annot-transform'
 
 const box = [100, 100, 200, 150] as const
 

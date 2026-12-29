@@ -1,10 +1,10 @@
 import type * as Mupdf from 'mupdf'
 import type forge from 'node-forge'
 import type { MupdfModule } from '../../src/engine/engine'
-import { provideMupdf } from '../../src/engine/annotations'
-import { prepareSignature } from '../../src/engine/sign-fields'
-import { makeCertificate, rsaKeyPair, signPrepared, toP12 } from '../../src/main/signing'
-import type { SignatureDetails, SignatureTarget } from '../../src/shared/digital-signatures'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
+import { prepareSignature } from '../../src/engine/signing/sign-fields'
+import { makeCertificate, rsaKeyPair, signPrepared, toP12 } from '../../src/main/services/signing'
+import type { SignatureDetails, SignatureTarget } from '../../src/shared/signing/digital-signatures'
 import type { FixtureEntry } from './manifest'
 
 /**

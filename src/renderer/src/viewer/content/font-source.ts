@@ -17,7 +17,7 @@ import {
   type BundledFontId,
   type FontFamily,
   type FontRef
-} from '@shared/fonts'
+} from '@shared/text/fonts'
 
 /** Bundled Noto fonts (OFL), served from the app's own origin (rule 7). */
 const BUNDLED: Readonly<Record<BundledFontId, string>> = {

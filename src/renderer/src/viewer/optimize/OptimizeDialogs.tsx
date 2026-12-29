@@ -26,7 +26,7 @@ import {
   type OptimizeSettings,
   type PresetName,
   type SizeBreakdown
-} from '@shared/optimize'
+} from '@shared/convert/optimize'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import type { SaveController } from '../../state/save'

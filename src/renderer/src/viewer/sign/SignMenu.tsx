@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Plus, Signature, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { SignatureEntry, SignatureKind } from '@shared/signatures'
+import type { SignatureEntry, SignatureKind } from '@shared/signing/signatures'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SignatureDialog } from './SignatureDialog'

@@ -5,7 +5,7 @@ import type {
   SignatureLibrary,
   SignaturePayload,
   SignatureSource
-} from '@shared/signatures'
+} from '@shared/signing/signatures'
 
 /** The signature library as the renderer knows it (M7); main holds the files. */
 export const useSignatureLibrary = create<{ readonly library: SignatureLibrary | null }>(() => ({

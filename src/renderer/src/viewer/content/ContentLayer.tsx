@@ -15,7 +15,7 @@ import {
   useContentEdit,
   type TextEditing
 } from './content-store'
-import { LINE_HEIGHT } from '@shared/text-layout'
+import { LINE_HEIGHT } from '@shared/text/text-layout'
 import { loadPageText, peekPageText } from '../selection/selection'
 import { rgbCss, textCss } from './text-css'
 import { TextLineEditor } from './TextLineEditor'

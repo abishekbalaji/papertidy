@@ -1,5 +1,5 @@
 import type { AnnotColor, AnnotSpec, ShapePoint } from '@shared/engine-types'
-import { dedupeVertices, dragBox, snap45, tooSmall } from '@shared/shapes'
+import { dedupeVertices, dragBox, snap45, tooSmall } from '@shared/annotations/shapes'
 
 export type ShapeTool = 'rect' | 'ellipse' | 'line' | 'arrow' | 'polyline' | 'polygon'
 

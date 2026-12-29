@@ -6,7 +6,7 @@ import {
   hitsAnnotation,
   insidePolygon,
   segmentDistance
-} from '../../../src/shared/annot-geometry'
+} from '../../../src/shared/annotations/annot-geometry'
 
 const base: AnnotInfo = {
   id: 1,

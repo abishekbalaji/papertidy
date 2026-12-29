@@ -8,7 +8,7 @@ import {
   toJson,
   toXfdf,
   type FormEntry
-} from '../../../src/shared/form-data'
+} from '../../../src/shared/document/form-data'
 
 const entries: FormEntry[] = [
   { name: 'name', value: 'Grace (Brewster) Hopper \\ back' },

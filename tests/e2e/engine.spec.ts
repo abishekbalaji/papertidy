@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { makePdf } from '../support/make-pdf'
 import { launchApp } from './launch'
 

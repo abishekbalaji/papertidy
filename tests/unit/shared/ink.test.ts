@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Pt } from '../../../src/shared/annot-geometry'
-import { eraseStrokes, simplify, smoothStroke } from '../../../src/shared/ink'
+import type { Pt } from '../../../src/shared/annotations/annot-geometry'
+import { eraseStrokes, simplify, smoothStroke } from '../../../src/shared/annotations/ink'
 
 describe('ink smoothing', () => {
   it('simplify keeps corners and drops collinear points', () => {

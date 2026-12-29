@@ -5,7 +5,7 @@ import {
   paperColour,
   removeWhite,
   type RgbaImage
-} from '../../../src/shared/remove-white'
+} from '../../../src/shared/signing/remove-white'
 
 /** A deterministic pseudo-random sequence, so the noise is the same every run. */
 function rng(seed: number): () => number {

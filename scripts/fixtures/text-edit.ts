@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import type { MupdfModule } from '../../src/engine/engine'
-import { winAnsiByte } from '../../src/shared/fonts'
+import { winAnsiByte } from '../../src/shared/text/fonts'
 import { gradientPixmap } from './builders'
 import type { FixtureEntry } from './manifest'
 

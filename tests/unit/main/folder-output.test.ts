@@ -7,7 +7,7 @@ import {
   isPlainPdfName,
   parseOutputFiles,
   writeOutputs
-} from '../../../src/main/folder-output'
+} from '../../../src/main/files/folder-output'
 
 const buf = (s: string): ArrayBuffer => new TextEncoder().encode(s).buffer
 

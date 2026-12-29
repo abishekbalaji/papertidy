@@ -1,9 +1,9 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { addMark, applyAllMarks, countMarks } from '../../src/engine/redact'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { addMark, applyAllMarks, countMarks } from '../../src/engine/redaction/redact'
 import {
   hiddenCharacters,
   removeAttachments,
@@ -12,9 +12,9 @@ import {
   removeHiddenText,
   removeMetadata,
   removeScripts
-} from '../../src/engine/sanitize'
-import { findRemaining, redactDocument } from '../../src/engine/verify-redaction'
-import { DEFAULT_APPLY } from '../../src/shared/redaction'
+} from '../../src/engine/redaction/sanitize'
+import { findRemaining, redactDocument } from '../../src/engine/redaction/verify-redaction'
+import { DEFAULT_APPLY } from '../../src/shared/redaction/redaction'
 import { fixture } from '../support/fixtures'
 import { contains, countInRect, openPdf, renderRgb, save, saveForInterop } from './helpers'
 

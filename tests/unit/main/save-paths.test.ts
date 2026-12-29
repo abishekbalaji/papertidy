@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { suggestedSavePath } from '../../../src/main/save-paths'
+import { suggestedSavePath } from '../../../src/main/files/save-paths'
 
 describe('suggestedSavePath', () => {
   const file = join('docs', 'report.pdf')

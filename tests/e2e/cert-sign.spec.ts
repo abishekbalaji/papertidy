@@ -1,9 +1,9 @@
 import { copyFileSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { provideMupdf } from '../../src/engine/annotations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { verifySignatures } from '../../src/engine/verify-signatures'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { verifySignatures } from '../../src/engine/signing/verify-signatures'
 import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir, stubDialogs } from './launch'
 

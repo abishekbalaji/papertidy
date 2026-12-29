@@ -4,7 +4,7 @@ import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { readManifest } from '../../scripts/fixtures/generate'
 import { type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { indicesOf, isName, markedSections, dictEntry } from '../../src/engine/content/filter'
 import { retarget, type Matrix } from '../../src/engine/content/gstate'
 import {

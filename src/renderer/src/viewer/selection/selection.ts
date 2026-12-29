@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
 import type { PageText } from '@shared/engine-types'
-import { orderRange, selectionText, type TextPos } from '@shared/text'
+import { orderRange, selectionText, type TextPos } from '@shared/text/text'
 import type { RenderService } from '../render-service'
 import { withProgress } from '../../state/progress'
 

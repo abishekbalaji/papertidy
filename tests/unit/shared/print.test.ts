@@ -7,7 +7,7 @@ import {
   printHtml,
   sanitizePrintOptions,
   sheetSize
-} from '../../../src/shared/print'
+} from '../../../src/shared/pages/print'
 
 const LETTER = { width: 612, height: 792 }
 const A4_LANDSCAPE = { width: 842, height: 595 }

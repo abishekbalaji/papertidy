@@ -3,7 +3,7 @@ import { cpus, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Tesseract from 'tesseract.js'
 import type { Recognizer } from '@engine/batch/pipeline'
-import { BUNDLED_LANGUAGES, wordsFromBlocks } from '@shared/ocr'
+import { BUNDLED_LANGUAGES, wordsFromBlocks } from '@shared/text/ocr'
 import { BUILT, HERE } from './runtime'
 
 /**

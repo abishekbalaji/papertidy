@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import type { MarkupType } from '@shared/engine-types'
-import { selectionQuads } from '@shared/markup'
+import { selectionQuads } from '@shared/annotations/markup'
 import type { CommandBus } from '../../state/commands'
 import { annotationAuthor } from '../../state/settings'
 import type { RenderService } from '../render-service'

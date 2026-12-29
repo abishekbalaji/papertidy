@@ -1,7 +1,7 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import {
   pageRectToPixels,
   pixelToPage,

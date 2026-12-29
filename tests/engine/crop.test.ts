@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { DocBuilder } from '../../scripts/fixtures/builders'
-import { provideMupdf } from '../../src/engine/annotations'
-import { contentBounds, padded } from '../../src/engine/crop'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
+import { contentBounds, padded } from '../../src/engine/pages/crop'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { EngineResult } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
 

@@ -22,7 +22,7 @@ import {
   type Action,
   type ActionStep,
   type StepKind
-} from '@shared/actions'
+} from '@shared/automation/actions'
 import { StepButtons, StepEditor } from './StepEditor'
 
 /** Tools > Actions… (M18): open or not; and the list, kept here for Run Action. */

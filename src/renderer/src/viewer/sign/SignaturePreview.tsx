@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AnnotColor } from '@shared/engine-types'
-import type { SignaturePayload } from '@shared/signatures'
+import type { SignaturePayload } from '@shared/signing/signatures'
 import { cn } from '@/lib/utils'
 import { signatureLibrary } from './signature-library'
 

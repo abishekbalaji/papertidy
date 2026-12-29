@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { saveOutput } from '../../src/engine/output'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { saveOutput } from '../../src/engine/core/output'
 import { fixture } from '../support/fixtures'
 import { openPdf, save } from '../spikes/helpers'
 

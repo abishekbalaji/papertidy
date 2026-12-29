@@ -3,7 +3,7 @@ import type * as Mupdf from 'mupdf'
 import Tesseract from 'tesseract.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { openPdf, save, saveForInterop } from './helpers'
 

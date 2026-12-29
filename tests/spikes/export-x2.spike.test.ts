@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { TableSpec } from '../../scripts/fixtures/export-tables'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { buildModel, type Block, type ExportModel } from '../../src/engine/export/model'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 
 // X2 spike S90: tables (ruled, by MuPDF's table finder; unruled, by

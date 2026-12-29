@@ -4,9 +4,9 @@ import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatSize } from '@shared/optimize'
-import { localOffset } from '@shared/pdf-date'
-import { formatRanges } from '@shared/page-ranges'
+import { formatSize } from '@shared/convert/optimize'
+import { localOffset } from '@shared/document/pdf-date'
+import { formatRanges } from '@shared/pages/page-ranges'
 import {
   groupPageSizes,
   isLinearized,
@@ -14,8 +14,8 @@ import {
   type DocumentProperties,
   type EditableMetadata,
   type FontInfo
-} from '@shared/properties'
-import { restricts, type Permissions, type SecurityInfo } from '@shared/security'
+} from '@shared/document/properties'
+import { restricts, type Permissions, type SecurityInfo } from '@shared/document/security'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import { edits } from '../../state/edits'

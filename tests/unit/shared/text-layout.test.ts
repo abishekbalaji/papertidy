@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { layoutText } from '../../../src/shared/text-layout'
-import { fontKey, systemFamilies, winAnsiByte, type SystemFontInfo } from '../../../src/shared/fonts'
+import { layoutText } from '../../../src/shared/text/text-layout'
+import { fontKey, systemFamilies, winAnsiByte, type SystemFontInfo } from '../../../src/shared/text/fonts'
 
 /** Every character 1 pt wide. */
 const mono = (s: string): number => Array.from(s).length

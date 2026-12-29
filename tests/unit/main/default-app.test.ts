@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeDefaultPdfApp, type DefaultAppDeps } from '../../../src/main/default-app'
+import { makeDefaultPdfApp, type DefaultAppDeps } from '../../../src/main/app/default-app'
 
 function deps(platform: NodeJS.Platform, opts: { isPackaged?: boolean; fail?: boolean } = {}) {
   const calls: string[] = []

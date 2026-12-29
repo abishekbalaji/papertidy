@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react'
-import { hitTest, wordRange, type TextPos } from '@shared/text'
+import { hitTest, wordRange, type TextPos } from '@shared/text/text'
 import { locate, type Live } from '../locate'
 import type { RenderService } from '../render-service'
 import { loadPageText, peekPageText, selection } from './selection'

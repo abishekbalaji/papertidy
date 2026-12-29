@@ -1,6 +1,6 @@
 import * as Comlink from 'comlink'
 import { toast } from 'sonner'
-import { safeBase } from '@shared/convert'
+import { safeBase } from '@shared/convert/convert'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'

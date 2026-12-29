@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
-import { anchorCentre, ANCHORS, type Anchor, type WatermarkSpec } from '@shared/decorations'
-import { parseRanges } from '@shared/page-ranges'
+import { anchorCentre, ANCHORS, type Anchor, type WatermarkSpec } from '@shared/document/decorations'
+import { parseRanges } from '@shared/pages/page-ranges'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeMenuState } from '../../../src/main/menu-state'
+import { sanitizeMenuState } from '../../../src/main/menu/menu-state'
 
 describe('sanitizeMenuState (renderer → main)', () => {
   it('accepts labels and nulls; flags default to false', () => {

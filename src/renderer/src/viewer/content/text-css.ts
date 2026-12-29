@@ -1,4 +1,4 @@
-import { BUNDLED_FAMILIES, type FontRef } from '@shared/fonts'
+import { BUNDLED_FAMILIES, type FontRef } from '@shared/text/fonts'
 import type { TextStyle } from './content-store'
 import { bundledFontUrl } from './font-source'
 

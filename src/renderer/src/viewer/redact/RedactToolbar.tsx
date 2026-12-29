@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FileX, SquareDashed, ScanText, X, type LucideIcon } from 'lucide-react'
-import { parseRanges } from '@shared/page-ranges'
+import { parseRanges } from '@shared/pages/page-ranges'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

@@ -9,7 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { parseRanges } from '@shared/page-ranges'
+import { parseRanges } from '@shared/pages/page-ranges'
 import type { DocumentController } from '../../state/documents'
 import type { EngineHost } from '../../engine-host/engine-host'
 import { views } from '../view-store'

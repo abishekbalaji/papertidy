@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EditCommand, EngineResult, TextLineInfo } from '../../src/shared/engine-types'
-import type { FontRef } from '../../src/shared/fonts'
+import type { FontRef } from '../../src/shared/text/fonts'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 
 // X1: Edit Text. S88: a line rewritten in place keeps its font, size,

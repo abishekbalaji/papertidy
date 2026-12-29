@@ -10,7 +10,7 @@ import {
   searchPage,
   selectionText,
   wordRange
-} from '../../../src/shared/text'
+} from '../../../src/shared/text/text'
 
 /** A horizontal line of 10 pt-wide glyphs, 12 pt tall, top at y. */
 function hline(text: string, y: number, x = 0, block = 0): TextLine {

@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { pageTexts, SLOTS, slotCentre, type Margins, type PageTextSpec, type Slot } from '@shared/decorations'
-import { todayText } from '@shared/fill-marks'
-import { parseRanges } from '@shared/page-ranges'
+import {
+  pageTexts,
+  SLOTS,
+  slotCentre,
+  type Margins,
+  type PageTextSpec,
+  type Slot
+} from '@shared/document/decorations'
+import { todayText } from '@shared/annotations/fill-marks'
+import { parseRanges } from '@shared/pages/page-ranges'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

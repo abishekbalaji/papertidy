@@ -8,7 +8,7 @@ import {
   moveOrder,
   newIndexOf,
   removesPages
-} from '../../../src/shared/page-order'
+} from '../../../src/shared/pages/page-order'
 
 describe('page orders (M5)', () => {
   it('move: pages keep document order and land before the target page', () => {

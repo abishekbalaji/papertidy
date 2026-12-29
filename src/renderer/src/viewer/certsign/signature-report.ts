@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { SignatureField } from '@shared/digital-signatures'
+import type { SignatureField } from '@shared/signing/digital-signatures'
 import type { EngineHost } from '../../engine-host/engine-host'
 
 /**

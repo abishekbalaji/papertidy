@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XmlError, childrenNamed, escapeXml, parseXml } from '../../../src/shared/xml'
+import { XmlError, childrenNamed, escapeXml, parseXml } from '../../../src/shared/util/xml'
 
 describe('parseXml (XFDF subset)', () => {
   it('reads elements, attributes, text, CDATA and entities; skips the declaration and comments', () => {

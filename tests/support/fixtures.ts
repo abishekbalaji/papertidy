@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { GENERATED_DIR, generateFixtures, readManifest } from '../../scripts/fixtures/generate'
 import type { FixtureEntry, FixtureManifest } from '../../scripts/fixtures/manifest'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 
 /** Generates fixtures if they're missing or stale. Used as Vitest/Playwright global setup. */
 export async function ensureFixtures(): Promise<FixtureManifest> {

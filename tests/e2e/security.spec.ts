@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { PROD_CSP } from '../../src/main/security-policy'
+import { PROD_CSP } from '../../src/main/security/security-policy'
 import { launchApp } from './launch'
 
 let app: ElectronApplication

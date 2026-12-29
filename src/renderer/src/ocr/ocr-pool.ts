@@ -1,5 +1,5 @@
 import Tesseract from 'tesseract.js'
-import { wordsFromBlocks, type OcrWord } from '@shared/ocr'
+import { wordsFromBlocks, type OcrWord } from '@shared/text/ocr'
 
 /**
  * Tesseract in the renderer (M11): a pool of Web Workers, each with the

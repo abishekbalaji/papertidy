@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import { LIGATURES } from '@shared/text'
+import { LIGATURES } from '@shared/text/text'
 import {
   fillGrid,
   linesIn,

@@ -2,17 +2,17 @@ import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import Tesseract from 'tesseract.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import {
   graftOcrFont,
   ocrLayerCount,
   removeTextLayers,
   renderForOcr,
   writeOcrLayer
-} from '../../src/engine/ocr'
-import { wordsFromBlocks, type OcrPage, type OcrWord } from '../../src/shared/ocr'
+} from '../../src/engine/text/ocr'
+import { wordsFromBlocks, type OcrPage, type OcrWord } from '../../src/shared/text/ocr'
 import { fixture } from '../support/fixtures'
 import { openPdf, renderRgb, save, saveForInterop } from './helpers'
 

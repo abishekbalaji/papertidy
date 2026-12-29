@@ -2,9 +2,9 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { IdentityStore } from '../../../src/main/identity-store'
-import type { Sealer } from '../../../src/main/signature-store'
-import { checkNewId, type NewDigitalId } from '../../../src/shared/digital-signatures'
+import { IdentityStore } from '../../../src/main/stores/identity-store'
+import type { Sealer } from '../../../src/main/stores/signature-store'
+import { checkNewId, type NewDigitalId } from '../../../src/shared/signing/digital-signatures'
 
 const IDS = join(__dirname, '../../fixtures/identities')
 const dir = (): string => join(mkdtempSync(join(tmpdir(), 'papertidy-ids-')), 'identities')

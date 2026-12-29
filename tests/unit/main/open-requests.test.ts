@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { extractPdfPaths } from '../../../src/main/open-requests'
+import { extractPdfPaths } from '../../../src/main/files/open-requests'
 
 const cwd = resolve('/home/me/docs')
 

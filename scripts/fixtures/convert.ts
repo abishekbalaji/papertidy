@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import type { MupdfModule } from '../../src/engine/engine'
-import { displayPoint, type Orientation } from '../../src/shared/exif'
+import { displayPoint, type Orientation } from '../../src/shared/convert/exif'
 import { pdfString } from './builders'
 import type { FixtureEntry } from './manifest'
 

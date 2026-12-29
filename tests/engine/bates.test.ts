@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { addPageText, removeDecorations } from '../../src/engine/decorations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import type { PageTextSpec } from '../../src/shared/decorations'
+import { addPageText, removeDecorations } from '../../src/engine/content/decorations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import type { PageTextSpec } from '../../src/shared/document/decorations'
 import { fixture } from '../support/fixtures'
 import { saveForInterop } from '../spikes/helpers'
 

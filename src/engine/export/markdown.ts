@@ -1,4 +1,4 @@
-import { mdEscape } from '@shared/markdown'
+import { mdEscape } from '@shared/convert/markdown'
 import type { Block, ExportModel, Span } from './model'
 
 /**

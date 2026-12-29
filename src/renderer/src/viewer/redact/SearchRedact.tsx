@@ -19,7 +19,7 @@ import {
   type PatternHit,
   type PatternPreset,
   type PatternSpec
-} from '@shared/redact-patterns'
+} from '@shared/redaction/redact-patterns'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

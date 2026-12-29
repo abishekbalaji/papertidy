@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EngineResult, TextLine } from '../../src/shared/engine-types'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { quadBounds, type Quad } from '../../src/shared/geometry'
-import { findMatches, joinLines, selectionText } from '../../src/shared/text'
+import { findMatches, joinLines, selectionText } from '../../src/shared/text/text'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SnapshotStore } from '../../../src/main/snapshots'
+import { SnapshotStore } from '../../../src/main/stores/snapshots'
 
 const root = () => mkdtempSync(join(tmpdir(), 'papertidy-snap-test-'))
 

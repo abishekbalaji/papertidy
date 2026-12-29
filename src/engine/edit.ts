@@ -1,15 +1,15 @@
-import { pasteAnnotations } from './annot-clipboard'
+import { pasteAnnotations } from './annotations/annot-clipboard'
 import type * as Mupdf from 'mupdf'
-import { addMark } from './redact'
+import { addMark } from './redaction/redact'
 import type { EditCommand, EditState, EngineErrorCode, PageChange } from '@shared/engine-types'
-import { typeName } from '@shared/annot-names'
-import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/page-order'
-import { importXfdf, readXfdf, xfdfPages } from './xfdf'
-import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } from './pages'
-import { openSource } from './source'
-import { cropPage, validCrop } from './crop'
-import { resizePage } from './resize'
-import { writeLabelRanges } from './labels'
+import { typeName } from '@shared/annotations/annot-names'
+import { deleteOrder, duplicateOrder, insertOrder, moveOrder } from '@shared/pages/page-order'
+import { importXfdf, readXfdf, xfdfPages } from './annotations/xfdf'
+import { duplicatePage, insertBlankPages, insertFrom, rearrange, rotatePages } from './pages/pages'
+import { openSource } from './core/source'
+import { cropPage, validCrop } from './pages/crop'
+import { resizePage } from './pages/resize'
+import { writeLabelRanges } from './pages/labels'
 import {
   addBookmark,
   deleteBookmarks,
@@ -18,11 +18,11 @@ import {
   renameBookmark,
   setBookmarks,
   within
-} from './outline-edit'
-import { cleanTitle, type NewBookmark } from '@shared/structure'
-import { addAttachment, embeddedFiles, removeAttachment } from './attachments'
-import { addImagePage } from './create'
-import { MAX_METADATA_LENGTH, writeMetadata } from './metadata'
+} from './structure/outline-edit'
+import { cleanTitle, type NewBookmark } from '@shared/document/structure'
+import { addAttachment, embeddedFiles, removeAttachment } from './structure/attachments'
+import { addImagePage } from './pages/create'
+import { MAX_METADATA_LENGTH, writeMetadata } from './document/metadata'
 import {
   buttonAction,
   checkValue,
@@ -33,9 +33,9 @@ import {
   resetFields,
   setFieldValue,
   toggleField
-} from './fill'
-import { FF } from './forms'
-import { addSignature, rotateSignature } from './signatures'
+} from './forms/fill'
+import { FF } from './forms/forms'
+import { addSignature, rotateSignature } from './annotations/signatures'
 import {
   addImage,
   addTextBox,
@@ -47,11 +47,11 @@ import {
   editTextBox,
   missingGlyphs,
   moveContentObjects
-} from './content-objects'
+} from './content/content-objects'
 import { readPageContent } from './content/page-content'
-import { addLink, deleteLinks, editLink, linkIds, validLinkTarget } from './links-edit'
+import { addLink, deleteLinks, editLink, linkIds, validLinkTarget } from './content/links-edit'
 import type { TextBoxSpec } from '@shared/engine-types'
-import { missingInPlace } from '@shared/font-match'
+import { missingInPlace } from '@shared/text/font-match'
 import {
   findLine,
   hasRedactMarks,
@@ -62,7 +62,7 @@ import {
   writeInPlace,
   type InPlace,
   type StextLine
-} from './text-edit'
+} from './content/text-edit'
 
 /** The renderer is untrusted: a text box's settings, checked at run time. */
 function validSpec(s: TextBoxSpec): boolean {
@@ -88,8 +88,8 @@ function readable(doc: Mupdf.PDFDocument, page: number): 'CONTENT_UNREADABLE' | 
     return 'CONTENT_UNREADABLE'
   }
 }
-import { isSignatureKind, validatePayload } from '@shared/signatures'
-import { addField, checkProps, deleteFields, setFieldProps } from './design'
+import { isSignatureKind, validatePayload } from '@shared/signing/signatures'
+import { addField, checkProps, deleteFields, setFieldProps } from './forms/design'
 import {
   EDITABLE_TYPES,
   addReply,
@@ -108,7 +108,7 @@ import {
   resizeAnnotation,
   setLineEnds,
   setVertices
-} from './annotations'
+} from './annotations/annotations'
 
 /**
  * Editing state of one open document (D-005: undo is MuPDF's journal).

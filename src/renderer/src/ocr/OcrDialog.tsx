@@ -11,8 +11,8 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/ocr'
-import { formatRanges, parseRanges } from '@shared/page-ranges'
+import { BUNDLED_LANGUAGES, MAX_OCR_LANGUAGES } from '@shared/text/ocr'
+import { formatRanges, parseRanges } from '@shared/pages/page-ranges'
 import type { CommandBus } from '../state/commands'
 import type { DocumentController } from '../state/documents'
 import type { EngineHost } from '../engine-host/engine-host'

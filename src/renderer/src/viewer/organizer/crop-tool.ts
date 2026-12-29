@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import { create } from 'zustand'
 import type { ShapePoint } from '@shared/engine-types'
-import { dragBox } from '@shared/shapes'
+import { dragBox } from '@shared/annotations/shapes'
 import { drafts } from '../annotations/draft-store'
 import { organizer } from '../core/organizer-store'
 import { locate, pointOnPage, type Live } from '../locate'

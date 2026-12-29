@@ -11,11 +11,11 @@ import {
   type PageRow,
   type PageSizePt,
   type VisualDiff
-} from '@shared/compare'
+} from '@shared/compare/compare'
 import type { RenderJob } from '../core/scheduler'
 import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'
-import { changeList, type ChangeItem } from '@shared/compare-changes'
+import { changeList, type ChangeItem } from '@shared/compare/compare-changes'
 import { compare, useCompare, type CompareSession } from './compare-store'
 import type { DocumentController } from '../../state/documents'
 import { closeCompare, exportComparison } from './run-compare'

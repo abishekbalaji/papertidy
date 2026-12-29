@@ -13,17 +13,17 @@ import {
   rsaKeyPair,
   signPrepared,
   toP12
-} from '../../src/main/signing'
+} from '../../src/main/services/signing'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { provideMupdf } from '../../src/engine/annotations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { checkTarget, prepareSignature } from '../../src/engine/sign-fields'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { checkTarget, prepareSignature } from '../../src/engine/signing/sign-fields'
 import {
   embedSignature,
   findPlaceholder,
   latin1,
   type SignatureDetails
-} from '../../src/shared/digital-signatures'
+} from '../../src/shared/signing/digital-signatures'
 import type { EngineResult } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
 import { countInRect, openPdf, renderRgb, saveForInterop } from './helpers'

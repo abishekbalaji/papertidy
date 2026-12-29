@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRanges, parseRangeGroups, parseRanges } from '../../../src/shared/page-ranges'
+import { formatRanges, parseRangeGroups, parseRanges } from '../../../src/shared/pages/page-ranges'
 
 const pages = (text: string, count = 10) => {
   const r = parseRanges(text, count)

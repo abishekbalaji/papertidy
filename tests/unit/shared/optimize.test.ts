@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { suggestedSavePath } from '../../../src/main/save-paths'
-import { DEFAULT_SETTINGS, sanitizeSettings } from '../../../src/main/settings-store'
+import { suggestedSavePath } from '../../../src/main/files/save-paths'
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../../../src/main/stores/settings-store'
 import {
   DEFAULT_OPTIMIZE_SETTINGS,
   PRESETS,
@@ -9,7 +9,7 @@ import {
   imageSettingsProblem,
   optionsFor,
   sanitizeOptimizeSettings
-} from '../../../src/shared/optimize'
+} from '../../../src/shared/convert/optimize'
 
 describe('optimize settings (M12)', () => {
   it('presets: lossless keeps images; each lossy preset brings images down further', () => {

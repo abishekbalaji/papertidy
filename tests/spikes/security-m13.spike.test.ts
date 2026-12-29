@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
 import { Engine } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import {
   ALL_PERMISSIONS,
   permissionsFrom,
@@ -9,7 +9,7 @@ import {
   securityWriteOptions,
   type Permissions,
   type SecuritySpec
-} from '../../src/shared/security'
+} from '../../src/shared/document/security'
 import { fixture } from '../support/fixtures'
 import { openPdf, save, saveForInterop } from './helpers'
 

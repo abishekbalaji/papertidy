@@ -1,7 +1,7 @@
 import * as Comlink from 'comlink'
 import { Engine, type MupdfModule } from '@engine/engine'
-import { classifyError } from '@engine/errors'
-import { loadMupdf } from '@engine/load-mupdf'
+import { classifyError } from '@engine/core/errors'
+import { loadMupdf } from '@engine/core/load-mupdf'
 import type { ViewWorkerApi } from './api'
 
 let engine: Engine | undefined

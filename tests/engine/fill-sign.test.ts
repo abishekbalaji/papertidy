@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AnnotSpec, EngineResult } from '../../src/shared/engine-types'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { countInRect, renderRgb } from '../spikes/helpers'
 
 let mupdf: MupdfModule

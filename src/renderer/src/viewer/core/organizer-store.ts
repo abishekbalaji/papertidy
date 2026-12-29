@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { newIndexOf } from '@shared/page-order'
+import { newIndexOf } from '@shared/pages/page-order'
 
 /**
  * The page organizer (M5): which tab shows it, the selected pages and the

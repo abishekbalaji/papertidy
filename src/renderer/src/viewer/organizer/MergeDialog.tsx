@@ -16,11 +16,11 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import type { EngineResult, MergeSource } from '@shared/engine-types'
 import type { FileHandle } from '@shared/ipc'
-import { parseRanges } from '@shared/page-ranges'
+import { parseRanges } from '@shared/pages/page-ranges'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'
-import { BROWSER_IMAGE_TYPES, MUPDF_IMAGE_TYPES } from '@shared/convert'
+import { BROWSER_IMAGE_TYPES, MUPDF_IMAGE_TYPES } from '@shared/convert/convert'
 import { imageInput } from '../convert/create'
 
 const IMAGE_TYPES: readonly string[] = [...MUPDF_IMAGE_TYPES, ...BROWSER_IMAGE_TYPES]

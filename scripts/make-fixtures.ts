@@ -1,4 +1,4 @@
-import { loadMupdf } from '../src/engine/load-mupdf'
+import { loadMupdf } from '../src/engine/core/load-mupdf'
 import { GENERATED_DIR, generateFixtures } from './fixtures/generate'
 
 /** `pnpm fixtures`: regenerate tests/fixtures/generated/. */

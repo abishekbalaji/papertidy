@@ -159,7 +159,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Electron 44's clipboard is the W3C-style async API:** `read()` gives `ClipboardItem`s (`image/png` among their types), and there is no `readImage`/`writeImage`. `printToPDF` margins are in inches (no `marginType`) (M14).
 - **`Pixmap.getPixels()` views and WASM growth** (M15): besides freeing (above), rendering another page can grow WASM memory and detach an earlier view, so take views after the last render. Using views rather than copies matters for many renders: copying each one made garbage collection the slowest part of a comparison (4× slower on 500 pages).
 - **ToUnicode maps for embedded fonts write non-BMP targets as 5 hex digits** (`<10780>`), not UTF-16 surrogate pairs (M15, also in M8's output). pypdf skips those lines with a warning; text in the Basic Multilingual Plane, which is all PaperTidy writes, extracts normally.
-- **`PDFObject.get()` on a PDF null object throws** (`Cannot read properties of null (reading '_fromPDFObjectKeep')`) (M16). Check `isNull()`/`isDictionary()` before going a level deeper (`engine/layers.ts` `at()`).
+- **`PDFObject.get()` on a PDF null object throws** (`Cannot read properties of null (reading '_fromPDFObjectKeep')`) (M16). Check `isNull()`/`isDictionary()` before going a level deeper (`engine/structure/layers.ts` `at()`).
 - **Attachments** (M16, S73): `addEmbeddedFile` leaves a journal operation open (the next `getJournal()` or `undo()` throws "Can't undo/redo during an operation"), so PaperTidy builds the filespec and its `/EmbeddedFile` stream itself and calls `insertEmbeddedFile`. `getFilespecParams().size` is a pointer, not the size; read `/Params /Size`. `insertEmbeddedFile` and `deleteEmbeddedFile` are fine in an operation.
 - **Layers** (M16, S72): MuPDF numbers layers in **reverse** `/OCGs` order. `setLayerVisible` changes renders but isn't journalled, doesn't make the document unsaved and isn't written by a save. `toPixmap(…, usage)` applies the configuration's `/AS` usage events (`View`, `Print`); `getLayerConfigUIInfo().text` is a pointer.
 - **`OutlineIterator` delete-and-insert loses a bookmark's `/C`, `/F` and non-link actions** (M16, S71); moving `/Outlines` objects by relinking keeps them, and `loadOutline` reads the result.
@@ -185,7 +185,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **With no `owner-password`, MuPDF writes an empty owner password,** and the empty password then opens the file as owner in readers that try it (pypdf did, M13). PaperTidy always writes one: the open password stands in when there is no permissions password.
 - **`authenticatePassword` returns 2 for the user password and 4 for the owner password** (not 6), and 0 for a wrong one; a restricted file with no open password opens without one (`needsPassword()` false).
 - **Garbage levels by name (M12):** `garbage=compact` is level 2 (renumbering only) and `garbage=deduplicate` is level 3 (merges duplicate objects, but not streams). Only `garbage=4` also merges identical streams such as duplicate images.
-- **A stream `resolve()`d earlier loses its data when its document is saved with renumbering** (`garbage=2` and up), even after the object is destroyed: the object is written without its stream. `get()` through the indirect reference, `loadImage` and `readRawStream` are safe, and so is `garbage=1`. Found in M12, where it meant Sanitize (M10) and OCR Force redo (M11) had been emptying page images. Every renumbering job save now goes through `engine/output.ts › saveOutput`, which writes once without renumbering and garbage-collects that untouched copy.
+- **A stream `resolve()`d earlier loses its data when its document is saved with renumbering** (`garbage=2` and up), even after the object is destroyed: the object is written without its stream. `get()` through the indirect reference, `loadImage` and `readRawStream` are safe, and so is `garbage=1`. Found in M12, where it meant Sanitize (M10) and OCR Force redo (M11) had been emptying page images. Every renumbering job save now goes through `engine/core/output.ts › saveOutput`, which writes once without renumbering and garbage-collects that untouched copy.
 - **`isStream()` and `readRawStream()` work only on the indirect reference;** the dictionary `resolve()` returns says `isStream()` false.
 - **`resolve()` on a missing (null) object throws,** like `get()` (check `isNull()` first).
 - **`Pixmap.asJPEG` writes RGB from a CMYK pixmap** (three components, whatever `invert_cmyk` says), so CMYK can't stay CMYK as a JPEG.
@@ -219,14 +219,14 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-10-23 · M9 slice 1 (owner's approval of the M9 plan; spikes S41–S46)
 - **Context:** MuPDF.js 1.28.1 has no sign or verify API. It has only `countVersions()` and `validateChangeHistory()`, and the latter returned 0 for every file in the M9 probe, including one whose page content was replaced after signing, so it can't detect changes. `@signpdf/signpdf` 3.3.0 can't find MuPDF's placeholder: it expects `/ByteRange [` with a space, and MuPDF writes `/ByteRange[0/**********…]`.
 - **Decision:**
-  - **Prepare (engine, `engine/sign-fields.ts`):**
+  - **Prepare (engine, `engine/signing/sign-fields.ts`):**
     - Runs on a document opened from the bytes to sign. MuPDF creates the field (or fills an existing empty one), the widget, PaperTidy's own appearance and the `/Sig` dictionary.
     - `/ByteRange` is `[0` and three names of ten asterisks; `/Contents` is 16 KiB of zeros as a hex string. `/SigFlags 3` is set.
     - The document is saved incrementally: the first incremental save after opening, the one D-003 says MuPDF gets right.
-  - **Splice (`shared/digital-signatures.ts`, pure):**
+  - **Splice (`shared/signing/digital-signatures.ts`, pure):**
     - Finds the last placeholder and writes the byte range in place, padded with spaces inside the brackets.
     - The CMS goes into `/Contents` as zero-padded hex. Nothing moves, so the xref stays right.
-  - **CMS (main, `main/signing.ts`):** `@signpdf/signer-p12` with `node-forge` makes a detached CMS (SHA-256, signed attributes contentType, signingTime and messageDigest), with every certificate of the `.p12`. Private keys and passphrases stay in main.
+  - **CMS (main, `main/services/signing.ts`):** `@signpdf/signer-p12` with `node-forge` makes a detached CMS (SHA-256, signed attributes contentType, signingTime and messageDigest), with every certificate of the `.p12`. Private keys and passphrases stay in main.
   - **Verify (engine worker):**
     - `pkijs` with WebCrypto checks integrity and the chain.
     - This changes the plan's `main/verify.ts`: the worker already holds the file, so the bytes aren't copied to main.
@@ -302,12 +302,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 | S31 Flatten only signature stamps (M7) | **Pass** | In one journal operation: on every page, leave only the annotations marked `/FolioSig` in `/Annots`, `bake(true, false)`, then put the others back. The other annotations (including other stamps) stay live; the signature is page content; one `undo()` restores it. |
 | S32 `safeStorage` (M7) | **Pass** (Windows, built and packaged app) | `isEncryptionAvailable()` is true, `encryptString`/`decryptString` round-trip, and the sealed bytes don't contain the text. Linux may report it unavailable; the library then stores plain files and says so in Preferences (owner's choice). |
 | S33 Bundled handwriting fonts (M7) | **Pass** (Windows, built and packaged app) | `@fontsource` woff2 files imported with `?url` are emitted to `out/renderer/assets`, load through `FontFace` under `font-src 'self'` with no CSP errors, and draw a name to a 4× PNG on a canvas; each font gives a different width (no fallback). |
-| S34 White-background removal (M7) | **Pass** | `shared/remove-white.ts`: the paper colour and noise are measured from the border (median and MAD); paper within max(threshold, 3× noise) becomes transparent, with a linear feather; the soft edge takes the solid ink's colour (no white fringe). Synthetic noisy, shaded off-white photo: under 0.2 % of paper left, the stroke fully opaque. The feathered alpha isn't the true coverage, so taking the paper out of edge colours with it left a pale fringe; the ink colour is used instead. |
+| S34 White-background removal (M7) | **Pass** | `shared/signing/remove-white.ts`: the paper colour and noise are measured from the border (median and MAD); paper within max(threshold, 3× noise) becomes transparent, with a linear feather; the soft edge takes the solid ink's colour (no white fringe). Synthetic noisy, shaded off-white photo: under 0.2 % of paper left, the stroke fully opaque. The feathered alpha isn't the true coverage, so taking the paper out of edge colours with it left a pale fringe; the ink colour is used instead. |
 | S35 Content round trip (M8) | **Pass** | Every page of 25 fixtures (up to 6 pages each; 2 of the 500- and 1500-page files), parsed and written back from the model alone: pixel-identical renders. |
 | S36 Fonts (M8) | **Pass** | `addSimpleFont` with a standard-14 font: a Type1 WinAnsi font with nothing embedded; "Café crème" extracts. Noto Sans (629 KB TTF) embedded with `addFont` (Type0, Identity-H, ToUnicode) in a scratch document, `subsetFonts()` there, then `graftObject` into the real one: 26 KB file, "Grüße Ж Ωμέγα" extracts and searches. Built-in fonts are only the standard 14; woff2 doesn't load. |
 | S37 Links (M8) | **Pass, with a quirk** | `createLink`/`deleteLink` misbehave on a cached page (a delete left `/Annots` unchanged, so the step was empty and undo undid the one before). Links are written to `/Annots` directly (`/GoTo` with `/XYZ`, `/URI`, `/BS /W 0`, `/F 4`), each change one journal step followed by undo + redo, which makes MuPDF's cached pages pick it up. Add, edit, delete and undo all verified. |
 | S38 Watermark layer (M8) | **Pass** | A Form XObject with `/OC` → an OCG with `/Usage /PageElement /Watermark`, drawn inside `/Artifact <</Type /Pagination /Subtype /Watermark>>` marked content: renders, hides with `setLayerVisible`, and removing its marked section (after merging the page's streams into one, as another program might) leaves the page pixel-identical. `m8-spike-watermark.pdf` is for the owner: does Acrobat list it as a watermark? |
-| S39 System fonts (M8) | **Pass** (Windows: unit test, built and packaged app) | `main/font-catalog.ts` reads names, weight, italic and the embedding licence (OS/2 fsType) from TrueType, OpenType/CFF and collections with partial reads: 372 faces in about 0.1–0.4 s on the dev machine, 23 in collections, 1 not embeddable. Main lists them over IPC and reads only files from its own scan. |
+| S39 System fonts (M8) | **Pass** (Windows: unit test, built and packaged app) | `main/services/font-catalog.ts` reads names, weight, italic and the embedding licence (OS/2 fsType) from TrueType, OpenType/CFF and collections with partial reads: 372 faces in about 0.1–0.4 s on the dev machine, 23 in collections, 1 not embeddable. Main lists them over IPC and reads only files from its own scan. |
 | S40 Editing existing images (M8) | **Pass** | On `content-edit.pdf`: move and resize by wrapping the `Do` in `q X cm … Q` (X = `retarget`), delete by dropping it, replace an inline image with a new XObject, all in one journal step that undoes to a pixel-identical page. The image inside a form and the shared resources are untouched. |
 
 ### D-010: Search runs in 25-page chunks driven by the renderer
@@ -395,7 +395,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-10-19 · M2
 - **Decision:**
   - Search, selection, copy and export share one character model: `Engine.pageText`, with lines in MuPDF reading order and one quad per UTF-16 unit.
-  - Matching (`src/shared/text.ts`, `findMatches`) runs over the copy-joined text. It's case-insensitive by default with a whole-word option; query whitespace matches any whitespace (including line breaks); words split by an end-of-line hyphen are found.
+  - Matching (`src/shared/text/text.ts`, `findMatches`) runs over the copy-joined text. It's case-insensitive by default with a whole-word option; query whitespace matches any whitespace (including line breaks); words split by an end-of-line hyphen are found.
   - Hits carry per-line quads, a start/end selection range and a context snippet.
 - **Alternatives:** MuPDF `page.search` is ~1.9 ms/page vs ~2.5 ms/page here, but gives no whole-word matching, no snippets, and a different text model from copy.
 - **Measured:**
@@ -406,7 +406,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 ### D-019: Copy text rules
 
 - **Status:** Accepted · 2026-10-19 · M2
-- **Decision** (`joinLines` / `selectionText` in `src/shared/text.ts`):
+- **Decision** (`joinLines` / `selectionText` in `src/shared/text/text.ts`):
   - Lines are joined with `
 `, trailing spaces trimmed; pages are separated by a blank line.
   - A line ending in a hyphen, followed by a line starting with a lowercase letter, is rejoined without the hyphen. Otherwise the hyphen and the line break stay. A soft hyphen at a line end is always dropped.
@@ -495,7 +495,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Tool defaults** (colour, width, fill, text font and size per tool) persist in settings, validated in main.
 - **Custom stamps:** copies of PNG/JPEG files (checked by signature, at most 20 MB) in `userData/stamps`, referred to by id.
 - **Flatten:** a destructive job (D-023). Selected flattening detaches everything else from `/Annots` on every page around `bake()` (S13). Form fields and links stay.
-- **XFDF:** export and import in the engine on the raw dictionaries (user space). PaperTidy's own XML reader in `shared/xml.ts`, which allows no DTDs, no entity expansion, and limits size and depth. This avoided a dependency (owner's choice at planning). Not exchanged: file attachments, sounds, and the image of an image stamp (it arrives as a plain stamp).
+- **XFDF:** export and import in the engine on the raw dictionaries (user space). PaperTidy's own XML reader in `shared/util/xml.ts`, which allows no DTDs, no entity expansion, and limits size and depth. This avoided a dependency (owner's choice at planning). Not exchanged: file attachments, sounds, and the image of an image stamp (it arrives as a plain stamp).
 - **Dependencies:** none added.
 
 ### D-028: Page organizer (M5)
@@ -505,7 +505,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - `movePages`, `deletePages`, `duplicatePages`, `rotatePages`, `insertBlankPages`
   - `insertPagesFrom` (the source PDF's bytes ride in the command)
   - `cropPages`, `resizePages`, `setPageLabels`
-- **`rearrangePages` is wrapped** (`engine/pages.ts` `rearrange`), because of S17 and S22b:
+- **`rearrangePages` is wrapped** (`engine/pages/pages.ts` `rearrange`), because of S17 and S22b:
   - touch the catalog first, so undo keeps `/Names`
   - move old-style `/Root/Dests` into the `/Names` tree, with Name destinations turned into strings
   - rearrange, then put back the catalog entries and name trees it dropped (`/AcroForm`, `/PageLabels`, `/Lang`, `/EmbeddedFiles`…)
@@ -549,7 +549,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 ### D-029: Forms (M6)
 
 - **Status:** Accepted · 2026-10-22 · M6
-- **Model** (`engine/forms.ts`): `FieldInfo` per widget.
+- **Model** (`engine/forms/forms.ts`): `FieldInfo` per widget.
   - Ids are widget object numbers; names are full names.
   - Each widget carries its kind, value(s), default, options (label and export value), on-value, flags, font size, alignment, and the rect in page space.
   - Tab order: `/Tabs R` by rows, `C` by columns, otherwise `/Annots` order.
@@ -566,9 +566,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Push buttons:** only a ResetForm action runs. SubmitForm (rule 7), scripts and other actions never run; the button says so.
 - **Reset:** `resetForm` with all fields (an empty list resets nothing, D-003); fields without `/DV` are cleared.
 - **Flatten:** a destructive job (D-023), `bake(false, true)`. Annotations stay; the page is pixel-identical.
-- **Form data:** JSON (PaperTidy's), FDF and XFDF, by full name, in `shared/form-data.ts`.
+- **Form data:** JSON (PaperTidy's), FDF and XFDF, by full name, in `shared/document/form-data.ts`.
   - **FDF:** PaperTidy's own reader for PDF syntax (escapes, UTF-16, `#xx` names, Kids, references); the writer is ASCII only. Imports read bytes.
-  - **XFDF:** reuses `shared/xml.ts`.
+  - **XFDF:** reuses `shared/util/xml.ts`.
   - **Import:** one undo step, filling read-only fields too (it is the document's data). Names the form doesn't have are listed. A check box with one on-state takes "Yes" or "On".
 - **Viewer:**
   - **Form layer:** in its own per-page slot, keyed by page only. The page slots are keyed by content version (D-026), and re-creating fields with them dropped the focus and keys typed meanwhile.
@@ -591,17 +591,17 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Dot:** a filled Circle, half the text size.
   - **Size and colour:** one size (A−/A+) and colour (black, blue, red) for all of them; they apply to the selection too.
   - **Placed items:** with any Fill & Sign tool, a click on one selects it, so it can be dragged and resized; elsewhere a click places.
-- **The signature library** (`main/signature-store.ts`, `userData/signatures`):
+- **The signature library** (`main/stores/signature-store.ts`, `userData/signatures`):
   - **Files:** `index.sig` lists the entries (signature or initials, how it was made, the date, the aspect); `<id>.sig` holds each one.
   - **Payloads:** drawn signatures are vector strokes in points; typed and imported ones are PNGs.
   - **Encryption:** every file is plain JSON, or JSON sealed by Electron `safeStorage` (DPAPI, Keychain, libsecret). Preferences > "Encrypt my saved signatures" is on by default (owner's choice), and turning it off or on rewrites every file. Where the OS has no keychain (some Linux), files are stored plain and Preferences says so (owner's choice). A library sealed with a keychain the system can't open shows as locked, and can be deleted from Preferences.
-  - **Validation:** main checks every payload field by field (`shared/signatures.ts` `validatePayload`: shape, ranges, points inside the box, PNG magic, 8 MB). Kinds and ids are checked too. There are at most 40 entries, and calls run one at a time.
+  - **Validation:** main checks every payload field by field (`shared/signing/signatures.ts` `validatePayload`: shape, ranges, points inside the box, PNG magic, 8 MB). Kinds and ids are checked too. There are at most 40 entries, and calls run one at a time.
 - **Making one** (the Sign menu's "Add a signature…" / "Add initials…"):
-  - **Draw:** a 480 × 160 pad at 0.5 pt per pixel, coalesced pointer samples, each stroke smoothed (`shared/ink.ts`), cropped to the ink.
+  - **Draw:** a 480 × 160 pad at 0.5 pt per pixel, coalesced pointer samples, each stroke smoothed (`shared/annotations/ink.ts`), cropped to the ink.
   - **Type:** Dancing Script, Great Vibes or Caveat at 36 pt, drawn at 4× to a PNG (S33).
-  - **Image:** a PNG or JPEG chosen in main (checked by content, 20 MB at most), scaled to 1600 px at most. The paper is made transparent (S34, `shared/remove-white.ts`), with a background-removal slider, and the picture is cropped to the ink.
+  - **Image:** a PNG or JPEG chosen in main (checked by content, 20 MB at most), scaled to 1600 px at most. The paper is made transparent (S34, `shared/signing/remove-white.ts`), with a background-removal slider, and the picture is cropped to the ink.
   - **Colour:** black or blue ink for drawn and typed ones; pictures keep their own.
-- **Placing** (`engine/signatures.ts`, commands `addSignature` and `rotateSignature`):
+- **Placing** (`engine/annotations/signatures.ts`, commands `addSignature` and `rotateSignature`):
   - **The annotation:** a Stamp whose appearance PaperTidy writes (S30): the strokes as paths, or the picture as an image XObject with its alpha. It is marked `/FolioSig << /Rot deg /Kind /signature >>`, with `/Name /FolioSignature` and `/Contents` "Signature" or "Initials".
   - **Upright on any page:** the appearance `/Matrix` cancels the page's `/Rotate` and applies the user's turn. `/Rect` is written directly in user space, so MuPDF never rebuilds the look (D-003).
   - **First size:** within 150 × 50 pt (initials 60 × 30), centred on the click and kept on the page. A ghost follows the pointer until then.
@@ -622,15 +622,15 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Placement:** in the page's displayed orientation, with the page transform inverted (as for M7 signatures), so content is upright on pages with `/Rotate` and crop boxes.
   - **Appending:** appended content first closes off page content that leaves `q` open or the CTM changed (the page is wrapped in `q … Q`).
   - **Resources:** a page's indirect (possibly shared) `/Resources` is copied before adding to it, so other pages don't gain entries.
-- **Fonts** (`engine/fonts.ts`, `shared/fonts.ts`):
+- **Fonts** (`engine/content/fonts.ts`, `shared/text/fonts.ts`):
   - **Standard 14:** Helvetica, Times and Courier families, not embedded, WinAnsi encoding (text outside it is refused with a message).
   - **Bundled:** Noto Sans, Serif and Mono (TTF from `@expo-google-fonts`, OFL), because MuPDF has only the standard 14 built in and can't load woff2.
-  - **System fonts:** listed by main from the OS font folders (`main/font-catalog.ts`). The owner chose a main-process scan over the browser's local-font permission. Fonts whose licence forbids embedding (OS/2 fsType restricted or bitmap-only) are left out; main reads only files from its own scan.
+  - **System fonts:** listed by main from the OS font folders (`main/services/font-catalog.ts`). The owner chose a main-process scan over the browser's local-font permission. Fonts whose licence forbids embedding (OS/2 fsType restricted or bitmap-only) are left out; main reads only files from its own scan.
   - **Embedding:** Type0 / Identity-H with ToUnicode, subset to the characters used in a scratch document and grafted in. `subsetFonts()` would subset every font of the real document, form fonts included.
   - **Before writing:** missing glyphs are checked and refused with a message (`MISSING_GLYPHS`).
   - **Complex scripts** (Arabic, Hebrew, Indic) aren't shaped: deferred (owner's choice).
 - **Text boxes** (Edit Content):
-  - **Layout:** lines laid out with the font's own widths (`shared/text-layout.ts`: wrap, paragraphs, long words broken, left, centre, right, justify through TJ). Line height 1.2 em, first baseline 0.9 em below the top.
+  - **Layout:** lines laid out with the font's own widths (`shared/text/text-layout.ts`: wrap, paragraphs, long words broken, left, centre, right, justify through TJ). Line height 1.2 em, first baseline 0.9 em below the top.
   - **The text is real page text,** so it selects and searches.
   - **Changes:** commands `addTextBox`, `editTextBox` (text, look or width; top-left kept), `moveContent`, `deleteContent`; journal steps (D-005).
 - **Images:** added PNG or JPEG (checked by content, 50 MB at most) as PaperTidy content.
@@ -641,7 +641,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Writing:** `/Link` annotations written to `/Annots` directly (`/GoTo` with `/XYZ`, or `/URI`), only http, https or mailto (D-021). Commands `addLink`, `editLink`, `deleteLinks`.
   - **Re-sync:** each change is followed by undo + redo (the command table's `resync` flag), because MuPDF's cached pages don't see direct `/Annots` changes (S37).
   - **Other targets:** named or remote destinations show as "somewhere PaperTidy can't show" and can be replaced.
-- **Decorations** (`engine/decorations.ts`; destructive jobs, D-023, since they run over page ranges):
+- **Decorations** (`engine/content/decorations.ts`; destructive jobs, D-023, since they run over page ranges):
   - **Watermark:** one form shared by the pages, in PaperTidy's Watermark layer (OCG with `/Usage /PageElement /Watermark`), drawn inside `/Artifact <</Type /Pagination /Subtype /Watermark>>`, behind or over the content.
   - **Headers, footers, page numbers and Bates numbers:** text in six slots with `{page}` `{total}` `{date}` `{filename}` `{bates}`, over the content in `/Artifact` marked content, one subset font for all pages.
   - **Background:** a colour or picture, always lowest: other decorations placed behind go just above PaperTidy's backgrounds.
@@ -672,11 +672,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 
 - **Status:** Accepted · 2026-10-26 · M10 (owner's answers to the plan's questions 1–5)
 - **Marks are standard Redact annotations** (`addRedactions`: text quads or an area; `removeRedactions`; owner's answer 1). Unapplied marks save as marks; nothing is removed until Apply.
-- **Applying** (`engine/redact.ts`, in a job, a destructive step, D-023):
+- **Applying** (`engine/redaction/redact.ts`, in a job, a destructive step, D-023):
   - MuPDF's `applyRedactions` with black boxes off removes text, image pixels (or whole images) and vector art (covered, or touched).
   - PaperTidy then removes the annotations and form fields under each mark (owner's answer 5): links are already gone, while notes and fields MuPDF keeps (S47). A field goes when its last widget does.
   - PaperTidy draws the fill and an optional label itself, as `/Artifact` content over the page.
-- **Sanitize** (`engine/sanitize.ts`), each part optional:
+- **Sanitize** (`engine/redaction/sanitize.ts`), each part optional:
   - **Metadata:** trailer and catalog `/Info`, every `/Metadata` and `/PieceInfo`.
   - **Attachments:** the EmbeddedFiles tree, `/Collection`, `/AF`, FileAttachment annotations.
   - **Scripts and actions:** the JavaScript name tree, unsafe OpenAction, every `/AA`, XFA and `/CO`. Unsafe actions (JavaScript, Launch, SubmitForm, ImportData, GoToR, GoToE, Rendition, Movie, Sound, RichMediaExecute, and chains to them) are removed; a link with one goes. Links to pages and web addresses stay (owner's answer 3).
@@ -688,11 +688,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
     - Refused while marks wait, since redaction applies every mark on a page.
     - A link over hidden text stays (review after X2): MuPDF deletes the links under its marks, so each one it drops goes back into /Annots (`keepingLinks`).
 - **Every output is a full rewrite with `garbage=compact`:** old revisions, and objects nothing refers to, are gone.
-- **Verification** (`engine/verify-redaction.ts`): the marked texts, and the contents of what was removed under marks, are looked for in the result:
+- **Verification** (`engine/redaction/verify-redaction.ts`): the marked texts, and the contents of what was removed under marks, are looked for in the result:
   - page text (off-page too), annotation and field strings, Info, bookmarks
   - the decompressed bytes as Latin-1 and UTF-16BE, plain and hex
   The report lists what remains, and where.
-- **Search & Redact** (`engine/patterns.ts`, `shared/redact-patterns.ts`):
+- **Search & Redact** (`engine/redaction/patterns.ts`, `shared/redaction/redact-patterns.ts`):
   - JavaScript regular expressions over the page text model (D-018), line by line, in a job worker so Cancel ends it.
   - Presets are editable and stored in the settings; card numbers pass Luhn, phone numbers have 7 to 15 digits.
   - At most 5000 hits per search.
@@ -711,11 +711,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - The job worker opens the document once (`ocrOpen`: page count, pages without text) and renders each page on request (`ocrRender`). The pool recognizes; as many pages are in flight as there are workers.
   - **Pages:** without text (the default), all, or ranges. Without Force redo, pages that already have text are skipped; with it, their invisible text is replaced (owner's answer 4).
   - **Progress** per page in the progress notice; **Cancel** terminates the job worker and the pool, and nothing changes.
-- **Images** (`engine/ocr.ts › renderForOcr`): 300 DPI grey, the page's own orientation (`/Rotate` applied).
+- **Images** (`engine/text/ocr.ts › renderForOcr`): 300 DPI grey, the page's own orientation (`/Rotate` applied).
   - **Contrast boost** (optional) anchors on the paper: the median grey goes to white, the darkest 0.1 % to black. A 1st–99th-percentile stretch was tried first and blew paper noise up to full range when text covers under 1 % of a page (confidence fell from 95 to 10 on `scan-faint.pdf`).
   - **Deskew** (default on): Tesseract's `rotateAuto`; the turn it reports (`rotateRadians`) is undone when placing words (S55).
   - **Auto-rotate** (default on; owner's answer 3): a page with no words or under 70 % confidence is recognized again turned 90°, 180° and 270°, keeping the best (S56: upside down went from 29 % to 95 %).
-- **The text layer** (`engine/ocr.ts › writeOcrResults`), owner's answer 5:
+- **The text layer** (`engine/text/ocr.ts › writeOcrResults`), owner's answer 5:
   - One Form XObject per page, marked `/FolioOCR <</Words n /Confidence c>>`, drawn over the page with `q … Q`. The page's own content isn't touched, so it renders pixel for pixel as before (S54).
   - Each word is `BT 3 Tr /FOcr size Tf scale Tz [matrix] Tm <hex> Tj ET`: invisible text on the word's baseline, at its tilt, scaled horizontally to fill the word's box.
   - **Font:** the glyphless Type0 font from Tesseract's own text-only PDF, grafted once per run: Identity-H, one CID per UTF-16 code unit, `/ToUnicode` included, so copy and search give Unicode.
@@ -778,20 +778,20 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Security:** method, open password, what readers without the permissions password may do (from /P), and how the document was opened.
 - **Editing metadata:** the `setMetadata` edit command, one undo step, needing the edit permission.
   - **Info:** fields are set or removed, and ModDate is set.
-  - **XMP** (`engine/xmp.ts`, answer 3): the packet is created when missing. Otherwise PaperTidy's properties are replaced as text:
+  - **XMP** (`engine/document/xmp.ts`, answer 3): the packet is created when missing. Otherwise PaperTidy's properties are replaced as text:
     - **Replaced:** `dc:title`, `dc:creator`, `dc:description`, `dc:subject`, `pdf:Keywords`, `pdf:Producer`, `xmp:CreatorTool`, `xmp:CreateDate`, `xmp:ModifyDate` and `xmp:MetadataDate`, in element or attribute form.
     - **Why text:** workers have no XML parser.
     - **Everything else** in the packet stays.
     - **Unreadable packets:** a packet without `rdf:RDF` is replaced by a new one, and the dialog says so first.
 - **Security** (Document > Security…, or Change Security… in Properties):
   - **Choices:** no security, or password security: an open password and/or a permissions password with permissions. Encryption is AES-256 (default) or AES-128 (answer 2); RC4 isn't offered.
-  - **Permissions:** printing (high quality, low resolution, none), copying, changing, comments (which include filling forms, as bit 6 does), filling forms, page assembly, accessibility. Reserved /P bits are set as the standard requires (`shared/security.ts`).
+  - **Permissions:** printing (high quality, low resolution, none), copying, changing, comments (which include filling forms, as bit 6 does), filling forms, page assembly, accessibility. Reserved /P bits are set as the standard requires (`shared/document/security.ts`).
   - **Rules** (answer 4):
     - Restricting needs a permissions password, different from the open password.
     - AES-128 passwords are Latin-1 only; AES-256 takes Unicode up to 127 bytes.
     - Commas are refused, because MuPDF's option strings end a value at one.
   - **Owner password:** with no permissions password, the open password is written as the owner password too (an empty owner password would open the file, D-003).
-- **Applying security** is an undoable destructive step (D-023, answer 1). The job (`engine/security.ts`) rewrites the file through `saveOutput` with the encryption write options. It refuses without owner rights when the document restricts anything.
+- **Applying security** is an undoable destructive step (D-023, answer 1). The job (`engine/document/security.ts`) rewrites the file through `saveOutput` with the encryption write options. It refuses without owner rights when the document restricts anything.
   - **Passwords:** the tab keeps every password it has used, newest first, in memory only. The new permissions password, or else the open password, becomes current, so reload and undo reopen either version of the document. Saves keep the new encryption.
   - **Signed documents** ask first (the file is rewritten).
 - **Unlocking:** a restricted document asks for its permissions password before its security can change. `Engine.authenticate` then lifts the restrictions for the session; edits that were refused work.
@@ -804,9 +804,9 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-10-29 · M14 (owner's answers to the plan's questions 1–5)
 - **Where results go** (answer 1): every PDF created (New Document, from images, HTML, a web page, an Office file, a pasted image with nothing open) opens as a new, unsaved tab. Exports write where the user chooses: a file, or a folder for images.
 - **New Document** (Ctrl+N): A4, Letter or Legal, portrait or landscape, 1–500 blank pages.
-- **Images into PDF** (`engine/create.ts`):
+- **Images into PDF** (`engine/pages/create.ts`):
   - **Formats:** sniffed from their bytes. MuPDF reads PNG, JPEG, JPEG 2000, TIFF, BMP and GIF directly; JPEG and JPEG 2000 are embedded unchanged. Chromium decodes WebP to RGBA, which becomes a lossless image with its alpha (premultiplied for MuPDF). HEIC isn't readable by either and is refused.
-  - **EXIF orientation:** read from the JPEG (`shared/exif.ts`) and applied by the placement matrix, so the JPEG itself stays untouched (MuPDF ignores the tag).
+  - **EXIF orientation:** read from the JPEG (`shared/convert/exif.ts`) and applied by the placement matrix, so the JPEG itself stays untouched (MuPDF ignores the tag).
   - **Page size:** the image's own size at its stated resolution, or 150 dpi when it states 96 dpi or less (MuPDF's default, and screenshots' meaningless 72). Or A4/Letter/Legal with margins, fitted and centred, turned to landscape for landscape images.
 - **Paste Image as New Page** (Ctrl+Alt+V, answer 2): the clipboard's PNG becomes a page after the current one, fitted to that page's size with ½ in margins (the `insertImagePage` edit command, one undo step). With nothing open, it becomes a new document.
 - **Pages as Images:** PNG or JPEG from MuPDF, WebP from OffscreenCanvas in the job worker. 72–600 dpi, a quality setting, all pages or ranges. Written into a chosen folder through M5's folder output (now also `png`, `jpg`, `webp`, `jp2`, `j2k` names), which asks before replacing files.
@@ -829,7 +829,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **A web page:** only when the user types the address (http or https). Network and scripts are allowed there, local files aren't. Pop-ups, downloads and permission requests are refused, with a 60 s load timeout. The session is cleared afterwards.
     - **Since the security check (2026-11):**
       - permission checks are refused too
-      - a page on the internet can't reach this computer or the local network (`main/net-address.ts`: localhost, `.localhost`, `.local`, loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.168/16, `::1`, fc00::/7, fe80::/10 and IPv4-mapped forms)
+      - a page on the internet can't reach this computer or the local network (`main/security/net-address.ts`: localhost, `.localhost`, `.local`, loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.168/16, `::1`, fc00::/7, fe80::/10 and IPv4-mapped forms)
       - a page typed on a private address (your own server) still loads normally
       - **Not caught:** a public name that resolves to a private address (DNS rebinding).
 - **Office into PDF:**
@@ -850,7 +850,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Visual diff** (`visual.ts`): paired and moved pages render at 96 dpi as the reader sees them (annotations included, answer 2) and diff into 4 px (3 pt) cells holding the largest channel difference; rows that match byte for byte are skipped. A smaller page counts as white paper where the other is larger; a page-size change is reported on its own.
   - **Measured:** 500 pages against 500 in about 7 s (reading ~2.7 s, alignment < 0.1 s, visual ~3.6 s), in Node on the build machine.
 - **Sensitivity:** 0–100 maps to a cell threshold of 254 down to 0 (`thresholdFor`). The slider only re-thresholds the cells, so nothing re-renders. Regions are cells over the threshold joined across gaps of one cell, boxed. Glyph edges differ fully (black against white), so text changes show at any setting; the slider brings in faint changes (tints, shading, JPEG noise).
-- **The view** (answer 3): a full-window view over the tabs. One scroller of rows (old page | new page, the same scale on both sides, a placeholder opposite a deleted or inserted page), so the sides always scroll together. The text view shows deleted words red on the old side, inserted green on the new side, replaced amber on both, and carets where a change has no words. The visual view tints changed cells and boxes regions on both sides. The summary and the change list (`shared/compare-changes.ts`) are shared with the export. The hidden documents are opened from the compared bytes and closed with the view, which takes the keyboard (Esc, n/p, F8) while open.
+- **The view** (answer 3): a full-window view over the tabs. One scroller of rows (old page | new page, the same scale on both sides, a placeholder opposite a deleted or inserted page), so the sides always scroll together. The text view shows deleted words red on the old side, inserted green on the new side, replaced amber on both, and carets where a change has no words. The visual view tints changed cells and boxes regions on both sides. The summary and the change list (`shared/compare/compare-changes.ts`) are shared with the export. The hidden documents are opened from the compared bytes and closed with the view, which takes the keyboard (Esc, n/p, F8) while open.
 - **Export Annotated PDF** (answer 1): the new version, after summary pages written in Noto Sans (M8's fonts, "?" for a character it lacks), opened as a new unsaved tab. Annotations by "PaperTidy Compare": Highlight for inserted (green) and replaced (amber, old text in the note) words, Caret with deleted text, Square where something other than text looks different at the chosen sensitivity (boxes over text lines are left to the text diff, which also covers text that only moved), FreeText labels on inserted and moved pages, Text notes for deleted pages and size changes. Written without the new version's password (a report of its own); refused when that version doesn't allow annotating.
 - **Not compared:** annotation contents, form values and metadata.
 - **Dependencies:** none.
@@ -858,7 +858,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 ### D-039: Document structure (M16)
 
 - **Status:** Accepted · 2026-10-29 · M16 (owner's answers to the plan's questions 1–4)
-- **Bookmarks** (answer 1): edited on the `/Outlines` objects (`engine/outline-edit.ts`), so a moved bookmark keeps its colour, style and action (the iterator drops them, S71).
+- **Bookmarks** (answer 1): edited on the `/Outlines` objects (`engine/structure/outline-edit.ts`), so a moved bookmark keeps its colour, style and action (the iterator drops them, S71).
   - **Paths:** child indexes as `loadOutline` lists them.
   - **Commands:** `addBookmark`, `renameBookmark`, `moveBookmark`, `deleteBookmarks` and `setBookmarks`, each one undo step with permission `edit`. On a signed document they warn first (they change the catalog).
   - **Links and counts:** every edit rewrites the links it touches and then every `/Count` from the tree (open items count visible descendants, closed ones minus their children, the root all visible items). A parent that receives an item is opened.
@@ -873,11 +873,11 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
     - Alt+Shift+arrows to move up and down, indent and outdent
 - **Bookmarks from headings** (answer 4): M14's export model (sizes ≥ 15 % above the body text, levels 1–3, the title excluded), now with each heading block's top-left, nested by level; a level that skips one nests under the nearest shallower heading. A job with progress and Cancel finds them; the dialog offers Replace or Add after (when there are bookmarks), a page range and the deepest level; `setBookmarks` writes them as one undo step.
 - **A `structure` change** (`PageChange.structure`): bookmark and attachment edits reload their panels without re-rendering pages, as M5's labels change does.
-- **Attachments** (`engine/attachments.ts`): the `/EmbeddedFiles` name tree and file attachment annotations (with their page), with name, description, size (`/Params /Size`), MIME type and dates.
+- **Attachments** (`engine/structure/attachments.ts`): the `/EmbeddedFiles` name tree and file attachment annotations (with their page), with name, description, size (`/Params /Size`), MIME type and dates.
   - **Reading and adding:** bytes are read from the embedded stream. Adding builds the filespec by hand (`/F`, `/UF`, `/EF` with `/Params`), since `addEmbeddedFile` leaves an operation open (S73); a taken name gets " (2)".
   - **Removing:** a document attachment through `deleteEmbeddedFile`; an annotation through M4's `deleteAnnotations`. Both are undoable.
   - **Size:** over 100 MB asks first.
-  - **Open** (answer 2): a PDF opens in PaperTidy as a new untitled tab. Other files open with the system's default app from a private temporary copy (`papertidy-attachments-*`, removed on quit), after an in-app confirmation. Programs and scripts (`shared/structure.ts` `NEVER_OPEN`: exe, bat, msi, js, ps1, sh, app, py, …; and names without an extension) never open; main checks again before `shell.openPath`. Save writes where the user chooses.
+  - **Open** (answer 2): a PDF opens in PaperTidy as a new untitled tab. Other files open with the system's default app from a private temporary copy (`papertidy-attachments-*`, removed on quit), after an in-app confirmation. Programs and scripts (`shared/document/structure.ts` `NEVER_OPEN`: exe, bat, msi, js, ps1, sh, app, py, …; and names without an extension) never open; main checks again before `shell.openPath`. Save writes where the user chooses.
     - **Since the security check (2026-11):** an allowlist instead (`SAFE_TO_OPEN`), because the banned list missed Windows types that run code (.chm, .msc, .scf, .jnlp, .msix, .appinstaller, .diagcab, .settingcontent-ms, .xll, …).
       - **What opens:** documents (txt, md, csv, rtf, doc(x), xls(x), ppt(x), odt, ods, odp), pictures (png, jpg, gif, webp, bmp, tif(f), heic), audio and video (mp3, wav, m4a, mp4, mov).
       - **Save only:** everything else, including macro-enabled Office files, html/svg/xml and archives.
@@ -912,7 +912,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Permissions** (answer 3), as Acrobat, Preview and Chrome do: a document that doesn't allow printing can't print until it's unlocked with its permissions password. One that allows only low resolution prints 150 dpi pictures.
 - **The pipeline:**
   - **Pages:** a job worker opens the document once (`printOpen`) and makes pages one at a time (`printPage`), with progress and Cancel.
-  - **Main** (`main/print.ts`) writes each page into a private temporary folder, builds the sheets (`printHtml`, strict CSP, no scripts) and loads them in a hidden window: sandboxed, JavaScript off, a throwaway session that loads only the job's files.
+  - **Main** (`main/services/print.ts`) writes each page into a private temporary folder, builds the sheets (`printHtml`, strict CSP, no scripts) and loads them in a hidden window: sandboxed, JavaScript off, a throwaway session that loads only the job's files.
   - **Printing:** `webContents.print` with the printer, copies, collate, colour, paper, orientation and no margins. Cancel works until the job reaches the printer. Files go when it's done, and on quit.
 - **Testing:** `PAPERTIDY_E2E_PRINT=<folder>` routes jobs to `printToPDF` (the same Chromium pipeline) and writes the options PaperTidy gives the printer, and lists two test printers. Real printers are the owner's QA.
 - **Dependencies:** none.
@@ -920,14 +920,14 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 ### D-041: Batch, watch folder and command line (M18)
 
 - **Status:** Accepted · 2026-10-30 · M18 (owner's answers to the plan's questions 1–5)
-- **Actions** (`shared/actions.ts`): a named list of 1–20 steps, run in order on each file. Steps: OCR, optimize, watermark (text or image), header & footer, Bates numbers, flatten, sanitize, security.
-  - **Stored** in `userData/actions.json` (`{version: 1, actions}`, written atomically by `main/action-store.ts`); the CLI reads the same file. Import and export as `.papertidy-action.json`.
+- **Actions** (`shared/automation/actions.ts`): a named list of 1–20 steps, run in order on each file. Steps: OCR, optimize, watermark (text or image), header & footer, Bates numbers, flatten, sanitize, security.
+  - **Stored** in `userData/actions.json` (`{version: 1, actions}`, written atomically by `main/stores/action-store.ts`); the CLI reads the same file. Import and export as `.papertidy-action.json`.
   - **Every step is re-checked** (`sanitizeStep`) wherever it arrives: from disk, from an imported file, over IPC, and again in the worker.
   - **Passwords are never stored** (answer 3): the Security step's open and permissions passwords are asked when the Action runs. Batch inputs get one optional password; a file it doesn't open fails with "needs a password".
 - **The pipeline** (`engine/batch/pipeline.ts › runSteps`): one file's bytes through the steps. Each step opens the current bytes, changes them and saves through `saveOutput`. A damaged file fails before any step, and an error names its step. A Security step makes later steps open with its password. Bates numbers count on from file to file.
-- **Runs** (`shared/batch.ts › runBatch`): one file at a time; a failure is recorded and the rest go on; Cancel stops before the next file. Output names come from a pattern (`{name}`, `{n}`, `{date}`, `{action}`; default `{name}-{action}`), made safe; the same name twice gets " (2)". `papertidy-batch-log.txt` lists each file with its result.
+- **Runs** (`shared/automation/batch.ts › runBatch`): one file at a time; a failure is recorded and the rest go on; Cancel stops before the next file. Output names come from a pattern (`{name}`, `{n}`, `{date}`, `{action}`; default `{name}-{action}`), made safe; the same name twice gets " (2)". `papertidy-batch-log.txt` lists each file with its result.
   - **In the app** (Tools > Run Action…): each file runs in a fresh job worker, with OCR through the renderer's Tesseract pool. Main writes outputs into the chosen folder and refuses any output that would replace a file PaperTidy was given (an input or an open document; rule 1). Existing outputs: Ask, Skip or Replace.
-- **Watch folder** (answer 4; Tools > Watch Folder…): main polls the folder every 3 s while PaperTidy is open (`main/folder-watch.ts`). A PDF is ready once its size and time are the same on two polls in a row, and is processed once per size and time (a replaced file again). Only the folder itself, not subfolders. Files already there are left alone unless asked. The output folder can't be the watched folder. One watch at a time; an existing output name gets a number. `papertidy-watch-log.txt` and an on-screen log record each file. Polling was chosen over `fs.watch`, which is unreliable on network drives and reports half-copied files.
+- **Watch folder** (answer 4; Tools > Watch Folder…): main polls the folder every 3 s while PaperTidy is open (`main/files/folder-watch.ts`). A PDF is ready once its size and time are the same on two polls in a row, and is processed once per size and time (a replaced file again). Only the folder itself, not subfolders. Files already there are left alone unless asked. The output folder can't be the watched folder. One watch at a time; an existing output name gets a number. `papertidy-watch-log.txt` and an on-screen log record each file. Polling was chosen over `fs.watch`, which is unreliable on network drives and reports half-copied files.
 - **Command line** (answer 5; `src/cli/`): `papertidy merge | split | compress | ocr | encrypt | watermark | run-action`, built on `src/engine` with no Electron.
   - **Bundle:** `pnpm build:cli` makes `out/cli/papertidy.mjs` (ESM, since mupdf.js uses top-level await, with a banner giving bundled CommonJS its `require`), `tesseract-worker.cjs` (tesseract.js starts its Node worker from a file), and beside them MuPDF's WASM, the three LSTM Tesseract cores, the bundled models and the Noto fonts. No network (rule 7).
   - **Runtime:** plain Node 20+, or PaperTidy's own executable with `ELECTRON_RUN_AS_NODE=1`. The packages carry it in `resources/cli/` (outside the asar, since worker_threads loads the worker from a file), with launchers `papertidy.cmd` and `papertidy` that start PaperTidy's executable that way. Adding that folder to PATH is manual.
@@ -938,8 +938,8 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 ### D-042: UX polish (M19)
 
 - **Status:** Accepted · 2026-10-30 · M19 (owner's answers to the plan's questions 1–8, all as recommended)
-- **Command palette** (View > Command Palette…, Ctrl/Cmd+K): main sends a snapshot of the live application menu (`main/menu-snapshot.ts`: each runnable item's menus, label, shortcut, enabled and checked state) and runs a chosen item as a click would (`menu:run`; role items such as Quit by their position). So it covers every menu action by construction, including ones added later. The renderer adds what isn't in the menu: the tool modes and the comment and Fill & Sign tools. Text editing (Cut, Copy, Paste, Select All) is left out, since it would act on the palette's own field. Fuzzy matching is PaperTidy's own (`shared/fuzzy.ts`): a match in the command's name ranks above one in its menus, then tighter matches.
-- **Menu items that need a document** (`NEEDS_DOCUMENT` in `main/menu.ts`) are disabled while none is ready, so the menu, the palette and the shortcuts agree. Close Tab stays on (an error tab must close), as do Merge, Compare, Paste as New Page, creating and the batch tools.
+- **Command palette** (View > Command Palette…, Ctrl/Cmd+K): main sends a snapshot of the live application menu (`main/menu/menu-snapshot.ts`: each runnable item's menus, label, shortcut, enabled and checked state) and runs a chosen item as a click would (`menu:run`; role items such as Quit by their position). So it covers every menu action by construction, including ones added later. The renderer adds what isn't in the menu: the tool modes and the comment and Fill & Sign tools. Text editing (Cut, Copy, Paste, Select All) is left out, since it would act on the palette's own field. Fuzzy matching is PaperTidy's own (`shared/util/fuzzy.ts`): a match in the command's name ranks above one in its menus, then tighter matches.
+- **Menu items that need a document** (`NEEDS_DOCUMENT` in `main/menu/menu.ts`) are disabled while none is ready, so the menu, the palette and the shortcuts agree. Close Tab stays on (an error tab must close), as do Merge, Compare, Paste as New Page, creating and the batch tools.
 - **Shortcuts** (answer 2; Help > Keyboard Shortcuts…, Ctrl/Cmd+/): a cheat sheet of every menu shortcut, the comment tools' single keys and the viewer's fixed keys, with a filter and an editor.
   - **Storage:** changes go in `settings.shortcuts`, keyed by menu item id or `tool:<id>` (`''` for none). Main applies them when it builds the menu (`withShortcuts`) and keeps the defaults for Reset.
   - **Recording:** while recording, main takes the key press in `before-input-event` before the menu sees it (so recording Ctrl+S doesn't save, on macOS too) and sends it to the editor. The page's own keydown is a second path.
@@ -967,7 +967,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Contrast:** muted text is `oklch(0.5 0 0)` in the light theme (it was 0.556, 4.35:1 on the muted background).
   - **Tab bar:** holds only tabs. Their close buttons are mouse targets outside the accessibility tree; Delete on a focused tab, or Ctrl/Cmd+W, closes from the keyboard.
   - **Keyboard:** the tab bar and mode bar are one tab stop each, with arrows, Home and End. F6 / Shift+F6 move between the tab bar, modes, view toolbar, sidebar and page (`focus-regions.ts`).
-- **Log** (`main/logger.ts`): `userData/logs/papertidy.log`, local only, rotated at 2 MB with two old files kept.
+- **Log** (`main/app/logger.ts`): `userData/logs/papertidy.log`, local only, rotated at 2 MB with two old files kept.
   - **What it records:** startup, main's uncaught errors (`uncaughtExceptionMonitor`, which doesn't change what Electron does), unhandled rejections, crashed renderer and child processes, and the renderer's console warnings and errors (`console-message`).
   - **Privacy:** anything written as a password is hidden, and lines are limited to 300 a minute. PaperTidy never logs document text or file contents; file names and paths may appear.
   - **Help menu:** Help > Reveal Logs shows the file; Help > About PaperTidy names the versions.
@@ -1054,7 +1054,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Writing:** the first operation becomes a TJ of the new codes (its leading adjustment kept; a quarter-em gap for a space the font has none of). The others keep only their side effects (' and " still move to the next line and set Tw/Tc). A last adjustment puts the pen back where the old text left it, so text after it in the same BT doesn't move. Kerning inside the old line is not kept.
   - **Which characters:** those with a code in the font, and, for an embedded font, a glyph that actually draws. Each candidate is drawn with the document's own font program in a scratch page and kept if it leaves ink, so a subset offers only the glyphs it kept (answer 4: when unsure, replace).
 - **Replaced** (S89, answers 2 and 3): every glyph of the line (spaces too) goes by text-only redaction: a Redact annotation over the middle 40 % of each glyph's box, applied with black boxes off, images and line art NONE, text REMOVE. The new text is a PaperTidy text box on the same baseline, along the line's direction, in the line's size and colour.
-  - **Closest font** (`shared/font-match.ts`): the same family by name (subset prefix and style suffixes dropped) among the bundled Noto and this computer's embeddable fonts (M8's licence rule); then the standard 14 by name or by style (serif, mono, sans) when the text is WinAnsi, or Noto by style; in the line's weight and slant. The editor asks the engine which candidate can show the text and says so before Enter, including "No font PaperTidy has can show this text".
+  - **Closest font** (`shared/text/font-match.ts`): the same family by name (subset prefix and style suffixes dropped) among the bundled Noto and this computer's embeddable fonts (M8's licence rule); then the standard 14 by name or by style (serif, mono, sans) when the text is WinAnsi, or Noto by style; in the line's weight and slant. The editor asks the engine which candidate can show the text and says so before Enter, including "No font PaperTidy has can show this text".
   - **Pending marks:** redaction applies every mark on a page, so a replacement is refused while the page has redaction marks (REDACTIONS_PENDING). In-place edits don't need it.
   - **Links stay** (review after X2): MuPDF deletes the links under its marks, so each one it drops goes back into /Annots. Annotations other than links were never touched.
 - **What may be rewritten in place:** every glyph the line's operations draw must be on the line, except a space. A glyph whose character the font doesn't name counts as other text (review after X2), so such a line is replaced.
@@ -1101,7 +1101,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - MuPDF's own errors leave WASM as JavaScript exceptions, which skip the code that gives C stack space back. Each leaked 64 bytes of a 64 KB stack: after about 965 errors in one worker, memory was corrupted. A refused file, or a page that doesn't exist, was enough. PaperTidy showed "damaged" and went on using that worker.
   - Nothing stops C code running past the stack: one file, with forms nested 3,000 deep, did it alone.
   - MuPDF 1.28.6 does the same.
-- **The guard** (`shared/wasm-guard.ts`, in `load-mupdf.ts`; the renderer and the CLI compile the module through it):
+- **The guard** (`shared/util/wasm-guard.ts`, in `load-mupdf.ts`; the renderer and the CLI compile the module through it):
   - The stack pointer is the module's only global, not exported. One export is added to the module's bytes as it loads; the file on disk is MuPDF's own. If a later build has another shape, nothing is changed and a unit test fails.
   - Every call that throws puts the stack pointer back.
   - The stack moves to a 32 MB block. JavaScript's stack then runs out first, which is an error, not damage; MuPDF's own nesting checks get to work too.
@@ -1116,7 +1116,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-12-29.
 - **Fuses** (`electron-builder.yml`): no `NODE_OPTIONS`, no `--inspect`, only the asar and only if its hash matches, no extra `file://` privileges, encrypted cookies. **RunAsNode stays on:** the `papertidy` command runs on it, so the program can still be used as a plain Node, as before.
 - **Chromium's remote debugging** switches are dropped at start.
-- **Test switches** (`--papertidy-test-hooks`, `PAPERTIDY_SOFFICE`, `PAPERTIDY_E2E_PRINT`) count in a package only when Node's inspector is attached (`main/under-test.ts`), which the fuse rules out in what ships.
+- **Test switches** (`--papertidy-test-hooks`, `PAPERTIDY_SOFFICE`, `PAPERTIDY_E2E_PRINT`) count in a package only when Node's inspector is attached (`main/app/under-test.ts`), which the fuse rules out in what ships.
 - **Testing the package:** `pnpm test:e2e:packaged` makes a copy with that one fuse on (`scripts/testable-copy.ts`), so the code and resources tested are the shipped ones. `packaged.spec.ts` checks the shipped program itself: its fuses, and that neither debugging port opens.
 - **Offline, shown:** `offline.spec.ts` reads Chromium's network log during use: no request, no host looked up (with a control that the log does see one). Spell checking is off, since Electron downloads dictionaries where the system has no checker.
 - **Keychain:** the async `safeStorage` calls; the old ones go in Electron 46. What they sealed still opens (checked).
@@ -1132,7 +1132,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - the header of saved signature files (`FOLIOSIG1`)
   - exported Actions say `papertidy-action`; `folio-action` is still read
 - **The test PDFs keep their wording** ("Hello Folio", passwords such as `folio-user`): tests measure that text.
-- **First start** (`main/carry-over.ts`): copies Folio's settings, recent files, signatures, Digital IDs, stamps, Actions and OCR languages, with Chromium's `Local State`, which holds the key that opens them. Folio's folder is only read. Its `recovery` folder isn't copied. `carry-over.spec.ts` shows a signature saved under the old name opening under the new one.
+- **First start** (`main/app/carry-over.ts`): copies Folio's settings, recent files, signatures, Digital IDs, stamps, Actions and OCR languages, with Chromium's `Local State`, which holds the key that opens them. Folio's folder is only read. Its `recovery` folder isn't copied. `carry-over.spec.ts` shows a signature saved under the old name opening under the new one.
 - **Public documents:** `README.md`, `SECURITY.md`, `docs/INSTALL.md` (Windows; macOS and Linux as "not released").
 - **Releases** (`.github/workflows/release.yml`): a tag `v<version>` audits, checks, builds and smoke-tests on Windows, then makes a **draft** with `SHA256SUMS.txt`; the owner publishes it. Actions are pinned to commits, here and in `build.yml`.
 

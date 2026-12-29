@@ -1,10 +1,10 @@
-import type { ImagePageOptions } from './convert'
-import type { FontRef } from './fonts'
-import type { TextAlign } from './text-layout'
-import type { SignatureKind, SignaturePayload } from './signatures'
-import type { FormEntry } from './form-data'
-import type { LabelRange } from './page-labels'
-import type { NewBookmark, OutlinePath } from './structure'
+import type { ImagePageOptions } from './convert/convert'
+import type { FontRef } from './text/fonts'
+import type { TextAlign } from './text/text-layout'
+import type { SignatureKind, SignaturePayload } from './signing/signatures'
+import type { FormEntry } from './document/form-data'
+import type { LabelRange } from './pages/page-labels'
+import type { NewBookmark, OutlinePath } from './document/structure'
 
 /** Types shared by the engine (workers), the renderer and tests. Plain data only. */
 

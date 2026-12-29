@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as Comlink from 'comlink'
 import { toast } from 'sonner'
-import { sniffImage, type ImageInput, type ImagePageOptions, type PaperName } from '@shared/convert'
+import { sniffImage, type ImageInput, type ImagePageOptions, type PaperName } from '@shared/convert/convert'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

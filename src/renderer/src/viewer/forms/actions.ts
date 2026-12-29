@@ -2,7 +2,14 @@ import { toast } from 'sonner'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
-import { FormDataError, readFormData, toFdf, toJson, toXfdf, type FormEntry } from '@shared/form-data'
+import {
+  FormDataError,
+  readFormData,
+  toFdf,
+  toJson,
+  toXfdf,
+  type FormEntry
+} from '@shared/document/form-data'
 import { formUi } from './form-store'
 
 /** Document > Reset Form: every field back to its default, as one undo step. */

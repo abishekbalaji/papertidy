@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { plainNumbers, type LabelRange } from '@shared/page-labels'
+import { plainNumbers, type LabelRange } from '@shared/pages/page-labels'
 import type { EngineHost } from '../engine-host/engine-host'
 
 /**

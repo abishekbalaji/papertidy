@@ -5,20 +5,20 @@ import type { KeyPress } from './shortcuts'
  * at runtime because the renderer is untrusted.
  */
 
-import type { Action } from './actions'
-import type { ConvertResult, HtmlPdfOptions } from './convert'
-import type { OcrModel } from './ocr'
-import type { OptimizeSettings } from './optimize'
-import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
-import type { SystemFontInfo } from './fonts'
-import type { PatternPreset } from './redact-patterns'
+import type { Action } from './automation/actions'
+import type { ConvertResult, HtmlPdfOptions } from './convert/convert'
+import type { OcrModel } from './text/ocr'
+import type { OptimizeSettings } from './convert/optimize'
+import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './signing/digital-signatures'
+import type { SystemFontInfo } from './text/fonts'
+import type { PatternPreset } from './redaction/redact-patterns'
 import type {
   SignatureEntry,
   SignatureKind,
   SignatureLibrary,
   SignaturePayload,
   SignatureSource
-} from './signatures'
+} from './signing/signatures'
 
 /**
  * A file the main process has granted the renderer access to. The renderer

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { AnnotColor, MarkupType } from '@shared/engine-types'
 import type { AnnotationToolDefaults } from '@shared/ipc'
-import type { SignatureEntry, SignaturePayload } from '@shared/signatures'
+import type { SignatureEntry, SignaturePayload } from '@shared/signing/signatures'
 
 export type ToolId =
   | 'select'

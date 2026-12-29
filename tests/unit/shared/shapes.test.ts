@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { closesPolygon, dedupeVertices, dragBox, snap45, tooSmall } from '../../../src/shared/shapes'
+import {
+  closesPolygon,
+  dedupeVertices,
+  dragBox,
+  snap45,
+  tooSmall
+} from '../../../src/shared/annotations/shapes'
 
 describe('shape drawing helpers', () => {
   it('dragBox normalises any drag direction; square keeps the longer side', () => {

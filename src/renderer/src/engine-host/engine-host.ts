@@ -1,12 +1,12 @@
-import type { DocumentProperties, FontInfo } from '@shared/properties'
+import type { DocumentProperties, FontInfo } from '@shared/document/properties'
 import type { ContentObjectInfo, EditableLink, TextLineInfo } from '@shared/engine-types'
 import type { MarkInfo } from '@shared/engine-types'
-import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/digital-signatures'
-import type { FontRef } from '@shared/fonts'
+import type { SignatureDetails, SignatureField, SignatureTarget } from '@shared/signing/digital-signatures'
+import type { FontRef } from '@shared/text/fonts'
 import * as Comlink from 'comlink'
-import type { FormEntry } from '@shared/form-data'
-import type { AttachmentInfo, AttachmentRef, LayerInfo } from '@shared/structure'
-import type { LabelRange } from '@shared/page-labels'
+import type { FormEntry } from '@shared/document/form-data'
+import type { AttachmentInfo, AttachmentRef, LayerInfo } from '@shared/document/structure'
+import type { LabelRange } from '@shared/pages/page-labels'
 import type {
   AnnotInfo,
   DocInfo,
@@ -30,13 +30,13 @@ import type {
   TextSearchOptions,
   ViewRotation
 } from '@shared/engine-types'
-import { exposeStackPointer } from '@shared/wasm-guard'
+import { exposeStackPointer } from '@shared/util/wasm-guard'
 import type { JobWorkerApi, RenderedBitmap, ViewWorkerApi } from '../workers/api'
 import JobWorker from '../workers/job.worker?worker'
 import ViewWorker from '../workers/view.worker?worker'
 import wasmUrl from '@mupdf-dist/mupdf-wasm.wasm?url'
 
-/** Messages match src/engine/errors.ts; duplicated because the renderer must not import the engine. */
+/** Messages match src/engine/core/errors.ts; duplicated because the renderer must not import the engine. */
 const CRASHED: EngineError = { code: 'WORKER_CRASHED', message: 'The document engine stopped unexpectedly.' }
 const CANCELLED: EngineError = { code: 'CANCELLED', message: 'The operation was cancelled.' }
 

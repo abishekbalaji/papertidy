@@ -93,20 +93,20 @@ Add a section per module when it finishes (or pauses), using this template:
 **Built:**
 - **Shell:**
   - electron-vite 6 / Electron 44 / React 19 / Tailwind 4 / shadcn
-  - Renderer served from `papertidy://app` with a strict CSP (`src/main/app-protocol.ts`, `security*.ts`)
+  - Renderer served from `papertidy://app` with a strict CSP (`src/main/app/app-protocol.ts`, `security*.ts`)
   - Sandboxed, context-isolated renderer
   - Navigation, popups, permissions and remote network blocked
 - **IPC:**
   - Typed contract (`src/shared/ipc.ts`) and a minimal preload bridge
   - File access only through main-issued grants (D-013)
-  - Atomic save with `.bak` (`src/main/atomic-write.ts`)
+  - Atomic save with `.bak` (`src/main/files/atomic-write.ts`)
   - Settings and recent files in `userData`
 - **Engine:**
   - `src/engine/engine.ts` (pure TS, runs in workers and Node): open with password gating, page sizes, RGBA render, chunked search
   - `EngineHost` gives each document its own view worker, sharing one compiled WASM (D-004)
   - Job worker skeleton
 - **Opening:**
-  - File menu, recent files, drag-and-drop, command line, second instance and macOS `open-file` (`src/main/file-intake.ts`, `menu.ts`, `open-requests.ts`)
+  - File menu, recent files, drag-and-drop, command line, second instance and macOS `open-file` (`src/main/files/file-intake.ts`, `menu.ts`, `open-requests.ts`)
   - Tabs, password dialog, per-tab errors with Reopen, toasts
   - Minimal page view at zoom × devicePixelRatio
 - **Geometry:** `src/shared/geometry.ts`, the single page ↔ pixel conversion module, shared with the engine.
@@ -172,7 +172,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - Theme (system/light/dark) in the View menu, persisted, driving `nativeTheme`
   - Night reading
   - Presentation mode (full screen)
-  - Last page/zoom/layout remembered per file (`src/main/view-state-store.ts`, D-016)
+  - Last page/zoom/layout remembered per file (`src/main/stores/view-state-store.ts`, D-016)
 - **Engine:** `pageSizes`, `pageLinks`, `outline`, and clipped (tile) renders.
 
 **Evidence:**
@@ -213,9 +213,9 @@ Add a section per module when it finishes (or pauses), using this template:
 
 **Built:**
 - **Engine:**
-  - `pageText`: lines in reading order, one quad per UTF-16 unit, a 200-page LRU (`src/engine/text.ts`)
+  - `pageText`: lines in reading order, one quad per UTF-16 unit, a 200-page LRU (`src/engine/text/text.ts`)
   - `searchText` and `plainText`
-- **Shared text logic** (`src/shared/text.ts`):
+- **Shared text logic** (`src/shared/text/text.ts`):
   - hit-testing on character quads, including rotated text
   - word ranges
   - copy joining (D-019) with a source map
@@ -289,7 +289,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Saving** (`state/save.ts`, D-022):
   - Save (incremental when possible; `.bak` per setting), Save As (the tab switches), Save a Copy
   - path first via `files:chooseSavePath`, atomic writes, clear errors for locked or read-only files, progress after 200 ms
-- **Unsaved changes** (`state/unsaved.ts`, `main/close-guard.ts`):
+- **Unsaved changes** (`state/unsaved.ts`, `main/app/close-guard.ts`):
   - a dot in the tab, "•" in the window title
   - Save / Don't Save / Cancel on closing a tab, closing the window and quitting; one "Save All" prompt for several documents
 - **Destructive operations** (D-023):
@@ -364,7 +364,7 @@ Add a section per module when it finishes (or pauses), using this template:
 **Built:**
 - **Groundwork:**
   - per-page content versions (D-026): an edit re-renders only its own page, and the previous bitmap stays up meanwhile
-  - the engine annotation model with stable ids (`src/engine/annotations.ts`)
+  - the engine annotation model with stable ids (`src/engine/annotations/annotations.ts`)
   - spikes S11–S16
 - **Annotation layer and pointer routing** (`viewer/annotations/`):
   - hover outline and tooltip; click and Shift+click to select
@@ -532,7 +532,7 @@ Add a section per module when it finishes (or pauses), using this template:
 
 **Built:**
 - **Spikes S24–S29** (`tests/spikes/forms-m6.spike.test.ts`) and fixtures `formsExtra`, `xfaHybrid`, `xfaPure` (version 9).
-- **Engine form model** (`engine/forms.ts`): fields with values, options, flags and tab order; scripts and XFA detection.
+- **Engine form model** (`engine/forms/forms.ts`): fields with values, options, flags and tab order; scripts and XFA detection.
 - **Filling in the viewer:**
   - text fields: max length, several lines, comb, password
   - check boxes and radio buttons; Space toggles
@@ -854,8 +854,8 @@ The owner approved extending PaperTidy's own writer, with pdf2docx's methods.
 - **Replaced:** the old glyphs go by text-only redaction (images, vector art and neighbouring lines stay), and the new text is set on the same baseline in the closest font. The replaced line has an amber outline and a "Replaced" tag on hover for the session.
 - **The old text is gone from the saved file:** the next save after an edit is full; on a signed document, PaperTidy warns first.
 - **Code:**
-  - engine: `engine/content/text-state.ts` (interpreter), `engine/content/pdf-font.ts` (font dictionaries), `engine/text-edit.ts`, the `replaceTextLine` command and `textLineAt`
-  - shared: `shared/font-match.ts`
+  - engine: `engine/content/text-state.ts` (interpreter), `engine/content/pdf-font.ts` (font dictionaries), `engine/content/text-edit.ts`, the `replaceTextLine` command and `textLineAt`
+  - shared: `shared/text/font-match.ts`
   - renderer: `viewer/content/TextLineEditor.tsx`, the Edit Text tool in `ContentLayer.tsx` and `EditContentToolbar.tsx`
 - **Fixtures** (version 22): `text-edit-standard`, `-embedded`, `-mixed` and `-overlap`.
 
@@ -1304,7 +1304,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - a preview of the first sheet
   - **Print** goes to the chosen printer; **System Dialog…** hands over to the system's.
   - Options are remembered for the session.
-- **Pages:** made in a job worker with progress and Cancel, laid out on paper-sized sheets, and printed from a hidden, sandboxed, script-free window (`main/print.ts`).
+- **Pages:** made in a job worker with progress and Cancel, laid out on paper-sized sheets, and printed from a hidden, sandboxed, script-free window (`main/services/print.ts`).
 - **Print permissions:**
   - **"No printing":** refused until the document is unlocked.
   - **"Low resolution only":** prints 150 dpi pictures, and says so.
@@ -1962,7 +1962,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Create a self-signed RSA ID (name, email, organization, validity, passphrase) or import a `.p12`/`.pfx`.
   - Export its certificate (`.cer`), forget a remembered passphrase, remove an ID.
   - The passphrase is asked once per session, or remembered sealed by the OS keychain if you choose.
-  - Keys and passphrases stay in the main process (`main/identity-store.ts`, `main/signing.ts`).
+  - Keys and passphrases stay in the main process (`main/stores/identity-store.ts`, `main/services/signing.ts`).
 - **Signing:**
   - Start from Document > Sign with Certificate… or the Signatures panel (drag a box on a page), or by clicking an empty signature field (on the page or in the panel).
   - The dialog asks for the Digital ID (create or import from there), the passphrase when needed, a reason and location, and what the box shows: your name, or a saved M7 signature, with the date, reason and location.
@@ -1972,7 +1972,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **Signer:** the signer certificate's details, and the other certificates in the signature.
   - **Trust:** self-signed, issuer not trusted (named), or chained to a root in Node's copy of the Mozilla list (offline).
   - **Signing time and certificate validity:** whether the certificate was valid when it signed.
-  - **Changes since signing:** what later updates changed, object by object (`engine/revisions.ts`): comments, form fields and more signatures are allowed; page content, pages and anything else are flagged.
+  - **Changes since signing:** what later updates changed, object by object (`engine/signing/revisions.ts`): comments, form fields and more signatures are allowed; page content, pages and anything else are flagged.
 - **Keeping signatures valid** (D-032):
   - Signed documents always save incrementally (Save, Save As, Save a Copy) and reopen from what was written.
   - Page and page-content changes ask first ("will report that the pages changed"); watermarks, flattening, deleting pages and other rewrites ask first ("will no longer verify").

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { changeList } from '../../../src/shared/compare-changes'
-import type { CompareResult } from '../../../src/shared/compare'
+import { changeList } from '../../../src/shared/compare/compare-changes'
+import type { CompareResult } from '../../../src/shared/compare/compare'
 
 const LETTER = { width: 612, height: 792 }
 const quad = (y: number): number[] => [72, y, 120, y, 72, y + 12, 120, y + 12]

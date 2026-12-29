@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { newStep, type Action } from '../../src/shared/actions'
+import { newStep, type Action } from '../../src/shared/automation/actions'
 import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir, stubDialogs } from './launch'
 

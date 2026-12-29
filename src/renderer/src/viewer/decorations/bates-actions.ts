@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { batesNumber, type PageTextSpec } from '@shared/decorations'
+import { batesNumber, type PageTextSpec } from '@shared/document/decorations'
 import type { FileHandle } from '@shared/ipc'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'

@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AnnotInfo, EditCommand, EngineResult } from '../../src/shared/engine-types'
-import type { SignaturePayload } from '../../src/shared/signatures'
+import type { SignaturePayload } from '../../src/shared/signing/signatures'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { countSignatures, flattenAnnotations } from '../../src/engine/flatten'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { countSignatures, flattenAnnotations } from '../../src/engine/annotations/flatten'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'
 

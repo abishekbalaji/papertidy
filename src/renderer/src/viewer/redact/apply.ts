@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import * as Comlink from 'comlink'
-import type { ApplyOptions, RedactionReport, SanitizeOptions } from '@shared/redaction'
+import type { ApplyOptions, RedactionReport, SanitizeOptions } from '@shared/redaction/redaction'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

@@ -6,8 +6,8 @@ import type {
   TextBoxSpec,
   TextLineInfo
 } from '@shared/engine-types'
-import { familyStyle, fontKey, type FontFamily, type FontRef } from '@shared/fonts'
-import type { TextAlign } from '@shared/text-layout'
+import { familyStyle, fontKey, type FontFamily, type FontRef } from '@shared/text/fonts'
+import type { TextAlign } from '@shared/text/text-layout'
 import type { RenderService } from '../render-service'
 import { useTools } from '../annotations/tool-store'
 import { BUILT_IN_FAMILIES, familyOf, useFontFamilies } from './font-source'

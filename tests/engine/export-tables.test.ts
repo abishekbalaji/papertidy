@@ -7,7 +7,7 @@ import { modelToDocx } from '../../src/engine/export/docx'
 import { modelToHtml } from '../../src/engine/export/html'
 import { modelToMarkdown } from '../../src/engine/export/markdown'
 import { buildModel, type ExportModel } from '../../src/engine/export/model'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { saveForInterop } from '../spikes/helpers'
 

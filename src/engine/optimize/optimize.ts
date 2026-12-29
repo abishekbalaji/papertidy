@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
-import type { OptimizeOptions, OptimizeReport, SizeBreakdown } from '@shared/optimize'
-import { mupdfModule } from '../annotations'
+import type { OptimizeOptions, OptimizeReport, SizeBreakdown } from '@shared/convert/optimize'
+import { mupdfModule } from '../annotations/annotations'
 import { analyzeSize } from './analyze'
 import { grayContent } from './gray'
 import { optimizeImages } from './images'

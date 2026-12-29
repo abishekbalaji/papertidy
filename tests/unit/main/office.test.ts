@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { insideFolder } from '../../../src/main/folder-check'
+import { insideFolder } from '../../../src/main/files/folder-check'
 import {
   convertOffice,
   findSoffice,
@@ -11,8 +11,8 @@ import {
   sofficeArgs,
   standardLocations,
   workFolder
-} from '../../../src/main/office'
-import { sanitizeHtmlPdfOptions, webAddress } from '../../../src/shared/convert'
+} from '../../../src/main/services/office'
+import { sanitizeHtmlPdfOptions, webAddress } from '../../../src/shared/convert/convert'
 
 const FAKE = join(__dirname, '../../fixtures/fake-soffice.cjs')
 const temp = (): string => mkdtempSync(join(tmpdir(), 'papertidy-office-'))

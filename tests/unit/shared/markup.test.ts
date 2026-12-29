@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageText, TextLine } from '../../../src/shared/engine-types'
-import { selectionQuads } from '../../../src/shared/markup'
+import { selectionQuads } from '../../../src/shared/annotations/markup'
 
 /** A horizontal line of 10 pt-wide characters at y 100..112 (page space). */
 function line(text: string, x0: number, y: number): TextLine {

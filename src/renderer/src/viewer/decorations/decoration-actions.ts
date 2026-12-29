@@ -6,7 +6,7 @@ import {
   type DecorationKind,
   type PageTextSpec,
   type WatermarkSpec
-} from '@shared/decorations'
+} from '@shared/document/decorations'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'

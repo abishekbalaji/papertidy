@@ -1,12 +1,12 @@
 import type * as Mupdf from 'mupdf'
-import { regions, summarize, type CompareResult, type Rect4, type TextChange } from '@shared/compare'
-import { changeList, type ChangeItem } from '@shared/compare-changes'
-import { FIRST_BASELINE, LINE_HEIGHT, layoutText } from '@shared/text-layout'
-import { createAnnotation } from '../annotations'
-import { OUTPUT_OPTIONS } from '../assemble'
-import { fontObject, type LoadedFont } from '../fonts'
-import { saveOutput } from '../output'
-import { extractLines } from '../text'
+import { regions, summarize, type CompareResult, type Rect4, type TextChange } from '@shared/compare/compare'
+import { changeList, type ChangeItem } from '@shared/compare/compare-changes'
+import { FIRST_BASELINE, LINE_HEIGHT, layoutText } from '@shared/text/text-layout'
+import { createAnnotation } from '../annotations/annotations'
+import { OUTPUT_OPTIONS } from '../pages/assemble'
+import { fontObject, type LoadedFont } from '../content/fonts'
+import { saveOutput } from '../core/output'
+import { extractLines } from '../text/text'
 
 /**
  * Export Annotated PDF (M15, D-038): the new version with the changes as

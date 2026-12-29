@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { XfdfError, exportXfdf, importXfdf, readXfdf } from '../../src/engine/xfdf'
-import { parseXml } from '../../src/shared/xml'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { XfdfError, exportXfdf, importXfdf, readXfdf } from '../../src/engine/annotations/xfdf'
+import { parseXml } from '../../src/shared/util/xml'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule

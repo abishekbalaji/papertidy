@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import type { AnnotInfo } from '@shared/engine-types'
-import { isReply } from '@shared/annot-geometry'
+import { isReply } from '@shared/annotations/annot-geometry'
 import { Button } from '@/components/ui/button'
 import type { CommandBus } from '../../state/commands'
 import { annotationAuthor } from '../../state/settings'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, FilePlus2, X } from 'lucide-react'
-import { batesNumber, SLOTS, type PageTextSpec, type Slot } from '@shared/decorations'
+import { batesNumber, SLOTS, type PageTextSpec, type Slot } from '@shared/document/decorations'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

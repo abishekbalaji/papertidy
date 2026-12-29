@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import type { RedactionReport, SanitizeOptions } from '@shared/redaction'
+import type { RedactionReport, SanitizeOptions } from '@shared/redaction/redaction'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import type { SaveController } from '../../state/save'

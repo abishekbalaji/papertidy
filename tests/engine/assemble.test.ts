@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import {
   OUTPUT_OPTIONS,
   copyOutline,
@@ -11,10 +11,10 @@ import {
   planBySize,
   planParts,
   safeFileLabel
-} from '../../src/engine/assemble'
+} from '../../src/engine/pages/assemble'
 import type { MupdfModule } from '../../src/engine/engine'
 import type { MergeSource } from '../../src/shared/engine-types'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule

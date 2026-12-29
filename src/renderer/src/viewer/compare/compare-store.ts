@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_SENSITIVITY, type CompareResult } from '@shared/compare'
+import { DEFAULT_SENSITIVITY, type CompareResult } from '@shared/compare/compare'
 
 /** One side of a comparison, as it was when the comparison started. */
 export interface CompareSide {

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { provideMupdf } from '@engine/annotations'
+import { provideMupdf } from '@engine/annotations/annotations'
 import type { MupdfModule } from '@engine/engine'
-import { loadMupdf } from '@engine/load-mupdf'
-import { exposeStackPointer } from '@shared/wasm-guard'
+import { loadMupdf } from '@engine/core/load-mupdf'
+import { exposeStackPointer } from '@shared/util/wasm-guard'
 
 /**
  * The CLI's files (M18, D-041): the bundle sits in a folder with MuPDF's

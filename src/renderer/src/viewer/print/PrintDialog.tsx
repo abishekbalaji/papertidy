@@ -9,7 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { parseRanges } from '@shared/page-ranges'
+import { parseRanges } from '@shared/pages/page-ranges'
 import {
   DEFAULT_PRINT,
   MAX_COPIES,
@@ -19,7 +19,7 @@ import {
   sheetSize,
   type PrintOptions,
   type PrintPaper
-} from '@shared/print'
+} from '@shared/pages/print'
 import { useDocuments, type DocumentController } from '../../state/documents'
 import type { RenderService } from '../render-service'
 import { ThumbCanvas } from '../Thumbnails'

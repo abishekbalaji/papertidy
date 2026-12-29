@@ -1,7 +1,7 @@
 import type { KeyPress } from './shortcuts'
-import type { ConvertResult, HtmlPdfOptions } from './convert'
-import type { PrintOptions } from './print'
-import type { OcrModel } from './ocr'
+import type { ConvertResult, HtmlPdfOptions } from './convert/convert'
+import type { PrintOptions } from './pages/print'
+import type { OcrModel } from './text/ocr'
 import type {
   ExternalChange,
   FileHandle,
@@ -22,15 +22,15 @@ import type {
   TextSaveResult,
   UnsavedChoice
 } from './ipc'
-import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './digital-signatures'
-import type { SystemFontInfo } from './fonts'
+import type { DigitalId, DigitalIdList, IdentityResult, NewDigitalId } from './signing/digital-signatures'
+import type { SystemFontInfo } from './text/fonts'
 import type {
   SignatureEntry,
   SignatureKind,
   SignatureLibrary,
   SignaturePayload,
   SignatureSource
-} from './signatures'
+} from './signing/signatures'
 
 /** Shape of `window.papertidy`, exposed by the preload script. */
 export interface PaperTidyApi {

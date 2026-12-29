@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { DEFAULT_PATTERN, passwordsNeeded } from '@shared/actions'
+import { DEFAULT_PATTERN, passwordsNeeded } from '@shared/automation/actions'
 import type { EngineHost } from '../../engine-host/engine-host'
 import { actionsDialog, useActions } from './ActionsDialog'
 import { useWatch, watchFolder } from './watch'

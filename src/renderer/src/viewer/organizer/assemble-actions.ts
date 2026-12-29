@@ -1,7 +1,7 @@
 import * as Comlink from 'comlink'
 import { toast } from 'sonner'
 import type { EngineResult, NUpOptions, SplitPlan } from '@shared/engine-types'
-import { formatRanges } from '@shared/page-ranges'
+import { formatRanges } from '@shared/pages/page-ranges'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'

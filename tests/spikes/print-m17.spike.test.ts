@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { PRINT_MIX } from '../../scripts/fixtures/print'
 import { LAYER_BLOCKS } from '../../scripts/fixtures/structure'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { openPdf } from './helpers'
 

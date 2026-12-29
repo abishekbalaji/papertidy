@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fuzzyFilter, fuzzyScore } from '../../../src/shared/fuzzy'
+import { fuzzyFilter, fuzzyScore } from '../../../src/shared/util/fuzzy'
 import {
   acceleratorFromPress,
   displayAccelerator,

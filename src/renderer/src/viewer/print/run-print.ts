@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import { LOW_RES_DPI, type PrintOptions } from '@shared/print'
+import { LOW_RES_DPI, type PrintOptions } from '@shared/pages/print'
 import type { EngineResult } from '@shared/engine-types'
 import type { DocumentController } from '../../state/documents'
 import { withProgress } from '../../state/progress'

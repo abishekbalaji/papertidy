@@ -2,16 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ImagePlus, Eraser } from 'lucide-react'
 import { toast } from 'sonner'
 import type { AnnotColor } from '@shared/engine-types'
-import type { Pt } from '@shared/annot-geometry'
-import { smoothStroke } from '@shared/ink'
-import type { RgbaImage } from '@shared/remove-white'
+import type { Pt } from '@shared/annotations/annot-geometry'
+import { smoothStroke } from '@shared/annotations/ink'
+import type { RgbaImage } from '@shared/signing/remove-white'
 import {
   strokesPayload,
   type SignatureEntry,
   type SignatureKind,
   type SignaturePayload,
   type SignatureSource
-} from '@shared/signatures'
+} from '@shared/signing/signatures'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

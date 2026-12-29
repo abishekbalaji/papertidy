@@ -3,15 +3,15 @@ import { join } from 'node:path'
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { FAINT_PATCH, FIGURE_BLOCK } from '../../scripts/fixtures/compare'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import { alignPages, textHashes } from '../../src/engine/compare/align'
 import { compareDocuments } from '../../src/engine/compare/compare'
 import { diffTokens } from '../../src/engine/compare/diff'
 import { exportComparison } from '../../src/engine/compare/export'
-import { loadFont } from '../../src/engine/fonts'
+import { loadFont } from '../../src/engine/content/fonts'
 import { cellDiff } from '../../src/engine/compare/visual'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import {
   CELL_PT,
   DEFAULT_SENSITIVITY,
@@ -19,7 +19,7 @@ import {
   summarize,
   thresholdFor,
   type CompareResult
-} from '../../src/shared/compare'
+} from '../../src/shared/compare/compare'
 import { saveForInterop } from '../spikes/helpers'
 import { fixture } from '../support/fixtures'
 

@@ -1,10 +1,10 @@
 import type { PageSize, ShapePoint, ViewRotation } from '@shared/engine-types'
 import { pageToPixel } from '@shared/geometry'
-import { dragBox } from '@shared/shapes'
+import { dragBox } from '@shared/annotations/shapes'
 import { CSS_PX_PER_PT } from '../core/layout'
 import { useDraft } from './draft-store'
 import { tools, useTools } from './tool-store'
-import { defaultSignatureWidth } from '@shared/signatures'
+import { defaultSignatureWidth } from '@shared/signing/signatures'
 import { SignatureGlyph } from '../sign/SignaturePreview'
 
 const css = (c: readonly number[]): string =>

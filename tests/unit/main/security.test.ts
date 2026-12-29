@@ -1,7 +1,12 @@
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { resolveAppPath } from '../../../src/main/app-path'
-import { PROD_CSP, SECURE_WEB_PREFERENCES, devCsp, isAllowedRequest } from '../../../src/main/security-policy'
+import { resolveAppPath } from '../../../src/main/app/app-path'
+import {
+  PROD_CSP,
+  SECURE_WEB_PREFERENCES,
+  devCsp,
+  isAllowedRequest
+} from '../../../src/main/security/security-policy'
 
 const root = resolve('/srv/renderer')
 

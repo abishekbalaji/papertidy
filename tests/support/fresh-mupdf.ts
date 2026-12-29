@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { MupdfModule } from '../../src/engine/engine'
-import { startMupdf } from '../../src/engine/load-mupdf'
-import { exposeStackPointer } from '../../src/shared/wasm-guard'
+import { startMupdf } from '../../src/engine/core/load-mupdf'
+import { exposeStackPointer } from '../../src/shared/util/wasm-guard'
 
 const DIST = join(__dirname, '../../node_modules/mupdf/dist')
 

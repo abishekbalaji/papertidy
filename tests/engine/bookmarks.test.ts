@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { headingBookmarks } from '../../src/engine/headings'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { headingBookmarks } from '../../src/engine/structure/headings'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { EditCommand, EngineResult, OutlineNode } from '../../src/shared/engine-types'
-import { dropTarget, pathAfterMove } from '../../src/shared/structure'
+import { dropTarget, pathAfterMove } from '../../src/shared/document/structure'
 import { saveForInterop } from '../spikes/helpers'
 import { fixture } from '../support/fixtures'
 

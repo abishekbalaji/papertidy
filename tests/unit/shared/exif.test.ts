@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jpegOrientation, placementMatrix, swapsSides } from '../../../src/shared/exif'
+import { jpegOrientation, placementMatrix, swapsSides } from '../../../src/shared/convert/exif'
 
 /** A JPEG skeleton: SOI, an APP1 EXIF segment with `tiff`, then SOS. */
 function jpeg(tiff: number[] | null, id = 'Exif\0\0'): Uint8Array {

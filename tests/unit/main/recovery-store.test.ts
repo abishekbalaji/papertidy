@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { RecoveryStore } from '../../../src/main/recovery-store'
+import { RecoveryStore } from '../../../src/main/stores/recovery-store'
 
 const dir = () => join(mkdtempSync(join(tmpdir(), 'papertidy-recovery-test-')), 'recovery')
 const doc = join(tmpdir(), 'Report.pdf')

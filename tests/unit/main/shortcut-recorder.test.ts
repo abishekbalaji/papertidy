@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ShortcutRecorder } from '../../../src/main/shortcut-recorder'
+import { ShortcutRecorder } from '../../../src/main/menu/shortcut-recorder'
 
 /** Just what the recorder uses of a WebContents. */
 function contents(): { sent: unknown[]; wc: Electron.WebContents } {

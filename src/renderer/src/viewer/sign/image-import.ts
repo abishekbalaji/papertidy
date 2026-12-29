@@ -1,4 +1,4 @@
-import { contentBounds, cropImage, removeWhite, type RgbaImage } from '@shared/remove-white'
+import { contentBounds, cropImage, removeWhite, type RgbaImage } from '@shared/signing/remove-white'
 
 /** Pictures are scaled down to this longest side first: plenty for a signature, and quick to clean. */
 const MAX_SIDE = 1600

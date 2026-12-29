@@ -2,8 +2,8 @@ import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { FIGURE_BLOCK } from '../../scripts/fixtures/compare'
 import type { MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { extractLines } from '../../src/engine/text'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { extractLines } from '../../src/engine/text/text'
 import { fixture } from '../support/fixtures'
 
 // M15 spike S70: what the comparison relies on.

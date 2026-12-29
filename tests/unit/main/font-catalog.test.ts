@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { readFontFaces, readFontFile, scanFonts, systemFontDirs } from '../../../src/main/font-catalog'
+import {
+  readFontFaces,
+  readFontFile,
+  scanFonts,
+  systemFontDirs
+} from '../../../src/main/services/font-catalog'
 
 const noto = (dir: string, file: string): string =>
   join(__dirname, '../../../node_modules/@expo-google-fonts', dir, file)

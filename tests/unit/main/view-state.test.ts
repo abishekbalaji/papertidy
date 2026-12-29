@@ -8,7 +8,7 @@ import {
   ViewStateStore,
   sanitizeSavedView,
   viewKey
-} from '../../../src/main/view-state-store'
+} from '../../../src/main/stores/view-state-store'
 
 let dir: string
 beforeEach(() => {

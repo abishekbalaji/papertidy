@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { familyKey, fontCandidates, missingInPlace } from '../../src/shared/font-match'
-import type { FontFamily } from '../../src/shared/fonts'
+import { familyKey, fontCandidates, missingInPlace } from '../../src/shared/text/font-match'
+import type { FontFamily } from '../../src/shared/text/fonts'
 
 const line = (
   name: string,

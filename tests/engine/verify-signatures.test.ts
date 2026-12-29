@@ -2,15 +2,15 @@ import { rootCertificates } from 'node:tls'
 import type * as Mupdf from 'mupdf'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { MupdfModule } from '../../src/engine/engine'
-import { provideMupdf } from '../../src/engine/annotations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import { verifySignatures } from '../../src/engine/verify-signatures'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import { verifySignatures } from '../../src/engine/signing/verify-signatures'
 import {
   overallVerdict,
   signatureVerdict,
   type SignatureField,
   type SignedInfo
-} from '../../src/shared/digital-signatures'
+} from '../../src/shared/signing/digital-signatures'
 import { fixture } from '../support/fixtures'
 import { openPdf } from '../spikes/helpers'
 

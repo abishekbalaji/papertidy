@@ -9,7 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import type { DocumentProperties } from '@shared/properties'
+import type { DocumentProperties } from '@shared/document/properties'
 import {
   ALL_PERMISSIONS,
   METHOD_LABELS,
@@ -19,7 +19,7 @@ import {
   type Permissions,
   type PrintAllowed,
   type SecuritySpec
-} from '@shared/security'
+} from '@shared/document/security'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 import type { RenderService } from '../render-service'

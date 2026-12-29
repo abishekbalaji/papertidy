@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { addBackground, addPageText, addWatermark, removeDecorations } from '../../src/engine/decorations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import {
+  addBackground,
+  addPageText,
+  addWatermark,
+  removeDecorations
+} from '../../src/engine/content/decorations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { EngineResult } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'

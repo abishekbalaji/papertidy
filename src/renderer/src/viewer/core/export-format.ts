@@ -1,4 +1,4 @@
-import { mdEscape } from '@shared/markdown'
+import { mdEscape } from '@shared/convert/markdown'
 
 export { mdEscape }
 

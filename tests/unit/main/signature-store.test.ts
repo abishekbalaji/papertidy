@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SignatureStore, type Sealer } from '../../../src/main/signature-store'
+import { SignatureStore, type Sealer } from '../../../src/main/stores/signature-store'
 import {
   MAX_SIGNATURES,
   normalizeAngle,
@@ -13,7 +13,7 @@ import {
   unturnedSize,
   validatePayload,
   type SignaturePayload
-} from '../../../src/shared/signatures'
+} from '../../../src/shared/signing/signatures'
 
 const dir = (): string => join(mkdtempSync(join(tmpdir(), 'papertidy-sigs-')), 'signatures')
 

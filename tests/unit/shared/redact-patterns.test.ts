@@ -7,7 +7,7 @@ import {
   presetPattern,
   sanitizePresets,
   termPattern
-} from '../../../src/shared/redact-patterns'
+} from '../../../src/shared/redaction/redact-patterns'
 
 const preset = (id: string) => {
   const p = DEFAULT_PRESETS.find((x) => x.id === id)

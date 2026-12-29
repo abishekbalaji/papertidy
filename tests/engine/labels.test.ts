@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { EngineResult } from '../../src/shared/engine-types'
-import type { LabelRange } from '../../src/shared/page-labels'
+import type { LabelRange } from '../../src/shared/pages/page-labels'
 import { fixture } from '../support/fixtures'
 
 let mupdf: MupdfModule

@@ -2,14 +2,14 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { FileGrants } from '../../../src/main/file-grants'
-import { pushRecent, RecentFilesStore } from '../../../src/main/recent-files'
+import { FileGrants } from '../../../src/main/files/file-grants'
+import { pushRecent, RecentFilesStore } from '../../../src/main/stores/recent-files'
 import {
   DEFAULT_SETTINGS,
   sanitizeSettings,
   sanitizeToolDefaults,
   SettingsStore
-} from '../../../src/main/settings-store'
+} from '../../../src/main/stores/settings-store'
 
 let dir: string
 beforeEach(() => {

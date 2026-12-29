@@ -20,20 +20,20 @@ import {
   type Orientation,
   type PaperName,
   type Unit
-} from '@shared/paper'
+} from '@shared/pages/paper'
 import type { CommandBus } from '../../state/commands'
 import { useViews } from '../view-store'
 import { insertBlankPages, insertSourcePages, movePages, targetPages } from './actions'
 import { organizer, useOrganizer, type PendingSource } from '../core/organizer-store'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { SplitPlan } from '@shared/engine-types'
-import { formatRanges, parseRangeGroups, parseRanges, type RangeResult } from '@shared/page-ranges'
+import { formatRanges, parseRangeGroups, parseRanges, type RangeResult } from '@shared/pages/page-ranges'
 import type { DocumentController } from '../../state/documents'
 import { extractPages, nUp, splitDocument } from './assemble-actions'
 import { cropToContent, cropToMargins, marginBoxes, removeCrop, type Margins } from './crop-actions'
 import { cropMode } from './crop-tool'
 import type { DrawnCrop } from '../core/organizer-store'
-import { labelsFor, type LabelRange, type LabelStyle } from '@shared/page-labels'
+import { labelsFor, type LabelRange, type LabelStyle } from '@shared/pages/page-labels'
 import { useLabels } from '../labels-store'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'

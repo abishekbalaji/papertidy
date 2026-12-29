@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { moveOrder } from '@shared/page-order'
+import { moveOrder } from '@shared/pages/page-order'
 import type { CommandBus } from '../../state/commands'
 import { views } from '../view-store'
 import type { FileHandle } from '@shared/ipc'

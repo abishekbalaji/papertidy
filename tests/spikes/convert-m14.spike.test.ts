@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { provideMupdf } from '../../src/engine/annotations'
+import { provideMupdf } from '../../src/engine/annotations/annotations'
 import type { MupdfModule } from '../../src/engine/engine'
 import { buildModel, type Block, type Span } from '../../src/engine/export/model'
 import { crc32, zip } from '../../src/engine/export/zip'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { openPdf, saveForInterop } from './helpers'
 

@@ -18,7 +18,7 @@ import {
   MIN_PASSPHRASE,
   type DigitalId,
   type DigitalIdList
-} from '@shared/digital-signatures'
+} from '@shared/signing/digital-signatures'
 import { ipcMessage } from '../../lib/ipc-message'
 
 /**

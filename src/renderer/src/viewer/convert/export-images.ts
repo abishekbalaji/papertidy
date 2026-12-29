@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as Comlink from 'comlink'
 import { toast } from 'sonner'
-import { extractedNames, pageImageName, safeBase } from '@shared/convert'
+import { extractedNames, pageImageName, safeBase } from '@shared/convert/convert'
 import type { EngineResult } from '@shared/engine-types'
 import type { EngineHost } from '../../engine-host/engine-host'
 import type { DocumentController } from '../../state/documents'

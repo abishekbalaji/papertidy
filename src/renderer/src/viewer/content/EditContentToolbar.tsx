@@ -16,7 +16,7 @@ import {
   Trash2,
   type LucideIcon
 } from 'lucide-react'
-import type { TextAlign } from '@shared/text-layout'
+import type { TextAlign } from '@shared/text/text-layout'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'

@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
-import type { ImageCounts, ImageSettings, ImageSkip } from '@shared/optimize'
-import { mupdfModule } from '../annotations'
+import type { ImageCounts, ImageSettings, ImageSkip } from '@shared/convert/optimize'
+import { mupdfModule } from '../annotations/annotations'
 import { imagePlacements } from '../content/page-content'
 import type { Matrix } from '../content/gstate'
 

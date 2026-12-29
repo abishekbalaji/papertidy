@@ -1,6 +1,6 @@
 import type * as Mupdf from 'mupdf'
-import { winAnsiChar } from '../../shared/fonts'
-import { mupdfModule } from '../annotations'
+import { winAnsiChar } from '../../shared/text/fonts'
+import { mupdfModule } from '../annotations/annotations'
 
 /**
  * Reading a font dictionary as the text-state interpreter needs it (X1,

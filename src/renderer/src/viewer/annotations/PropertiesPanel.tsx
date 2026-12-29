@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { AnnotColor, AnnotInfo, AnnotProps } from '@shared/engine-types'
-import { typeName } from '@shared/annot-names'
+import { typeName } from '@shared/annotations/annot-names'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { CommandBus } from '../../state/commands'

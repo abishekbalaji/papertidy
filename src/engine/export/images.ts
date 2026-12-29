@@ -1,5 +1,5 @@
 import type * as Mupdf from 'mupdf'
-import { mupdfModule } from '../annotations'
+import { mupdfModule } from '../annotations/annotations'
 import { imagePlacements } from '../content/page-content'
 
 /**

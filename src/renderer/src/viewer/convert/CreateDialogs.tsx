@@ -10,7 +10,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { MAX_BLANK_PAGES, PAPER_LABELS, type ImagePageOptions, type PaperName } from '@shared/convert'
+import { MAX_BLANK_PAGES, PAPER_LABELS, type ImagePageOptions, type PaperName } from '@shared/convert/convert'
 import type { DocumentController } from '../../state/documents'
 import type { EngineHost } from '../../engine-host/engine-host'
 import {

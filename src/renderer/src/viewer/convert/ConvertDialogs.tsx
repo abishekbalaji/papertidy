@@ -9,7 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { DEFAULT_HTML_PDF, webAddress, type HtmlPdfOptions } from '@shared/convert'
+import { DEFAULT_HTML_PDF, webAddress, type HtmlPdfOptions } from '@shared/convert/convert'
 import type { DocumentController } from '../../state/documents'
 import { convertDialog, htmlToPdf, useConvertDialog } from './html-office'
 

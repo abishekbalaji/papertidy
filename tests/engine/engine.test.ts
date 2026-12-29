@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, looksLikePdf, MAX_RENDER_PIXELS, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { makePdf } from '../support/make-pdf'
 
 let mupdf: MupdfModule

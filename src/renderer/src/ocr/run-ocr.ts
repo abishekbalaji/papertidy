@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { LOW_CONFIDENCE, TRY_ROTATIONS_BELOW, type OcrPage } from '@shared/ocr'
+import { LOW_CONFIDENCE, TRY_ROTATIONS_BELOW, type OcrPage } from '@shared/text/ocr'
 import type { EngineResult } from '@shared/engine-types'
 import type { EngineHost } from '../engine-host/engine-host'
 import type { CommandBus } from '../state/commands'

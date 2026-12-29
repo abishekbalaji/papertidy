@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ShapePoint } from '@shared/engine-types'
-import type { Handle } from '@shared/annot-transform'
+import type { Handle } from '@shared/annotations/annot-transform'
 
 /** A move or resize being dragged: what the selection outline previews until release. */
 export type TransformDraft =

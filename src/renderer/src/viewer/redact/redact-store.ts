@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { MarkInfo } from '@shared/engine-types'
-import { DEFAULT_APPLY, type ApplyOptions } from '@shared/redaction'
+import { DEFAULT_APPLY, type ApplyOptions } from '@shared/redaction/redaction'
 import { useTools } from '../annotations/tool-store'
 import { useContentEdit } from '../content/content-store'
 

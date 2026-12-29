@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import type { EditCommand, TextBoxSpec, TextLineInfo } from '@shared/engine-types'
-import { fontCandidates, missingInPlace, type FontMatch } from '@shared/font-match'
+import { fontCandidates, missingInPlace, type FontMatch } from '@shared/text/font-match'
 import type { CommandBus } from '../../state/commands'
 import type { RenderService } from '../render-service'
 import { contentEdit, specOf, type LineEditing, type PendingImage, type TextEditing } from './content-store'

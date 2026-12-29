@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { Engine } from '../../src/engine/engine'
-import { ENGINE_FAULT } from '../../src/shared/wasm-guard'
+import { ENGINE_FAULT } from '../../src/shared/util/wasm-guard'
 import { fixture } from '../support/fixtures'
 import { freshMupdf } from '../support/fresh-mupdf'
 import { runawayPdf } from '../support/hostile-pdfs'

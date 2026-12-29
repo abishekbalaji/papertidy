@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { fontObject, loadFont } from '../../src/engine/fonts'
-import { loadMupdf } from '../../src/engine/load-mupdf'
-import type { FontRef } from '../../src/shared/fonts'
+import { fontObject, loadFont } from '../../src/engine/content/fonts'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
+import type { FontRef } from '../../src/shared/text/fonts'
 import { renderRgb } from '../spikes/helpers'
 
 let mupdf: MupdfModule

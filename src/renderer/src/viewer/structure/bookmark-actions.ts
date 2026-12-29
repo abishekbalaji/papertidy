@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { OutlineNode } from '@shared/engine-types'
-import { cleanTitle, pathAfterMove, type BookmarkDest, type OutlinePath } from '@shared/structure'
+import { cleanTitle, pathAfterMove, type BookmarkDest, type OutlinePath } from '@shared/document/structure'
 import type { CommandBus } from '../../state/commands'
 import { customLabels } from '../labels-store'
 import type { RenderService } from '../render-service'

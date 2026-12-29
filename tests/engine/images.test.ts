@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { ContentObjectInfo, EngineResult } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'

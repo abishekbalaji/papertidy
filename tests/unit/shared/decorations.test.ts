@@ -5,7 +5,7 @@ import {
   drawMatrix,
   expandTemplate,
   slotCentre
-} from '../../../src/shared/decorations'
+} from '../../../src/shared/document/decorations'
 
 const apply = (m: readonly number[], u: number, v: number): [number, number] => [
   Math.round(((m[0] ?? 0) * u + (m[2] ?? 0) * v + (m[4] ?? 0)) * 1000) / 1000 + 0,

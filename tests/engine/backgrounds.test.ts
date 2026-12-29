@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
-import { addBackground, addWatermark, removeDecorations } from '../../src/engine/decorations'
-import { loadMupdf } from '../../src/engine/load-mupdf'
+import { addBackground, addWatermark, removeDecorations } from '../../src/engine/content/decorations'
+import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { countInRect, renderRgb, saveForInterop } from '../spikes/helpers'
 
