@@ -39,7 +39,7 @@ import { ThumbnailStore } from './stores/thumbnails'
 import { hardenDefaultSession, installSecurity } from './security/security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security/security-policy'
 import { SettingsStore } from './stores/settings-store'
-import { refuseRemoteDebugging, underTest } from './app/under-test'
+import { refuseRemoteDebugging, testToolAttached, underTest } from './app/under-test'
 import { ViewStateStore } from './stores/view-state-store'
 
 const devOrigin =
@@ -50,6 +50,7 @@ const devOrigin =
 /** E2E tests pass this to expose window.__papertidyTest (engine probes for the M0 spikes). */
 const testHooks = underTest && process.argv.includes(TEST_HOOKS_FLAG)
 refuseRemoteDebugging()
+const attached = testToolAttached(testHooks)
 
 // One running PaperTidy per user profile: a second launch forwards its files here and exits.
 if (!app.requestSingleInstanceLock()) {
@@ -147,6 +148,7 @@ function start(): void {
 
   app
     .whenReady()
+    .then(() => attached)
     .then(async () => {
       hardenDefaultSession(devOrigin)
       const userData = app.getPath('userData')

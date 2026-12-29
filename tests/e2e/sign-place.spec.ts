@@ -139,6 +139,14 @@ test('the rotation handle turns it (Shift: 15° steps); resizing keeps the turn;
   expect(await edit()).toMatchObject({ undoLabel: 'Rotate Signature' })
 
   // Bigger by the bottom-right corner: still turned, still in proportion.
+  // The handles follow the turn a moment after the document does.
+  const turned = await screen(x1, y1)
+  await expect
+    .poll(async () => {
+      const b = await win.getByTestId('handle-se').boundingBox()
+      return b ? Math.hypot(b.x + b.width / 2 - turned.x, b.y + b.height / 2 - turned.y) : Infinity
+    })
+    .toBeLessThan(8)
   const corner = await win.getByTestId('handle-se').boundingBox()
   if (!corner) throw new Error('no corner')
   await win.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2)
