@@ -696,6 +696,10 @@ The owner wants to share the app free of charge: first a public repository, then
 - **Built E2E:** 338 of 340 passed. The two failures were tests expecting the old name (text of a test PDF; the sort order of a log file); fixed, and both files passed twice.
 - **Packaged:** 342 passed, 4 skipped (perf).
 
+**Runs after the tidy-up** (D-051), with Check for Updates (D-050):
+- **Unit and engine:** 919 passed, 2 skipped (macOS and Linux only).
+- **Built E2E:** 341 passed. **Packaged:** 343 passed, 4 skipped (perf).
+
 ### Security check (2026-11-10)
 
 A check of dependencies, Electron settings, IPC, child processes, content handling and stored data, at the owner's request. No high-severity issues.
