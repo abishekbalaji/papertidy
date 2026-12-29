@@ -31,15 +31,24 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="bar wrap">
-      <a class="brand" href="#top"><img src="img/icon.svg" width="34" height="34" alt="" />PaperTidy</a>
-      <nav aria-label="Main">
-        <a href="#features">Features</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#support">Donate</a>
-        <a href="https://github.com/abishekbalaji/papertidy">Source code</a>
-      </nav>
-      <a class="button small" href="#download">Download</a>
+    <header class="top">
+      <div class="bar wrap">
+        <a class="brand" href="#top"><img src="img/icon.svg" width="34" height="34" alt="" />PaperTidy</a>
+        <nav aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="https://github.com/abishekbalaji/papertidy">Source code</a>
+        </nav>
+        <a class="button small give" href="#support"
+          ><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M12 21C5.6 16 2.5 12.6 2.5 8.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 9.5 2.9C21.5 12.6 18.4 16 12 21Z"
+              fill="currentColor"
+            /></svg
+          >Donate</a
+        >
+        <a class="button small" href="#download">Download</a>
+      </div>
     </header>
 
     <main id="main">
@@ -132,14 +141,19 @@
             documents you receive.
           </p>
         </div>
-        <img
-          class="shot"
-          src="img/sign.webp"
-          width="1600"
-          height="940"
-          loading="lazy"
-          alt="A volunteer form with two boxes ticked and a blue signature being placed on the signature line."
-        />
+        <div class="scene signing" data-scene>
+          <img
+            class="shot"
+            src="img/sign.webp"
+            width="1600"
+            height="940"
+            loading="lazy"
+            alt="A volunteer form with two boxes ticked and a blue signature being placed on the signature line."
+          />
+          <span class="cover" aria-hidden="true"
+            ><img src="img/signature.webp" width="540" height="200" alt=""
+          /></span>
+        </div>
       </section>
 
       <section class="feature organize wrap">
@@ -150,14 +164,24 @@
             or pull a few out into their own.
           </p>
         </div>
-        <img
-          class="shot"
-          src="img/organize.webp"
-          width="1800"
-          height="1125"
-          loading="lazy"
-          alt="The page organizer showing a report’s pages side by side, with tools to rotate, delete, move, insert and split."
-        />
+        <div class="scene sorting" data-scene>
+          <img
+            class="shot"
+            src="img/organize.webp"
+            width="1800"
+            height="1125"
+            loading="lazy"
+            alt="The page organizer showing a report’s pages side by side, with tools to rotate, delete, move, insert and split."
+          />
+          <span class="cover" aria-hidden="true"
+            ><i></i><i></i><img class="p3" src="img/page-3.webp" width="450" height="582" alt="" /><img
+              class="p2"
+              src="img/page-2.webp"
+              width="450"
+              height="582"
+              alt=""
+          /></span>
+        </div>
       </section>
 
       <section class="all wrap">
@@ -279,12 +303,21 @@
       </section>
 
       <section class="support wrap" id="support">
-        <h2>If it saved you some trouble</h2>
-        <p>
-          PaperTidy is made by one person in their spare time. A donation helps, and it’s entirely optional:
-          everyone gets the same app.
-        </p>
-        <p><a class="button quiet" href="DONATION_URL">Donate</a></p>
+        <div class="words">
+          <h2>If PaperTidy saved you some trouble</h2>
+          <p>
+            It’s made by one person in their spare time, and it’s free for everyone. A small donation helps
+            keep it going. It’s entirely optional, and everyone gets the same app.
+          </p>
+        </div>
+        <a class="button give" href="DONATION_URL"
+          ><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M12 21C5.6 16 2.5 12.6 2.5 8.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 9.5 2.9C21.5 12.6 18.4 16 12 21Z"
+              fill="currentColor"
+            /></svg
+          >Donate</a
+        >
       </section>
     </main>
 

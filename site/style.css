@@ -65,7 +65,7 @@ a:hover {
   border-radius: 4px;
 }
 section[id] {
-  scroll-margin-top: 1rem;
+  scroll-margin-top: 5rem;
 }
 h1,
 h2,
@@ -141,17 +141,38 @@ code {
   padding: 0.5rem 1rem;
   font-size: 1rem;
 }
-.button.quiet {
-  background: none;
-  color: var(--blue);
-  box-shadow: inset 0 0 0 2px currentColor;
+.button.give {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.top .button.give {
+  background: #ffe75c;
+  color: #13203a;
+}
+.top .button.give:hover {
+  background: #ffdc1f;
+}
+.button.give svg {
+  flex: none;
 }
 
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--paper);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.top.stuck {
+  border-color: var(--line);
+}
 .bar {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
-  padding-block: 1.1rem;
+  gap: 0.75rem;
+  padding-block: 0.9rem;
 }
 .brand {
   display: flex;
@@ -164,6 +185,7 @@ code {
   margin-right: auto;
 }
 .bar nav {
+  margin-right: 1rem;
   display: flex;
   gap: 1.6rem;
 }
@@ -383,6 +405,154 @@ figcaption span:not(:nth-child(2)) {
   outline-offset: 3px;
 }
 
+/* Scenes: a cover over the finished picture replays how it got there. Only
+   with the script running and motion welcome (html.anim); without, the picture alone. */
+.scene {
+  position: relative;
+}
+.scene .shot {
+  width: 100%;
+}
+.cover {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.anim .cover {
+  display: block;
+}
+.anim .done .cover {
+  display: none;
+}
+.cover img,
+.cover i {
+  position: absolute;
+  max-width: none;
+}
+
+/* Where the signature is in sign.webp; its frame is under the cover. */
+.signing .cover img {
+  left: 16.094%;
+  top: 70.868%;
+  width: 28.97%;
+  height: 18.265%;
+}
+.signing .cover::before {
+  content: '';
+  position: absolute;
+  left: 16.094%;
+  top: 70.868%;
+  width: 28.97%;
+  height: 18.265%;
+  background: #fff;
+}
+.anim .signing .cover img {
+  clip-path: polygon(0 0, 0 0, -10% 100%, 0 100%);
+}
+.anim .signing.play .cover img {
+  animation: write 1.9s cubic-bezier(0.45, 0.1, 0.5, 0.95) 0.3s forwards;
+}
+.anim .signing.play .cover {
+  animation: leave 0.35s 2.5s forwards;
+}
+@keyframes write {
+  to {
+    clip-path: polygon(0 0, 112% 0, 102% 100%, 0 100%);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Pages 2 and 3 of organize.webp start in each other's place. */
+.sorting .cover i,
+.sorting .cover img {
+  top: 23.75%;
+  width: 25%;
+  height: 51.75%;
+}
+.sorting .cover i {
+  background: #f5f5f5;
+}
+.sorting .cover i:first-child,
+.sorting .p2 {
+  left: 36.914%;
+}
+.sorting .cover i:nth-child(2),
+.sorting .p3 {
+  left: 63.477%;
+}
+.sorting .cover img {
+  border-radius: 4%/3%;
+}
+.sorting .p2 {
+  translate: 106.25% 0;
+}
+.sorting .p3 {
+  translate: -106.25% 0;
+}
+.anim .sorting.play .p2 {
+  animation: drag 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.4s forwards;
+}
+.anim .sorting.play .p3 {
+  animation: make-room 0.75s cubic-bezier(0.3, 0, 0.2, 1) 1.05s forwards;
+}
+@keyframes drag {
+  22% {
+    translate: 104% -4%;
+    scale: 1.05;
+    rotate: 2deg;
+    box-shadow: 0 22px 44px -10px #13203a73;
+  }
+  78% {
+    translate: 2% -4%;
+    scale: 1.05;
+    rotate: -1.5deg;
+    box-shadow: 0 22px 44px -10px #13203a73;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+    box-shadow: 0 0 0 0 #13203a00;
+  }
+}
+@keyframes make-room {
+  to {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition:
+      background-color 0.15s,
+      translate 0.15s;
+  }
+  .button:hover {
+    translate: 0 -2px;
+  }
+  .button:active {
+    translate: 0 0;
+  }
+  .button.give:hover svg {
+    animation: beat 0.7s ease-in-out infinite;
+  }
+}
+@keyframes beat {
+  30% {
+    scale: 1.25;
+  }
+  60% {
+    scale: 1;
+  }
+}
+
 .all {
   padding-top: clamp(5rem, 11vw, 9rem);
 }
@@ -509,13 +679,37 @@ figcaption span:not(:nth-child(2)) {
   }
 }
 
+/* The yellow panel keeps its colours in dark mode too. */
 .support {
-  padding-block: clamp(4.5rem, 9vw, 7.5rem);
+  margin-block: clamp(4.5rem, 9vw, 7.5rem);
+  padding: clamp(2rem, 5vw, 3.75rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.75rem 3rem;
+  border-radius: 16px;
+  background: #ffe75c;
+  color: #13203a;
+}
+.support .words {
+  flex: 1 1 28rem;
 }
 .support p {
-  color: var(--soft);
-  max-width: 36em;
-  margin-top: 1rem;
+  color: #3a3f2c;
+  margin: 1rem 0 0;
+}
+.support .button {
+  background: #13203a;
+  color: #fff;
+  font-size: 1.25rem;
+  padding: 1.1rem 2.1rem;
+}
+.support .button:hover {
+  background: #2b3c63;
+}
+.support :focus-visible {
+  outline-color: #13203a;
 }
 
 footer {
@@ -540,6 +734,9 @@ footer p + p {
   .bar nav {
     display: none;
   }
+  .top .button.small {
+    padding: 0.5rem 0.8rem;
+  }
   .all dl div {
     grid-template-columns: 6rem 1fr;
   }
@@ -556,5 +753,11 @@ footer p + p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+/* The hero has its own Download button, right under the header. */
+@media (max-width: 480px) {
+  .top .button.small:not(.give) {
+    display: none;
   }
 }
