@@ -57,8 +57,13 @@ export default tseslint.config(
     }
   },
   {
-    files: ['**/*.mjs'],
+    // Plain JavaScript, in no TS project: this file and the landing page's script.
+    files: ['**/*.mjs', 'site/**/*.js'],
     ...tseslint.configs.disableTypeChecked
+  },
+  {
+    files: ['site/**/*.js'],
+    languageOptions: { globals: globals.browser }
   },
   prettier
 )
