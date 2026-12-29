@@ -7,7 +7,7 @@ Update this file at the end of every module, and before any break in the middle 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the owner creates the GitHub repository; then the push, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Next action:** getting ready to share it (see "Before going public" below): the repository is up (`abishekbalaji/papertidy`, private for now); next a green Windows run there, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -679,7 +679,7 @@ The owner wants to share the app free of charge: first a public repository, then
    - Tests: `wasm-guard.test.ts`, `damaged-pdfs.test.ts`, `runaway-pdf.test.ts`.
 2. **Updates:** Electron 45.8.2 and node-forge 1.5.0 (one high advisory); the production audit is clean. MuPDF stays at 1.28.1: 1.28.6 loses undo after any save (D-048).
 3. **What ships is locked down** (D-048). Tests: `packaged.spec.ts` › "what ships can't be driven…".
-4. **Offline, shown** by Chromium's network log: `offline.spec.ts`.
+4. **Offline, shown** by Chromium's network log: `offline.spec.ts`. It missed a proxy lookup at startup, found by the first CI run and fixed since (D-052).
 
 **Not done yet:**
 - **Done since:** the new name, PaperTidy, with what Folio kept carried over (D-049); Check for Updates and a Source Code button in About (D-050); README, SECURITY.md, the install guide and the release workflow. The workflow hasn't run yet.
@@ -698,6 +698,11 @@ The owner wants to share the app free of charge: first a public repository, then
 **Runs after the tidy-up** (D-051), with Check for Updates (D-050):
 - **Unit and engine:** 919 passed, 2 skipped (macOS and Linux only).
 - **Built E2E:** 341 passed. **Packaged:** 343 passed, 4 skipped (perf).
+
+**Runs after the first CI run's fixes** (D-052):
+- **Packaged:** 343 passed, 4 skipped (perf). Under the load that hung 5 of 24 Playwright starts before, 0 of 105 did.
+- **Built E2E:** 340 of 341 passed. The failure was a race in `sign-place.spec.ts` (a corner handle taken before it had followed the turn); it now waits.
+- **Unit and engine:** 918 passed, 2 skipped. The failure was the 1500-page search's time limit, with eight other runs going on; it passes alone.
 
 ### Security check (2026-11-10)
 

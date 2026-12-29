@@ -1118,7 +1118,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Chromium's remote debugging** switches are dropped at start.
 - **Test switches** (`--papertidy-test-hooks`, `PAPERTIDY_SOFFICE`, `PAPERTIDY_E2E_PRINT`) count in a package only when Node's inspector is attached (`main/app/under-test.ts`), which the fuse rules out in what ships.
 - **Testing the package:** `pnpm test:e2e:packaged` makes a copy with that one fuse on (`scripts/testable-copy.ts`), so the code and resources tested are the shipped ones. `packaged.spec.ts` checks the shipped program itself: its fuses, and that neither debugging port opens.
-- **Offline, shown:** `offline.spec.ts` reads Chromium's network log during use: no request, no host looked up (with a control that the log does see one). Spell checking is off, since Electron downloads dictionaries where the system has no checker.
+- **Offline, shown:** `offline.spec.ts` reads Chromium's network log: no request, no host looked up (with a control that the log does see one). It first recorded only from the open window on, and so missed a lookup at startup (D-052). Spell checking is off, since Electron downloads dictionaries where the system has no checker.
 - **Keychain:** the async `safeStorage` calls; the old ones go in Electron 46. What they sealed still opens (checked).
 - **MuPDF stays at 1.28.1:** in 1.28.6 any save, crash-recovery ones included, empties the undo history; nothing in between was published. CVE-2026-112036 (a double free, up to 1.28.5) is in signature locking, which PaperTidy never calls (D-007).
 - **Windows only** for the first release (owner, 2026-12-29). The macOS and Linux code stays; Electron's minimum is macOS 13 since 44, to set in `electron-builder.yml` when macOS comes back.
@@ -1149,6 +1149,17 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Files split**, their code moved as it was: `menu.ts` (one file per menu), `ipc-handlers.ts` (one per area, with `context.ts` for what they share), `App.tsx` (tab bar, document panes, welcome screen, error panel), `PageDialogs.tsx` (one per dialog).
 - **Left whole on purpose:** `engine/edit.ts` (one table of every undoable command) and `engine/engine.ts` (one worker's interface).
 - **Documents:** `ARCHITECTURE.md` and `CONTRIBUTING.md` for newcomers; the module log and roadmap moved to `docs/development/`.
+
+### D-052: No proxy lookup; what the first CI run found
+
+- **Status:** Accepted · 2026-12-29.
+- **Proxy lookup:** by default Windows finds its proxy by itself, and Chromium then asks the local network for one at every start: a DHCP query and a lookup of the name `wpad`. PaperTidy did this too, on every version so far. No document data was in it, but it broke rule 7, and on a hostile network the answer could have named a proxy. PaperTidy now starts with `no-proxy-server`.
+- **Create PDF > From Web Page…** is the one user of the network. Its throwaway session asks for the system's proxy settings (`setProxy({ mode: 'system' })`), so it still works where a proxy is needed.
+- **Test:** `offline.spec.ts` now records from the first moment of the process to its end, twice: with the machine's own proxy settings, and with proxy detection asked for (`--proxy-auto-detect`), where the search waits for the test's own request. So it fails without the fix on any machine.
+- **Packages under test wait for Playwright** (`testToolAttached` in `main/app/under-test.ts`). Playwright holds an app back while it attaches only when it runs from source; with a package the two raced, and Playwright sometimes waited for ever while the app was up and its page loaded. This does nothing in what ships.
+- **CI builds Windows only** until the other systems are released. Known from the first run, for then:
+  - **Linux:** `tests/fixtures/fake-soffice.cjs` needs its executable bit; `security.test.ts` expects a backslash in an address to be refused, but there it's an ordinary character in a file name, inside the folder.
+  - **macOS:** GitHub refused the `macos-14` runner; use a newer one.
 
 ### Amendments to D-014 (viewer) from M2
 

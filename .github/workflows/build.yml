@@ -1,6 +1,6 @@
-# PaperTidy's builds (M20, D-043): on each OS, check, package, smoke-test the
-# package, and keep the installers as the run's artifacts. Nothing is
-# published or released; the builds are unsigned (docs/INSTALL.md).
+# PaperTidy's build (M20, D-043): check, package, and smoke-test the package.
+# Nothing is published or released; the builds are unsigned (docs/INSTALL.md).
+# Run by hand, it also keeps the installers as the run's artifacts.
 name: Build
 
 on:
@@ -26,13 +26,9 @@ jobs:
           - name: Windows
             os: windows-latest
             build: build:win
-          # Apple silicon; electron-builder makes the x64 dmg there too.
-          - name: macOS
-            os: macos-14
-            build: build:mac
-          - name: Linux
-            os: ubuntu-24.04
-            build: build:linux
+          # Windows only until the others are released (D-052). To add them:
+          # macOS (Apple silicon; electron-builder makes the x64 dmg there too): build:mac
+          # Linux (ubuntu-24.04): build:linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     env:
@@ -75,6 +71,7 @@ jobs:
         run: xvfb-run --auto-servernum pnpm test:smoke:packaged
 
       - name: Keep the installers
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: PaperTidy-${{ matrix.name }}
