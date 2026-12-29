@@ -5,7 +5,7 @@ Update this file at the end of every module, and before any break in the middle 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** the owner pushes, then runs the M20, M21, X1 and X2 QA checklists (in their logs below); fixes from CI and QA follow.
+- **Next action:** getting ready to share it (see "Before going public" below): the owner picks a name and gives the GitHub account; then the renaming, the history, the release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -20,7 +20,7 @@ Update this file at the end of every module, and before any break in the middle 
 | Node | 24.8.0 | 2026-10-18 |
 | pnpm | 11.5.2 | 2026-10-18 |
 | mupdf | 1.28.1 (pinned) | 2026-10-18 |
-| Electron | 44.10.2 | 2026-11-10 |
+| Electron | 45.8.2 | 2026-12-29 |
 | TypeScript | 6.0.3 (pinned below 7, see DECISIONS dependencies) | 2026-10-18 |
 
 ## Module status
@@ -667,6 +667,27 @@ Add a section per module when it finishes (or pauses), using this template:
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
    - In `m7-signed.pdf` the signatures are stamps you can select in Acrobat; in the flat file they're part of the page.
    - Acrobat ☐ Preview ☐ Chrome ☐
+
+### Before going public: security (2026-12-29)
+
+The owner wants to share the app free of charge: first a public repository, then a landing page. This is the security part.
+
+**Fixed:**
+1. **MuPDF's memory** no longer breaks after many errors or in deeply nested files (D-047).
+   - Tests: `wasm-guard.test.ts`, `damaged-pdfs.test.ts`, `runaway-pdf.test.ts`.
+2. **Updates:** Electron 45.8.2 and node-forge 1.5.0 (one high advisory); the production audit is clean. MuPDF stays at 1.28.1: 1.28.6 loses undo after any save (D-048).
+3. **What ships is locked down** (D-048). Tests: `packaged.spec.ts` › "what ships can't be driven…".
+4. **Offline, shown** by Chromium's network log: `offline.spec.ts`.
+
+**Not done yet:**
+- **Check for Updates** (opens the download page; no request from the app): waits for the project's address.
+- **Before the first push:** a new name (another PDF editor is called Folio), the owner's email out of the history, README, SECURITY.md, a source link in About, a release workflow with checksums.
+- **Windows only** for the first release.
+
+**Runs** (Electron 45.8.2; the E2E suite now runs in four parallel parts, `--shard` with its own `--output`, about 4 minutes instead of 10):
+- **Unit and engine:** 916 passed, 2 skipped (macOS and Linux only).
+- **Built E2E:** 338 of 339 passed. The failure was a race in `signed-save.spec.ts` (the undo state read just before the saved file had reopened); it now waits, and passed 4 of 4.
+- **Packaged** (installer rebuilt): 341 passed, 4 skipped (perf).
 
 ### Security check (2026-11-10)
 

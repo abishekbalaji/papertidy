@@ -1094,6 +1094,35 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Verified outside Folio:** python-docx 1.2.0 reads every table (rows, columns, merged header) and section. Throwaway environment, as in M14.
 - **Dependencies:** none new.
 
+### D-047: MuPDF guarded against errors and hostile nesting (before going public)
+
+- **Status:** Accepted · 2026-12-29 (owner approved the security fixes before sharing the app).
+- **Found by** opening damaged and hostile PDFs (S91):
+  - MuPDF's own errors leave WASM as JavaScript exceptions, which skip the code that gives C stack space back. Each leaked 64 bytes of a 64 KB stack: after about 965 errors in one worker, memory was corrupted. A refused file, or a page that doesn't exist, was enough. Folio showed "damaged" and went on using that worker.
+  - Nothing stops C code running past the stack: one file, with forms nested 3,000 deep, did it alone.
+  - MuPDF 1.28.6 does the same.
+- **The guard** (`shared/wasm-guard.ts`, in `load-mupdf.ts`; the renderer and the CLI compile the module through it):
+  - The stack pointer is the module's only global, not exported. One export is added to the module's bytes as it loads; the file on disk is MuPDF's own. If a later build has another shape, nothing is changed and a unit test fails.
+  - Every call that throws puts the stack pointer back.
+  - The stack moves to a 32 MB block. JavaScript's stack then runs out first, which is an error, not damage; MuPDF's own nesting checks get to work too.
+  - After a trap, or JavaScript's stack running out inside WASM, every later call throws (`WORKER_CRASHED`) and the host replaces the worker. Nothing is read or saved from such memory. Freeing objects of a stopped engine does nothing.
+- **Cost:** 1.6 ms at start, about 4 % on text extraction, none measured on rendering.
+- **Folio's own code:** the content parser stops at 256 levels of nesting and words over 1,024 characters; attachments are listed by a walk that visits each node once.
+- **Kept in the tests:** `tests/support/hostile-pdfs.ts` (24 hand-made files, and repeatable random damage). 1,500 damaged files on every run; 24,000 were checked (`FOLIO_DAMAGED` sets the number).
+- **The CLI** uses one engine for all its files: after a file that stops it, the rest of that run fails with a message.
+
+### D-048: What ships can't be driven (before going public)
+
+- **Status:** Accepted · 2026-12-29.
+- **Fuses** (`electron-builder.yml`): no `NODE_OPTIONS`, no `--inspect`, only the asar and only if its hash matches, no extra `file://` privileges, encrypted cookies. **RunAsNode stays on:** the `folio` command runs on it, so the program can still be used as a plain Node, as before.
+- **Chromium's remote debugging** switches are dropped at start.
+- **Test switches** (`--folio-test-hooks`, `FOLIO_SOFFICE`, `FOLIO_E2E_PRINT`) count in a package only when Node's inspector is attached (`main/under-test.ts`), which the fuse rules out in what ships.
+- **Testing the package:** `pnpm test:e2e:packaged` makes a copy with that one fuse on (`scripts/testable-copy.ts`), so the code and resources tested are the shipped ones. `packaged.spec.ts` checks the shipped program itself: its fuses, and that neither debugging port opens.
+- **Offline, shown:** `offline.spec.ts` reads Chromium's network log during use: no request, no host looked up (with a control that the log does see one). Spell checking is off, since Electron downloads dictionaries where the system has no checker.
+- **Keychain:** the async `safeStorage` calls; the old ones go in Electron 46. What they sealed still opens (checked).
+- **MuPDF stays at 1.28.1:** in 1.28.6 any save, crash-recovery ones included, empties the undo history; nothing in between was published. CVE-2026-112036 (a double free, up to 1.28.5) is in signature locking, which Folio never calls (D-007).
+- **Windows only** for the first release (owner, 2026-12-29). The macOS and Linux code stays; Electron's minimum is macOS 13 since 44, to set in `electron-builder.yml` when macOS comes back.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
@@ -1143,7 +1172,7 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | radix-ui                                                                                                | 1.8.1                                           | MIT               | Accessible primitives behind shadcn/ui                          | M0     | slice 1 |
 | class-variance-authority                                                                                | 0.7.1                                           | Apache-2.0        | shadcn/ui component variants                                    | M0     | slice 1 |
 | clsx, tailwind-merge                                                                                    | 2.1.1, 3.7.0                                    | MIT               | `cn()` class helper for shadcn/ui                               | M0     | slice 1 |
-| electron (dev)                                                                                          | 44.10.2 (security check 2026-11: upstream fixes) | MIT               | Desktop shell                                                   | M0     | slice 1 |
+| electron (dev)                                                                                          | 45.8.2 (current stable, 2026-12) | MIT               | Desktop shell                                                   | M0     | slice 1 |
 | electron-vite (dev)                                                                                     | 6.0.0                                           | MIT               | Build/dev server for main, preload and renderer                 | M0     | slice 1 |
 | electron-builder (dev)                                                                                  | 26.15.3                                         | MIT               | Packaging                                                       | M0     | slice 1 |
 | vite, @vitejs/plugin-react (dev)                                                                        | 8.3.4, 6.1.2                                    | MIT               | Bundler                                                         | M0     | slice 1 |
@@ -1161,7 +1190,8 @@ Verified by spike S7 (`tests/spikes/coordinates.spike.test.ts`) on the `rotatedC
 | @fontsource/dancing-script, @fontsource/great-vibes, @fontsource/caveat | 5.3.0 | OFL-1.1 (fonts and packages) | Handwriting fonts for typed signatures; only the Latin 400 woff2 files are bundled, served locally (rule 7) | M7 | slice 1 |
 | @expo-google-fonts/noto-sans, @expo-google-fonts/noto-serif, @expo-google-fonts/noto-sans-mono | 0.4.2 | MIT (packaging) and OFL-1.1 (fonts) | TTF fonts to embed in added text (M8): MuPDF has only the standard 14 built in and can't read woff2. Only regular, bold, italic and bold italic (Mono: regular, bold) are bundled, about 5.4 MB | M8 | slice 1 |
 | @signpdf/signer-p12 | 3.3.0 (exact; 4.0.0, 4 days old at M9, needs Node ≥ 22) | MIT | Makes the CMS for a PDF signature from a `.p12` (main process only, D-007); brings `@signpdf/utils` 3.3.0 (MIT) | M9 | slice 1 |
-| node-forge | 1.4.1 (M20 review: 12 advisories fixed, PKCS#12 MAC forgery among them) | BSD-3-Clause OR GPL-2.0 (used under BSD-3-Clause) | PKCS#12 reading and writing, self-signed certificates; `@signpdf/signer-p12`'s peer | M9 | slice 1 |
+| @electron/fuses (dev) | 1.8.0 (electron-builder's own version) | MIT | Reads and sets the packaged app's fuses in the packaged tests (D-048) | D-048 | – |
+| node-forge | 1.5.0 (2026-12: nine more advisories, one high) | BSD-3-Clause OR GPL-2.0 (used under BSD-3-Clause) | PKCS#12 reading and writing, self-signed certificates; `@signpdf/signer-p12`'s peer | M9 | slice 1 |
 | pkijs, asn1js | 3.4.3, 3.1.0 | BSD-3-Clause | Verifies signatures (CMS) and certificate chains with WebCrypto (D-007); pulls in pvtsutils, pvutils, bytestreamjs (MIT) and @noble/hashes (MIT) | M9 | slice 1 |
 | @types/node-forge (dev) | 1.3.14 | MIT | Types | M9 | slice 1 |
 | tesseract.js (and tesseract.js-core) | 7.0.0 | Apache-2.0 | OCR (M11), in Web Workers in the renderer. Only `worker.min.js` and the three LSTM-only core builds ship (copied by `scripts/vite-tesseract.ts`, about 12 MB). Pulls in bmp-js, is-url, node-fetch, regenerator-runtime, zlibjs, opencollective-postinstall (MIT), idb-keyval, wasm-feature-detect (Apache-2.0); its postinstall (a banner) is denied in `pnpm-workspace.yaml` | M11 | slice 1 |
