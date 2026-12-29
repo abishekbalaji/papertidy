@@ -162,5 +162,6 @@ test('Save a Copy flattens the copy only; Flatten in the toolbar does it now', a
   })
   await win.getByTestId('flatten-signatures').click()
   await expect.poll(liveTypes).toEqual([])
-  expect(await edit()).toMatchObject({ undoLabel: 'Flatten Signatures' })
+  // The Undo label follows a moment after the flattened document is loaded.
+  await expect.poll(edit).toMatchObject({ undoLabel: 'Flatten Signatures' })
 })
