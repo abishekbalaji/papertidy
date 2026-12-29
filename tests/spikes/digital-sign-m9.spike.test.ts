@@ -96,7 +96,8 @@ async function verifyAll(bytes: Uint8Array, trusted: pkijs.Certificate[] | null 
       out.push({ intact: false, signer: '', certificates: 0, coversWholeFile: false, chainTrusted: null })
       continue
     }
-    const der = Buffer.from(hex.replace(/(00)+$/, ''), 'hex')
+    // With its zero padding, which the parser ignores: a signature can itself end in a zero byte.
+    const der = Buffer.from(hex, 'hex')
     const sd = new pkijs.SignedData({ schema: pkijs.ContentInfo.fromBER(new Uint8Array(der)).content })
     let intact: boolean
     try {
