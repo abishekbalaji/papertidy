@@ -690,6 +690,11 @@ The owner wants to share the app free of charge: first a public repository, then
 - **Built E2E:** 338 of 339 passed. The failure was a race in `signed-save.spec.ts` (the undo state read just before the saved file had reopened); it now waits, and passed 4 of 4.
 - **Packaged** (installer rebuilt): 341 passed, 4 skipped (perf).
 
+**Runs after the rename** (D-049):
+- **Unit and engine:** 918 passed; the packaged command-line test, skipped until the rebuild, then passed too. 2 skipped (macOS and Linux only).
+- **Built E2E:** 338 of 340 passed. The two failures were tests expecting the old name (text of a test PDF; the sort order of a log file); fixed, and both files passed twice.
+- **Packaged:** 342 passed, 4 skipped (perf).
+
 ### Security check (2026-11-10)
 
 A check of dependencies, Electron settings, IPC, child processes, content handling and stored data, at the owner's request. No high-severity issues.
