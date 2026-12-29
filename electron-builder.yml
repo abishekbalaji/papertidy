@@ -22,6 +22,15 @@ extraResources:
   - from: build/icons/512x512.png
     to: icon.png
 asar: true
+# What the program itself refuses (D-048). RunAsNode stays on: the folio command runs on it.
+electronFuses:
+  runAsNode: true
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 # Folio-<version>-<os>-<arch>.<ext>; the Windows installer and portable build are named apart.
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 fileAssociations:

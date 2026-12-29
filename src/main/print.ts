@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { BrowserWindow, session, type WebContents } from 'electron'
 import { printHtml, type PrintOptions, type SheetPage } from '@shared/print'
 import { insideFolder } from './folder-check'
+import { underTest } from './under-test'
 
 /**
  * Printing (M17, D-040). The renderer sends each page (SVG or PNG, made in
@@ -36,7 +37,7 @@ interface Job {
 
 const LOAD_TIMEOUT_MS = 120_000
 const MAX_PAGE_BYTES = 300 * 1024 * 1024
-const TEST_FOLDER = (): string | undefined => process.env.FOLIO_E2E_PRINT || undefined
+const TEST_FOLDER = (): string | undefined => (underTest && process.env.FOLIO_E2E_PRINT) || undefined
 
 export class PrintJobs {
   private readonly jobs = new Map<string, Job>()
@@ -184,7 +185,8 @@ export class PrintJobs {
         javascript: false,
         sandbox: true,
         contextIsolation: true,
-        nodeIntegration: false
+        nodeIntegration: false,
+        spellcheck: false
       }
     })
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

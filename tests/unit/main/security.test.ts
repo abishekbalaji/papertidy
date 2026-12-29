@@ -75,7 +75,8 @@ describe('SECURE_WEB_PREFERENCES', () => {
       nodeIntegrationInWorker: false,
       sandbox: true,
       webSecurity: true,
-      webviewTag: false
+      webviewTag: false,
+      spellcheck: false
     })
   })
 })

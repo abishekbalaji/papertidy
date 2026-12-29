@@ -38,6 +38,7 @@ import { printJobs } from './print'
 import type { ActionStore } from './action-store'
 import { ACTION_FILE_EXTENSION, actionFileText, readActionFile } from '@shared/actions'
 import { sanitizePrintOptions } from '@shared/print'
+import { underTest } from './under-test'
 import { writeFileAtomic } from './atomic-write'
 import { existingNames, isPlainPdfName, parseOutputFiles, writeOutputs } from './folder-output'
 import { pdfsIn } from './batch-files'
@@ -105,6 +106,9 @@ type Handler<C extends IpcChannel> = (
 class IpcArgError extends Error {}
 
 const PDF_FILTERS = [{ name: 'PDF documents', extensions: ['pdf'] }]
+
+/** FOLIO_SOFFICE (a program to run instead of LibreOffice) counts only under test. */
+const OFFICE_ENV: NodeJS.ProcessEnv = underTest ? process.env : { ...process.env, FOLIO_SOFFICE: '' }
 
 export function registerIpcHandlers(deps: IpcDeps): void {
   const { grants, recent, settings } = deps
@@ -475,13 +479,13 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       conversions.delete(expectString(jobId).slice(0, 100))
     }
   })
-  handle('convert:officeAvailable', async () => (await findSoffice()) !== null)
+  handle('convert:officeAvailable', async () => (await findSoffice(OFFICE_ENV)) !== null)
   handle('convert:officeFileToPdf', async (_e, jobId, fileId) => {
     const h = grants.get(expectString(fileId))
     const ext = h ? extname(h.path).slice(1).toLowerCase() : ''
     if (!h || !(OFFICE_EXTENSIONS as readonly string[]).includes(ext))
       return { ok: false, cancelled: false, message: 'Not an Office document Folio can convert.' }
-    const soffice = await findSoffice()
+    const soffice = await findSoffice(OFFICE_ENV)
     if (!soffice)
       return {
         ok: false,
@@ -504,7 +508,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     }
   })
   handle('convert:officeToPdf', async (event, jobId) => {
-    const soffice = await findSoffice()
+    const soffice = await findSoffice(OFFICE_ENV)
     if (!soffice) return { ok: false, cancelled: false, message: 'LibreOffice isn’t installed.' }
     const win = BrowserWindow.fromWebContents(event.sender)
     const dlg: OpenDialogOptions = {

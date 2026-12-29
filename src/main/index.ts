@@ -28,6 +28,7 @@ import { ThumbnailStore } from './thumbnails'
 import { hardenDefaultSession, installSecurity } from './security'
 import { APP_ORIGIN, SECURE_WEB_PREFERENCES } from './security-policy'
 import { SettingsStore } from './settings-store'
+import { refuseRemoteDebugging, underTest } from './under-test'
 import { ViewStateStore } from './view-state-store'
 
 const devOrigin =
@@ -36,7 +37,8 @@ const devOrigin =
     : undefined
 
 /** E2E tests pass this to expose window.__folioTest (engine probes for the M0 spikes). */
-const testHooks = process.argv.includes(TEST_HOOKS_FLAG)
+const testHooks = underTest && process.argv.includes(TEST_HOOKS_FLAG)
+refuseRemoteDebugging()
 
 // One running Folio per user profile: a second launch forwards its files here and exits.
 if (!app.requestSingleInstanceLock()) {
@@ -211,9 +213,10 @@ function start(): void {
         )
       }
       const keychain = {
-        available: () => safeStorage.isEncryptionAvailable(),
-        seal: (text: string) => safeStorage.encryptString(text),
-        open: (sealed: Buffer) => safeStorage.decryptString(sealed)
+        available: () => safeStorage.isAsyncEncryptionAvailable(),
+        seal: (text: string) => safeStorage.encryptStringAsync(text),
+        // Opens what the older, synchronous calls sealed too.
+        open: async (sealed: Buffer) => (await safeStorage.decryptStringAsync(sealed)).result
       }
       const signatures = new SignatureStore(
         join(userData, 'signatures'),

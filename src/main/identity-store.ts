@@ -106,16 +106,16 @@ export class IdentityStore {
   }
 
   /** The stored passphrase, unsealed; null if there is none or the keychain can't open it here. */
-  private remembered(e: Entry): string | null {
-    if (e.sealed === undefined || !this.sealer.available()) return null
+  private async remembered(e: Entry): Promise<string | null> {
+    if (e.sealed === undefined || !(await this.sealer.available())) return null
     try {
-      return this.sealer.open(Buffer.from(e.sealed, 'base64'))
+      return await this.sealer.open(Buffer.from(e.sealed, 'base64'))
     } catch {
       return null
     }
   }
 
-  private view(e: Entry): DigitalId {
+  private async view(e: Entry): Promise<DigitalId> {
     return {
       id: e.id,
       certificate: e.certificate,
@@ -123,18 +123,19 @@ export class IdentityStore {
       source: e.source,
       added: e.added,
       remembered: e.sealed !== undefined,
-      unlocked: this.session.has(e.id) || this.remembered(e) !== null
+      unlocked: this.session.has(e.id) || (await this.remembered(e)) !== null
     }
   }
 
-  private seal(passphrase: string, remember: boolean): string | undefined {
-    return remember && this.sealer.available() ? this.sealer.seal(passphrase).toString('base64') : undefined
+  private async seal(passphrase: string, remember: boolean): Promise<string | undefined> {
+    if (!remember || !(await this.sealer.available())) return undefined
+    return (await this.sealer.seal(passphrase)).toString('base64')
   }
 
   list(): Promise<DigitalIdList> {
     return this.serial(async () => ({
-      ids: (await this.entries()).map((e) => this.view(e)),
-      canRemember: this.sealer.available()
+      ids: await Promise.all((await this.entries()).map((e) => this.view(e))),
+      canRemember: await this.sealer.available()
     }))
   }
 
@@ -178,7 +179,7 @@ export class IdentityStore {
       )
       if (existing) {
         this.session.set(existing.id, passphrase)
-        return { ok: true, id: this.view(existing) }
+        return { ok: true, id: await this.view(existing) }
       }
       const id = await this.add(
         p12,
@@ -205,7 +206,7 @@ export class IdentityStore {
     now: Date
   ): Promise<DigitalId> {
     const id = randomUUID()
-    const sealed = this.seal(passphrase, remember)
+    const sealed = await this.seal(passphrase, remember)
     const entry: Entry = {
       id,
       certificate,
@@ -231,10 +232,10 @@ export class IdentityStore {
       const read = readIdentity(await this.readP12(id), passphrase)
       if (!read.ok) return read
       this.session.set(id, passphrase)
-      const sealed = this.seal(passphrase, remember)
+      const sealed = await this.seal(passphrase, remember)
       const next: Entry = sealed ? { ...e, sealed } : e
       if (sealed) await this.writeIndex(entries.map((x) => (x.id === id ? next : x)))
-      return { ok: true, id: this.view(next) }
+      return { ok: true, id: await this.view(next) }
     })
   }
 

@@ -20,9 +20,9 @@ import { writeFileAtomic } from './atomic-write'
  * store can be tested without Electron.
  */
 export interface Sealer {
-  available(): boolean
-  seal(text: string): Buffer
-  open(sealed: Buffer): string
+  available(): boolean | Promise<boolean>
+  seal(text: string): Buffer | Promise<Buffer>
+  open(sealed: Buffer): string | Promise<string>
 }
 
 const HEADER_PLAIN = 'FOLIOSIG1 plain\n'
@@ -68,8 +68,8 @@ export class SignatureStore {
     private wantEncrypted: boolean
   ) {}
 
-  private get encrypting(): boolean {
-    return this.wantEncrypted && this.sealer.available()
+  private async encrypting(): Promise<boolean> {
+    return this.wantEncrypted && (await this.sealer.available())
   }
 
   /** Runs `fn` after every earlier call has finished. */
@@ -81,8 +81,8 @@ export class SignatureStore {
 
   private async write(file: string, value: unknown): Promise<void> {
     const json = JSON.stringify(value)
-    const text = this.encrypting
-      ? HEADER_SEALED + this.sealer.seal(json).toString('base64')
+    const text = (await this.encrypting())
+      ? HEADER_SEALED + (await this.sealer.seal(json)).toString('base64')
       : HEADER_PLAIN + json
     await fsp.mkdir(this.dir, { recursive: true })
     await writeFileAtomic(join(this.dir, file), Buffer.from(text, 'utf8'), { keepBackup: false })
@@ -99,9 +99,9 @@ export class SignatureStore {
     let json: string
     if (text.startsWith(HEADER_PLAIN)) json = text.slice(HEADER_PLAIN.length)
     else if (text.startsWith(HEADER_SEALED)) {
-      if (!this.sealer.available()) throw new Error('locked')
+      if (!(await this.sealer.available())) throw new Error('locked')
       try {
-        json = this.sealer.open(Buffer.from(text.slice(HEADER_SEALED.length), 'base64'))
+        json = await this.sealer.open(Buffer.from(text.slice(HEADER_SEALED.length), 'base64'))
       } catch {
         throw new Error('locked')
       }
@@ -123,7 +123,10 @@ export class SignatureStore {
 
   list(): Promise<SignatureLibrary> {
     return this.serial(async () => {
-      const status = { encrypted: this.encrypting, encryptionAvailable: this.sealer.available() }
+      const status = {
+        encrypted: await this.encrypting(),
+        encryptionAvailable: await this.sealer.available()
+      }
       try {
         return { ...status, entries: (await this.index()).entries, locked: false }
       } catch {

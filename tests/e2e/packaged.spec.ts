@@ -1,10 +1,13 @@
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
+import { spawn, spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { FuseV1Options, getCurrentFuseWire } from '@electron/fuses'
 import { expect, test } from '@playwright/test'
+import { TEST_HOOKS_FLAG } from '../../src/shared/constants'
 import { fixture } from '../support/fixtures'
-import { launchApp, PACKAGED_APP } from './launch'
+import { launchApp, makeTempDir, PACKAGED_APP } from './launch'
 
 // M20: what the package must carry, checked in the packaged app itself on each
 // OS (`pnpm test:e2e:packaged --grep @smoke`, also in CI). Rendering, OCR,
@@ -62,3 +65,65 @@ test('the package carries its engine, OCR models, CLI, icon and licences', { tag
     await app.close()
   }
 })
+
+test(
+  'what ships can’t be driven: fuses, inspector, remote debugging and test switches (D-048)',
+  { tag: '@smoke' },
+  async () => {
+    const shipped = process.env['FOLIO_SHIPPED_PATH']
+    test.skip(!shipped, 'needs the shipped executable (pnpm test:e2e:packaged sets it)')
+    if (!shipped) return
+    const wire = await getCurrentFuseWire(shipped)
+    // The wire holds '1' or '0' (its FuseState isn't exported).
+    const on = (f: FuseV1Options): boolean => Number(wire[f]) === '1'.charCodeAt(0)
+    expect({
+      // The folio command runs on it.
+      runAsNode: on(FuseV1Options.RunAsNode),
+      nodeOptions: on(FuseV1Options.EnableNodeOptionsEnvironmentVariable),
+      inspect: on(FuseV1Options.EnableNodeCliInspectArguments),
+      asarIntegrity: on(FuseV1Options.EnableEmbeddedAsarIntegrityValidation),
+      onlyAsar: on(FuseV1Options.OnlyLoadAppFromAsar),
+      fileExtras: on(FuseV1Options.GrantFileProtocolExtraPrivileges)
+    }).toEqual({
+      runAsNode: true,
+      nodeOptions: false,
+      inspect: false,
+      asarIntegrity: true,
+      onlyAsar: true,
+      fileExtras: false
+    })
+
+    // It starts (the log says so) and opens neither port.
+    const userData = makeTempDir('folio-shipped-')
+    const app = spawn(shipped, [
+      '--inspect=39229',
+      `--user-data-dir=${userData}`,
+      '--remote-debugging-port=39222',
+      TEST_HOOKS_FLAG
+    ])
+    try {
+      const log = join(userData, 'logs', 'folio.log')
+      await expect
+        .poll(() => (existsSync(log) ? readFileSync(log, 'utf8') : ''), { timeout: 30_000 })
+        .toContain('started')
+      await new Promise((r) => setTimeout(r, 2000))
+      expect(app.exitCode).toBeNull()
+      for (const port of [39229, 39222]) expect(await listening(port), `port ${port}`).toBe(false)
+    } finally {
+      app.kill()
+    }
+  }
+)
+
+function listening(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const s = connect(port, '127.0.0.1')
+    s.once('connect', () => {
+      s.destroy()
+      resolve(true)
+    })
+    s.once('error', () => {
+      resolve(false)
+    })
+  })
+}

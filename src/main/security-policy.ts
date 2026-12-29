@@ -62,5 +62,7 @@ export const SECURE_WEB_PREFERENCES = {
   sandbox: true,
   webSecurity: true,
   allowRunningInsecureContent: false,
-  webviewTag: false
+  webviewTag: false,
+  // Off: where the system has no checker (Linux), Electron downloads dictionaries for it (rule 7).
+  spellcheck: false
 } as const satisfies WebPreferences
