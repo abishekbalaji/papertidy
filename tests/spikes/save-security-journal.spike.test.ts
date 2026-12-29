@@ -4,6 +4,7 @@ import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { openPdf, save, saveForInterop } from './helpers'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 beforeAll(async () => {
@@ -221,7 +222,7 @@ describe('S10 search cost per page', () => {
     expect(hits).toBeGreaterThan(0)
     // Search runs in 25-page chunks (D-010); a chunk must stay well under
     // 100 ms for renders to interleave, even with the machine busy.
-    expect(perPage * 25).toBeLessThan(100)
+    expect(perPage * 25).toBeLessThan(100 * slack)
   })
 
   it('accepts the documented search options', () => {

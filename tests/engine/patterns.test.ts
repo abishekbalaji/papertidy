@@ -11,6 +11,7 @@ import {
 } from '../../src/shared/redaction/redact-patterns'
 import { fixture } from '../support/fixtures'
 import { openPdf } from '../spikes/helpers'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 beforeAll(async () => {
@@ -70,12 +71,16 @@ describe('Search & Redact in the engine (M10)', () => {
     ).toThrow('BAD_PATTERN:1')
   })
 
-  it('S52: every preset over 500 pages, in reasonable time', () => {
-    const doc = openPdf(mupdf, fixture('pages500').bytes())
-    const t0 = performance.now()
-    const hits = search(doc, DEFAULT_PRESETS.map(presetPattern))
-    const ms = performance.now() - t0
-    process.stdout.write(`SPIKE S52 presets over 500 pages: ${Math.round(ms)} ms, ${hits.length} hits\n`)
-    expect(ms).toBeLessThan(30_000)
-  })
+  it(
+    'S52: every preset over 500 pages, in reasonable time',
+    () => {
+      const doc = openPdf(mupdf, fixture('pages500').bytes())
+      const t0 = performance.now()
+      const hits = search(doc, DEFAULT_PRESETS.map(presetPattern))
+      const ms = performance.now() - t0
+      process.stdout.write(`SPIKE S52 presets over 500 pages: ${Math.round(ms)} ms, ${hits.length} hits\n`)
+      expect(ms).toBeLessThan(25_000 * slack)
+    },
+    30_000 * slack
+  )
 })

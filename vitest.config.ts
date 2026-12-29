@@ -19,7 +19,8 @@ export default defineConfig({
     ],
     globalSetup: ['tests/support/global-setup.ts'],
     // Engine tests open 1500-page and huge-image fixtures.
-    testTimeout: 30_000,
+    // GitHub's machines are at times several times slower.
+    testTimeout: process.env['CI'] ? 120_000 : 30_000,
     passWithNoTests: true
   }
 })

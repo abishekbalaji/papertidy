@@ -1168,6 +1168,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Support:** `.github/FUNDING.yml` puts GitHub's Sponsor button on the repository.
 - **Build tools:** a full audit named 36 vulnerabilities, two critical, in tools that don't ship. Vite is now 8.3.8, and `overrides` in `pnpm-workspace.yaml` move `cross-spawn`, `fast-uri` and `semver` to fixed versions.
   - **Left:** `tar` 7, whose fixes are in a new major version, and `minimatch`. electron-builder uses `tar` to unpack its own downloads, and it and the linter use `minimatch` on the project's own patterns, so neither reads a stranger's data. Drop the overrides once the tools ask for fixed versions themselves.
+- **Speed limits in tests** are ten times looser on CI (`tests/support/timing.ts`): the first two release builds stopped on a chance failure and a slow machine, not on the app.
 
 ### Amendments to D-014 (viewer) from M2
 

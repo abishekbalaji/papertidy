@@ -3,6 +3,7 @@ import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import type { EngineResult, FieldInfo } from '../../src/shared/engine-types'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 beforeAll(async () => {
@@ -99,6 +100,6 @@ describe('form model (M6)', () => {
     const e = opened('pages1500')
     const t = performance.now()
     expect(expectOk(e.formIndex('d'))).toEqual([])
-    expect(performance.now() - t).toBeLessThan(200)
+    expect(performance.now() - t).toBeLessThan(200 * slack)
   })
 })

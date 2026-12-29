@@ -3,6 +3,7 @@ import type { EngineResult, LinkTarget } from '../../src/shared/engine-types'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 // Engine calls the M1 viewer relies on: page sizes, links, outline, tiles.
 
@@ -41,7 +42,7 @@ describe('pageSizes', () => {
     const engine = opened('pages1500')
     const t0 = performance.now()
     expect(expectOk(engine.pageSizes('pages1500'))).toHaveLength(1500)
-    expect(performance.now() - t0).toBeLessThan(500)
+    expect(performance.now() - t0).toBeLessThan(500 * slack)
   })
 })
 

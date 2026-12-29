@@ -16,6 +16,7 @@ import {
   visiblePages,
   type LayoutOptions
 } from '../../../src/renderer/src/viewer/core/layout'
+import { slack } from '../../support/timing'
 
 const LETTER: PageSize = { width: 612, height: 792 }
 const letters = (n: number): PageSize[] => Array.from({ length: n }, () => LETTER)
@@ -80,7 +81,7 @@ describe('computeLayout', () => {
   it('lays out 1500 pages quickly', () => {
     const t = performance.now()
     computeLayout(letters(1500), opts())
-    expect(performance.now() - t).toBeLessThan(50)
+    expect(performance.now() - t).toBeLessThan(50 * slack)
   })
 })
 

@@ -3,6 +3,7 @@ import type { EngineResult } from '../../src/shared/engine-types'
 import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 beforeAll(async () => {
@@ -962,7 +963,7 @@ describe('annotationIndex', () => {
     const big = opened('pages1500')
     const t = performance.now()
     expect(expectOk(big.annotationIndex('d', 0, 1500))).toEqual([])
-    expect(performance.now() - t).toBeLessThan(500)
+    expect(performance.now() - t).toBeLessThan(500 * slack)
   })
 })
 

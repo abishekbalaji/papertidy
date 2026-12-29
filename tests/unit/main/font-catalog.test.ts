@@ -7,6 +7,7 @@ import {
   scanFonts,
   systemFontDirs
 } from '../../../src/main/services/font-catalog'
+import { slack } from '../../support/timing'
 
 const noto = (dir: string, file: string): string =>
   join(__dirname, '../../../node_modules/@expo-google-fonts', dir, file)
@@ -56,6 +57,6 @@ describe('font catalogue (S39)', () => {
       `SPIKE S39 ${fonts.length} faces in ${Math.round(ms)} ms; collections: ${fonts.filter((f) => f.index > 0).length}; not embeddable: ${fonts.filter((f) => !f.embeddable).length}\n`
     )
     expect(fonts.some((f) => f.family === 'Arial' && f.weight === 400 && !f.italic)).toBe(true)
-    expect(ms).toBeLessThan(10_000)
+    expect(ms).toBeLessThan(10_000 * slack)
   })
 })

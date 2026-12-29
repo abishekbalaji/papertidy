@@ -5,6 +5,7 @@ import { Engine, type MupdfModule } from '../../src/engine/engine'
 import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { DocBuilder } from '../../scripts/fixtures/builders'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 beforeAll(async () => {
@@ -329,7 +330,7 @@ describe('page operations (M5)', () => {
     apply(e, { kind: 'deletePages', pages: [10, 11, 12] })
     expectOk(e.undo('d'))
     const ms = (performance.now() - t) / 2
-    expect(ms).toBeLessThan(150)
+    expect(ms).toBeLessThan(150 * slack)
   })
 
   describe('inserting pages from another PDF', () => {

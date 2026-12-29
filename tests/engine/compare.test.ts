@@ -22,6 +22,7 @@ import {
 } from '../../src/shared/compare/compare'
 import { saveForInterop } from '../spikes/helpers'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 
@@ -111,7 +112,7 @@ describe('token diff (M15)', () => {
     changed.splice(40_000, 0, 'MORE')
     const t = performance.now()
     const edits = diffTokens(big, changed)
-    expect(performance.now() - t).toBeLessThan(3000)
+    expect(performance.now() - t).toBeLessThan(3000 * slack)
     expect(edits.map((e) => e.kind)).toEqual(['replace', 'insert'])
   })
 })
@@ -137,15 +138,19 @@ describe('page alignment (M15)', () => {
     expect(alignPages([page(1)], [])).toEqual([{ kind: 'deleted', a: 0 }])
   })
 
-  it('1000 pages against 1000 in reasonable time', () => {
-    const a = Array.from({ length: 1000 }, (_, i) => page(i))
-    const b = [...a.slice(0, 500), page(5000), ...a.slice(500)]
-    const t = performance.now()
-    const rows = alignPages(a, b)
-    expect(performance.now() - t).toBeLessThan(15_000)
-    expect(rows.filter((r) => r.kind === 'pair')).toHaveLength(1000)
-    expect(rows[500]).toEqual({ kind: 'inserted', b: 500 })
-  }, 30_000)
+  it(
+    '1000 pages against 1000 in reasonable time',
+    () => {
+      const a = Array.from({ length: 1000 }, (_, i) => page(i))
+      const b = [...a.slice(0, 500), page(5000), ...a.slice(500)]
+      const t = performance.now()
+      const rows = alignPages(a, b)
+      expect(performance.now() - t).toBeLessThan(15_000 * slack)
+      expect(rows.filter((r) => r.kind === 'pair')).toHaveLength(1000)
+      expect(rows[500]).toEqual({ kind: 'inserted', b: 500 })
+    },
+    30_000 * slack
+  )
 })
 
 describe('visual diff (M15)', () => {

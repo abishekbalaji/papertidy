@@ -5,6 +5,7 @@ import { loadMupdf } from '../../src/engine/core/load-mupdf'
 import { quadBounds, type Quad } from '../../src/shared/geometry'
 import { findMatches, joinLines, selectionText } from '../../src/shared/text/text'
 import { fixture } from '../support/fixtures'
+import { slack } from '../support/timing'
 
 let mupdf: MupdfModule
 let engine: Engine
@@ -103,7 +104,7 @@ describe('pageText', () => {
     const t1 = performance.now()
     lines('pages1500', 700)
     const warm = performance.now() - t1
-    expect(warm).toBeLessThan(Math.max(1, cold))
+    expect(warm).toBeLessThan(Math.max(1, cold) * slack)
     expect(engine.pageText('pages1500', 1500)).toMatchObject({ ok: false, error: { code: 'NO_SUCH_PAGE' } })
     expect(engine.pageText('nope', 0)).toMatchObject({ ok: false, error: { code: 'NO_SUCH_DOCUMENT' } })
   })
@@ -182,7 +183,7 @@ describe('searchText', () => {
           `chunk median ${sorted[30]?.toFixed(0)} ms, max ${sorted.at(-1)?.toFixed(0)} ms, ${total} hits`
       )
       expect(total).toBeGreaterThan(0)
-      expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThan(200)
+      expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThan(200 * slack)
     }
   )
 })
