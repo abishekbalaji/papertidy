@@ -21,20 +21,25 @@ test.afterAll(async () => {
 })
 
 test('S32: safeStorage encrypts and decrypts in the main process', async () => {
-  const r = await app.evaluate(({ safeStorage }) => {
-    const available = safeStorage.isEncryptionAvailable()
-    if (!available) return { available, roundTrip: false, differs: false }
+  const r = await app.evaluate(async ({ safeStorage }) => {
+    const available = await safeStorage.isAsyncEncryptionAvailable()
+    if (!available) return { available, roundTrip: false, differs: false, opensOld: false }
     const plain = 'signature library index ✓'
-    const sealed = safeStorage.encryptString(plain)
+    const sealed = await safeStorage.encryptStringAsync(plain)
+    // Sealed by Folio before D-048, with the calls Electron 46 removes.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- making old data is the point
+    const old = safeStorage.encryptString(plain)
     return {
       available,
-      roundTrip: safeStorage.decryptString(sealed) === plain,
-      differs: !sealed.toString('latin1').includes('signature')
+      roundTrip: (await safeStorage.decryptStringAsync(sealed)).result === plain,
+      differs: !sealed.toString('latin1').includes('signature'),
+      opensOld: (await safeStorage.decryptStringAsync(old)).result === plain
     }
   })
   console.log(`[S32:${PACKAGED_APP ? 'packaged' : 'built'}]`, JSON.stringify(r))
   // Windows (DPAPI) and macOS (Keychain) always have it; Linux may not (the library then says so).
-  if (process.platform !== 'linux') expect(r).toEqual({ available: true, roundTrip: true, differs: true })
+  if (process.platform !== 'linux')
+    expect(r).toEqual({ available: true, roundTrip: true, differs: true, opensOld: true })
 })
 
 test('S33: the three handwriting fonts load from the app under the CSP and draw a name', async () => {

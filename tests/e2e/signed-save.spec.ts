@@ -82,8 +82,8 @@ test('comments on a signed file: no question; each save appends and keeps the si
   const first = readFileSync(path)
   expect(first.length).toBeGreaterThan(original.length)
   expect(first.subarray(0, original.length).equals(original)).toBe(true)
-  // Reopened from the saved file: undo starts over.
-  expect((await state())?.canUndo).toBe(false)
+  // Reopened from the saved file (just after it counts as saved): undo starts over.
+  await expect.poll(async () => (await state())?.canUndo).toBe(false)
   // A second save in the same session appends again (not a rewrite).
   expect((await run(note(140)))?.ok).toBe(true)
   await menu('file-save')
