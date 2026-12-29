@@ -7,6 +7,9 @@ import { APP_ORIGIN, devCsp, isAllowedRequest } from './security-policy'
  */
 export function installSecurity(devOrigin: string | undefined): void {
   app.enableSandbox()
+  // Rule 7: nothing here uses the network, so don't look for a proxy either. By default
+  // Windows has Chromium ask the local network for one ("wpad") at every start (D-052).
+  app.commandLine.appendSwitch('no-proxy-server')
 
   app.on('web-contents-created', (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))

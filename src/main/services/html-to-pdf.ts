@@ -37,6 +37,8 @@ export async function htmlToPdf(
 ): Promise<Uint8Array> {
   const ses = session.fromPartition(`papertidy-convert-${randomUUID()}`, { cache: false })
   const local = source.kind === 'file'
+  // The one user of the network gets there as the system's other programs do (PaperTidy itself uses no proxy: D-052).
+  if (!local) await ses.setProxy({ mode: 'system' })
   const dir = local ? dirname(source.path) : ''
   const blocked: string[] = []
   ses.webRequest.onBeforeRequest((details, cb) => {
