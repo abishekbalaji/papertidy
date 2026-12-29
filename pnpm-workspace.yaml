@@ -1,5 +1,5 @@
 allowBuilds:
-  # Electron 44 fetches its binary the first time it's required, so its install step isn't needed.
+  # Electron fetches its binary the first time it's required, so its install step isn't needed.
   electron: false
   # Squirrel installer support; we build NSIS, so its postinstall is not needed.
   electron-winstaller: false
