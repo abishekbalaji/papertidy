@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Nothing on this page comes from another site: no fonts, trackers or cookies. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>PaperTidy: a free, private PDF editor for Windows</title>
+    <meta
+      name="description"
+      content="Comment on, fill in, sign, redact, organize and convert PDFs on your own computer. Free and open source, with no account and no watermark."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href="https://abishekbalaji.github.io/papertidy/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PaperTidy: a free, private PDF editor for Windows" />
+    <meta
+      property="og:description"
+      content="Comment on, fill in, sign, redact, organize and convert PDFs on your own computer."
+    />
+    <meta property="og:url" content="https://abishekbalaji.github.io/papertidy/" />
+    <meta property="og:image" content="https://abishekbalaji.github.io/papertidy/img/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="bar wrap">
+      <a class="brand" href="#top"><img src="img/icon.svg" width="34" height="34" alt="" />PaperTidy</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#support">Donate</a>
+        <a href="https://github.com/abishekbalaji/papertidy">Source code</a>
+      </nav>
+      <a class="button small" href="#download">Download</a>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" id="top">
+        <h1>Tidy up your PDFs. <br /><span class="mark">Keep them to yourself.</span></h1>
+        <p class="lead">
+          PaperTidy is a free PDF editor for Windows. Comment, fill in, sign, redact and convert, all on your
+          own computer.
+        </p>
+        <p class="actions">
+          <a class="button" href="https://github.com/abishekbalaji/papertidy/releases/latest"
+            >Download for Windows</a
+          >
+          <span class="fine"
+            >Windows 10 or 11, 64-bit. About 150 MB.<br />No account, no watermark, no subscription.</span
+          >
+        </p>
+        <div class="stack">
+          <i class="sheet s1"></i><i class="sheet s2"></i><i class="sheet s3"></i>
+          <picture>
+            <source srcset="img/app-dark.webp" media="(prefers-color-scheme: dark)" />
+            <img
+              class="shot"
+              src="img/app-light.webp"
+              width="2000"
+              height="1328"
+              alt="PaperTidy with a garden club’s annual report open: a sentence is highlighted, another is underlined, and a note asks for a photo."
+            />
+          </picture>
+        </div>
+      </section>
+
+      <section class="feature redact wrap" id="features">
+        <div class="words">
+          <h2>Redaction that removes what’s underneath</h2>
+          <p>
+            A black box drawn over a name often leaves the name in the file, ready to be copied out. PaperTidy
+            takes out the text, pictures and drawings under your marks.
+          </p>
+          <p>
+            Then it searches the result for the words you marked. In this letter, it noticed the tenant’s name
+            was still there in the last paragraph.
+          </p>
+          <img
+            class="report"
+            src="img/redact-report.webp"
+            width="1008"
+            height="588"
+            loading="lazy"
+            alt="PaperTidy’s report: six marks applied on one page, one metadata entry removed, and a warning that “Marguerite Ellison” still appears on page 1."
+          />
+        </div>
+        <figure>
+          <div class="compare" id="compare">
+            <img
+              src="img/redact-after.webp"
+              width="1480"
+              height="1120"
+              alt="After: the same six details are solid black bars."
+            />
+            <img
+              class="before"
+              src="img/redact-before.webp"
+              width="1480"
+              height="1120"
+              alt="Before: a tenant reference with the name, date of birth, phone, email, address and account number marked in red."
+            />
+            <span class="handle" aria-hidden="true"></span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="52"
+              aria-label="Compare the letter before and after redaction"
+            />
+          </div>
+          <figcaption><span>Marked</span><span>Drag to compare</span><span>Applied</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="feature sign wrap">
+        <div class="words">
+          <h2>Fill it in, sign it, send it back</h2>
+          <p>
+            Type into forms, tick the boxes, then sign by drawing, typing or adding a picture of your
+            signature. No printer needed.
+          </p>
+          <p>
+            For contracts that ask for one, you can also sign with a digital ID, and check the signatures on
+            documents you receive.
+          </p>
+        </div>
+        <img
+          class="shot"
+          src="img/sign.webp"
+          width="1600"
+          height="940"
+          loading="lazy"
+          alt="A volunteer form with two boxes ticked and a blue signature being placed on the signature line."
+        />
+      </section>
+
+      <section class="feature organize wrap">
+        <div class="words">
+          <h2>Put the pages in order</h2>
+          <p>
+            See every page at once. Drag to reorder, turn the sideways ones, drop in pages from another file,
+            or pull a few out into their own.
+          </p>
+        </div>
+        <img
+          class="shot"
+          src="img/organize.webp"
+          width="1800"
+          height="1125"
+          loading="lazy"
+          alt="The page organizer showing a report’s pages side by side, with tools to rotate, delete, move, insert and split."
+        />
+      </section>
+
+      <section class="all wrap">
+        <h2>Everything it does</h2>
+        <dl>
+          <div>
+            <dt>Read</dt>
+            <dd>Tabs, side-by-side view, search, bookmarks, dark mode and full-screen presenting</dd>
+          </div>
+          <div>
+            <dt>Comment</dt>
+            <dd>Highlight, underline, notes and replies, text boxes, pen, shapes and stamps</dd>
+          </div>
+          <div>
+            <dt>Edit</dt>
+            <dd>Fix a line of text; add text, pictures, links, watermarks, headers and page numbers</dd>
+          </div>
+          <div>
+            <dt>Organize</dt>
+            <dd>Merge, split, reorder, rotate, crop, resize and extract</dd>
+          </div>
+          <div>
+            <dt>Forms</dt>
+            <dd>Fill them in, or make your own</dd>
+          </div>
+          <div>
+            <dt>Protect</dt>
+            <dd>Passwords (AES-256), redaction, and removing hidden information</dd>
+          </div>
+          <div>
+            <dt>Scans</dt>
+            <dd>Make scanned pages searchable, in seven languages with more to add</dd>
+          </div>
+          <div>
+            <dt>Convert</dt>
+            <dd>To Word, pictures, text, Markdown and HTML; from pictures, web pages and Office files</dd>
+          </div>
+          <div>
+            <dt>Compare</dt>
+            <dd>Two versions, by their words or by how they look</dd>
+          </div>
+          <div>
+            <dt>Repeat</dt>
+            <dd>Save a set of steps and run it on a whole folder</dd>
+          </div>
+        </dl>
+        <div class="limits">
+          <h3>Worth knowing first</h3>
+          <ul>
+            <li>
+              Existing text is edited a line at a time. If the original font can’t be used, PaperTidy tells
+              you and picks the closest one.
+            </li>
+            <li>Word export keeps text, tables and columns, but not the exact layout.</li>
+            <li>
+              Opening Office files needs <a href="https://www.libreoffice.org">LibreOffice</a>, which is also
+              free.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="privacy" id="privacy">
+        <div class="wrap">
+          <h2>Your files stay on your computer</h2>
+          <div class="cols">
+            <p>
+              PaperTidy doesn’t upload your PDFs. There’s no account to make, nothing tracks you, and there
+              are no ads. It works with the internet switched off.
+            </p>
+            <p>
+              It goes online only when you ask it to: to open a web link, or to turn a web page into a PDF.
+            </p>
+            <p>
+              The source code is public, so anyone can check. No software is perfectly safe, and we also
+              <a href="https://github.com/abishekbalaji/papertidy/blob/main/SECURITY.md#what-it-cant-promise"
+                >list what PaperTidy can’t promise</a
+              >.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="download wrap" id="download">
+        <div>
+          <h2>Get PaperTidy</h2>
+          <p>For Windows 10 and 11, 64-bit. Both downloads are on the same page:</p>
+          <ul class="files">
+            <li><b>Installer</b> <code>PaperTidy-Setup-….exe</code><br />Best for most people.</li>
+            <li>
+              <b>Portable</b> <code>PaperTidy-…-portable.exe</code><br />One file that runs without
+              installing.
+            </li>
+          </ul>
+          <p>
+            <a class="button" href="https://github.com/abishekbalaji/papertidy/releases/latest"
+              >Go to the download page</a
+            >
+          </p>
+        </div>
+        <div class="warning">
+          <h3>Windows will warn you. Here’s why.</h3>
+          <p>
+            Windows asks for a paid certificate to show who made an app, and PaperTidy doesn’t have one yet.
+            So the first time, you’ll see “Windows protected your PC”.
+          </p>
+          <ol>
+            <li>Make sure you downloaded it from the page linked here.</li>
+            <li>Choose <b>More info</b>.</li>
+            <li>Choose <b>Run anyway</b>.</li>
+          </ol>
+          <p>
+            To be certain the file is the real one,
+            <a href="https://github.com/abishekbalaji/papertidy/blob/main/docs/INSTALL.md#check-your-download"
+              >compare its checksum</a
+            >.
+          </p>
+        </div>
+      </section>
+
+      <section class="support wrap" id="support">
+        <h2>If it saved you some trouble</h2>
+        <p>
+          PaperTidy is made by one person in their spare time. A donation helps, and it’s entirely optional:
+          everyone gets the same app.
+        </p>
+        <p><a class="button quiet" href="DONATION_URL">Donate</a></p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>
+        PaperTidy is free software under the
+        <a href="https://github.com/abishekbalaji/papertidy/blob/main/LICENSE">GNU AGPL</a>, and comes with no
+        warranty. It isn’t connected with Adobe, Artifex or Microsoft. The people and documents in the
+        pictures are made up.
+      </p>
+      <p>
+        <a href="https://github.com/abishekbalaji/papertidy">Source code</a>
+        <a href="https://github.com/abishekbalaji/papertidy/issues">Report a bug</a>
+        <a href="https://github.com/abishekbalaji/papertidy/security/advisories/new"
+          >Report a security problem</a
+        >
+      </p>
+    </footer>
+    <script src="script.js"></script>
+  </body>
+</html>
