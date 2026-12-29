@@ -7,7 +7,7 @@ Update this file at the end of every module, and before any break in the middle 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the owner approves taking their email out of the history and creates the GitHub repository; then the push, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Next action:** getting ready to share it (see "Before going public" below): the owner creates the GitHub repository; then the push, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -682,7 +682,6 @@ The owner wants to share the app free of charge: first a public repository, then
 4. **Offline, shown** by Chromium's network log: `offline.spec.ts`.
 
 **Not done yet:**
-- **Before the first push:** the owner's email out of the history (a backup and their OK first).
 - **Done since:** the new name, PaperTidy, with what Folio kept carried over (D-049); Check for Updates and a Source Code button in About (D-050); README, SECURITY.md, the install guide and the release workflow. The workflow hasn't run yet.
 - **Windows only** for the first release.
 
@@ -1435,7 +1434,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - `getFilespecParams().size` is a pointer.
 - Layers are numbered in reverse `/OCGs` order, and `setLayerVisible` isn't journalled or saved.
 - The outline iterator drops styling.
-- `pnpm check` doesn't run Prettier, so the M15 and M16 files went in unformatted; they were formatted in `b13272b`.
+- `pnpm check` doesn't run Prettier, so the M15 and M16 files went in unformatted; they were formatted in `6ab45f3`.
 
 **Known gaps:**
 - **Layers:** a document reloaded after a destructive step (OCR, Optimize, flatten…) shows its default layer visibility again. Layers whose screen visibility the document's usage settings decide can't be shown on screen. Only the default layer configuration is used.
@@ -1514,7 +1513,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - A pixmap's pixel view can be detached by a later render (WASM memory growth).
   - Copying every render made garbage collection the slowest part of a comparison, so the cell diff reads MuPDF's buffers directly: 500 pages went from about 20 s to 7 s.
   - Embedded fonts' ToUnicode maps write non-BMP targets as 5 hex digits. pypdf warns; the problem predates M15 (M8's output has it too).
-- **Fixed after M14:** arrow-key nudges were lost while a page's annotations reloaded (`483cd07`, see M14).
+- **Fixed after M14:** arrow-key nudges were lost while a page's annotations reloaded (`e8f6120`, see M14).
 
 **Known gaps:**
 - **Reading order:** MuPDF's reading order decides the text diff, so layouts that look the same but read differently (columns, floating boxes) show text changes.
