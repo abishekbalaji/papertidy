@@ -67,7 +67,7 @@ export async function attachFiles(
       continue
     let bytes: ArrayBuffer
     try {
-      bytes = await window.folio.files.read(f.handle.id)
+      bytes = await window.papertidy.files.read(f.handle.id)
     } catch (err) {
       toast.error(`Couldn’t read “${f.handle.name}”`, {
         description: err instanceof Error ? err.message : String(err)
@@ -88,7 +88,7 @@ export async function attachFiles(
 
 /** Document > Add Attachment… */
 export async function chooseAttachments(commands: CommandBus, docId: string): Promise<void> {
-  const files = await window.folio.files.chooseAttachments('Attach Files')
+  const files = await window.papertidy.files.chooseAttachments('Attach Files')
   if (files.length > 0) await attachFiles(commands, docId, files)
 }
 
@@ -102,15 +102,15 @@ async function bytesOf(host: EngineHost, docId: string, a: AttachmentInfo): Prom
 export async function saveAttachment(host: EngineHost, docId: string, a: AttachmentInfo): Promise<void> {
   const bytes = await bytesOf(host, docId, a)
   if (!bytes) return
-  const target = await window.folio.files.chooseAttachmentPath(a.name)
+  const target = await window.papertidy.files.chooseAttachmentPath(a.name)
   if (!target) return
-  const r = await window.folio.files.writeBytesTo(target.id, bytes.slice().buffer)
+  const r = await window.papertidy.files.writeBytesTo(target.id, bytes.slice().buffer)
   if (r.ok) toast.success(`Saved “${target.name}”`)
   else toast.error('Couldn’t save the attachment', { description: r.message })
 }
 
 /**
- * Open (answer 2): a PDF opens in Folio as a new tab; other files open with
+ * Open (answer 2): a PDF opens in PaperTidy as a new tab; other files open with
  * their default app from a temporary copy, after asking; programs and
  * scripts never open (they can be saved).
  */
@@ -122,9 +122,9 @@ export async function openAttachment(
 ): Promise<void> {
   const isPdf = a.name.toLowerCase().endsWith('.pdf') || a.mime === 'application/pdf'
   if (!isPdf && !mayOpen(a.name)) {
-    toast.error(`Folio doesn’t open “${a.name}”`, {
+    toast.error(`PaperTidy doesn’t open “${a.name}”`, {
       description:
-        'Folio only opens documents, pictures, audio and video: other files can harm your computer. Save it instead, if you trust it.',
+        'PaperTidy only opens documents, pictures, audio and video: other files can harm your computer. Save it instead, if you trust it.',
       action: { label: 'Save…', onClick: () => void saveAttachment(host, docId, a) }
     })
     return
@@ -143,7 +143,7 @@ export async function openAttachment(
     ))
   )
     return
-  const r = await window.folio.files.openAttachment(a.name, bytes.slice().buffer)
+  const r = await window.papertidy.files.openAttachment(a.name, bytes.slice().buffer)
   if (!r.ok) toast.error(`Couldn’t open “${a.name}”`, { description: r.message })
 }
 

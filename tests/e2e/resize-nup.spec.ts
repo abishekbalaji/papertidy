@@ -14,7 +14,7 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
 }
 
 async function menu(id: string): Promise<void> {
@@ -26,13 +26,13 @@ async function menu(id: string): Promise<void> {
 /** The active document's page sizes in whole points. */
 const sizes = () =>
   win.evaluate(async () => {
-    const id = window.__folioTest?.activeDoc() ?? ''
-    const r = await window.__folioTest?.pageSizes(id)
+    const id = window.__papertidyTest?.activeDoc() ?? ''
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? r.value.map((s) => [Math.round(s.width), Math.round(s.height)]) : []
   })
 
 const undoLabel = () =>
-  win.evaluate(() => window.__folioTest?.edit(window.__folioTest.activeDoc() ?? '').undoLabel)
+  win.evaluate(() => window.__papertidyTest?.edit(window.__papertidyTest.activeDoc() ?? '').undoLabel)
 
 test('resize every page to A4, keeping each page’s orientation; one undo step', async () => {
   await open('mixedSizes')

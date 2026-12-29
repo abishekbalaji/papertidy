@@ -39,13 +39,13 @@ export function issuerText(id: DigitalId): string {
 export function useDigitalIds(): { list: DigitalIdList | null; reload: () => Promise<DigitalIdList> } {
   const [list, setList] = useState<DigitalIdList | null>(null)
   const reload = useCallback(async () => {
-    const l = await window.folio.identities.list()
+    const l = await window.papertidy.identities.list()
     setList(l)
     return l
   }, [])
   useEffect(() => {
     let live = true
-    void window.folio.identities.list().then((l) => {
+    void window.papertidy.identities.list().then((l) => {
       if (live) setList(l)
     })
     return () => {
@@ -82,8 +82,8 @@ function RememberBox({
         Remember the passphrase on this computer
         <span className="block text-xs text-muted-foreground">
           {canRemember
-            ? 'Stored encrypted with the system keychain. Otherwise Folio asks once per session.'
-            : 'This system has no keychain Folio can use, so Folio asks once per session.'}
+            ? 'Stored encrypted with the system keychain. Otherwise PaperTidy asks once per session.'
+            : 'This system has no keychain PaperTidy can use, so PaperTidy asks once per session.'}
         </span>
       </span>
     </label>
@@ -120,7 +120,7 @@ export function CreateIdDialog({
     setBusy(true)
     setError(null)
     try {
-      onDone(await window.folio.identities.create(spec))
+      onDone(await window.papertidy.identities.create(spec))
     } catch (e) {
       setError(ipcMessage(e))
       setBusy(false)
@@ -237,7 +237,7 @@ export function CreateIdDialog({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            At least {MIN_PASSPHRASE} characters. It protects the private key; Folio can’t recover it.
+            At least {MIN_PASSPHRASE} characters. It protects the private key; PaperTidy can’t recover it.
           </p>
           <RememberBox
             canRemember={canRemember}
@@ -266,7 +266,7 @@ export function CreateIdDialog({
 
 /**
  * Asks for a passphrase: to import a file (`fileName`), or to unlock an ID
- * Folio has (`id`). `check` sends it to main and resolves to an error text,
+ * PaperTidy has (`id`). `check` sends it to main and resolves to an error text,
  * or null when it worked.
  */
 export function PassphraseDialog({
@@ -374,7 +374,7 @@ export function useImportId(
   const [picked, setPicked] = useState<{ token: string; name: string } | null>(null)
   const start = async (): Promise<void> => {
     try {
-      const p = await window.folio.identities.pickFile()
+      const p = await window.papertidy.identities.pickFile()
       if (p) setPicked(p)
     } catch (e) {
       toast.error('Couldn’t read that file', { description: ipcMessage(e) })
@@ -388,7 +388,7 @@ export function useImportId(
       canRemember={canRemember}
       confirmLabel="Import"
       check={async (passphrase, remember) => {
-        const r = await window.folio.identities.import(picked.token, passphrase, remember)
+        const r = await window.papertidy.identities.import(picked.token, passphrase, remember)
         if (!r.ok) return IDENTITY_PROBLEM_TEXT[r.problem]
         imported.current = r.id
         return null
@@ -419,7 +419,7 @@ export function DigitalIdsSection(): React.JSX.Element {
 
   const exportCert = async (id: DigitalId): Promise<void> => {
     try {
-      const name = await window.folio.identities.exportCertificate(id.id)
+      const name = await window.papertidy.identities.exportCertificate(id.id)
       if (name)
         toast.success(`Saved ${name}`, { description: 'Give it to people who check your signatures.' })
     } catch (e) {
@@ -468,7 +468,7 @@ export function DigitalIdsSection(): React.JSX.Element {
                   size="sm"
                   data-testid="id-forget"
                   onClick={() => {
-                    void window.folio.identities.forget(id.id).then(reload)
+                    void window.papertidy.identities.forget(id.id).then(reload)
                   }}
                 >
                   Forget passphrase
@@ -537,8 +537,8 @@ export function DigitalIdsSection(): React.JSX.Element {
               <DialogTitle>Remove {removing.certificate.commonName}?</DialogTitle>
               <DialogDescription>
                 {removing.source === 'created'
-                  ? 'Folio made this ID and has the only copy of its private key. Documents you signed stay valid, but you can’t sign as this ID again.'
-                  : 'Folio’s copy is deleted; your original .p12 or .pfx file is not touched.'}
+                  ? 'PaperTidy made this ID and has the only copy of its private key. Documents you signed stay valid, but you can’t sign as this ID again.'
+                  : 'PaperTidy’s copy is deleted; your original .p12 or .pfx file is not touched.'}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -558,7 +558,7 @@ export function DigitalIdsSection(): React.JSX.Element {
                 onClick={() => {
                   const id = removing.id
                   setRemoving(null)
-                  void window.folio.identities.remove(id).then(reload)
+                  void window.papertidy.identities.remove(id).then(reload)
                 }}
               >
                 Remove

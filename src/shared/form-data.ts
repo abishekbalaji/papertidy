@@ -1,7 +1,7 @@
 import { childrenNamed, escapeXml, localName, parseXml, type XmlElement } from './xml'
 
 /**
- * Form data files (M6): JSON (Folio's own, simple), FDF and XFDF (Adobe's,
+ * Form data files (M6): JSON (PaperTidy's own, simple), FDF and XFDF (Adobe's,
  * ISO 32000 12.7.8 and XFDF 3.0). Field names are full names
  * ("address.city"). Check boxes and radio buttons hold a state ("Off" or
  * their on-value), written as a PDF name in FDF.
@@ -23,7 +23,7 @@ const MAX_ENTRIES = 100_000
 export function toJson(entries: readonly FormEntry[], source: string): string {
   const fields: Record<string, string | readonly string[]> = {}
   for (const e of entries) fields[e.name] = e.value
-  return `${JSON.stringify({ format: 'folio-form-data', version: 1, source, fields }, null, 2)}\n`
+  return `${JSON.stringify({ format: 'papertidy-form-data', version: 1, source, fields }, null, 2)}\n`
 }
 
 export function fromJson(text: string): FormEntry[] {

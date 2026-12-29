@@ -32,7 +32,7 @@ export async function runBates(
     await addPageText(host, docs, commands, docId, 'Bates', spec, 'Add Bates Numbers')
     return
   }
-  const folder = await window.folio.files.chooseFolder('Save Numbered Files')
+  const folder = await window.papertidy.files.chooseFolder('Save Numbered Files')
   if (!folder) return
   let fb: Uint8Array | undefined
   try {
@@ -56,7 +56,7 @@ export async function runBates(
         bytes = now.value.slice().buffer
       } else {
         try {
-          bytes = await window.folio.files.read(f.handle.id)
+          bytes = await window.papertidy.files.read(f.handle.id)
         } catch {
           return { ok: false as const, error: { code: 'UNKNOWN', message: `${name} couldn’t be read.` } }
         }
@@ -84,7 +84,7 @@ export async function runBates(
     else toast.error('Couldn’t number the files', { description: r.error.message })
     return
   }
-  const w = await window.folio.files.writeParts(folder.id, r.value.out)
+  const w = await window.papertidy.files.writeParts(folder.id, r.value.out)
   if (!w.ok) {
     if (w.cancelled) toast.message('Nothing was written.')
     else toast.error('Couldn’t write the files', { description: w.message })

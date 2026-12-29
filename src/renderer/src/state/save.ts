@@ -85,8 +85,8 @@ export class SaveController {
     const ask: SavePurpose =
       purpose === 'saveCopy' ? purpose : redacted ? 'saveRedacted' : optimized ? 'saveOptimized' : purpose
     const target = tab.untitled
-      ? await window.folio.files.chooseSavePath(null, ask, tab.handle.name)
-      : await window.folio.files.chooseSavePath(tab.handle.id, ask)
+      ? await window.papertidy.files.chooseSavePath(null, ask, tab.handle.name)
+      : await window.papertidy.files.chooseSavePath(tab.handle.id, ask)
     if (!target) return false
     const how = { backup: !redacted, redacted, optimized }
     if (!tab.untitled && target.id === tab.handle.id) {
@@ -127,8 +127,8 @@ export class SaveController {
     // Placed (visual) signatures become page content first, as on any save (M7).
     if (!(await this.flattenFirst(tabId))) return false
     const where = tab.untitled
-      ? await window.folio.files.chooseSavePath(null, 'saveAs', tab.handle.name)
-      : await window.folio.files.chooseSavePath(tab.handle.id, 'saveAs')
+      ? await window.papertidy.files.chooseSavePath(null, 'saveAs', tab.handle.name)
+      : await window.papertidy.files.chooseSavePath(tab.handle.id, 'saveAs')
     if (!where) return false
     const other = this.docs.tabByHandle(where.id)
     if (other && other.id !== tabId) {
@@ -148,7 +148,7 @@ export class SaveController {
       if (!prepared.ok) return fail(prepared.error.message)
       let signed: ArrayBuffer | null
       try {
-        signed = await window.folio.signing.sign(
+        signed = await window.papertidy.signing.sign(
           identity,
           prepared.value.buffer as ArrayBuffer,
           details.signingTime
@@ -157,7 +157,7 @@ export class SaveController {
         return fail(ipcMessage(e))
       }
       if (!signed) return fail('Enter the Digital ID’s passphrase first.')
-      const res = await window.folio.files.save(where.id, signed)
+      const res = await window.papertidy.files.save(where.id, signed)
       if (!res.ok) return fail(res.message)
       this.docs.setHandle(tabId, res.handle)
       this.docs.setBytes(tabId, signed)
@@ -215,7 +215,11 @@ export class SaveController {
         if (!flat.ok) return fail(flat.message)
         bytes = flat.bytes
       }
-      const res = await window.folio.files.save(target.id, bytes, how.backup ? undefined : { backup: false })
+      const res = await window.papertidy.files.save(
+        target.id,
+        bytes,
+        how.backup ? undefined : { backup: false }
+      )
       if (!res.ok) return fail(res.message)
       if (adopt) {
         const state = await this.host.markSaved(tabId, out.value.position)

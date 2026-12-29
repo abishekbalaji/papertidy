@@ -15,8 +15,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -28,7 +28,7 @@ async function menu(id: string): Promise<void> {
 /** "Organizer page N" → N, other pages 0. */
 const order = () =>
   win.evaluate(async (id) => {
-    const t = window.__folioTest
+    const t = window.__papertidyTest
     const sizes = await t?.pageSizes(id)
     const n = sizes?.ok ? sizes.value.length : 0
     const out: number[] = Array<number>(n).fill(0)
@@ -53,11 +53,11 @@ test('Insert Pages from File: chosen pages go where asked, as one undo step', as
   await dlg.getByRole('button', { name: 'Insert' }).click()
   await expect(win.getByText('Inserted 2 pages from organizer.pdf')).toBeVisible()
   await expect.poll(order).toEqual([0, 0, 4, 1])
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Insert Pages')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Insert Pages')
   // The viewer shows the first inserted page.
   await expect(win.getByTestId('page-indicator')).toHaveText('3 / 4')
   // The source didn't become a recent file.
-  const recent = await win.evaluate(() => window.folio.recent.list())
+  const recent = await win.evaluate(() => window.papertidy.recent.list())
   expect(recent.map((r) => r.name)).not.toContain('organizer.pdf')
   await win.getByTestId('viewer-scroll').focus()
   await win.keyboard.press('Control+Z')

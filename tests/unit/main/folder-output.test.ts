@@ -43,7 +43,7 @@ describe('split output files (M5)', () => {
   })
 
   it('finds existing files and writes atomically', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'folio-parts-'))
+    const dir = mkdtempSync(join(tmpdir(), 'papertidy-parts-'))
     writeFileSync(join(dir, 'b.pdf'), 'old')
     expect(await existingNames(dir, ['a.pdf', 'b.pdf'])).toEqual(['b.pdf'])
     const files = parseOutputFiles([

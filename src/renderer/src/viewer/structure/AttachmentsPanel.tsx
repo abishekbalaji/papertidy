@@ -75,7 +75,7 @@ export function AttachmentsPanel({
         void (async () => {
           const picked = []
           for (const f of Array.from(e.dataTransfer.files)) {
-            const p = await window.folio.files.grantDroppedAttachment(f)
+            const p = await window.papertidy.files.grantDroppedAttachment(f)
             if (p) picked.push(p)
             else
               toast.error(`Can’t attach “${f.name}”`, {

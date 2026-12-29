@@ -8,7 +8,7 @@ let app: ElectronApplication
 let win: Page
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-snap-'), 'doc.pdf')
+  const path = join(makeTempDir('papertidy-snap-'), 'doc.pdf')
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -18,8 +18,8 @@ async function open(path: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 test.afterEach(async () => {
@@ -34,7 +34,7 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function rotate(docId: string): Promise<void> {
   const before = (await edit(docId))?.version ?? 0
@@ -45,7 +45,7 @@ async function rotate(docId: string): Promise<void> {
 /** The snapshot files of the running app (main's temp folder for this process). */
 async function snapshotFiles(): Promise<string[]> {
   const dir = await app.evaluate(({ app: electronApp }) =>
-    [electronApp.getPath('temp'), 'folio-snapshots', String(process.pid)].join('/')
+    [electronApp.getPath('temp'), 'papertidy-snapshots', String(process.pid)].join('/')
   )
   return existsSync(dir) ? readdirSync(dir) : []
 }
@@ -62,7 +62,7 @@ test('a destructive operation can be undone and redone; the history before it is
   await expect(page0Blank()).toHaveCount(0)
   await rotate(docId)
 
-  const r = await win.evaluate((id) => window.__folioTest?.clearPage(id, 0), docId)
+  const r = await win.evaluate((id) => window.__papertidyTest?.clearPage(id, 0), docId)
   expect(r).toMatchObject({ ok: true, value: { canUndo: true, undoLabel: 'Clear Page', dirty: true } })
   await expect(page0Blank()).toBeVisible()
   expect(await snapshotFiles()).toHaveLength(2)
@@ -102,7 +102,7 @@ test('undoing an operation on a saved document makes it clean; Save writes the o
   const path = copyOf('simple')
   const original = readFileSync(path)
   const docId = await open(path)
-  await win.evaluate((id) => window.__folioTest?.clearPage(id, 0), docId)
+  await win.evaluate((id) => window.__papertidyTest?.clearPage(id, 0), docId)
   expect(await edit(docId)).toMatchObject({ dirty: true })
   await key('Control+Z')
   await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)
@@ -114,7 +114,7 @@ test('undoing an operation on a saved document makes it clean; Save writes the o
   expect(readFileSync(path).equals(original)).toBe(false)
   const hits = await win.evaluate(
     async (bytes) => {
-      const hooks = window.__folioTest
+      const hooks = window.__papertidyTest
       if (!hooks) return null
       const opened = await hooks.open('inspect', new Uint8Array(bytes).buffer)
       if (!opened.ok) return null
@@ -134,7 +134,7 @@ test('undoing an operation on a saved document makes it clean; Save writes the o
 
 test('closing the tab deletes its snapshots', async () => {
   const docId = await open(copyOf('simple'))
-  await win.evaluate((id) => window.__folioTest?.clearPage(id, 0), docId)
+  await win.evaluate((id) => window.__papertidyTest?.clearPage(id, 0), docId)
   expect(await snapshotFiles()).toHaveLength(2)
   await menu('file-close-tab') // the launcher answers Don't Save
   await expect(win.getByTestId('tab')).toHaveCount(0)
@@ -145,7 +145,7 @@ test('a long operation shows progress and can be cancelled; nothing changes', as
   const docId = await open(copyOf('simple'))
   const version = (await edit(docId))?.version
   await win.evaluate((id) => {
-    void window.__folioTest?.clearPage(id, 0, 10_000)
+    void window.__papertidyTest?.clearPage(id, 0, 10_000)
   }, docId)
   await expect(win.getByText('Clear Page…')).toBeVisible()
   await win.getByRole('button', { name: 'Cancel' }).click()

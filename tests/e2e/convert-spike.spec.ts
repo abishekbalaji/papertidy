@@ -18,7 +18,7 @@ test.afterEach(async () => {
 })
 
 test('S66 a local HTML file to PDF: scripts don’t run, remote resources aren’t fetched, local ones are', async () => {
-  const dir = makeTempDir('folio-e2e-html-')
+  const dir = makeTempDir('papertidy-e2e-html-')
   copyFileSync(join(GENERATED_DIR, 'images', 'sample.png'), join(dir, 'local.png'))
   writeFileSync(
     join(dir, 'page.html'),
@@ -33,7 +33,7 @@ test('S66 a local HTML file to PDF: scripts don’t run, remote resources aren�
   win = await app.firstWindow()
   const r = await app.evaluate(
     async ({ BrowserWindow, session }, file) => {
-      const ses = session.fromPartition(`folio-convert-${Date.now()}`)
+      const ses = session.fromPartition(`papertidy-convert-${Date.now()}`)
       const blocked: string[] = []
       ses.webRequest.onBeforeRequest((details, cb) => {
         const ok = details.url.startsWith('file:')
@@ -87,7 +87,7 @@ test('S66 a local HTML file to PDF: scripts don’t run, remote resources aren�
 test('S67 Chromium decodes WebP to pixels and encodes pixels as WebP', async () => {
   app = await launchApp()
   win = await app.firstWindow()
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
   const webp = Array.from(readFileSync(join(__dirname, '../fixtures/images/sample.webp')))
   const r = await win.evaluate(async (bytes) => {
     const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/webp' }))

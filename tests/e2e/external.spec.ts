@@ -12,7 +12,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-ext-'), 'doc.pdf')
+  const path = join(makeTempDir('papertidy-ext-'), 'doc.pdf')
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -22,8 +22,8 @@ async function open(path: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -34,7 +34,7 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function rotate(docId: string): Promise<void> {
   const before = (await edit(docId))?.version ?? 0
@@ -58,7 +58,7 @@ test('a file changed by another program offers Reload; reloading shows the new c
   await expect(win.getByText('Reloaded doc.pdf')).toBeVisible()
 })
 
-test('Folio’s own saves are not reported as outside changes', async () => {
+test('PaperTidy’s own saves are not reported as outside changes', async () => {
   const path = copyOf('simple')
   const docId = await open(path)
   await rotate(docId)
@@ -73,7 +73,7 @@ test('with unsaved changes it asks first: Keep keeps them, Reload discards them'
   const docId = await open(path)
   await rotate(docId)
 
-  await stubMessageBox(app, 1) // Keep Folio's version
+  await stubMessageBox(app, 1) // Keep PaperTidy's version
   replaceExternally(path)
   await expect
     .poll(async () => (await shownMessages(app)).join('\n'), { timeout: 8000 })

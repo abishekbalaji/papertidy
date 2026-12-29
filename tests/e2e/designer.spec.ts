@@ -15,8 +15,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -33,7 +33,7 @@ async function prepareForm(): Promise<void> {
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? -1
       const still = z === last
       last = z
       return still
@@ -43,7 +43,7 @@ async function prepareForm(): Promise<void> {
 
 const fields = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageFields(id, 0)
+    const r = await window.__papertidyTest?.pageFields(id, 0)
     return r?.ok ? r.value : []
   }, doc)
 
@@ -78,7 +78,7 @@ test('draw a text field, name it, make it required; then fill it', async () => {
   await props.getByTestId('fp-size').fill('14')
   await props.getByTestId('fp-size').press('Enter')
   await expect.poll(async () => (await fields())[0]?.fontSize).toBe(14)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Change Field')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Change Field')
   // Done: the field fills like any other.
   await win.getByRole('button', { name: 'Done' }).click()
   await expect(win.getByTestId('form-toolbar')).toBeHidden()
@@ -111,5 +111,5 @@ test('radio buttons join the selected group; a dropdown gets its options; Delete
   await win.locator('[data-testid="design-field"]').first().click()
   await win.keyboard.press('Delete')
   await expect.poll(async () => (await fields()).length).toBe(2)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Delete Field')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Delete Field')
 })

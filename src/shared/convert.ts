@@ -44,14 +44,14 @@ export const MUPDF_IMAGE_TYPES = [
   'bmp',
   'gif'
 ] as const
-/** File extensions Chromium decodes for Folio (MuPDF can't). */
+/** File extensions Chromium decodes for PaperTidy (MuPDF can't). */
 export const BROWSER_IMAGE_TYPES = ['webp'] as const
 
 export const MAX_BLANK_PAGES = 500
 
 /**
  * What reads an image, by its first bytes: MuPDF (PNG, JPEG, JPEG 2000,
- * TIFF, BMP, GIF), the browser (WebP), or nothing Folio knows (null).
+ * TIFF, BMP, GIF), the browser (WebP), or nothing PaperTidy knows (null).
  */
 export function sniffImage(b: Uint8Array): 'mupdf' | 'browser' | null {
   const at = (i: number): number => b[i] ?? -1
@@ -110,7 +110,7 @@ export const DEFAULT_HTML_PDF: HtmlPdfOptions = {
   background: true
 }
 
-/** An address Folio may load for Create PDF from Web Page: http or https only. Null when it isn't one. */
+/** An address PaperTidy may load for Create PDF from Web Page: http or https only. Null when it isn't one. */
 export function webAddress(input: string): string | null {
   const t = input.trim()
   if (t === '') return null

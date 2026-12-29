@@ -5,7 +5,7 @@ import type { FixtureEntry } from './manifest'
 
 /**
  * Document properties (M13):
- * - `properties.pdf`: full Info and an XMP packet (with properties Folio
+ * - `properties.pdf`: full Info and an XMP packet (with properties PaperTidy
  *   doesn't own, and one in attribute form), tagged, fonts embedded in a
  *   subset / embedded whole / not embedded / inside a form, and pages of
  *   Letter, A4 and A4 landscape.
@@ -99,7 +99,7 @@ function properties(mupdf: MupdfModule): Fixture {
       bytes: doc.saveToBuffer('compress').asUint8Array().slice(),
       entry: {
         description:
-          'Full Info and XMP (with properties Folio doesn’t own, one in attribute form), tagged; Helvetica (embedded by MuPDF), Times-Roman not embedded, Times-Bold embedded as a subset CID font, a font inside a form; Letter, Letter, A4, A4 landscape (M13)',
+          'Full Info and XMP (with properties PaperTidy doesn’t own, one in attribute form), tagged; Helvetica (embedded by MuPDF), Times-Roman not embedded, Times-Bold embedded as a subset CID font, a font inside a form; Letter, Letter, A4, A4 landscape (M13)',
         pageCount: 4,
         expect: { info: PROPERTIES_INFO }
       }

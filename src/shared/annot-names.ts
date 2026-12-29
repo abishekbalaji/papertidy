@@ -1,4 +1,4 @@
-/** What Folio calls each annotation type (menus, tooltips, the sidebar). */
+/** What PaperTidy calls each annotation type (menus, tooltips, the sidebar). */
 const TYPE_NAMES: Record<string, string> = {
   Text: 'Note',
   FreeText: 'Text Box',

@@ -1,5 +1,5 @@
 // Printing (M17, D-040): options, paper and the layout of each page on a
-// sheet. Folio lays sheets out itself, so mixed page sizes don't matter to
+// sheet. PaperTidy lays sheets out itself, so mixed page sizes don't matter to
 // the printer: every sheet is the chosen paper.
 
 export type PrintPaper = 'Letter' | 'Legal' | 'Tabloid' | 'A3' | 'A4' | 'A5'

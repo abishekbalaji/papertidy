@@ -2,7 +2,7 @@ import type * as Mupdf from 'mupdf'
 import type { LayerInfo } from '@shared/structure'
 
 /**
- * Layers (optional content groups, M16, D-039). Folio's toggles are view
+ * Layers (optional content groups, M16, D-039). PaperTidy's toggles are view
  * state: `setLayerVisible` changes renders, but it isn't journalled, doesn't
  * make the document unsaved and isn't saved (S72). MuPDF numbers layers in
  * reverse /OCGs order (S72), so names and order come from the document's

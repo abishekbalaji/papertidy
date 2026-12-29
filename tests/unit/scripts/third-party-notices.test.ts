@@ -33,7 +33,7 @@ describe('third-party notices (M20)', () => {
   })
 
   it('reads LICENSE, LICENCE.md, COPYING… from a package folder; nothing when there is none', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'folio-lic-'))
+    const dir = mkdtempSync(join(tmpdir(), 'papertidy-lic-'))
     expect(licenseText(dir)).toBe('')
     writeFileSync(join(dir, 'LICENSE.md'), 'The MIT License\r\nCopyright\r\n')
     writeFileSync(join(dir, 'README.md'), 'not this')

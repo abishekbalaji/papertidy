@@ -53,19 +53,20 @@ export function FormBar({
     >
       {pure ? (
         <span data-testid="form-bar-xfa">
-          This form uses XFA, which Folio can’t show or fill. Open it in Adobe Acrobat to fill it in.
+          This form uses XFA, which PaperTidy can’t show or fill. Open it in Adobe Acrobat to fill it in.
         </span>
       ) : (
         <>
           <span>This document has form fields.</span>
           {info.scripts && (
             <span data-testid="form-bar-scripts" className="text-muted-foreground">
-              It has scripts (calculations, checks) that Folio never runs: type values as they should appear.
+              It has scripts (calculations, checks) that PaperTidy never runs: type values as they should
+              appear.
             </span>
           )}
           {info.xfa === 'hybrid' && (
             <span data-testid="form-bar-xfa" className="text-muted-foreground">
-              It also has an XFA version. Folio fills the standard form; your first change removes the XFA
+              It also has an XFA version. PaperTidy fills the standard form; your first change removes the XFA
               part, so other apps show what you typed.
             </span>
           )}

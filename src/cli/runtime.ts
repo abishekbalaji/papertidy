@@ -9,7 +9,7 @@ import { exposeStackPointer } from '@shared/wasm-guard'
 /**
  * The CLI's files (M18, D-041): the bundle sits in a folder with MuPDF's
  * WASM, Tesseract's worker and models, the fonts. In development
- * (`pnpm folio`, run from source) they come from node_modules.
+ * (`pnpm papertidy`, run from source) they come from node_modules.
  */
 export const HERE = dirname(fileURLToPath(import.meta.url))
 

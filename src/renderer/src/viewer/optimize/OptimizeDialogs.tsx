@@ -161,7 +161,7 @@ function OptimizeDialog({
   }
   const run = async (): Promise<void> => {
     optimizeDialogs.close()
-    await window.folio.settings.update({ optimize: choice })
+    await window.papertidy.settings.update({ optimize: choice })
     await runOptimize(render.host, docs, commands, docId, optionsFor(choice))
   }
   return (
@@ -186,7 +186,9 @@ function OptimizeDialog({
           </p>
         )}
         {breakdown === 'failed' && (
-          <p className="text-sm text-muted-foreground">Folio couldn’t measure what the file is made of.</p>
+          <p className="text-sm text-muted-foreground">
+            PaperTidy couldn’t measure what the file is made of.
+          </p>
         )}
         {breakdown && breakdown !== 'failed' && <Breakdown b={breakdown} testId="optimize-breakdown" />}
         <fieldset className="flex flex-col gap-1.5">
@@ -267,7 +269,7 @@ function OptimizeDialog({
         )}
         <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
           You can undo this until you save. Saving suggests a new file (“name_optimized.pdf”); the original is
-          never replaced unless you choose it. Folio never makes a file larger.
+          never replaced unless you choose it. PaperTidy never makes a file larger.
         </p>
         <DialogFooter>
           <Button
@@ -310,7 +312,7 @@ function ReportDialog({
       <DialogContent data-testid="optimize-report" className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {report.smaller ? 'File Size Reduced' : 'Already as Small as Folio Can Make It'}
+            {report.smaller ? 'File Size Reduced' : 'Already as Small as PaperTidy Can Make It'}
           </DialogTitle>
           <DialogDescription data-testid="optimize-report-summary">
             {report.smaller

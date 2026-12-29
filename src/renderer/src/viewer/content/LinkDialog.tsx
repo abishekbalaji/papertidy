@@ -138,7 +138,8 @@ export function LinkDialog({
           />
           {state.target?.kind === 'other' && (
             <p className="text-xs text-muted-foreground">
-              This link goes somewhere Folio can’t show (a named place or another file); saving replaces it.
+              This link goes somewhere PaperTidy can’t show (a named place or another file); saving replaces
+              it.
             </p>
           )}
           {error && (

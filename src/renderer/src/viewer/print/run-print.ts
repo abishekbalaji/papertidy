@@ -58,9 +58,9 @@ export async function runPrint(
   // Set inside the job (a holder: TypeScript doesn't see the closure's write).
   const seen = { lowRes: false }
   const r = await withProgress('Preparing pages…', async (signal, report): Promise<EngineResult<null>> => {
-    const job = await window.folio.print.begin()
+    const job = await window.papertidy.print.begin()
     const stop = (): void => {
-      void window.folio.print.cancel(job)
+      void window.papertidy.print.cancel(job)
     }
     signal.addEventListener('abort', stop)
     try {
@@ -80,7 +80,7 @@ export async function runPrint(
           })
           if (!out.ok) return out
           const p = out.value
-          await window.folio.print.page(
+          await window.papertidy.print.page(
             job,
             k,
             p.kind,
@@ -97,7 +97,7 @@ export async function runPrint(
       }
       if (signal.aborted) return CANCELLED
       report(system ? 'Opening the print dialog…' : 'Sending to the printer…')
-      const sent = await window.folio.print.run(job, options, system)
+      const sent = await window.papertidy.print.run(job, options, system)
       if (sent.ok) return { ok: true, value: null }
       return sent.cancelled ? CANCELLED : { ok: false, error: { code: 'UNKNOWN', message: sent.message } }
     } finally {

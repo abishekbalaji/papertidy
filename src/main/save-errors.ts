@@ -12,7 +12,10 @@ export function describeSaveError(err: unknown): { code: SaveErrorCode; message:
       }
     case 'EACCES':
     case 'EROFS':
-      return { code: 'NO_PERMISSION', message: "Folio doesn't have permission to write to this location." }
+      return {
+        code: 'NO_PERMISSION',
+        message: "PaperTidy doesn't have permission to write to this location."
+      }
     case 'ENOSPC':
       return { code: 'NO_SPACE', message: 'The disk is full.' }
     default:

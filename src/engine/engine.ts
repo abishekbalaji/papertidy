@@ -499,7 +499,7 @@ export class Engine {
     }
   }
 
-  /** The content Folio added to a page (M8). */
+  /** The content PaperTidy added to a page (M8). */
   contentObjects(docId: string, pageIndex: number): EngineResult<ContentObjectInfo[]> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
@@ -558,7 +558,7 @@ export class Engine {
     }
   }
 
-  /** How many of Folio's signatures the document holds (M7: flatten on save). */
+  /** How many of PaperTidy's signatures the document holds (M7: flatten on save). */
   signatureCount(docId: string): EngineResult<number> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')
@@ -794,7 +794,7 @@ export class Engine {
     return ok(out)
   }
 
-  /** The annotations of one page (M4), Folio's model of them. */
+  /** The annotations of one page (M4), PaperTidy's model of them. */
   pageAnnotations(docId: string, pageIndex: number): EngineResult<AnnotInfo[]> {
     const d = this.docs.get(docId)
     if (!d) return fail('NO_SUCH_DOCUMENT')

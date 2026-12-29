@@ -24,7 +24,10 @@ export function activateTarget(docId: string, target: LinkTarget): void {
     case 'uri': {
       const url = openableExternalUrl(target.uri)
       if (url) useLinkPrompt.setState({ url })
-      else toast.error('This link can’t be opened.', { description: 'Folio only opens web and email links.' })
+      else
+        toast.error('This link can’t be opened.', {
+          description: 'PaperTidy only opens web and email links.'
+        })
     }
   }
 }
@@ -32,7 +35,7 @@ export function activateTarget(docId: string, target: LinkTarget): void {
 export async function confirmOpenExternal(): Promise<void> {
   const { url } = useLinkPrompt.getState()
   useLinkPrompt.setState({ url: null })
-  if (url && !(await window.folio.shell.openExternal(url))) toast.error('This link can’t be opened.')
+  if (url && !(await window.papertidy.shell.openExternal(url))) toast.error('This link can’t be opened.')
 }
 
 export function cancelOpenExternal(): void {

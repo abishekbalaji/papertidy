@@ -107,8 +107,8 @@ class IpcArgError extends Error {}
 
 const PDF_FILTERS = [{ name: 'PDF documents', extensions: ['pdf'] }]
 
-/** FOLIO_SOFFICE (a program to run instead of LibreOffice) counts only under test. */
-const OFFICE_ENV: NodeJS.ProcessEnv = underTest ? process.env : { ...process.env, FOLIO_SOFFICE: '' }
+/** PAPERTIDY_SOFFICE (a program to run instead of LibreOffice) counts only under test. */
+const OFFICE_ENV: NodeJS.ProcessEnv = underTest ? process.env : { ...process.env, PAPERTIDY_SOFFICE: '' }
 
 export function registerIpcHandlers(deps: IpcDeps): void {
   const { grants, recent, settings } = deps
@@ -183,9 +183,9 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const dir = folders.get(expectString(folderId))
     if (!dir) return { ok: false, message: 'Choose the output folder again.' }
     const n = expectString(name)
-    if (!isPlainPdfName(n)) return { ok: false, message: 'Folio couldn’t name the file.' }
+    if (!isPlainPdfName(n)) return { ok: false, message: 'PaperTidy couldn’t name the file.' }
     const target = join(dir, n)
-    // Rule 1: an output never replaces a file Folio was given (an input, an open document).
+    // Rule 1: an output never replaces a file PaperTidy was given (an input, an open document).
     if (grants.has(target)) return { ok: false, message: 'The output would replace an input file: refused.' }
     if (replace !== true && (await existingNames(dir, [n])).length > 0)
       return { ok: false, message: `${n} already exists in the output folder.` }
@@ -199,7 +199,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('batch:writeLog', async (_e, folderId, text, which) => {
     const dir = folders.get(expectString(folderId))
     if (!dir) return undefined
-    const name = which === 'watch' ? 'folio-watch-log.txt' : 'folio-batch-log.txt'
+    const name = which === 'watch' ? 'papertidy-watch-log.txt' : 'papertidy-batch-log.txt'
     await writeFileAtomic(join(dir, name), new TextEncoder().encode(expectString(text)), {
       keepBackup: false
     })
@@ -259,7 +259,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const dir = folders.get(expectString(folderId))
     if (!dir) return { ok: false, cancelled: false, message: 'Choose the folder again.' }
     const parts = parseOutputFiles(files)
-    if (!parts) return { ok: false, cancelled: false, message: 'Folio couldn’t name the files.' }
+    if (!parts) return { ok: false, cancelled: false, message: 'PaperTidy couldn’t name the files.' }
     const existing = await existingNames(
       dir,
       parts.map((p) => p.name)
@@ -389,7 +389,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const opts: OpenDialogOptions = {
       title: 'Import an Action',
       properties: ['openFile'],
-      filters: [{ name: 'Folio Actions', extensions: ['json'] }]
+      filters: [{ name: 'PaperTidy Actions', extensions: ['json'] }]
     }
     const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     const path = res.filePaths[0]
@@ -397,7 +397,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const st = await fsp.stat(path)
     if (st.size > 20 * 1024 * 1024) return { error: 'That file is too large to be an Action.' }
     const a = readActionFile(await fsp.readFile(path, 'utf8'))
-    if (!a) return { error: 'That file isn’t a Folio Action (or a step in it is out of range).' }
+    if (!a) return { error: 'That file isn’t a PaperTidy Action (or a step in it is out of range).' }
     // A new id: importing never replaces an Action already here.
     return {
       action: await deps.actions.save({ ...a, id: `a${randomUUID().replace(/-/g, '').slice(0, 12)}` })
@@ -410,7 +410,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const opts: SaveDialogOptions = {
       title: 'Export Action',
       defaultPath: `${safeFileName(a.name)}${ACTION_FILE_EXTENSION}`,
-      filters: [{ name: 'Folio Actions', extensions: ['json'] }]
+      filters: [{ name: 'PaperTidy Actions', extensions: ['json'] }]
     }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return { ok: false, message: '' }
@@ -484,7 +484,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const h = grants.get(expectString(fileId))
     const ext = h ? extname(h.path).slice(1).toLowerCase() : ''
     if (!h || !(OFFICE_EXTENSIONS as readonly string[]).includes(ext))
-      return { ok: false, cancelled: false, message: 'Not an Office document Folio can convert.' }
+      return { ok: false, cancelled: false, message: 'Not an Office document PaperTidy can convert.' }
     const soffice = await findSoffice(OFFICE_ENV)
     if (!soffice)
       return {
@@ -543,7 +543,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
 
   handle('files:read', async (_e, id) => {
     const h = grants.get(expectString(id))
-    if (!h) throw new Error('File was not opened through Folio')
+    if (!h) throw new Error('File was not opened through PaperTidy')
     const buf = await fsp.readFile(h.path)
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   })
@@ -555,7 +555,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   })
   handle('files:save', async (_e, id, bytes, opts) => {
     const h = grants.get(expectString(id))
-    if (!h) return { ok: false, code: 'NOT_GRANTED', message: 'File was not opened through Folio' }
+    if (!h) return { ok: false, code: 'NOT_GRANTED', message: 'File was not opened through PaperTidy' }
     const backup = !(
       opts !== null &&
       typeof opts === 'object' &&
@@ -617,9 +617,9 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       title: 'File changed',
       message: `“${expectString(name).slice(0, 200)}” was changed by another program.`,
       detail:
-        'Reload it to see those changes. Your unsaved changes in Folio will be lost. ' +
-        'Or keep Folio’s version; saving it will replace the other changes.',
-      buttons: ['Reload', 'Keep Folio’s Version'],
+        'Reload it to see those changes. Your unsaved changes in PaperTidy will be lost. ' +
+        'Or keep PaperTidy’s version; saving it will replace the other changes.',
+      buttons: ['Reload', 'Keep PaperTidy’s Version'],
       defaultId: 1,
       cancelId: 1,
       noLink: true
@@ -640,8 +640,8 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       message: `“${expectString(name).slice(0, 200)}” is signed. ${what} will invalidate ${n}.`,
       detail:
         rewrite === true
-          ? 'This rewrites the whole file, so the signatures will no longer verify in Folio, Acrobat or anywhere else.'
-          : 'The signatures will still verify, but Folio, Acrobat and other apps will report that the pages changed after signing.',
+          ? 'This rewrites the whole file, so the signatures will no longer verify in PaperTidy, Acrobat or anywhere else.'
+          : 'The signatures will still verify, but PaperTidy, Acrobat and other apps will report that the pages changed after signing.',
       buttons: [`${what} Anyway`, 'Cancel'],
       defaultId: 1,
       cancelId: 1,
@@ -689,7 +689,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   handle('fonts:read', async (_e, path) => {
     const p = expectString(path)
     const known = (await listFonts()).some((f) => f.path === p && f.embeddable)
-    if (!known) throw new IpcArgError('Not a font Folio may use')
+    if (!known) throw new IpcArgError('Not a font PaperTidy may use')
     const st = await fsp.stat(p)
     if (st.size > MAX_FONT_BYTES) throw new IpcArgError('That font file is too large')
     const buf = await fsp.readFile(p)
@@ -862,7 +862,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       return undefined
     }
     const h = grants.get(fileId)
-    if (!h) throw new IpcArgError('File was not opened through Folio')
+    if (!h) throw new IpcArgError('File was not opened through PaperTidy')
     await deps.recovery.write(h.path, new Uint8Array(expectArrayBuffer(bytes)))
     return undefined
   })
@@ -1026,7 +1026,10 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const safe = safeFileName(expectString(name))
     // Checked again here: the renderer's word isn't enough to run something.
     if (!mayOpen(safe))
-      return { ok: false, message: 'Folio only opens documents, pictures, audio and video. Save it instead.' }
+      return {
+        ok: false,
+        message: 'PaperTidy only opens documents, pictures, audio and video. Save it instead.'
+      }
     const path = await attachmentTemp.write(safe, new Uint8Array(expectArrayBuffer(bytes)))
     const err = await shell.openPath(path)
     return err ? { ok: false, message: err } : { ok: true }
@@ -1183,7 +1186,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
 
   async function saveTo(h: FileHandle, bytes: ArrayBuffer, backup = true): Promise<SaveResult> {
     try {
-      // Folio's own write: not an outside change.
+      // PaperTidy's own write: not an outside change.
       const { backupPath } = await deps.watcher.writing(h.path, () =>
         writeFileAtomic(h.path, new Uint8Array(bytes), {
           keepBackup: backup && settings.get().keepBackupOnSave

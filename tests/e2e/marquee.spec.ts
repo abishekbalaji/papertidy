@@ -32,7 +32,7 @@ test('a marquee selects the annotations it touches; Shift adds; a click clears',
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
   await app.evaluate(({ Menu }) => {
     ;(Menu.getApplicationMenu()?.getMenuItemById('view-zoom-fit-page')?.click as () => void)()
   })
@@ -51,7 +51,7 @@ test('a marquee selects the annotations it touches; Shift adds; a click clears',
   await expect(win.locator('[data-testid="annot"]')).toHaveCount(4)
   await win.getByTestId('tool-select').click()
   const selected = async (): Promise<number> =>
-    ((await win.evaluate(() => window.__folioTest?.annotSelection())) ?? { ids: [] }).ids.length
+    ((await win.evaluate(() => window.__papertidyTest?.annotSelection())) ?? { ids: [] }).ids.length
 
   // The left column: two of four.
   const start = await at(0.15, 0.55)

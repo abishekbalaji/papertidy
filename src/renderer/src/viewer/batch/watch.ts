@@ -60,13 +60,15 @@ function note(cfg: WatchConfig, line: Omit<WatchLine, 'time'>, where: string): v
   logText += `${new Date().toISOString()}  ${line.ok ? 'OK    ' : 'FAILED'}  ${where}${
     line.ok ? ` → ${line.detail}` : `: ${line.detail}`
   }\n`
-  void window.folio.batch.writeLog(cfg.output.id, logText, 'watch')
+  void window.papertidy.batch.writeLog(cfg.output.id, logText, 'watch')
 }
 
 /** The first of name, name (2), … that isn't in the output folder yet. */
 async function freeName(outputId: string, name: string): Promise<string | null> {
   const candidates = [name, ...Array.from({ length: 49 }, (_, i) => numberedName(name, i + 2))]
-  const taken = new Set((await window.folio.batch.existing(outputId, candidates)).map((n) => n.toLowerCase()))
+  const taken = new Set(
+    (await window.papertidy.batch.existing(outputId, candidates)).map((n) => n.toLowerCase())
+  )
   return candidates.find((c) => !taken.has(c.toLowerCase())) ?? null
 }
 
@@ -81,7 +83,7 @@ async function drain(host: EngineHost): Promise<void> {
       useWatch.setState({ working: file.handle.name, waiting: queue.length })
       count++
       try {
-        const bytes = new Uint8Array(await window.folio.files.read(file.handle.id))
+        const bytes = new Uint8Array(await window.papertidy.files.read(file.handle.id))
         const date = today()
         const r = await processFile(
           host,
@@ -105,7 +107,7 @@ async function drain(host: EngineHost): Promise<void> {
         })
         const name = await freeName(cfg.output.id, wanted)
         if (!name) throw new Error(`${wanted} and its numbered copies already exist.`)
-        const w = await window.folio.batch.write(cfg.output.id, name, r.bytes.slice().buffer, false)
+        const w = await window.papertidy.batch.write(cfg.output.id, name, r.bytes.slice().buffer, false)
         if (!w.ok) throw new Error(w.message)
         note(cfg, { name: file.handle.name, ok: true, detail: w.name }, file.where)
       } catch (err) {
@@ -121,9 +123,9 @@ async function drain(host: EngineHost): Promise<void> {
 }
 
 /**
- * The watch folder (M18, D-041): while Folio is open, each PDF that lands in
+ * The watch folder (M18, D-041): while PaperTidy is open, each PDF that lands in
  * the watched folder and stops changing runs through the Action, one at a
- * time, into the output folder; folio-watch-log.txt there records each file.
+ * time, into the output folder; papertidy-watch-log.txt there records each file.
  */
 export const watchFolder = {
   open(): void {
@@ -137,14 +139,14 @@ export const watchFolder = {
     queue = []
     count = 0
     bates = null
-    logText = `Folio watch folder: ${cfg.action.name}\nSteps: ${cfg.action.steps.map(stepLabel).join(' → ')}\nWatching: ${cfg.folder.name}\n\n`
-    unsubscribe = window.folio.watch.onFile((f) => {
+    logText = `PaperTidy watch folder: ${cfg.action.name}\nSteps: ${cfg.action.steps.map(stepLabel).join(' → ')}\nWatching: ${cfg.folder.name}\n\n`
+    unsubscribe = window.papertidy.watch.onFile((f) => {
       queue.push(f)
       useWatch.setState({ waiting: queue.length })
       void drain(host)
     })
     useWatch.setState({ active: cfg, log: [] })
-    const r = await window.folio.watch.start(cfg.folder.id, cfg.output.id, cfg.includeExisting)
+    const r = await window.papertidy.watch.start(cfg.folder.id, cfg.output.id, cfg.includeExisting)
     if (!r.ok) {
       unsubscribe()
       unsubscribe = null
@@ -159,6 +161,6 @@ export const watchFolder = {
     unsubscribe = null
     queue = []
     useWatch.setState({ active: null, waiting: 0 })
-    await window.folio.watch.stop()
+    await window.papertidy.watch.stop()
   }
 }

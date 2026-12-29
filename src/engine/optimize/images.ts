@@ -10,7 +10,7 @@ import type { Matrix } from '../content/gstate'
  *
  * - **Resolution** is the image's pixels over the largest size it is drawn
  *   at (pages and forms, through `imagePlacements`). An image also drawn
- *   where Folio can't see its size (comment appearances, patterns, Type 3
+ *   where PaperTidy can't see its size (comment appearances, patterns, Type 3
  *   glyphs, soft-mask groups) is left alone.
  * - **Pixels** come from MuPDF: the image is decoded (Decode arrays and
  *   16-bit data applied) and drawn into a smaller pixmap by its smooth
@@ -30,7 +30,7 @@ const nameOf = (o: Mupdf.PDFObject): string | null => (o.isName() ? o.asName() :
 
 const MAX_DEPTH = 12
 
-/** Images drawn somewhere Folio can't measure: comment appearances, patterns, Type 3 glyphs, soft-mask groups. */
+/** Images drawn somewhere PaperTidy can't measure: comment appearances, patterns, Type 3 glyphs, soft-mask groups. */
 export function imagesElsewhere(doc: Mupdf.PDFDocument): Set<number> {
   const out = new Set<number>()
   const seenForms = new Set<number>()
@@ -130,7 +130,7 @@ export function placedImages(doc: Mupdf.PDFDocument): { images: Map<number, Plac
 
 type Kind = 'gray' | 'rgb' | 'cmyk' | 'indexed' | 'other' | 'fromData'
 
-/** The image's colour space as Folio handles it. */
+/** The image's colour space as PaperTidy handles it. */
 function colorKind(ref: Mupdf.PDFObject): Kind {
   const cs = resolved(ref.get('ColorSpace'))
   const byName = (n: string | null): Kind | null =>

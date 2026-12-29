@@ -143,7 +143,7 @@ export interface RecoveryEntry {
   readonly size: number
 }
 
-/** A custom image stamp in Folio's library (M4). */
+/** A custom image stamp in PaperTidy's library (M4). */
 export interface StampEntry {
   readonly id: string
   readonly name: string
@@ -203,7 +203,7 @@ export interface IpcContract {
   /** M18: saves (adds or replaces by id); returns it as saved (a taken name gets a number). */
   'actions:save': { args: [action: unknown]; result: Action }
   'actions:remove': { args: [id: string]; result: undefined }
-  /** M18: from a .folio-action.json the user picks; saved under a new id. */
+  /** M18: from a .papertidy-action.json the user picks; saved under a new id. */
   'actions:import': { args: []; result: { readonly action: Action } | { readonly error: string } | null }
   /** M18: to a file the user picks (message: its name, or why not; '' if cancelled). */
   'actions:export': { args: [id: string]; result: { readonly ok: boolean; readonly message: string } }
@@ -219,18 +219,18 @@ export interface IpcContract {
   'batch:existing': { args: [folderId: string, names: string[]]; result: string[] }
   /**
    * M18: writes one output into a chosen folder (atomically). Refused when it
-   * would replace a file Folio was given (an input), or exists and `replace` is off.
+   * would replace a file PaperTidy was given (an input), or exists and `replace` is off.
    */
   'batch:write': {
     args: [folderId: string, name: string, bytes: ArrayBuffer, replace: boolean]
     result: { readonly ok: true; readonly name: string } | { readonly ok: false; readonly message: string }
   }
-  /** M18: folio-batch-log.txt in a chosen folder. */
+  /** M18: papertidy-batch-log.txt in a chosen folder. */
   'batch:writeLog': { args: [folderId: string, text: string, which?: 'batch' | 'watch']; result: undefined }
   /** M18: shows a chosen folder in the system's file manager. */
   'batch:openFolder': { args: [folderId: string]; result: undefined }
   /**
-   * M18: watches a chosen folder (every 3 s, while Folio is open; one watch
+   * M18: watches a chosen folder (every 3 s, while PaperTidy is open; one watch
    * at a time). Each PDF that has stopped changing arrives as watch:file.
    * Refused when the output folder is the watched folder.
    */
@@ -369,7 +369,7 @@ export interface IpcContract {
   'fonts:read': { args: [path: string]; result: ArrayBuffer }
   /** Asks for a PNG or JPEG of a signature and returns its bytes; null if cancelled. */
   'signatures:pickImage': { args: []; result: PickedImage | null }
-  /** The root certificates Folio trusts (DER): Node's copy of the Mozilla list, offline (M9). */
+  /** The root certificates PaperTidy trusts (DER): Node's copy of the Mozilla list, offline (M9). */
   'signing:trustRoots': { args: []; result: ArrayBuffer[] }
   /**
    * Signs bytes the engine prepared with a Digital ID (M9). Null when its
@@ -420,7 +420,7 @@ export interface IpcContract {
   'snapshot:delete': { args: [id: string]; result: undefined }
   /** The files open in tabs, to watch for changes by other programs. */
   'files:watch': { args: [fileIds: string[]]; result: undefined }
-  /** An open file with unsaved changes was changed elsewhere: Reload (lose them) or Keep Folio's version. */
+  /** An open file with unsaved changes was changed elsewhere: Reload (lose them) or Keep PaperTidy's version. */
   'dialog:confirmExternalChange': { args: [name: string]; result: 'reload' | 'keep' }
   /**
    * A change would invalidate a document's digital signatures (M9): go ahead?
@@ -448,11 +448,11 @@ export interface IpcContract {
   'menu:run': { args: [key: string]; result: boolean }
   /** M19: the next key press goes to the shortcut editor (shortcuts:pressed), not the menu. */
   'shortcuts:record': { args: [on: boolean]; result: undefined }
-  /** M19: Preferences > Make Folio the Default PDF App (as far as the system allows). */
+  /** M19: Preferences > Make PaperTidy the Default PDF App (as far as the system allows). */
   'app:makeDefault': { args: []; result: { readonly ok: boolean; readonly message: string } }
   'recent:list': { args: []; result: RecentFile[] }
   'recent:clear': { args: []; result: undefined }
-  /** M21: shows a file Folio was given in the system's file manager (a tab's Show in Folder). */
+  /** M21: shows a file PaperTidy was given in the system's file manager (a tab's Show in Folder). */
   'files:reveal': { args: [fileId: string]; result: undefined }
   /** M19: pins or unpins a recent file (by its path, which must be in the list). */
   'recent:pin': { args: [path: string, pinned: boolean]; result: RecentFile[] }

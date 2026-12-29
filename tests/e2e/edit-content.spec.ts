@@ -16,8 +16,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await app.evaluate(({ Menu }) => {
     ;(Menu.getApplicationMenu()?.getMenuItemById('view-edit-content')?.click as () => void)()
   })
@@ -25,7 +25,7 @@ async function open(name: string): Promise<void> {
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? -1
       const still = z === last
       last = z
       return still
@@ -35,14 +35,14 @@ async function open(name: string): Promise<void> {
 
 const objects = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.contentObjects(id, 0)
+    const r = await window.__papertidyTest?.contentObjects(id, 0)
     return r?.ok ? r.value : []
   }, doc)
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 const search = (needle: string) =>
   win.evaluate(
     async ({ id, needle }) => {
-      const r = await window.__folioTest?.search(id, needle, 0, 1)
+      const r = await window.__papertidyTest?.search(id, needle, 0, 1)
       return r?.ok ? r.value.length : -1
     },
     { id: doc, needle }
@@ -50,7 +50,7 @@ const search = (needle: string) =>
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -67,22 +67,22 @@ async function addText(x: number, y: number, text: string): Promise<void> {
 
 test('added text is part of the page: searchable, selectable, one undo step', async () => {
   await open('simple')
-  await addText(100, 300, 'Added by Folio')
-  await expect.poll(async () => (await objects()).map((o) => o.text?.text)).toEqual(['Added by Folio'])
+  await addText(100, 300, 'Added by PaperTidy')
+  await expect.poll(async () => (await objects()).map((o) => o.text?.text)).toEqual(['Added by PaperTidy'])
   const [o] = await objects()
   expect(Math.abs((o?.rect[0] ?? 0) - 100)).toBeLessThan(1.5)
   expect(Math.abs((o?.rect[1] ?? 0) - 300)).toBeLessThan(1.5)
-  expect(await search('Added by Folio')).toBe(1)
+  expect(await search('Added by PaperTidy')).toBe(1)
   expect(await edit()).toMatchObject({ undoLabel: 'Add Text' })
   // It's no annotation.
   const annots = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(annots).toBe(0)
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(objects).toEqual([])
-  expect(await search('Added by Folio')).toBe(0)
+  expect(await search('Added by PaperTidy')).toBe(0)
 })
 
 test('double-click edits in place; the toolbar restyles the selected box; drag moves; Delete removes', async () => {

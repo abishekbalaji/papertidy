@@ -313,7 +313,7 @@ describe('page operations (M5)', () => {
     apply(e, { kind: 'deletePages', pages: [2] })
     const first = expectOk(e.save('d', 'incremental'))
     expect(first.mode).toBe('full')
-    // Folio writes uncompressed text for fixtures; check the page's content stream is gone.
+    // PaperTidy writes uncompressed text for fixtures; check the page's content stream is gone.
     const doc = mupdf.Document.openDocument(first.bytes, 'application/pdf')
     expect(doc.countPages()).toBe(5)
     // An edit that removes nothing allows an incremental save again.

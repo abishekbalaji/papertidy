@@ -84,8 +84,8 @@ export const IMAGE_SKIP_LABELS: Readonly<Record<ImageSkip, string>> = {
   colorspace: 'images in special colour spaces (spot colours, Lab)',
   elsewhere: 'images in comments, patterns or text (their drawn size is unknown)',
   inline: 'small images inside page content',
-  notSmaller: 'images already as small as Folio can make them',
-  unreadable: 'images Folio couldn’t read'
+  notSmaller: 'images already as small as PaperTidy can make them',
+  unreadable: 'images PaperTidy couldn’t read'
 }
 
 export interface ImageCounts {

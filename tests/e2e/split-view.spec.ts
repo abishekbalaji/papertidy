@@ -74,7 +74,7 @@ test('split view: two documents; a click picks the active one; tools and find fo
     .getByTestId('viewer-scroll')
     .click({ position: { x: 20, y: 20 } })
   await expect(panes.nth(1)).toHaveAttribute('data-active', 'true')
-  expect(await win.evaluate(() => window.__folioTest?.activeDoc())).toBe(second)
+  expect(await win.evaluate(() => window.__papertidyTest?.activeDoc())).toBe(second)
   await expect(win.getByTestId('tab').nth(1)).toHaveAttribute('aria-selected', 'true')
 
   // Find and the Comment mode act on it.

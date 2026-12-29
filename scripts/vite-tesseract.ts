@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
 
 /**
- * Tesseract's files for OCR (M11), served by Folio itself (rule 7: never a
+ * Tesseract's files for OCR (M11), served by PaperTidy itself (rule 7: never a
  * CDN): the worker script, the three LSTM-only core builds (tesseract.js
  * picks one by the CPU's SIMD support) and the bundled languages' models
  * (`best_int`, LSTM only). They land in out/renderer/tesseract/ at build
@@ -36,7 +36,7 @@ export function tesseractFiles(): Map<string, string> {
 export function tesseractAssets(): Plugin {
   const files = tesseractFiles()
   return {
-    name: 'folio-tesseract-assets',
+    name: 'papertidy-tesseract-assets',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const m = /^\/tesseract\/(.+)$/.exec(req.url?.split('?')[0] ?? '')

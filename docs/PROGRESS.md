@@ -1,11 +1,11 @@
-# Folio Progress
+# PaperTidy Progress
 
 Update this file at the end of every module, and before any break in the middle of a module.
 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the owner picks a name and gives the GitHub account; then the renaming, the history, the release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Next action:** getting ready to share it (see "Before going public" below): the owner gives the GitHub account; then Check for Updates, the history, the release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -47,12 +47,12 @@ Statuses: `todo` · `planning` · `in progress` · `done` · `deferred` · `cut`
 | M15 Compare | done (Windows) | Compare two PDFs or with the saved version; page alignment (moved pages too), word diff across pages, visual diff with sensitivity, side-by-side view, change list, annotated PDF export; D-038 |
 | M16 Document structure | done (Windows) | Bookmark editing (add, rename, drag, keyboard, delete) and from headings, attachments panel (open safely, save, add, remove), layers panel (show, print), page labels in tooltips; D-039 |
 | M17 Print | done (Windows) | Print dialog (printer, copies, range, paper, fit/actual/custom, auto-rotate, centre, comments, fields, grayscale, as image), vector SVG pages laid out on sheets and printed from a hidden window, print permissions; D-040 |
-| M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `folio` CLI with 7 commands in plain Node or Folio's runtime, packaged with launchers; D-041 |
+| M18 Batch & CLI | done (Windows) | Actions (8 step types, saved, import/export), Run Action on files or folders (pattern, existing-file policy, per-file table, log, Cancel), watch folder, `papertidy` CLI with 7 commands in plain Node or PaperTidy's runtime, packaged with launchers; D-041 |
 | M19 UX polish | done (Windows) | Command palette over the live menu, shortcut cheat sheet and editor, tool modes, UI size, welcome thumbnails and pins, tab reorder, split view, default PDF app, axe-clean accessibility with F6 regions, local log, performance harness; D-042 |
 | M20 Packaging | done (Windows; CI pending) | Icon, packages for all three OSes (0.1.0, unsigned), licence files, @smoke suite on the package, GitHub Actions matrix (first run waits for a push), docs/INSTALL.md; D-012 kept; D-043 |
 | M21 Review follow-ups | done (Windows) | Cache budget in Preferences, Select All in the document, context menus, annotation marquee, vertex editing, copy/cut/paste across documents, merging images and Office files; D-044 |
 | X1 Edit text in place | done (Windows, experimental) | One line at a time: in place in its own font when the operations allow, else replaced (text-only redaction + closest font), with the verdict and reason shown first; D-045 |
-| X2 PDF to DOCX | done (Windows) | Investigated four routes (D-046); Folio's own export now writes tables (ruled from MuPDF's table finder, unruled by alignment, merged cells, header rows, joined across pages) and page columns to Word, HTML and Markdown |
+| X2 PDF to DOCX | done (Windows) | Investigated four routes (D-046); PaperTidy's own export now writes tables (ruled from MuPDF's table finder, unruled by alignment, merged cells, header rows, joined across pages) and page columns to Word, HTML and Markdown |
 
 ## Spike results (M0)
 
@@ -60,7 +60,7 @@ Details and numbers are in DECISIONS.md D-009.
 
 | ID | Spike | Result | Evidence |
 |---|---|---|---|
-| S1 | WASM in a Worker, dev and packaged | Pass (Windows) | `tests/e2e/engine.spec.ts`; full E2E suite on packaged `Folio.exe` (`pnpm test:e2e:packaged`) |
+| S1 | WASM in a Worker, dev and packaged | Pass (Windows) | `tests/e2e/engine.spec.ts`; full E2E suite on packaged `PaperTidy.exe` (`pnpm test:e2e:packaged`) |
 | S2 | HiDPI render speed | Partial: text 10 ms, first page of 1500 ~150 ms; dense vector ~300 ms (missed 250 ms) | `tests/e2e/spikes.spec.ts` › S2 |
 | S3 | Annotation appearance streams | Pass, 13 types | `tests/spikes/annotations-redaction.spike.test.ts` › S3 |
 | S4 | Redaction apply | Pass: text, hidden text, vector, partial image | same file › S4 |
@@ -93,7 +93,7 @@ Add a section per module when it finishes (or pauses), using this template:
 **Built:**
 - **Shell:**
   - electron-vite 6 / Electron 44 / React 19 / Tailwind 4 / shadcn
-  - Renderer served from `folio://app` with a strict CSP (`src/main/app-protocol.ts`, `security*.ts`)
+  - Renderer served from `papertidy://app` with a strict CSP (`src/main/app-protocol.ts`, `security*.ts`)
   - Sandboxed, context-isolated renderer
   - Navigation, popups, permissions and remote network blocked
 - **IPC:**
@@ -121,7 +121,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - Crispness on a real HiDPI screen is manual QA
 - **An encrypted file prompts for a password:** `opening.spec.ts` › "encrypted file prompts for a password; a wrong one is rejected"; `engine.test.ts` › encrypted.
 - **A corrupted file shows an error without crashing:** `opening.spec.ts` › "corrupted and non-PDF files show a readable error; other tabs keep working"; `engine.test.ts` › truncated/garbage/empty.
-- **`pnpm build:win` produces an app that still opens PDFs:** `pnpm test:e2e:packaged` passes 33/33 against `release/0.0.1/win-unpacked/Folio.exe`.
+- **`pnpm build:win` produces an app that still opens PDFs:** `pnpm test:e2e:packaged` passes 33/33 against `release/0.0.1/win-unpacked/PaperTidy.exe`.
 - **Totals:** `pnpm check` gives 102 unit/engine/spike tests; `pnpm test:e2e` gives 33 E2E tests (built and packaged).
 
 **Known gaps:**
@@ -189,7 +189,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - layouts, rotation and mixed sizes; stuck render (`viewer.spec.ts`)
   - navigation and history (`navigation.spec.ts`)
   - theme, night, presentation, remembered view (`comfort.spec.ts`)
-- **Totals:** 186 unit/engine/spike tests; 58 E2E tests pass on both the built app and the packaged `Folio.exe`.
+- **Totals:** 186 unit/engine/spike tests; 58 E2E tests pass on both the built app and the packaged `PaperTidy.exe`.
 
 **Known gaps:**
 - **Trackpad pinch** is tested with synthetic Ctrl+wheel only.
@@ -249,7 +249,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - render p95 during the search is 44–64 ms (built and packaged)
   - a new query replaces the running one
   - the search panel handles ~100k results with fewer than 60 rows in the DOM
-- **Totals:** 223 unit/engine/spike tests; 75 E2E tests pass on both the built app and the packaged `Folio.exe`.
+- **Totals:** 223 unit/engine/spike tests; 75 E2E tests pass on both the built app and the packaged `PaperTidy.exe`.
 
 **Fixes made along the way:**
 - **Fit modes no longer re-zoom while scrolling mixed page sizes** (they jumped as each page became current).
@@ -299,14 +299,14 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Crash recovery** (D-024):
   - every `recoveryIntervalSec` (default 30) unsaved documents go to `userData/recovery`; files over 200 MB are skipped
   - the next start offers Restore / Discard
-- **External changes** (D-025): checked every 3 s and on focus; Reload offer; asks first if there are unsaved changes; Folio's own saves are ignored.
+- **External changes** (D-025): checked every 3 s and on focus; Reload offer; asks first if there are unsaved changes; PaperTidy's own saves are ignored.
 - **Stuck renders on unsaved documents** no longer restart the worker ("Still rendering…"). Restarts and crash reopenings keep versions increasing.
 
 **Evidence:**
 - **"A test command (rotate page) undoes and redoes correctly":**
   - engine: `tests/engine/edit.test.ts` › "rotate page changes /Rotate and page size; undo and redo restore them", plus labels, versions and dirty tracking
   - app: `tests/e2e/edit.spec.ts` › "Rotate Page Right/Left re-renders the page at its new size", "Undo/Redo: Edit menu labels, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and menu clicks", "text and search follow the rotated page", "a focused text field keeps its own undo"
-- **"Saved output reopens in Folio and passes the interop check":**
+- **"Saved output reopens in PaperTidy and passes the interop check":**
   - `tests/engine/m3-interop.test.ts` saves four files and reopens each without repair:
     - incremental rotate
     - two saves (incremental, then full)
@@ -321,8 +321,8 @@ Add a section per module when it finishes (or pauses), using this template:
   - external changes: `tests/e2e/external.spec.ts`
   - main-side stores: `tests/unit/main/{snapshots,recovery-store,file-watcher,menu-state,save-paths}.test.ts`
 - **Totals:** 262 unit/engine/spike tests pass. E2E: all 103 pass on the built app in one full run.
-  - Packaged `Folio.exe`: 96 tests passed in the full run. The 7 copy tests ran separately once the clipboard was free (all pass, also with the real clipboard).
-  - For most of the session another program held the Windows clipboard, so those 7 couldn't read it. `FOLIO_E2E_FAKE_CLIPBOARD=1` gives main an in-memory clipboard for such machines. The copy path through renderer and IPC is the same.
+  - Packaged `PaperTidy.exe`: 96 tests passed in the full run. The 7 copy tests ran separately once the clipboard was free (all pass, also with the real clipboard).
+  - For most of the session another program held the Windows clipboard, so those 7 couldn't read it. `PAPERTIDY_E2E_FAKE_CLIPBOARD=1` gives main an in-memory clipboard for such machines. The copy path through renderer and IPC is the same.
 
 **Dependencies:** none added.
 
@@ -353,10 +353,10 @@ Add a section per module when it finishes (or pauses), using this template:
 3. Type in the find box (Ctrl+F) and press Ctrl+Z: only the text in the box is undone.
 4. Ctrl+S: the file is saved, `<name>.pdf.bak` holds the previous version, and the dot goes. Turn "keep .bak" off in settings and save again: no new `.bak`.
 5. File > Save As… to a new name: the tab shows the new name; the original file is unchanged. Save a Copy…: the tab stays and is still unsaved.
-6. Open the file in Acrobat (which locks it), then save in Folio: a clear "in use by another program" message, and the document stays unsaved.
+6. Open the file in Acrobat (which locks it), then save in PaperTidy: a clear "in use by another program" message, and the document stays unsaved.
 7. Close a tab, close the window and quit (Ctrl+Q / File > Exit) with unsaved changes: Save / Don't Save / Cancel each work. Two unsaved documents get one "Save All" prompt.
-8. Rotate a page, wait 30 s, then end Folio in Task Manager. Start it again: "Recover unsaved changes?" lists the file. Restore shows the rotated page as unsaved; Save writes it.
-9. With a file open in Folio, change it in another program (e.g. save it from Acrobat). Within ~3 s, or on switching back to Folio, a Reload notice appears. With unsaved changes in Folio you're asked first.
+8. Rotate a page, wait 30 s, then end PaperTidy in Task Manager. Start it again: "Recover unsaved changes?" lists the file. Restore shows the rotated page as unsaved; Save writes it.
+9. With a file open in PaperTidy, change it in another program (e.g. save it from Acrobat). Within ~3 s, or on switching back to PaperTidy, a Reload notice appears. With unsaved changes in PaperTidy you're asked first.
 10. Interop check: the four `m3-*.pdf` files listed above.
 
 ### M4: Annotations (done on Windows, 2026-10-21)
@@ -372,7 +372,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - drag to move, handles to resize, line end points
 - **Comment toolbar** (View > Comment Toolbar, Ctrl+Shift+E; keys V H U K Q N T S P E R O L A Y G):
   - text markup from selected text, or by dragging with a markup tool
-  - notes with Folio's pop-up (text, reply thread with review states, reply, delete reply)
+  - notes with PaperTidy's pop-up (text, reply thread with review states, reply, delete reply)
   - free-text boxes typed in place (double-click to edit)
   - pen with smoothing, and an eraser that splits strokes
   - rectangle, ellipse, line, arrow, polyline, polygon (Shift constrains)
@@ -382,14 +382,14 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Edit > Preferences:** author, keep `.bak`, recovery interval.
 - **Comments sidebar tab:** by page, with reply counts; filters by type and author; click to jump and select.
 - **Flatten all or selected** (destructive job, snapshot, undo).
-- **XFDF export and import** (Folio's own XML reader).
+- **XFDF export and import** (PaperTidy's own XML reader).
 - **New fixture `foreignAnnots`** (version 6): annotations as other apps write them.
 
 **Evidence:**
-- **"Annotations made in Folio pass the interop check":**
+- **"Annotations made in PaperTidy pass the interop check":**
   - `tests/engine/m4-interop.test.ts` creates one of every kind plus a reply and checks each has `/AP /N` and survives save and reopen
   - it writes `m4-annotations.pdf` and `m4-annotations.xfdf` for the owner's check (below)
-- **"Annotations made in Acrobat/Preview display in Folio":** the `foreignAnnots` fixture, with hand-made appearances, cloudy border, attachment, caret, pop-up, replies, review state, locked free text and ink without `/AP`:
+- **"Annotations made in Acrobat/Preview display in PaperTidy":** the `foreignAnnots` fixture, with hand-made appearances, cloudy border, attachment, caret, pop-up, replies, review state, locked free text and ink without `/AP`:
   - `tests/engine/annotations.test.ts` › "annotations from other apps": listing, flags, rendering
   - `tests/e2e/annotations.spec.ts` › "annotations from other apps show as they are…": its own colours on screen, locked ones protected, unsupported ones deletable
   - `move-resize.spec.ts` › "a foreign annotation keeps its own look when moved"
@@ -397,7 +397,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **"Everything is undoable and survives save/reopen":**
   - every command has an undo test: E2E specs `annotations`, `markup`, `shapes`, `move-resize`, `ink`, `notes`, `freetext`, `stamps`, `properties`, `flatten`, `xfdf`; engine tests for each command
   - save and reopen: `markup.spec.ts` (highlight with author), `m4-interop.test.ts` (every kind), `annotations.test.ts` (replies)
-- **Totals:** 351 unit/engine/spike tests pass. E2E: all 140 pass on the built app and on the packaged `Folio.exe`.
+- **Totals:** 351 unit/engine/spike tests pass. E2E: all 140 pass on the built app and on the packaged `PaperTidy.exe`.
 
 **Dependencies:** none added.
 
@@ -434,9 +434,9 @@ Add a section per module when it finishes (or pauses), using this template:
 9. Document > Flatten All Annotations, then Ctrl+Z.
 10. File > Export Annotations, then Import Annotations into another PDF.
 11. Edit > Preferences: change the author, then add a highlight; its tooltip shows the new author.
-12. **Interop check:** open `tests/fixtures/generated/spikes/m4-annotations.pdf` in Acrobat, Preview and Chrome. Each viewer should show the same as Folio: yellow highlight, blue underline, red strikethrough and squiggly, red rectangle, green-filled ellipse, a line and a red arrow, purple polyline, cyan polygon, blue ink, a note with one reply, a yellow text box, an Approved stamp and a green image stamp (its right quarter transparent). Acrobat ☐ Preview ☐ Chrome ☐
+12. **Interop check:** open `tests/fixtures/generated/spikes/m4-annotations.pdf` in Acrobat, Preview and Chrome. Each viewer should show the same as PaperTidy: yellow highlight, blue underline, red strikethrough and squiggly, red rectangle, green-filled ellipse, a line and a red arrow, purple polyline, cyan polygon, blue ink, a note with one reply, a yellow text box, an Approved stamp and a green image stamp (its right quarter transparent). Acrobat ☐ Preview ☐ Chrome ☐
 13. **XFDF in Acrobat:** import `m4-annotations.xfdf` into a copy of `simple.pdf` (Comment > Import).
-14. **Annotations from other apps:** annotate a PDF in Acrobat and in Preview (highlight, note with reply, drawing, text box, stamp), save, open in Folio. They look the same; moving one keeps its look.
+14. **Annotations from other apps:** annotate a PDF in Acrobat and in Preview (highlight, note with reply, drawing, text box, stamp), save, open in PaperTidy. They look the same; moving one keeps its look.
 
 ### M5: Page organizer (done on Windows, 2026-10-22)
 
@@ -457,7 +457,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **New documents without a file:** extract, merge, interleave and N-up open as tabs named in italics. Save asks where; closing asks first; crash recovery keeps them.
 - **Extract and split** (job, progress, Cancel):
   - split by ranges, every N pages, top-level bookmarks (files named after them) or file size
-  - the files go into a chosen folder; Folio asks before replacing any
+  - the files go into a chosen folder; PaperTidy asks before replacing any
 - **File > Merge Files:**
   - add files by picker, by drop, or the current document with its unsaved changes
   - reorder with up/down; per-file page ranges; passwords
@@ -483,7 +483,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **"Everything is undoable":**
   - In-document operations: each has an undo test (engine `pages`, `crop`, `resize`, `labels`; E2E `organizer`, `insert-pages`, `crop`, `resize-nup`, `labels`).
   - Extract, split, merge, interleave and N-up don't change the document; their tests check the original is still clean.
-- **Totals:** 430 unit and engine tests (53 files); 175 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 430 unit and engine tests (53 files); 175 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:** none added.
 
@@ -514,8 +514,8 @@ Add a section per module when it finishes (or pauses), using this template:
 3. Delete, duplicate (Ctrl+D) and rotate a few pages, and insert two blank A4 pages. Check that each Ctrl+Z undoes one step.
 4. Insert from file: Document > Insert Pages from File, pick a PDF, type `2-3`, choose At the end. Then drag a PDF from Explorer or Finder onto the grid.
 5. In a PDF with internal links and bookmarks (a manual or a paper), move and delete pages. Click links and bookmarks: they go to the right pages. Links to deleted pages are gone.
-6. Extract pages 2–4: a new tab in italics. Ctrl+S asks where to save. Close it unsaved: Folio asks first.
-7. Split Document every 2 pages into an empty folder, then at bookmarks. Do it again into the same folder: Folio asks before replacing.
+6. Extract pages 2–4: a new tab in italics. Ctrl+S asks where to save. Close it unsaved: PaperTidy asks first.
+7. Split Document every 2 pages into an empty folder, then at bookmarks. Do it again into the same folder: PaperTidy asks before replacing.
 8. File > Merge Files: two PDFs, reordered, one with a range, plus one password-protected. Check the bookmarks in the result. Then Interleave a fronts file and a backs file with Reverse on.
 9. Crop: draw a box on a page; use Remove White Margins on a scan with wide margins; then Remove Crop.
 10. Resize Pages to A4 on a Letter document with comments: the comments stay on their text. Pages per Sheet: 2-up and 4-up with borders, then print preview one.
@@ -559,7 +559,7 @@ Add a section per module when it finishes (or pauses), using this template:
 - **Limits:**
   - Scripts never run: `fill.test.ts` › "scripts never run…" and the S27 spike.
   - XFA: `forms.test.ts` › "form info…" and `forms.spec.ts` › "the form bar…" (pure and hybrid).
-- **Totals:** 464 unit and engine tests (59 files); 188 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 464 unit and engine tests (59 files); 188 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:** none added.
 
@@ -624,7 +624,7 @@ Add a section per module when it finishes (or pauses), using this template:
   - Stored locally, optionally encrypted: `tests/unit/main/signature-store.test.ts` and `tests/e2e/signatures.spec.ts` › "Preferences turns encryption off and on…".
   - Place, resize and rotate: `tests/e2e/sign-place.spec.ts` and `tests/engine/signatures.test.ts` (upright on /Rotate 90, 180, 270).
   - Stamp with "flatten on save": `tests/e2e/sign-save.spec.ts`.
-- **Totals:** 499 unit and engine tests (66 files); 207 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 499 unit and engine tests (66 files); 207 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:** `@fontsource/dancing-script`, `@fontsource/great-vibes`, `@fontsource/caveat` 5.3.0 (OFL-1.1).
 
@@ -659,9 +659,9 @@ Add a section per module when it finishes (or pauses), using this template:
 5. Rotate a page (Ctrl+R), then place a signature on it: it comes out upright.
 6. Save (Ctrl+S).
    - Reopen the file: the signature is part of the page; the other annotations can still be edited.
-   - In Folio, Ctrl+Z after saving brings the signature back as a movable stamp.
+   - In PaperTidy, Ctrl+Z after saving brings the signature back as a movable stamp.
 7. Edit > Preferences: turn off "Flatten signatures when saving", sign and save again. The saved signature can still be moved.
-8. Quit and restart Folio: Sign shows your saved signatures and initials. In Preferences, turn encryption off and on again; they're still there.
+8. Quit and restart PaperTidy: Sign shows your saved signatures and initials. In Preferences, turn encryption off and on again; they're still there.
 9. **Interop check:** open `tests/fixtures/generated/spikes/m7-signed.pdf` and `m7-signed-flat.pdf` in Acrobat, Preview and Chrome.
    - Both show the typed name, the date, the check, the cross and the dot.
    - They show the blue drawn signature, the black wave (with no white box), and the small initials tilted up to the right.
@@ -681,7 +681,8 @@ The owner wants to share the app free of charge: first a public repository, then
 
 **Not done yet:**
 - **Check for Updates** (opens the download page; no request from the app): waits for the project's address.
-- **Before the first push:** a new name (another PDF editor is called Folio), the owner's email out of the history, README, SECURITY.md, a source link in About, a release workflow with checksums.
+- **Before the first push:** the owner's email out of the history (a backup and their OK first), and a source link in About (waits for the project's address).
+- **Done since:** the new name, PaperTidy, with what Folio kept carried over (D-049); README, SECURITY.md, the install guide and the release workflow. The workflow hasn't run yet.
 - **Windows only** for the first release.
 
 **Runs** (Electron 45.8.2; the E2E suite now runs in four parallel parts, `--shard` with its own `--output`, about 4 minutes instead of 10):
@@ -696,7 +697,7 @@ A check of dependencies, Electron settings, IPC, child processes, content handli
 **Checked and fine:**
 - **Dependencies:** the production audit is clean.
 - **Electron settings:** sandbox and context isolation everywhere; a strict CSP (only `wasm-unsafe-eval`); pop-ups, navigation, webviews and permissions blocked; the app window's network limited to its own origin.
-- **IPC:** every handler checks its sender; files come only through dialog grants, and fonts only from Folio's own scan.
+- **IPC:** every handler checks its sender; files come only through dialog grants, and fonts only from PaperTidy's own scan.
 - **Links and PDF scripts:** links open for http, https and mailto only; PDF JavaScript can't run.
 - **Child processes:** started without a shell.
 - **The hidden windows** for local HTML and print are confined to their own folder.
@@ -711,10 +712,10 @@ A check of dependencies, Electron settings, IPC, child processes, content handli
 4. **Electron 44.9.1 → 44.10.2:** upstream Chromium, V8, Skia and PDFium backports.
 
 **Left as they are:**
-- **Test switches** (`FOLIO_SOFFICE`, `FOLIO_E2E_PRINT`, the test-hooks flag) work in packaged builds; the packaged tests need them, and using them requires control of the environment or command line.
+- **Test switches** (`PAPERTIDY_SOFFICE`, `PAPERTIDY_E2E_PRINT`, the test-hooks flag) work in packaged builds; the packaged tests need them, and using them requires control of the environment or command line.
 - **Dev-only advisories** (fast-uri, minimatch) don't ship.
 
-**Open for the owner:** Electron 45 is now the current stable (Folio is on 44, still supported). The stack says "current stable", so upgrading is a decision to make.
+**Open for the owner:** Electron 45 is now the current stable (PaperTidy is on 44, still supported). The stack says "current stable", so upgrading is a decision to make.
 
 **Runs** (Electron 44.10.2):
 - **Unit and engine:** 883 passed, 2 skipped (the macOS quarantine and macOS/Linux folder-permission checks).
@@ -775,13 +776,13 @@ A review of X1 and X2 against the rules, with probes for suspected bugs, at the 
 ### X2: Higher-fidelity PDF → Word (done on Windows, 2026-11-02)
 
 **Investigated first** (D-046), on three PDFs:
-- **Folio's own writer:** good text and styles, but no tables or columns.
+- **PaperTidy's own writer:** good text and styles, but no tables or columns.
 - **MuPDF's DOCX writer:** not in the WASM build; through PyMuPDF it lost 16–41 % of the words and wrote an invalid table.
 - **pdf2docx:** good tables and columns, but no styles, and it needs Python, PyMuPDF and OpenCV.
 - **Word automation:** hung unattended.
 - **LibreOffice:** not installed, so not measured.
 
-The owner approved extending Folio's own writer, with pdf2docx's methods.
+The owner approved extending PaperTidy's own writer, with pdf2docx's methods.
 
 **Built:**
 - **Tables in the export model:**
@@ -807,12 +808,12 @@ The owner approved extending Folio's own writer, with pdf2docx's methods.
   - **HTML:** ruled and plain tables, `colspan`, `thead`, column divs.
   - **Markdown:** pipe tables.
 - **UI:** `export-document.spec.ts` › "Word export of tables and columns…": File > Export > Word through the menu gives 4 tables, 3 with borders, a span and header rows.
-- **Outside Folio** (python-docx 1.2.0, throwaway environment): every table and section reads back.
-- **Re-measured:** on the investigation's report PDF, Folio now writes both tables (40 cells) and the columns, with 100 % of words and its Heading styles.
+- **Outside PaperTidy** (python-docx 1.2.0, throwaway environment): every table and section reads back.
+- **Re-measured:** on the investigation's report PDF, PaperTidy now writes both tables (40 cells) and the columns, with 100 % of words and its Heading styles.
 - **Interop files** for the owner: `tests/fixtures/generated/spikes/x2-tables.docx`, `x2-columns.docx` and `x2-tables.html`.
 - **Totals:**
   - **Unit and engine:** 133 files, 874 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`):
     - **Built:** 334 of 335 passed (5 skipped). The failure was Fill & Sign's typewriter test, flaky since M19: its second Escape sometimes went back to View. The test was fixed to stop at Select, then passed 10 of 10 (`--repeat-each=10`).
     - **Packaged** (0.1.0, rebuilt): 336 passed, 4 skipped (perf).
 
@@ -843,11 +844,11 @@ The owner approved extending Folio's own writer, with pdf2docx's methods.
 - **Edit Content > Edit the page's text** (the new tool after Select): the line under the pointer is outlined. A click opens a one-line editor over it, with the verdict:
   - **Edits in place** (green), in its font and size; or
   - **Replaced: closest font X** (amber), with the reason: "Its font can't show Ω", "The line mixes fonts or styles", "The text is inside a form…", "A Type 3 font…", "Vertical text", and others.
-  - It updates as you type; the engine is asked which font can really show the text, and "No font Folio has can show this text" (red) says so before Enter.
+  - It updates as you type; the engine is asked which font can really show the text, and "No font PaperTidy has can show this text" (red) says so before Enter.
   - Enter or leaving writes it, Esc drops it. One undo step, "Edit Text".
 - **In place:** the line's own operations are rewritten in its own font. Font, size, colour, position and direction are kept, and text after it doesn't move. The characters it accepts are those the font can really draw (a subset offers only what it kept).
 - **Replaced:** the old glyphs go by text-only redaction (images, vector art and neighbouring lines stay), and the new text is set on the same baseline in the closest font. The replaced line has an amber outline and a "Replaced" tag on hover for the session.
-- **The old text is gone from the saved file:** the next save after an edit is full; on a signed document, Folio warns first.
+- **The old text is gone from the saved file:** the next save after an edit is full; on a signed document, PaperTidy warns first.
 - **Code:**
   - engine: `engine/content/text-state.ts` (interpreter), `engine/content/pdf-font.ts` (font dictionaries), `engine/text-edit.ts`, the `replaceTextLine` command and `textLineAt`
   - shared: `shared/font-match.ts`
@@ -880,12 +881,12 @@ The owner approved extending Folio's own writer, with pdf2docx's methods.
 - **Closest font:** `font-match.test.ts`: family keys from PDF names, bundled then system by name, standard 14 by name or style, Noto for non-WinAnsi text.
 - **UI:** `edit-text.spec.ts`:
   - hover outline, "Edits in place", Enter, search finds the new text and not the old, "Edit Text", undo
-  - Ω gives "Replaced: closest font Noto Sans"; → gives "No font Folio has…"; Esc changes nothing; the replaced box is marked and shows "Replaced" on hover
+  - Ω gives "Replaced: closest font Noto Sans"; → gives "No font PaperTidy has…"; Esc changes nothing; the replaced box is marked and shows "Replaced" on hover
   - the mixed-fonts line says why before typing
 - **Interop files** for the owner: `tests/fixtures/generated/spikes/x1-in-place.pdf` and `x1-replaced.pdf` (made by the S88/S89 spike).
 - **Totals:**
   - **Unit and engine:** 131 files, 866 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`):
     - **Built:** 334 passed, 5 skipped (perf, packaged-only).
     - **Packaged** (0.1.0, rebuilt): 335 passed, 4 skipped (perf).
 
@@ -895,12 +896,12 @@ The owner approved extending Folio's own writer, with pdf2docx's methods.
   - CMaps other than Identity-H
   - vertical text
   - Type 3 fonts
-  - text in forms (including OCR layers and Folio's own text boxes, which open their own editor)
+  - text in forms (including OCR layers and PaperTidy's own text boxes, which open their own editor)
   - lines drawn in pieces or mixing fonts or colours
 - **Fonts with very many glyphs:** over 4,000 codes aren't ink-tested, so only what the page shows is offered in place.
-- **A replaced line** becomes a Folio text box (editable as one later, upright).
+- **A replaced line** becomes a PaperTidy text box (editable as one later, upright).
 - **Replacing needs the page's redaction marks** applied or removed first.
-- **The session marker** goes when Folio closes.
+- **The session marker** goes when PaperTidy closes.
 
 **Follow-ups:** none planned. X2 (PDF → DOCX) is next: investigate and report first.
 
@@ -949,13 +950,13 @@ The owner approved extending Folio's own writer, with pdf2docx's methods.
 - **Merge:** `merge.spec.ts` › "images and Office documents join a merge…": a PDF, a JPEG, a WebP and a .docx (fake LibreOffice) make 5 pages.
 - **Totals:**
   - **Unit and engine:** 128 files, 838 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`):
     - **Packaged** (0.1.0, rebuilt): 332 passed, 4 skipped (perf).
     - **Built:** 330 of 331 passed (5 skipped). The new vertex test clicked Comment again after `open()` had already entered it, which re-fit the page while it was drawing. Fixed; `shapes.spec.ts` then passed 15 of 15 (`--repeat-each=3`).
 
 **Known gaps:**
 - **Vertices:** no adding or removing them.
-- **The annotation clipboard** lasts for the session and is Folio's only: other apps can't paste annotations.
+- **The annotation clipboard** lasts for the session and is PaperTidy's only: other apps can't paste annotations.
 - **Marquee** works on one page at a time, as the selection does.
 - **The context menus** cover the page area, thumbnails, organizer and tabs. The sidebar's other panels (comments list, attachments, layers) keep their own buttons; bookmarks already had a menu.
 - **Find "…"** uses the selection's first 200 characters.
@@ -976,7 +977,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 
 **Fixed:**
 - **Thumbnail privacy (M19):** page 1 of a password-protected file was stored unencrypted in `userData/thumbnails`. A thumbnail could also show a page from before it was redacted.
-  - Protected documents now get no thumbnail, and a file's thumbnail is dropped whenever Folio saves over it.
+  - Protected documents now get no thumbnail, and a file's thumbnail is dropped whenever PaperTidy saves over it.
   - Tests: `welcome.spec.ts` › "no thumbnail for a password-protected file…", `recent-pins.test.ts`.
 - **Security updates** (`pnpm audit`):
   - **node-forge 1.4.0 → 1.4.1:** 12 advisories, among them a PKCS#12 MAC forgery and X.509 chain bypasses (Digital IDs, M9).
@@ -1016,9 +1017,9 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 **Built:**
 - **Icon:** `build/icon.svg` → `build/icon.png` and `build/icons/` (`pnpm icon`, Chromium in a hidden Electron window). It's in the Windows executable and installer, and is the Linux window icon.
 - **Packages** (0.1.0):
-  - **Windows:** `Folio-Setup-0.1.0.exe` and `Folio-0.1.0-portable.exe`.
+  - **Windows:** `PaperTidy-Setup-0.1.0.exe` and `PaperTidy-0.1.0-portable.exe`.
   - **macOS:** an unsigned dmg for arm64 and for x64.
-  - **Linux:** AppImage and deb, with `folio.desktop`.
+  - **Linux:** AppImage and deb, with `papertidy.desktop`.
   - Every package carries `resources/licenses/` (LICENSE, THIRD-PARTY-NOTICES.txt for 123 packages).
 - **Smoke suite:** `@smoke` (10 tests), `pnpm test:smoke:packaged`, including `packaged.spec.ts` for the package's own contents and the CLI launcher.
 - **CI:** `.github/workflows/build.yml`: check, package, smoke-test and upload on Windows, macOS and Linux. `pnpm ci:smoke` and `pnpm build:os` do the same locally.
@@ -1034,23 +1035,23 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - The other @smoke tests show the package rendering, recognizing text (`ocr.spec.ts` acceptance), loading bundled fonts and printing.
   - The full suite also runs against the packaged app.
 - **"App icon, .pdf file associations, single instance":**
-  - **Icon:** taken from the built `Folio.exe`.
-  - **File associations:** `Folio.Document` and Default apps (M19); the mac document types and the Linux MIME type are in the config.
+  - **Icon:** taken from the built `PaperTidy.exe`.
+  - **File associations:** `PaperTidy.Document` and Default apps (M19); the mac document types and the Linux MIME type are in the config.
   - **Single instance:** `opening.spec.ts` › "a second launch forwards its file…" (@smoke).
 - **"Short doc explaining how to open them":** `docs/INSTALL.md`.
 - **"GitHub Actions matrix build (mac/win/linux) uploading artifacts":** the workflow parses (one job, three OSes, 11 steps) and its steps run locally as `pnpm ci:smoke`. **Its first real run waits for you to push to a private GitHub repository.**
 - **"E2E smoke test against the packaged app on each OS":** 10 of 10 on the Windows package. macOS and Linux get it in CI.
 - **Totals:**
   - **Unit and engine:** 127 files, 831 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
-    - **Built:** 319 passed; 5 skipped (the 4 perf tests, which need `FOLIO_PERF=1`, and `packaged.spec.ts`, which needs a package).
-    - **Packaged** (`release/0.1.0/win-unpacked/Folio.exe`, built by `pnpm build:os`): 320 passed; 4 skipped (perf).
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`):
+    - **Built:** 319 passed; 5 skipped (the 4 perf tests, which need `PAPERTIDY_PERF=1`, and `packaged.spec.ts`, which needs a package).
+    - **Packaged** (`release/0.1.0/win-unpacked/PaperTidy.exe`, built by `pnpm build:os`): 320 passed; 4 skipped (perf).
     - **Smoke** (`pnpm test:smoke:packaged`): 10 of 10.
 
-**Found along the way** (D-003): MuPDF's WASM build can't open SVG. Chromium's offscreen capture failed in Electron 44 here (`UnknownVizError`); a canvas in a hidden window works. `pnpm licenses` is a built-in pnpm command, so Folio's script is `pnpm notices`.
+**Found along the way** (D-003): MuPDF's WASM build can't open SVG. Chromium's offscreen capture failed in Electron 44 here (`UnknownVizError`); a canvas in a hidden window works. `pnpm licenses` is a built-in pnpm command, so PaperTidy's script is `pnpm notices`.
 
 **Known gaps:**
-- **CI hasn't run:** there's no remote and no `gh` here. The first run may need fixes for macOS and Linux (fonts, paths, timing, the sandbox), which have never run Folio.
+- **CI hasn't run:** there's no remote and no `gh` here. The first run may need fixes for macOS and Linux (fonts, paths, timing, the sandbox), which have never run PaperTidy.
 - **The full E2E suite on macOS and Linux** comes after the smoke suite is green there.
 - **Unsigned:** SmartScreen and Gatekeeper warn on first open. Signing and notarization need paid certificates.
 - **The portable Windows build and the AppImage** aren't registered for PDFs and don't reach the CLI launcher.
@@ -1060,22 +1061,22 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 
 **Manual QA checklist (owner):**
 1. **Push to a new private GitHub repository** (for example `git remote add origin …` then `git push -u origin main`). Watch **Actions > Build**: all three jobs green, and three artifacts. Send me any red job's log (or the `test-results-<OS>` artifact).
-2. **Windows:** run `Folio-Setup-0.1.0.exe` (SmartScreen > More info > Run anyway):
+2. **Windows:** run `PaperTidy-Setup-0.1.0.exe` (SmartScreen > More info > Run anyway):
    - the Start menu and taskbar icon
-   - Default apps lists Folio (M19)
+   - Default apps lists PaperTidy (M19)
    - double-click a PDF
-   - the CLI from `%LOCALAPPDATA%\Programs\Folio\resources\cli`
+   - the CLI from `%LOCALAPPDATA%\Programs\PaperTidy\resources\cli`
    - uninstall
-   - `Folio-0.1.0-portable.exe` runs
+   - `PaperTidy-0.1.0-portable.exe` runs
 3. **macOS** (CI's dmg, on your Mac):
    - drag to Applications
-   - right-click Open (on Sequoia, Privacy & Security > Open Anyway), or `xattr -dr com.apple.quarantine /Applications/Folio.app`
+   - right-click Open (on Sequoia, Privacy & Security > Open Anyway), or `xattr -dr com.apple.quarantine /Applications/PaperTidy.app`
    - the icon on a Retina screen
-   - open a PDF from Finder (Open With > Folio)
+   - open a PDF from Finder (Open With > PaperTidy)
    - OCR a scan, print, and run the CLI from `Contents/Resources/cli`
 4. **Linux** (CI's AppImage and deb):
    - **AppImage:** `chmod +x`, then run it (libfuse2).
-   - **deb:** `sudo apt install ./Folio-0.1.0-linux-amd64.deb`. Folio is in the menu; Preferences > Make Folio the Default PDF App; double-click a PDF.
+   - **deb:** `sudo apt install ./PaperTidy-0.1.0-linux-amd64.deb`. PaperTidy is in the menu; Preferences > Make PaperTidy the Default PDF App; double-click a PDF.
 5. **Licences:** `resources/licenses/THIRD-PARTY-NOTICES.txt` opens and lists mupdf and tesseract.js.
 6. **Interop:** a PDF annotated and saved by each OS's build opens in Acrobat, Preview and Chrome. Acrobat ☐ Preview ☐ Chrome ☐
 
@@ -1085,7 +1086,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Spikes:**
   - **S79:** the root font size scales the app's controls while pages keep their physical size (`welcome.spec.ts` › "UI size…").
   - **S80:** menu snapshot and shortcut changes applied when the menu is built (`menu-snapshot.test.ts`, `shortcuts.spec.ts`).
-  - **S81:** the installer compiles with Folio's RegisteredApplications include. Installing it is the owner's check.
+  - **S81:** the installer compiles with PaperTidy's RegisteredApplications include. Installing it is the owner's check.
   - **S82:** blob: images were already allowed by the CSP.
 - **Command palette** (View > Command Palette…, Ctrl/Cmd+K): every item of the live menu, plus tool modes and the comment and Fill & Sign tools, with fuzzy search, arrow keys and checked marks. Menu items that act on a document are now disabled while none is open.
 - **Help > Keyboard Shortcuts…** (Ctrl/Cmd+/): every menu, tool and viewer shortcut, filterable.
@@ -1101,8 +1102,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **UI Size** 80–150 % (View menu and Preferences).
   - **Welcome screen:** cards with page-1 thumbnails, Pinned above Recent, a pin button, and a right-click menu (Open, Pin, Show in Folder, Remove).
 - **Tabs and split view:** tabs drag to a new place or move with Ctrl/Cmd+Shift+Page Up/Down. View > Split View shows two documents side by side, with a resizable divider; a click makes a pane active.
-- **Default PDF app:** Preferences > Make Folio the Default PDF App.
-  - **Windows:** opens Default apps at Folio; the installer now registers Folio there.
+- **Default PDF app:** Preferences > Make PaperTidy the Default PDF App.
+  - **Windows:** opens Default apps at PaperTidy; the installer now registers PaperTidy there.
   - **macOS:** shows the Finder steps.
   - **Linux:** runs xdg-mime.
 - **Accessibility:**
@@ -1111,8 +1112,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - a tab bar that holds only tabs, with arrows, Home, End and Delete
   - labels for the print and batch fields
   - F6 / Shift+F6 between regions, and a focus ring on the page area
-- **Log:** `userData/logs/folio.log` (rotated, passwords hidden, floods limited). Help > Reveal Logs, Help > About Folio.
-- **Performance harness:** `tests/e2e/perf.spec.ts` with `FOLIO_PERF=1`. The thumbnail work moved into the worker.
+- **Log:** `userData/logs/papertidy.log` (rotated, passwords hidden, floods limited). Help > Reveal Logs, Help > About PaperTidy.
+- **Performance harness:** `tests/e2e/perf.spec.ts` with `PAPERTIDY_PERF=1`. The thumbnail work moved into the worker.
 
 **Evidence:**
 - **"Command palette (Cmd/Ctrl+K) covering every action":**
@@ -1144,8 +1145,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Clear Recent keeps the pin and its thumbnail and removes the rest
   - Unit tests: `recent-pins.test.ts` (pin order, limit, thumbnail store).
 - **"Register as a PDF handler (optional set as default)":**
-  - **Registration:** `.pdf` is associated by the installer (M0), and the installer now declares Folio's capabilities. `build:win` compiles the include.
-  - **Set as default:** `welcome.spec.ts` › "Make Folio the default PDF app…" (Settings opened, stubbed) and `default-app.test.ts` (all three systems).
+  - **Registration:** `.pdf` is associated by the installer (M0), and the installer now declares PaperTidy's capabilities. `build:win` compiles the include.
+  - **Set as default:** `welcome.spec.ts` › "Make PaperTidy the default PDF app…" (Settings opened, stubbed) and `default-app.test.ts` (all three systems).
   - **Installed behaviour** is the owner's QA.
 - **"Keyboard-navigable UI with visible focus states and ARIA labels":** `accessibility.spec.ts`:
   - axe on 27 screens (viewer, 6 modes, 16 dialogs, and the viewer, shortcuts and welcome screen in the dark theme, plus the welcome screen in light)
@@ -1168,11 +1169,11 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **"Local log file and a Reveal logs menu item":** `logs.spec.ts` (the startup line; renderer errors kept with the password hidden; plain logs left out; Reveal Logs shows the file; About names the versions) and `logger.test.ts` (rotation, scrubbing, flood limit, an unwritable folder).
 - **Totals:**
   - **Unit and engine:** 126 files, 829 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`: another program held the Windows clipboard during these runs, so copy tests read nothing without it), 319 tests:
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`: another program held the Windows clipboard during these runs, so copy tests read nothing without it), 319 tests:
     - **Built:** 318 of 319. The keyboard-only test raced its own focus (fixed).
     - **Packaged:** 317 of 319. The default-app test expected the development build's page, and `external.spec.ts` › "…offers Reload…" missed its toast once.
     - **After the fixes:** the three files pass 20 of 20 on both apps (`--repeat-each=2`).
-    - **Perf harness:** run separately with `FOLIO_PERF=1`.
+    - **Perf harness:** run separately with `PAPERTIDY_PERF=1`.
 
 **Found along the way** (D-003): synthetic key presses reach neither menu accelerators nor `before-input-event`; `MenuItem.click` runs role items given a window; AxeBuilder needs legacy mode in Electron. Also: the cert-sign E2E drags started off-screen once the mode bar moved the page down, and the compare-export and crop tests read state a moment too early. Fixed in the tests.
 
@@ -1188,7 +1189,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - the inactive pane shows no mode bar or tool panels
   - the sidebar opens in both panes
 - **The tab close button** isn't reachable by Tab (Delete or Ctrl/Cmd+W instead), and screen readers don't announce it.
-- **Thumbnails** are page 1 as it was when the file was opened, refreshed the next time Folio opens it (once per run).
+- **Thumbnails** are page 1 as it was when the file was opened, refreshed the next time PaperTidy opens it (once per run).
 - **The palette** shows "Not available now" for disabled items without saying why.
 - **UI Size** has no keyboard shortcut. A few sizes set in pixels (for example the sidebar width) don't scale.
 - **Screen readers** haven't been tried; that's in the QA checklist.
@@ -1203,8 +1204,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 4. **Welcome:** open three PDFs, quit and restart: thumbnails. Pin one, then Clear Recent: the pin stays. Right-click a card: Show in Folder.
 5. **Tabs:** drag to reorder; Ctrl+Shift+Page Down. **Split View:** two long documents, scroll both, edit in one, save.
 6. **Installed build on Windows:**
-   - install `Folio Setup 0.0.1.exe`
-   - Preferences > Make Folio the Default PDF App: Settings opens at Folio; choose it for .pdf
+   - install `PaperTidy Setup 0.0.1.exe`
+   - Preferences > Make PaperTidy the Default PDF App: Settings opens at PaperTidy; choose it for .pdf
    - double-click a PDF, and check "Open with"
 7. **macOS and Linux:** the default-app steps, when you have those machines.
 8. **Keyboard and screen reader:**
@@ -1218,17 +1219,17 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 **Built:**
 - **Spikes:**
   - **S76** (`tests/spikes/batch-m18.spike.test.ts`): tesseract.js in plain Node with the bundled models read from local files, no network.
-  - **S77, S78** (`tests/cli/cli-commands.test.ts`): the built CLI runs OCR under node and on Folio's own runtime (`ELECTRON_RUN_AS_NODE=1`), from the files beside it.
-- **Actions** (Tools > Actions…): name, steps (OCR, optimize, watermark, header & footer, Bates, flatten, sanitize, security) with compact editors, reorder, remove; New, Delete, Import…, Export… (`.folio-action.json`). Saved in `userData/actions.json` without passwords.
+  - **S77, S78** (`tests/cli/cli-commands.test.ts`): the built CLI runs OCR under node and on PaperTidy's own runtime (`ELECTRON_RUN_AS_NODE=1`), from the files beside it.
+- **Actions** (Tools > Actions…): name, steps (OCR, optimize, watermark, header & footer, Bates, flatten, sanitize, security) with compact editors, reorder, remove; New, Delete, Import…, Export… (`.papertidy-action.json`). Saved in `userData/actions.json` without passwords.
 - **Tools > Run Action…:**
   - an Action; files or a folder (with subfolders); an output folder; a naming pattern with a preview
   - existing outputs: Ask, Skip or Replace
   - the Security step's passwords and one password for protected inputs, asked each run
   - a per-file table (waiting, the step being done, done → name, failed: why), Cancel after the current file, a summary, Show Folder
-  - `folio-batch-log.txt` in the output folder
+  - `papertidy-batch-log.txt` in the output folder
   - an output that would replace an input or an open document is refused by main
-- **Tools > Watch Folder…:** while Folio is open, PDFs that land in the watched folder and stop changing run through an Action into the output folder, each once (a replaced file again). It keeps watching with the window closed. There's an on-screen log, and `folio-watch-log.txt`.
-- **Command line** (`src/cli/`, `pnpm build:cli`, `pnpm folio` from source):
+- **Tools > Watch Folder…:** while PaperTidy is open, PDFs that land in the watched folder and stop changing run through an Action into the output folder, each once (a replaced file again). It keeps watching with the window closed. There's an on-screen log, and `papertidy-watch-log.txt`.
+- **Command line** (`src/cli/`, `pnpm build:cli`, `pnpm papertidy` from source):
   - **Commands:**
     - `merge`
     - `split` (`--every`, `--ranges`, `--bookmarks`)
@@ -1238,41 +1239,41 @@ A full review of docs, code, rules and dependencies, at the owner's request.
     - `run-action` (a file or a saved Action's name)
   - **Common options:** `-o`, `--password`, `--overwrite`, `--recursive`, `--pattern`, `--quiet`.
   - **Exit codes:** 0, 1 (some failed) and 2 (usage).
-  - **Packaged:** in `resources/cli/` with `folio.cmd` and `folio` launchers that run it on Folio's executable.
+  - **Packaged:** in `resources/cli/` with `papertidy.cmd` and `papertidy` launchers that run it on PaperTidy's executable.
 
 **Evidence:**
 - **"Action builder … save them as named Actions":** `tests/engine/batch.test.ts` (each step's check, the pipeline with watermark, header & footer, flatten, Bates across files, security, optimize, sanitize, OCR) and `tests/e2e/actions.spec.ts` (make, reorder, save, reopen, export, import, delete; no passwords on disk).
 - **"Run on multiple files or a folder: output folder, naming pattern, per-file progress, error log, continue on failure":** `tests/e2e/run-action.spec.ts`. It covers the 20-file folder, the pattern preview, the per-row status, the log, Ask, Skip and Replace, the refusal to replace an input, and Cancel.
 - **"Watch folder":** `tests/unit/folder-watch.test.ts` (steady files only, never twice, a replaced file again, existing files left alone) and `tests/e2e/watch-folder.spec.ts` (new files done, a damaged one logged, existing ones left, keeps watching with the window closed, Stop, the same folder refused).
-- **"`folio <command>` … in plain Node, no Electron" and the seven commands:** `tests/cli/cli-commands.test.ts`. Every command, from source, then the built bundle under node, on Electron's runtime and through the packaged launcher (`release/0.0.1/win-unpacked/resources/cli/folio.cmd`).
+- **"`papertidy <command>` … in plain Node, no Electron" and the seven commands:** `tests/cli/cli-commands.test.ts`. Every command, from source, then the built bundle under node, on Electron's runtime and through the packaged launcher (`release/0.0.1/win-unpacked/resources/cli/papertidy.cmd`).
 - **Acceptance, "a batch of 20 files that includes one corrupted file finishes the other 19 and reports the failure":**
   - **Engine:** `batch.test.ts` › "20 files with one damaged…".
   - **CLI:** `cli-commands.test.ts` › "run-action with the built CLI…" (19 outputs, exit 1, the log says `done: 19; failed: 1`).
   - **App:** `run-action.spec.ts` › "20 files, one damaged…" (19 done rows and outputs, file-07 failed with its reason, the log names it, inputs unchanged).
 - **Totals:**
   - **Unit and engine:** 120 files, 802 tests, all passing (`pnpm check`). The packaged-launcher test runs when a `build:<os>` package exists.
-  - **E2E:** 303 of 303 on the built app and 303 of 303 on the packaged one (`release/0.0.1/win-unpacked/Folio.exe`).
+  - **E2E:** 303 of 303 on the built app and 303 of 303 on the packaged one (`release/0.0.1/win-unpacked/PaperTidy.exe`).
 
 **Found along the way** (D-003): tesseract.js in Node needs its worker as a file and each core's `.wasm` beside it. `@types/node` has no `WebAssembly`. tsx runs a `.ts` entry as CommonJS.
 
 **Known gaps:**
 - **CLI fonts:** only the standard 14 and Noto Sans regular and bold. A step using another font (a system font, Noto Serif or Mono) fails on the command line, with a message.
 - **CLI on PATH:** adding `resources/cli` to PATH is manual (M20 may add it to the installer). The portable Windows build unpacks to a temporary folder, so its launcher isn't useful; use the installed one.
-- **Watch folder:** only while Folio is open, one at a time, and the folder itself (not subfolders). Its settings aren't remembered across restarts. Polling every 3 s means a file waits 3–6 s.
+- **Watch folder:** only while PaperTidy is open, one at a time, and the folder itself (not subfolders). Its settings aren't remembered across restarts. Polling every 3 s means a file waits 3–6 s.
 - **Step editors** are compact: a watermark image, a header and footer's look and the optimize settings have fewer controls than the full dialogs (the defaults are the dialogs').
-- **macOS and Linux:** the `folio` launcher is untested here.
+- **macOS and Linux:** the `papertidy` launcher is untested here.
 
 **Manual QA checklist (owner):**
 1. **Tools > Actions…:** make "Scan prep" (OCR → Optimize → Watermark → Header & footer `{page}` → Security with an open password). Save it, close and reopen it, export it, and import it back.
-2. **Tools > Run Action…** on a folder of about 20 PDFs that includes a damaged one (rename a .txt to .pdf). Watch the table: 19 done, one failed with a reason. Open `folio-batch-log.txt`. The Security step asks for its password, and the outputs need it.
+2. **Tools > Run Action…** on a folder of about 20 PDFs that includes a damaged one (rename a .txt to .pdf). Watch the table: 19 done, one failed with a reason. Open `papertidy-batch-log.txt`. The Security step asks for its password, and the outputs need it.
 3. **Run it again into the same folder:** Ask offers Replace; Skip leaves those files out. Choose the input folder as output with pattern `{name}`: every file is refused, and nothing is changed.
 4. **Cancel** an OCR batch midway: the current file finishes and the rest are "Not run (cancelled)".
 5. **Tools > Watch Folder…:** watch a folder, then copy a large PDF into it (it waits until the copy finishes) and a damaged one. Close the window, drop another file, then Stop.
-6. **CLI from the installed app:** open a terminal in `<Folio>\resources\cli` and try:
-   - `folio --help`
-   - `folio merge a.pdf b.pdf -o ab.pdf`
-   - `folio ocr scan.pdf -o scan-ocr.pdf --lang eng+deu`
-   - `folio run-action "Scan prep" <folder> -o <out> --password x`
+6. **CLI from the installed app:** open a terminal in `<PaperTidy>\resources\cli` and try:
+   - `papertidy --help`
+   - `papertidy merge a.pdf b.pdf -o ab.pdf`
+   - `papertidy ocr scan.pdf -o scan-ocr.pdf --lang eng+deu`
+   - `papertidy run-action "Scan prep" <folder> -o <out> --password x`
    - Check `echo %ERRORLEVEL%` after a batch with a damaged file (1).
 7. **Interop check:** outputs of steps 2 and 6 open in Acrobat, Preview and Chrome (the encrypted ones with their password). Acrobat ☐ Preview ☐ Chrome ☐
 
@@ -1326,7 +1327,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - `print.spec.ts` › "a document that doesn't allow printing…" (refused; low resolution prints pictures).
 - **Totals:**
   - **Unit and engine:** 116 files, 780 tests, all passing (`pnpm check`, now with the Prettier check).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`):
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`):
     - **Built:** 296 of 296.
     - **Packaged** (`build:win`): 295 of 296. `signed-save.spec.ts` › "comments on a signed file…" failed once at its `canUndo` check right after a save. The file then passed 12 of 12 on the packaged app (`--repeat-each=3`): transient, and code M17 doesn't touch.
 
@@ -1340,7 +1341,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Real printers:** tested here only through `printToPDF`, the same Chromium pipeline. Real printing on Windows and macOS is the owner's check.
 - **Grayscale:** shadings (gradients) keep their colour in vector output; the printer's `color: false` usually covers them. Print as image is fully gray.
 - **Not on the roadmap:** duplex, pages per sheet, booklets, tray and finishing options (use System Dialog… for printer-specific settings).
-- **System Dialog…** keeps Folio's sheets. Choosing a different paper there scales or crops them.
+- **System Dialog…** keeps PaperTidy's sheets. Choosing a different paper there scales or crops them.
 - **Speed:** very large documents take a while to lay out (about 20 s per 100 pages in Chromium) before reaching the printer.
 
 **Manual QA checklist (owner):**
@@ -1378,7 +1379,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Attachments panel** (and Document > Add Attachment…):
   - **The list:** files attached to the document, and file attachment annotations with their page.
   - **Actions:** Save…, Add… or drop files on the panel, and Remove, with undo.
-  - **Open:** a PDF opens in Folio. Other files open with their app after you confirm. Programs and scripts never open.
+  - **Open:** a PDF opens in PaperTidy. Other files open with their app after you confirm. Programs and scripts never open.
 - **Layers panel:**
   - Show and Print per layer, in the document's order. These are view settings, so nothing becomes unsaved.
   - Locked layers, and layers whose visibility the document controls, can't be toggled.
@@ -1410,13 +1411,13 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **"Page labels shown in navigation and the page number input":**
   - From M5: `tests/e2e/labels.spec.ts` › "the page box shows labels and goes to a page by label or number" (the box and thumbnails).
   - New: "labels in the page box's tooltip and in each bookmark's page".
-- **Outside Folio:** pypdf 6.13.1 reads all three outputs.
+- **Outside PaperTidy:** pypdf 6.13.1 reads all three outputs.
   - `m16-bookmarks.pdf`: the edited tree, with the moved bookmark's `/C` and `/F`, and each bookmark's target page.
   - `m16-headings.pdf`: the nested headings.
   - `m16-attachments.pdf`: both attachments with their sizes.
 - **Totals:**
   - **Unit and engine:** 113 files, 766 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron): 290 of 290, built and packaged (`build:win`).
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron): 290 of 290, built and packaged (`build:win`).
 
 **Found along the way** (D-003):
 - `get()` on a PDF null object throws.
@@ -1430,7 +1431,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Layers:** a document reloaded after a destructive step (OCR, Optimize, flatten…) shows its default layer visibility again. Layers whose screen visibility the document's usage settings decide can't be shown on screen. Only the default layer configuration is used.
 - **Bookmarks:** colour and style can't be edited (not on the roadmap). Expand and collapse state isn't saved into the file, except that a parent you drop into opens.
 - **Headings:** found by size only, so a document in one font size gets none, and the dialog says so.
-- **Attachments:** their descriptions can't be edited. Associated files (PDF 2.0 `/AF`) aren't listed. An opened attachment's temporary copy stays until Folio quits.
+- **Attachments:** their descriptions can't be edited. Associated files (PDF 2.0 `/AF`) aren't listed. An opened attachment's temporary copy stays until PaperTidy quits.
 - **Untested platforms:** macOS and Linux.
 
 **Manual QA checklist (owner):**
@@ -1441,14 +1442,14 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 2. **Bookmarks from Headings…:** on a document without bookmarks, then again with Add after and Levels 1.
 3. **Attachments:**
    - add a few files (also by dropping them on the panel), save one back out, remove one, undo
-   - open a .txt and a .docx (Folio asks first); open an attached PDF (a new tab)
+   - open a .txt and a .docx (PaperTidy asks first); open an attached PDF (a new tab)
    - check that an .exe attachment won't open
 4. **Layers:** a map or CAD export with layers. Toggle Show and watch the page; Print checkboxes stay as set; the document doesn't become unsaved.
 5. **Page labels:** a document with roman-numbered front matter. Hover the page box and the bookmarks.
 6. **Interop check:**
    - save a document with edited bookmarks and attachments, and open it with `m16-*.pdf`
    - the bookmark tree and order, and the attachments in Acrobat's attachments pane
-   - layers of your test file in Acrobat's layers pane, unchanged by Folio
+   - layers of your test file in Acrobat's layers pane, unchanged by PaperTidy
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M15: Compare (done on Windows, 2026-10-29)
@@ -1474,7 +1475,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **Text view:** red, green and amber word highlights, and carets where a change has no words on one side.
   - **Visual view:** changed areas tinted and boxed, with a sensitivity slider.
   - **Summary and change list**, with previous and next (n / p / F8) and zoom 50–400 %.
-- **Export Annotated PDF:** summary pages, then the new version with Highlight, Caret, Square, FreeText and note annotations by "Folio Compare". It opens as a new unsaved tab.
+- **Export Annotated PDF:** summary pages, then the new version with Highlight, Caret, Square, FreeText and note annotations by "PaperTidy Compare". It opens as a new unsaved tab.
 - **Interop output** (`tests/fixtures/generated/spikes/`): `m15-comparison.pdf`.
 
 **Evidence:**
@@ -1489,11 +1490,11 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Change summary and annotated PDF:**
   - The summary counts in the view: `compare.spec.ts`.
   - **Export:** `compare.test.ts` › "Export Annotated PDF" (summary text; every annotation's type, note and author; the highlight covers its word; a password-protected new version is written without its password), and `compare.spec.ts` › "Export Annotated PDF…".
-  - **Outside Folio:** pypdf 6.13.1 reads `m15-comparison.pdf`: 9 pages, not encrypted, the summary’s text, and each "Folio Compare" annotation with its appearance stream (the notes’ pop-ups need none).
+  - **Outside PaperTidy:** pypdf 6.13.1 reads `m15-comparison.pdf`: 9 pages, not encrypted, the summary’s text, and each "PaperTidy Compare" annotation with its appearance stream (the notes’ pop-ups need none).
 - **Change list:** `tests/unit/shared/compare-change-list.test.ts`.
 - **Totals:**
   - **Unit and engine:** 109 files, 748 tests, all passing (`pnpm check`).
-  - **E2E** (`FOLIO_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron):
+  - **E2E** (`PAPERTIDY_E2E_FAKE_CLIPBOARD=1`, since this machine's clipboard is unavailable to Electron):
     - **Built:** 281 of 282 passed; the failure was `ink.spec.ts` › "the pen draws smoothed ink…".
     - **Packaged** (`build:win`): 281 of 282 passed; the failure was `shapes.spec.ts` › "drawing on a /Rotate 90 page…".
     - Both are mouse-drawing tests M15 doesn't touch, and both files then passed 18 of 18 on the packaged app (`--repeat-each=3`): transient.
@@ -1564,17 +1565,17 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **HTML / web page / Office → PDF:** `tests/e2e/html-office.spec.ts`. The local file's script doesn't run; a page served by the test runs its script and can't reach a local file; Office goes through the stand-in. Plus `tests/unit/main/office.test.ts`.
   - **PDF → images:** `tests/engine/export.test.ts` (resolutions; JPEG and JPEG 2000 extracted byte for byte; every image kind in `bloated.pdf`), and `tests/e2e/export-images.spec.ts` (WebP, PNG, the replace prompt, embedded images).
   - **PDF → Markdown / HTML / Word:** `export.test.ts` › "Markdown, HTML and Word", and `tests/e2e/export-document.spec.ts`.
-  - **Outside Folio:** python-docx reads `m14-structure.docx` (Title and Heading styles, bold and italic, the image at its size, the title). pypdf reads `m14-images.pdf` (five pages, the photo's JPEG as stored) and `m14-html.pdf` (text and the local image).
-- **"Features that need a missing external tool are hidden or explain what to install":** `html-office.spec.ts` › "…without it, Folio says what to install". Detection is in `office.test.ts`.
+  - **Outside PaperTidy:** python-docx reads `m14-structure.docx` (Title and Heading styles, bold and italic, the image at its size, the title). pypdf reads `m14-images.pdf` (five pages, the photo's JPEG as stored) and `m14-html.pdf` (text and the local image).
+- **"Features that need a missing external tool are hidden or explain what to install":** `html-office.spec.ts` › "…without it, PaperTidy says what to install". Detection is in `office.test.ts`.
 - **Totals:**
   - **Unit and engine:** 106 files, 730 tests, all passing (`pnpm check`).
-  - **Built E2E:** 274 of 277 passed. Two of the failures were the find and OCR copy tests (this machine's clipboard); they pass with `FOLIO_E2E_FAKE_CLIPBOARD=1`. The third was `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection", which is flaky at the M13 commit too (2 of 4 runs failed there).
+  - **Built E2E:** 274 of 277 passed. Two of the failures were the find and OCR copy tests (this machine's clipboard); they pass with `PAPERTIDY_E2E_FAKE_CLIPBOARD=1`. The third was `move-resize.spec.ts` › "a line end is dragged by its handle; arrow keys nudge the selection", which is flaky at the M13 commit too (2 of 4 runs failed there).
   - **Packaged E2E** (`build:win`, fake clipboard): 274 of 277 passed. The three failures were hover tests in `annotations.spec.ts`; that file then passed 8 of 8 (`--repeat-each=2`), so the failures were transient.
 
 **Found along the way:**
 - **MuPDF** (D-003): reads no WebP, ignores EXIF orientation, reports 96 dpi for images without a resolution, and `asHTML` is positioned.
 - **Electron 44** (D-003): the clipboard API is async (`read()` with `ClipboardItem`, no `readImage`), and `printToPDF` margins are in inches.
-- **The test machine's clipboard** was unavailable to Electron again (as in M12). The paste test stubs the main-process clipboard; the existing opt-in `FOLIO_E2E_FAKE_CLIPBOARD=1` covers the copy tests on such machines.
+- **The test machine's clipboard** was unavailable to Electron again (as in M12). The paste test stubs the main-process clipboard; the existing opt-in `PAPERTIDY_E2E_FAKE_CLIPBOARD=1` covers the copy tests on such machines.
 
 **Known gaps:**
 - **Office → PDF was tested with a stand-in only:** LibreOffice isn't installed on the build machine.
@@ -1596,7 +1597,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 5. **From Web Page…:** an article address; the PDF matches the page reasonably.
 6. **File > Export:**
    - Pages as Images… (WebP, 150 dpi) and Embedded Images…: look at the folders
-   - export the same again: Folio asks before replacing
+   - export the same again: PaperTidy asks before replacing
 7. **Export as Word** of a report-like PDF, and open it in Word: headings show in the navigation pane, bold and italic are kept, images are in place. Then Markdown and HTML.
 8. **From Office File…:**
    - without LibreOffice: the note appears
@@ -1623,15 +1624,15 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **Runs as** an undoable step that rewrites the file; Save keeps it.
   - **Restricted documents** ask for the permissions password first (Unlock), which also lifts their restrictions for the session.
 - **Interop outputs** (`tests/fixtures/generated/spikes/`):
-  - `m13-open-password.pdf` (open password `folio-open`)
+  - `m13-open-password.pdf` (open password `papertidy-open`)
   - `m13-restricted.pdf` (no open password; permissions password `folio-owner`; low-resolution printing only, no copying, no changes, no comments)
   - `m13-metadata.pdf` (edited title, author, keywords)
   - the spike's `m13-spike-*.pdf`
 
 **Evidence:**
 - **"Encrypted output asks for the password in Acrobat, Preview and Chrome":**
-  - **Folio:** `tests/engine/security.test.ts` › "acceptance files…" checks that `m13-open-password.pdf` needs its password and that the empty password opens nothing. `tests/e2e/security-dialog.spec.ts` › "acceptance…" encrypts, saves, and reopening asks for the password.
-  - **Outside MuPDF:** pypdf 6.13.1 (with cryptography) refuses no password and a wrong one, and opens with `folio-open`.
+  - **PaperTidy:** `tests/engine/security.test.ts` › "acceptance files…" checks that `m13-open-password.pdf` needs its password and that the empty password opens nothing. `tests/e2e/security-dialog.spec.ts` › "acceptance…" encrypts, saves, and reopening asks for the password.
+  - **Outside MuPDF:** pypdf 6.13.1 (with cryptography) refuses no password and a wrong one, and opens with `papertidy-open`.
   - **Acrobat, Preview and Chrome themselves:** your interop check below.
 - **"Permissions are reported correctly":**
   - **Spike S63:** every permission bit read back by MuPDF and as /P.
@@ -1643,17 +1644,17 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Change or remove with the current password: `security.test.ts` › "changing a restricted document needs its permissions password", and `security-dialog.spec.ts` › "a restricted document: unlock…, then remove security".
   - Properties dialog: `properties.test.ts` and `properties.spec.ts`.
   - Metadata edit with Info and XMP in sync: `properties.test.ts` › "editing metadata", `properties.spec.ts` › "edit the title…". pypdf reads the same title, author and keywords from Info and XMP of `m13-metadata.pdf`.
-- **Totals:** 701 unit and engine tests (101 files); 265 E2E tests, all passing on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 701 unit and engine tests (101 files); 265 E2E tests, all passing on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Fixed along the way:**
 - **An open password alone left the owner password empty** (MuPDF), and pypdf opened such a file with the empty password. The open password now stands in for it; tests check the empty password opens nothing (D-003, D-036).
 - **The Properties form could keep stale values** after Apply (a re-key before the new values loaded); it now restarts from each completed load.
 
 **Known gaps:**
-- **Folio enforces only change restrictions** in its own UI (edits are refused without the permissions password). It shows, but doesn't enforce, copy and print restrictions; the ROADMAP asks only to report them.
+- **PaperTidy enforces only change restrictions** in its own UI (edits are refused without the permissions password). It shows, but doesn't enforce, copy and print restrictions; the ROADMAP asks only to report them.
 - **No certificate (public-key) encryption, and no RC4.**
-- **XMP is edited as text:** Folio's properties are found by their usual prefixes (`dc:`, `pdf:`, `xmp:`). A packet that binds those namespaces to other prefixes keeps its old values beside the new ones.
-- **Linearized status** is read from the file on disk; Folio never writes linearized files (D-006).
+- **XMP is edited as text:** PaperTidy's properties are found by their usual prefixes (`dc:`, `pdf:`, `xmp:`). A packet that binds those namespaces to other prefixes keeps its old values beside the new ones.
+- **Linearized status** is read from the file on disk; PaperTidy never writes linearized files (D-006).
 - **Untested platforms:** macOS and Linux.
 
 **Manual QA checklist (owner):**
@@ -1662,13 +1663,13 @@ A full review of docs, code, rules and dependencies, at the owner's request.
    - Change the title and keywords, Apply, Edit > Undo, Edit > Redo; save.
 2. **Document > Security…** on a copy:
    - Require an open password, and restrict with a different permissions password: no copying, low-resolution printing. Apply, then Save.
-   - Close and reopen: Folio asks for the password; Properties > Security shows copying refused.
+   - Close and reopen: PaperTidy asks for the password; Properties > Security shows copying refused.
 3. **Remove the security again:** Security… (it asks for the permissions password), choose No security, Apply, Save.
 4. Open `tests/fixtures/generated/owner-restricted.pdf`: editing is refused. Security… > Unlock with `folio-owner`, and editing works.
 5. **Interop check:**
-   - **`m13-open-password.pdf`** (password `folio-open`): Acrobat, Preview and Chrome must ask for the password, and refuse a wrong one.
+   - **`m13-open-password.pdf`** (password `papertidy-open`): Acrobat, Preview and Chrome must ask for the password, and refuse a wrong one.
    - **`m13-restricted.pdf`:** it opens without a password. Acrobat's File > Properties > Security shows printing at low resolution, no content copying, no changes and no commenting. Preview refuses copying. Chrome prints at low quality, or not at all.
-   - **`m13-metadata.pdf`:** Acrobat's File > Properties shows title "Annual Report 2026", author "Ana Folio" and keywords "annual; finance", and Additional Metadata shows the same.
+   - **`m13-metadata.pdf`:** Acrobat's File > Properties shows title "Annual Report 2026", author "Ana PaperTidy" and keywords "annual; finance", and Additional Metadata shows the same.
    - Acrobat ☐ Preview ☐ Chrome ☐
 
 ### M12: Optimize and compress (done on Windows, 2026-10-28)
@@ -1715,8 +1716,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Report, never larger, never overwrite: `optimize.spec.ts`.
 - **Totals:**
   - **Unit and engine:** 677 tests (97 files), all passing.
-  - **E2E:** 260 tests. 252 pass on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
-  - **The 8 that fail** are copy tests (find, selection, OCR copy) whose clipboard read comes back empty. On this machine, Electron itself can't write and then read the system clipboard right now (a direct probe, with no Folio code involved, returned empty), so the clipboard is probably held by something else. The same tests passed in M11's run. They all passed again in M13's full run the same day, once the clipboard worked.
+  - **E2E:** 260 tests. 252 pass on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
+  - **The 8 that fail** are copy tests (find, selection, OCR copy) whose clipboard read comes back empty. On this machine, Electron itself can't write and then read the system clipboard right now (a direct probe, with no PaperTidy code involved, returned empty), so the clipboard is probably held by something else. The same tests passed in M11's run. They all passed again in M13's full run the same day, once the clipboard worked.
 
 **Fixed along the way (in shipped M10 and M11 code):**
 - **Sanitize Document and OCR Force redo were emptying page images.** MuPDF loses a stream's data when a stream that was `resolve()`d is saved with renumbering (D-003). Sanitize resolves every object; Force redo resolves each image a page draws. Sanitize turned `scan-photo.pdf` from 9.2 MB into 4 KB of empty pages.
@@ -1749,7 +1750,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
    - Zoom to 200 %: text is still easy to read.
 3. **Save As…** suggests `name_optimized.pdf`. Save, and check its size in Explorer; the original is unchanged.
 4. **Edit > Undo** after Optimize brings the original back; Redo re-applies it.
-5. Optimize again right away: it says "Already as small as Folio can make it" and nothing changes.
+5. Optimize again right away: it says "Already as small as PaperTidy can make it" and nothing changes.
 6. On a document with colour photos:
    - **Smallest** with **Convert to grayscale**: photos and text turn grey, comments keep their colour.
    - **Lossless**: pages look exactly the same.
@@ -1766,11 +1767,11 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 
 **Built:**
 - **Spikes S53–S58** (`tests/spikes/ocr-m11.spike.test.ts`, `tests/e2e/ocr-spike.spec.ts`):
-  - S53: Tesseract in the renderer under the strict CSP, from Folio's own files, two workers
+  - S53: Tesseract in the renderer under the strict CSP, from PaperTidy's own files, two workers
   - S54: the text layer from word boxes (on the words, copyable, page unchanged, `/Rotate 90`)
   - S55: deskew
   - S56: upside-down and sideways pages
-  - S57: force redo over another program's layer and Folio's own
+  - S57: force redo over another program's layer and PaperTidy's own
   - S58: speed (8 pages: 1.6 s with one worker, 0.5 s with four)
 - **Fixtures** (version 15): `scan-300.pdf`, `scan-skewed.pdf` (3°), `scan-upside-down.pdf`, `scan-rotate-90.pdf` (stored sideways, `/Rotate 90`), `scan-faint.pdf`, `scan-with-layer.pdf` (another program's invisible text with wrong words).
 - **Document > Recognize Text (OCR)…**, and a Recognize Text… button on the "No text on this page" hint:
@@ -1781,7 +1782,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - A Tesseract pool of cores − 1 workers (at most 6) reads the pages while the job worker renders them at 300 DPI.
   - Per-page progress, and Cancel stops everything with nothing changed.
   - One undo step.
-- **The text layer:** invisible words placed on the scan's words, at their tilt, each scaled to its box, in one marked `/FolioOCR` layer per page. The scan itself is untouched. Force redo replaces invisible text from Folio or other programs and keeps visible text.
+- **The text layer:** invisible words placed on the scan's words, at their tilt, each scaled to its box, in one marked `/FolioOCR` layer per page. The scan itself is untouched. Force redo replaces invisible text from PaperTidy or other programs and keeps visible text.
 - **Confidence report:**
   - the average confidence per page
   - pages under 70 % or with no words flagged, with Go to page
@@ -1808,13 +1809,13 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Progress and Cancel: `ocr.spec.ts` › "Cancel stops recognition and changes nothing".
   - Deskew, auto-rotate, contrast: S55, S56, `ocr.spec.ts` › "an upside-down scan…", `ocr.test.ts` › "contrast boost…".
   - Confidence report: `ocr.spec.ts` › "the confidence report…".
-- **Totals:** 644 unit and engine tests (93 files); 255 E2E tests, all passing on the packaged `release\0.0.1\win-unpacked\Folio.exe`. On the built app 254 passed; the Cancel test lost a race (the 2-page run finished before the click), so it now pauses each page through a test-only hook and passes.
+- **Totals:** 644 unit and engine tests (93 files); 255 E2E tests, all passing on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`. On the built app 254 passed; the Cancel test lost a race (the 2-page run finished before the click), so it now pauses each page through a test-only hook and passes.
 
 **Dependencies:** tesseract.js 7.0.0 (Apache-2.0) and `@tesseract.js-data` eng, deu, fra, spa, ita, por and nld 1.0.0 (MIT packaging, Apache-2.0 models), added in slice 1. The renderer ships about 24 MB of Tesseract files.
 
 **Found along the way:**
 - **tesseract.js 7.0.0:**
-  - A language given as `{code, data}` is named by its data in `initialize`, so in-memory models don't work. Added languages are served by Folio's protocol instead (D-034).
+  - A language given as `{code, data}` is named by its data in `initialize`, so in-memory models don't work. Added languages are served by PaperTidy's protocol instead (D-034).
   - The `rotateAuto` deskew turn comes back as `rotateRadians`.
 - **MuPDF (D-003):** `Matrix.rotate` in a render matrix turns clockwise on screen, so a page lying top-left is upright after 90°.
 - **Contrast:** a 1st–99th percentile stretch ruined faint scans whose text covers under 1 % of the page (confidence fell from 95 to 10). The boost now anchors on the paper.
@@ -1852,7 +1853,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 
 **Built:**
 - **Spikes S47–S52** (`tests/spikes/redact-m10.spike.test.ts`, `tests/engine/patterns.test.ts`):
-  - S47: apply with Folio's own fill and label, and the annotations and fields under marks
+  - S47: apply with PaperTidy's own fill and label, and the annotations and fields under marks
   - S48: hidden text found by comparing renders
   - S49: hidden layers
   - S50: scripts, attachments and metadata
@@ -1870,7 +1871,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **Running:** in a job worker, so Cancel always works.
   - **Results:** each hit with its context and a checkbox; mark the ticked ones as one step.
 - **Review:** every mark by page with the text under it; go to it, remove one or all (undoable). Fill colour and label; **Preview** shows the pages as they'll look.
-- **Apply Redactions…** (panel and Document menu): removes the text, the covered part of pictures (or whole pictures), and shapes (covered, or touched), then the comments, links and form fields under marks (fields with their values). Folio draws the fill and label itself. Optionally it sanitizes too.
+- **Apply Redactions…** (panel and Document menu): removes the text, the covered part of pictures (or whole pictures), and shapes (covered, or touched), then the comments, links and form fields under marks (fields with their values). PaperTidy draws the fill and label itself. Optionally it sanitizes too.
 - **Sanitize Document…** (Document menu), each part optional:
   - metadata (Info, XMP, object metadata, PieceInfo)
   - attachments
@@ -1896,7 +1897,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Verification report: S51, `redact.test.ts`, `redact-apply.spec.ts`.
   - Sanitize parts: `redact.test.ts` › "each option alone removes only its part".
   - Saving: `redact-apply.spec.ts`, `tests/unit/main/save-paths.test.ts`.
-- **Totals:** 626 unit and engine tests (90 files); 248 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 626 unit and engine tests (90 files); 248 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:** none.
 
@@ -1917,7 +1918,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Not redacted by marks:** bookmark titles, page labels, tagged-structure alternate text and file names elsewhere in the document. The verification report finds marked text in bookmarks, properties and the file's data and says where.
 - **Search & Redact matches within a line:** a phone number broken across two lines isn't found.
 - **Hidden text under visible text stays** (removing it would take the visible text); it's usually a duplicate of what's shown.
-- **Temporary copies:** the undo snapshot and any crash-recovery copy hold the unredacted document in Folio's temp folders until the tab closes. They're deleted then; documented in D-033.
+- **Temporary copies:** the undo snapshot and any crash-recovery copy hold the unredacted document in PaperTidy's temp folders until the tab closes. They're deleted then; documented in D-033.
 - **Undoing after saving:** if you undo an apply after saving, the next save is a normal one and writes the unredacted content back. That's what you asked for, but there's no warning.
 - **Untested platforms:** macOS and Linux.
 
@@ -1951,7 +1952,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 ### M9: Digital signatures (done on Windows, 2026-10-26)
 
 **Built:**
-- **Spikes S41–S46** (`tests/spikes/digital-sign-m9.spike.test.ts`): MuPDF writes the field and placeholders, Folio splices the byte range and signature, `@signpdf/signer-p12` signs, pkijs verifies. Sources with xref and object streams, existing empty fields, the visible box on rotated pages, saves after signing, change detection, `.p12` variants, trust chains. D-007 accepted.
+- **Spikes S41–S46** (`tests/spikes/digital-sign-m9.spike.test.ts`): MuPDF writes the field and placeholders, PaperTidy splices the byte range and signature, `@signpdf/signer-p12` signs, pkijs verifies. Sources with xref and object streams, existing empty fields, the visible box on rotated pages, saves after signing, change detection, `.p12` variants, trust chains. D-007 accepted.
 - **Fixtures** (version 12): `signed`, `signedChained` with `testRootCa`, `signedTampered`, `signedAnnotated`, `signedChanged`, `signedTwice`; OpenSSL test IDs in `tests/fixtures/identities/`.
 - **Digital IDs** (Edit > Preferences > Digital IDs):
   - Create a self-signed RSA ID (name, email, organization, validity, passphrase) or import a `.p12`/`.pfx`.
@@ -1975,12 +1976,12 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **Interop outputs** (`tests/fixtures/generated/spikes/`): `m9-signed.pdf`, `m9-signed-then-annotated.pdf`, `m9-tampered.pdf`, `m9-signer.cer` (`tests/engine/m9-interop.test.ts`), and from the spikes `m9-signed-field.pdf`, `m9-signed-rotated.pdf`, `m9-signed-twice.pdf`, `m9-signed-then-changed.pdf`, `m9-spike-signed.pdf`.
 
 **Evidence:**
-- **"A Folio-signed PDF shows as intact in Acrobat":**
-  - Folio writes a standard `adbe.pkcs7.detached` signature (SHA-256 with RSA, signed attributes contentType, signingTime and messageDigest) in an incremental update; the byte range covers the whole file except the signature value.
-  - OpenSSL, independently of Folio's code, verifies `m9-signed.pdf` (`openssl cms -verify -binary -noverify` over the byte range: "CMS Verification successful") and rejects `m9-tampered.pdf` ("content verify error").
-  - Folio's own verifier: `tests/engine/m9-interop.test.ts`, `tests/engine/verify-signatures.test.ts`.
+- **"A PaperTidy-signed PDF shows as intact in Acrobat":**
+  - PaperTidy writes a standard `adbe.pkcs7.detached` signature (SHA-256 with RSA, signed attributes contentType, signingTime and messageDigest) in an incremental update; the byte range covers the whole file except the signature value.
+  - OpenSSL, independently of PaperTidy's code, verifies `m9-signed.pdf` (`openssl cms -verify -binary -noverify` over the byte range: "CMS Verification successful") and rejects `m9-tampered.pdf` ("content verify error").
+  - PaperTidy's own verifier: `tests/engine/m9-interop.test.ts`, `tests/engine/verify-signatures.test.ts`.
   - Opening it in Acrobat is the owner's check below (expected: "validity unknown" but "not modified" until `m9-signer.cer` is trusted, then valid).
-- **"Folio detects edits made after signing":**
+- **"PaperTidy detects edits made after signing":**
   - `tests/engine/verify-signatures.test.ts`:
     - a changed byte: broken
     - a note added later: intact, comments changed (allowed)
@@ -1994,7 +1995,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Signing into an existing field or a new one with a visible appearance: `tests/engine/sign-document.test.ts`, `tests/e2e/cert-sign.spec.ts`.
   - Always incremental: `tests/e2e/signed-save.spec.ts`.
   - Signatures panel: `tests/e2e/signatures-panel.spec.ts`.
-- **Totals:** 599 unit and engine tests (86 files); 237 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 599 unit and engine tests (86 files); 237 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:**
 - `@signpdf/signer-p12` 3.3.0 (MIT).
@@ -2008,17 +2009,17 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - `resetForm` clears signature fields (removes the signature).
   - `resetForm(list, true)` resets nothing even with a non-empty list.
   - A widget's `update()` writes MuPDF's own appearance with an embedded font (33 KB) that a signed file would carry unused.
-- **`@signpdf/signpdf`** can't find MuPDF's placeholder (it expects `/ByteRange [` with a space), so Folio splices the byte range itself.
+- **`@signpdf/signpdf`** can't find MuPDF's placeholder (it expects `/ByteRange [` with a space), so PaperTidy splices the byte range itself.
 - **Chromium:** `Intl.DateTimeFormat` throws when `dateStyle` is combined with `timeZoneName`. A module-level formatter doing that stopped the whole renderer from loading; the E2E run caught it.
-- **Fixed in Folio:** change detection threw on a page that had no `/Annots` before signing (`PDFObject.Null` can't resolve).
+- **Fixed in PaperTidy:** change detection threw on a page that had no `/Annots` before signing (`PDFObject.Null` can't resolve).
 - **Packaging:** main's first runtime dependencies (`@signpdf/signer-p12`, `node-forge`) were left external by electron-vite, and the package has no `node_modules` (`electron-builder.yml`), so the packaged app couldn't start. Main's dependencies are now bundled (`build.externalizeDeps: false`); its output needs only Node built-ins and Electron.
 - **Test fixed:** the Digital IDs E2E polled for the exported certificate before it existed (flaky when run with other specs).
 
 **Known gaps:**
 - **No timestamps (RFC 3161), no revocation checks (OCSP/CRL), no LTV:** they need the network. The signing time is the signer's computer clock.
-- **Trust** is Node's Mozilla list only: no OS certificate store, no Adobe trust list, and no way yet to trust a certificate of your own (such as a company CA) in Folio.
+- **Trust** is Node's Mozilla list only: no OS certificate store, no Adobe trust list, and no way yet to trust a certificate of your own (such as a company CA) in PaperTidy.
 - **RSA keys only:** elliptic-curve IDs are refused with a message. Smart cards and the OS certificate store aren't supported.
-- **No certification (DocMDP) signatures.** Folio reports what changed after someone else's certification signature but doesn't enforce its restrictions.
+- **No certification (DocMDP) signatures.** PaperTidy reports what changed after someone else's certification signature but doesn't enforce its restrictions.
 - **Password-protected documents can't be signed** (Save a copy without the password first).
 - **The signature box** uses Helvetica: characters outside Latin-1 print as "?" (the dialog warns; the signature itself keeps the name). The certificate chain must fit the 16 KiB placeholder.
 - **Undo starts over** after signing and after each save of a signed document (approved: it reopens from the written file).
@@ -2029,7 +2030,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 1. **Edit > Preferences > Digital IDs > Create…**
    - Your name and email, 5 years, a passphrase, Remember on.
    - Export certificate… to a `.cer`.
-   - Quit and reopen Folio: the ID is there, still unlocked.
+   - Quit and reopen PaperTidy: the ID is there, still unlocked.
    - Forget passphrase.
 2. **Import…** a real `.p12`/`.pfx` if you have one: a wrong passphrase says so; the right one imports. (An elliptic-curve ID is refused with a message.)
 3. **Sign a new box.**
@@ -2040,8 +2041,8 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 5. **Signatures panel:** the verdict, reason and location, Certificate details, and Show on page.
 6. **Edit a signed document:**
    - Add a comment and save, then another and save. The signature stays valid, and the panel says comments changed (allowed).
-   - Rotate a page: Folio asks first; Cancel.
-   - Add a watermark: Folio says it rewrites the file; Cancel.
+   - Rotate a page: PaperTidy asks first; Cancel.
+   - Add a watermark: PaperTidy says it rewrites the file; Cancel.
 7. **The fixtures** in `tests/fixtures/generated/`:
    - `signed-tampered.pdf`: invalid
    - `signed-changed.pdf`: changed after signing
@@ -2069,10 +2070,10 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - **Text:** add text as part of the page in any of those fonts, with size, bold and italic, colour and alignment; double-click to change it, drag to move, widen, Delete.
   - **Images:** add PNG or JPEG; move, resize (proportions kept unless Shift), replace and delete pictures, the page's own included. Pictures inside groups are shown locked.
   - **Links:** draw a link to a page or a web or mail address; move, resize, retarget, delete.
-- **Document > Watermark:** add (text or picture, opacity, angle, position, page range, behind or over, preview) and remove Folio's.
-- **Document > Header & Footer:** add a header and footer (six slots, tokens, margins, range, first number, preview), add page numbers (preset), remove Folio's.
-- **Document > Background:** add a colour or picture, remove Folio's.
-- **Document > Bates Numbering:** this document in place, or a set of files into numbered copies in a folder, counting on; remove Folio's.
+- **Document > Watermark:** add (text or picture, opacity, angle, position, page range, behind or over, preview) and remove PaperTidy's.
+- **Document > Header & Footer:** add a header and footer (six slots, tokens, margins, range, first number, preview), add page numbers (preset), remove PaperTidy's.
+- **Document > Background:** add a colour or picture, remove PaperTidy's.
+- **Document > Bates Numbering:** this document in place, or a set of files into numbered copies in a folder, counting on; remove PaperTidy's.
 - **Interop outputs:** `m8-content.pdf` (everything on one document), `m8-watermark.pdf`, `m8-header-footer.pdf`, `m8-background.pdf`, `m8-bates-2.pdf`, `m8-links.pdf`, `m8-images-edited.pdf`, and the spike files `m8-spike-*.pdf`.
 
 **Evidence:**
@@ -2083,7 +2084,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - **"Added text is selectable and searchable":**
   - Engine: `tests/engine/text-boxes.test.ts` › "added text is page content: selectable, searchable…" (search and page text), and `m8-interop.test.ts` (after saving and reopening).
   - In the app: `tests/e2e/edit-content.spec.ts` › "added text is part of the page: searchable…" and "a font that can't show the text is refused, and Noto Sans can" (Cyrillic, found by search). Page numbers: `tests/e2e/header-footer.spec.ts`.
-- **"Folio watermarks are removable":** `tests/engine/watermarks.test.ts` › "Folio watermarks are removable: the pages come back pixel-identical, even after their streams were merged", and `tests/e2e/watermark.spec.ts` (add, save, remove, save, the file has none).
+- **"PaperTidy watermarks are removable":** `tests/engine/watermarks.test.ts` › "PaperTidy watermarks are removable: the pages come back pixel-identical, even after their streams were merged", and `tests/e2e/watermark.spec.ts` (add, save, remove, save, the file has none).
 - **Roadmap items:**
   - Text boxes with fonts: `text-boxes.test.ts`, `fonts.test.ts`, `edit-content.spec.ts`, `fonts.spec.ts`.
   - Images: `images.test.ts`, `edit-images.spec.ts`.
@@ -2092,13 +2093,13 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - Header and footer, page numbers: `header-footer.test.ts`, `header-footer.spec.ts`.
   - Bates across files: `bates.test.ts`, `bates.spec.ts`.
   - Background: `backgrounds.test.ts`, `background.spec.ts`.
-- **Totals:** 560 unit and engine tests (80 files); 222 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\Folio.exe`.
+- **Totals:** 560 unit and engine tests (80 files); 222 E2E tests on the built app and on the packaged `release\0.0.1\win-unpacked\PaperTidy.exe`.
 
 **Dependencies:** `@expo-google-fonts/noto-sans`, `noto-serif`, `noto-sans-mono` 0.4.2 (fonts OFL-1.1, packaging MIT).
 
 **Found along the way:**
 - **MuPDF (D-003):** no `page.process()`; `subsetFonts()` subsets every font in the document; only the standard 14 are built in and woff2 doesn't load; direct `/Annots` changes don't reach cached pages (undo + redo re-syncs).
-- **Fixed in Folio:**
+- **Fixed in PaperTidy:**
   - Adding to a page whose `/Resources` is shared (indirect) used to add to every page sharing it.
   - A watermark behind the content could end up under a background.
 - **Tests adjusted:**
@@ -2107,7 +2108,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 
 **Known gaps:**
 - **Complex scripts** (Arabic, Hebrew, Indic) aren't shaped: letters would show unjoined or in the wrong order (deferred, owner's choice). Latin, Greek, Cyrillic and CJK (with a font that has it) work.
-- **Text Folio didn't add** can't be edited (X1).
+- **Text PaperTidy didn't add** can't be edited (X1).
 - **Pictures inside groups** (form XObjects) can't be moved or replaced; they are shown locked.
 - **Text boxes:** no rotation, line spacing, underline or lists. While typing, the preview uses the browser's version of the font (the standard 14 look like Arial, Times New Roman and Courier New), so the written text may sit a fraction of a line lower.
 - **Fonts whose licence forbids embedding** aren't offered.
@@ -2121,7 +2122,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 1. **View > Edit Content > Add text.**
    - Click and type; drag a box and type a long paragraph.
    - Try Noto Serif, a font installed on your computer, bold, 18 pt, blue, centred and justified.
-   - Type Cyrillic in Helvetica: Folio says the font can't show it; switch to Noto Sans.
+   - Type Cyrillic in Helvetica: PaperTidy says the font can't show it; switch to Noto Sans.
 2. **Select a text box.**
    - Double-click and change the text; drag it; widen it by the right handle; Delete. Ctrl+Z through each.
    - Ctrl+F finds the added text.
@@ -2130,7 +2131,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 5. **Links.** Drag out a link to page 3, then double-click it and change it to a web address; leave Edit Content and click it.
 6. **Document > Watermark > Add.**
    - Text at 45° and 30 %, behind; then a picture over the content on pages 2–3. Save.
-   - Document > Watermark > Remove Folio Watermarks; save.
+   - Document > Watermark > Remove PaperTidy Watermarks; save.
 7. **Header & Footer.** Add Page Numbers, then Add Header & Footer with the file name left and the date right, from page 2 numbered from 1. Remove them.
 8. **Background.** A light colour on all pages, then a picture fitted on page 1.
 9. **Bates Numbering.** On this document alone (undo it), then with two more files into a new folder: the numbers carry on across the three copies, and the originals are unchanged.

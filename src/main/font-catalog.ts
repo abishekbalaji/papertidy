@@ -38,7 +38,7 @@ function decodeName(bytes: Uint8Array, platform: number): string {
     for (let k = 0; k + 1 < bytes.length; k += 2) s += String.fromCharCode(u16(bytes, k))
     return s
   }
-  // Mac Roman: ASCII is enough for names Folio shows.
+  // Mac Roman: ASCII is enough for names PaperTidy shows.
   return String.fromCharCode(...bytes.filter((c) => c < 128))
 }
 

@@ -71,7 +71,7 @@ describe('watermarks (M8)', () => {
     saveForInterop('m8-watermark.pdf', doc.saveToBuffer('garbage,compress').asUint8Array().slice())
   })
 
-  it('Folio watermarks are removable: the pages come back pixel-identical, even after their streams were merged', () => {
+  it('PaperTidy watermarks are removable: the pages come back pixel-identical, even after their streams were merged', () => {
     const doc = open('rotatedCropped')
     const before = Array.from({ length: doc.countPages() }, (_, p) => renderRgb(mupdf, doc.loadPage(p)))
     addWatermark(doc, draft({ behind: false }), undefined, undefined)
@@ -138,7 +138,7 @@ describe('watermarks (M8)', () => {
     const names = new Set<string>()
     for (const op of readPageContent(over, 0).ops)
       if (op.op === 'Do') names.add((op.operands[0] as { name: string }).name)
-    expect([...names].filter((n) => n.startsWith('FolioD'))).toHaveLength(1)
+    expect([...names].filter((n) => n.startsWith('PaperTidyD'))).toHaveLength(1)
   })
 
   it('a picture watermark scales with each page, on rotated pages too', () => {

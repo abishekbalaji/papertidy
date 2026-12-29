@@ -18,8 +18,8 @@ async function open(name: Parameters<typeof fixture>[0]): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await app.evaluate(({ Menu }) => {
     ;(Menu.getApplicationMenu()?.getMenuItemById('view-edit-content')?.click as () => void)()
   })
@@ -27,7 +27,7 @@ async function open(name: Parameters<typeof fixture>[0]): Promise<void> {
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? -1
       const still = z === last
       last = z
       return still
@@ -41,21 +41,21 @@ async function pngFile(w: number, h: number, rgb: [number, number, number]): Pro
   const pm = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, w, h], false)
   const px = pm.getPixels()
   for (let i = 0; i < w * h; i++) px.set(rgb, i * 3)
-  const path = join(makeTempDir('folio-img-'), `img-${w}x${h}.png`)
+  const path = join(makeTempDir('papertidy-img-'), `img-${w}x${h}.png`)
   writeFileSync(path, pm.asPNG())
   return path
 }
 
 const objects = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.contentObjects(id, 0)
+    const r = await window.__papertidyTest?.contentObjects(id, 0)
     return r?.ok ? r.value : []
   }, doc)
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -69,7 +69,7 @@ test('add a picture with a click; resize it in proportion; replace it; delete it
   await win.mouse.click(at.x, at.y)
   await expect
     .poll(async () => (await objects()).map((o) => [o.source, o.kind]))
-    .toEqual([['folio', 'image']])
+    .toEqual([['papertidy', 'image']])
   let [o] = await objects()
   // 200 pt on its long side, at the click.
   expect(o?.rect.map((v) => Math.round(v))).toEqual([100, 300, 300, 400])
@@ -98,7 +98,7 @@ test('add a picture with a click; resize it in proportion; replace it; delete it
 
   await win.getByTestId('content-delete').click()
   await expect.poll(objects).toEqual([])
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(async () => (await objects()).length).toBe(1)
 })
 

@@ -11,7 +11,7 @@ const ENG_GZ = join(
   __dirname,
   '../../../node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'
 )
-const temp = (): string => mkdtempSync(join(tmpdir(), 'folio-ocr-models-'))
+const temp = (): string => mkdtempSync(join(tmpdir(), 'papertidy-ocr-models-'))
 const BUNDLED = ['eng', 'deu']
 
 /** A model file named `name` in a fresh folder: the real English model, gzipped or not. */

@@ -5,7 +5,7 @@ import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir } from './launch'
 
 // The attachments panel (M16): list, save, add, remove, undo, and Open: a
-// PDF opens in Folio, other files with their default app after asking,
+// PDF opens in PaperTidy, other files with their default app after asking,
 // programs never. The system's "open" is stubbed (nothing launches).
 
 let app: ElectronApplication
@@ -49,7 +49,7 @@ test('list, save, add (and undo), remove (and undo)', async () => {
   await expect(row('notes.txt')).toContainText('14 B')
   await expect(row('notes.txt')).toContainText('Attached to the document')
 
-  const dir = makeTempDir('folio-e2e-attach-')
+  const dir = makeTempDir('papertidy-e2e-attach-')
   const target = join(dir, 'saved-notes.txt')
   await app.evaluate(({ dialog }, p) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: p })
@@ -73,9 +73,9 @@ test('list, save, add (and undo), remove (and undo)', async () => {
   await expect(win.getByTestId('attachment')).toHaveCount(2)
 })
 
-test('open: a PDF in Folio, a text file with its app after asking, never a program', async () => {
+test('open: a PDF in PaperTidy, a text file with its app after asking, never a program', async () => {
   await open('attachments')
-  const dir = makeTempDir('folio-e2e-attach-')
+  const dir = makeTempDir('papertidy-e2e-attach-')
   const exe = join(dir, 'tool.exe')
   writeFileSync(exe, 'MZ not really a program')
   await nextOpen([fixture('simple').path, exe])
@@ -90,15 +90,15 @@ test('open: a PDF in Folio, a text file with its app after asking, never a progr
   await win.getByTestId('confirm-ok').click()
   await expect.poll(opened).toHaveLength(1)
   const [path] = await opened()
-  expect(path).toMatch(/folio-attachments-.*notes\.txt$/)
+  expect(path).toMatch(/papertidy-attachments-.*notes\.txt$/)
   expect(readFileSync(path ?? '', 'utf8')).toBe('Attached notes')
 
   // A program: refused, nothing opened.
   await row('tool.exe').getByTestId('attachment-open').click()
-  await expect(win.getByText('Folio doesn’t open “tool.exe”')).toBeVisible()
+  await expect(win.getByText('PaperTidy doesn’t open “tool.exe”')).toBeVisible()
   expect(await opened()).toHaveLength(1)
 
-  // A PDF: a new tab in Folio.
+  // A PDF: a new tab in PaperTidy.
   await row('simple.pdf').getByTestId('attachment-open').click()
   await expect(win.getByRole('tab', { name: /simple\.pdf/ })).toBeVisible()
   expect(await opened()).toHaveLength(1)

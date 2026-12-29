@@ -27,7 +27,7 @@ import { nodeRecognizer } from './recognizer'
 import { asset, cliMupdf } from './runtime'
 
 /**
- * `folio <command>` (M18, D-041): the engine in plain Node. Exit codes:
+ * `papertidy <command>` (M18, D-041): the engine in plain Node. Exit codes:
  * 0 everything worked, 1 some file failed (the others still finished),
  * 2 the command line was wrong. Inputs are never written.
  */
@@ -39,9 +39,9 @@ export interface Io {
 
 class UsageError extends Error {}
 
-const HELP = `Folio command line
+const HELP = `PaperTidy command line
 
-Usage: folio <command> [options]
+Usage: papertidy <command> [options]
 
 Commands:
   merge <a.pdf> <b.pdf>… -o <out.pdf>          One PDF of the files, in order
@@ -55,7 +55,7 @@ Commands:
                            [--angle 45] [--color #cc0000] [--position center] [--behind]
   run-action <action> <in…> -o <folder> [--pattern "{name}-{action}"]
                            [--open-password P] [--permissions-password P]
-      <action> is a .folio-action.json file, or the name of an Action saved in Folio.
+      <action> is a .papertidy-action.json file, or the name of an Action saved in PaperTidy.
 
 Inputs are PDF files or folders (their PDFs; --recursive for subfolders).
 With one input and an -o ending in .pdf, that's the output file; otherwise -o
@@ -109,9 +109,9 @@ function fontBytes(ref: FontRef): Promise<Uint8Array | undefined> {
   return Promise.resolve(new Uint8Array(readFileSync(asset(join('fonts', f[0]), join('node_modules', f[1])))))
 }
 
-/** Where Folio keeps its saved Actions (the app's user data folder). */
+/** Where PaperTidy keeps its saved Actions (the app's user data folder). */
 function savedActionsFile(): string | null {
-  const env = process.env.FOLIO_ACTIONS
+  const env = process.env.PAPERTIDY_ACTIONS
   if (env) return env
   const base =
     process.platform === 'win32'
@@ -119,7 +119,7 @@ function savedActionsFile(): string | null {
       : process.platform === 'darwin'
         ? join(homedir(), 'Library', 'Application Support')
         : (process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'))
-  for (const name of ['Folio', 'folio']) {
+  for (const name of ['PaperTidy', 'papertidy']) {
     const p = join(base, name, 'actions.json')
     if (existsSync(p)) return p
   }
@@ -129,16 +129,16 @@ function savedActionsFile(): string | null {
 function loadAction(spec: string): Action {
   if (existsSync(spec) && statSync(spec).isFile()) {
     const a = readActionFile(readFileSync(spec, 'utf8'))
-    if (!a) throw new UsageError(`${spec} isn’t a Folio Action file.`)
+    if (!a) throw new UsageError(`${spec} isn’t a PaperTidy Action file.`)
     return a
   }
   const file = savedActionsFile()
-  if (!file) throw new UsageError(`No Action file “${spec}”, and Folio has no saved Actions here.`)
+  if (!file) throw new UsageError(`No Action file “${spec}”, and PaperTidy has no saved Actions here.`)
   let list: unknown
   try {
     list = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
-    throw new UsageError(`Folio’s saved Actions (${file}) can’t be read.`)
+    throw new UsageError(`PaperTidy’s saved Actions (${file}) can’t be read.`)
   }
   const raw = Array.isArray(list) ? list : ((list as { actions?: unknown[] } | null)?.actions ?? [])
   const found = raw.map(sanitizeAction).find((a) => a?.name.toLowerCase() === spec.toLowerCase())
@@ -206,7 +206,7 @@ async function runOn(
   const failed = outcomes.filter((r) => !r.ok).length
   if (dir && inputs.length > 1)
     writeFileSync(
-      join(dir, 'folio-batch-log.txt'),
+      join(dir, 'papertidy-batch-log.txt'),
       batchLog(outcomes, { action, steps: steps.map(stepLabel), started, total: inputs.length })
     )
   if (!o.quiet || failed > 0) io.out(`${outcomes.length - failed} done, ${failed} failed.\n`)
@@ -512,10 +512,10 @@ export async function runCli(argv: readonly string[], io: Io): Promise<number> {
         'code' in err &&
         String((err as { code: unknown }).code).startsWith('ERR_PARSE_ARGS'))
     ) {
-      io.err(`folio: ${err.message}\nRun "folio --help" for usage.\n`)
+      io.err(`papertidy: ${err.message}\nRun "papertidy --help" for usage.\n`)
       return 2
     }
-    io.err(`folio: ${err instanceof Error ? err.message : String(err)}\n`)
+    io.err(`papertidy: ${err instanceof Error ? err.message : String(err)}\n`)
     return 1
   }
 }

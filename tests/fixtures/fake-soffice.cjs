@@ -1,4 +1,4 @@
-// A stand-in for LibreOffice's soffice (M14 tests; FOLIO_SOFFICE points here).
+// A stand-in for LibreOffice's soffice (M14 tests; PAPERTIDY_SOFFICE points here).
 // Takes soffice's arguments, and writes <outdir>/<input name>.pdf: one page
 // saying "Converted <file name>". A file whose name contains "fail" exits
 // with code 2; one containing "slow" waits a minute (to test Cancel).

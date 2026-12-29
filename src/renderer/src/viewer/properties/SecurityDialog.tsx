@@ -329,7 +329,7 @@ function SecurityForm({
         </p>
       )}
       <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
-        The file is rewritten with the new security; you can undo this until you save. Folio never stores
+        The file is rewritten with the new security; you can undo this until you save. PaperTidy never stores
         passwords. If you forget the open password, nobody can open the file.
       </p>
       <DialogFooter>
@@ -387,7 +387,7 @@ function SecurityDialog({
         </DialogHeader>
         {props === null && <p className="text-sm text-muted-foreground">Reading the document…</p>}
         {props === 'failed' && (
-          <p className="text-sm text-destructive">Folio couldn’t read the document’s security.</p>
+          <p className="text-sm text-destructive">PaperTidy couldn’t read the document’s security.</p>
         )}
         {props && props !== 'failed' && !props.security.canChange && (
           <Unlock

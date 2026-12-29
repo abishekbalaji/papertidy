@@ -12,7 +12,7 @@ import {
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'folio-viewstate-'))
+  dir = mkdtempSync(join(tmpdir(), 'papertidy-viewstate-'))
 })
 
 const view = (page: number): SavedView => ({

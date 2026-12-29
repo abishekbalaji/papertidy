@@ -17,8 +17,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await app.evaluate(({ Menu }) => {
     ;(Menu.getApplicationMenu()?.getMenuItemById('view-edit-content')?.click as () => void)()
   })
@@ -26,7 +26,7 @@ async function open(name: string): Promise<void> {
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? -1
       const still = z === last
       last = z
       return still
@@ -38,7 +38,7 @@ async function open(name: string): Promise<void> {
 /** A page-space point on page 0, on screen. */
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -46,14 +46,14 @@ async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
 const search = (needle: string) =>
   win.evaluate(
     async ({ id, needle }) => {
-      const r = await window.__folioTest?.search(id, needle, 0, 1)
+      const r = await window.__papertidyTest?.search(id, needle, 0, 1)
       return r?.ok ? r.value.length : -1
     },
     { id: doc, needle }
   )
 const objects = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.contentObjects(id, 0)
+    const r = await window.__papertidyTest?.contentObjects(id, 0)
     return r?.ok ? r.value : []
   }, doc)
 
@@ -83,8 +83,8 @@ test('a line edits in place: same font, one undo step, the old text gone', async
   await expect.poll(() => search('Invoice number 1043')).toBe(1)
   expect(await search('1042')).toBe(0)
   expect(await objects()).toEqual([])
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Edit Text')
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Edit Text')
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(() => search('Invoice number 1042')).toBe(1)
 })
 
@@ -97,10 +97,10 @@ test('a character its font lacks: "Replaced" in the closest font, marked for the
   await expect(verdict).toHaveAttribute('data-verdict', 'replace')
   await expect(verdict).toContainText('Replaced: closest font Noto Sans')
   await expect(verdict).toContainText('can’t show Ω')
-  // No font Folio has shows an arrow: said before Enter.
+  // No font PaperTidy has shows an arrow: said before Enter.
   await editor.fill('Invoice → 1042')
   await expect(verdict).toHaveAttribute('data-verdict', 'none')
-  await expect(verdict).toContainText('No font Folio has can show this text')
+  await expect(verdict).toContainText('No font PaperTidy has can show this text')
   await editor.fill('Invoice Ω 1042')
   // Esc: nothing changes.
   await win.keyboard.press('Escape')
@@ -188,7 +188,7 @@ test('keyboard only: choose the tool, move through lines and pages, edit, and co
   await expect.poll(focused).toBe('Line 1 of 9: Invoice number 1042')
   await win.keyboard.press('Home')
 
-  // A replaced line is a text box Folio added: Enter opens its own editor.
+  // A replaced line is a text box PaperTidy added: Enter opens its own editor.
   await win.keyboard.press('Enter')
   await editor.fill('Invoice Ω 1042')
   await win.keyboard.press('Enter')

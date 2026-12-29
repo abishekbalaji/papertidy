@@ -56,13 +56,13 @@ const commands = new CommandBus(engineHost, renderService, documents)
 const saves = new SaveController(engineHost, documents, commands)
 const unsaved = new UnsavedGuard(documents, saves)
 const external = new ExternalChanges(documents, commands)
-window.folio.files.onChangedOnDisk((fileId, change) => void external.onChange(fileId, change))
+window.papertidy.files.onChangedOnDisk((fileId, change) => void external.onChange(fileId, change))
 const autosaver = new RecoveryAutosaver(engineHost, documents, commands)
 autosaver.setIntervalSec(30)
 useEdits.subscribe(() => {
   autosaver.sweepClean()
 })
-window.folio.window.onCloseRequested(() => void unsaved.closeWindow())
+window.papertidy.window.onCloseRequested(() => void unsaved.closeWindow())
 documents.onReleased((docId) => {
   commands.forget(docId)
   renderService.forgetDoc(docId)
@@ -80,7 +80,7 @@ documents.onReleased((docId) => {
   designer.forgetDoc(docId)
   if (useSelection.getState().docId === docId) selection.clear()
 })
-void window.folio.settings.get().then((s) => {
+void window.papertidy.settings.get().then((s) => {
   setSettings(s)
   tools.hydrate(s.annotationTools)
   // From now on, the Comment toolbar's choices are kept (debounced).
@@ -92,7 +92,7 @@ void window.folio.settings.get().then((s) => {
     last = now
     window.clearTimeout(pending)
     pending = window.setTimeout(
-      () => void window.folio.settings.update({ annotationTools: tools.defaults() }),
+      () => void window.papertidy.settings.update({ annotationTools: tools.defaults() }),
       500
     )
   })
@@ -101,7 +101,7 @@ void window.folio.settings.get().then((s) => {
   setTheme(s.theme)
   setUiScale(s.uiScale)
 })
-window.folio.settings.onChanged((s) => {
+window.papertidy.settings.onChanged((s) => {
   setSettings(s)
   autosaver.setIntervalSec(s.recoveryIntervalSec)
   renderService.setBudgetMB(s.renderCacheMB)

@@ -4,7 +4,7 @@ import { latin1, type ChangeKind } from '../shared/digital-signatures'
 /**
  * What later incremental updates changed after a signed revision (M9,
  * D-007, S44). MuPDF's validateChangeHistory() reports nothing useful, so
- * Folio compares objects itself:
+ * PaperTidy compares objects itself:
  *
  * 1. The objects the later updates wrote: every `N G obj` after the signed
  *    revision's end, plus what any object stream there holds.

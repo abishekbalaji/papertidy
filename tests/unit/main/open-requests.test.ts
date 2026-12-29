@@ -8,7 +8,14 @@ describe('extractPdfPaths', () => {
   it('packaged: skips the executable and flags, resolves relative paths', () => {
     expect(
       extractPdfPaths(
-        ['/opt/Folio/folio', '--folio-test-hooks', 'a.pdf', 'sub/B.PDF', '/abs/c.pdf', 'notes.txt'],
+        [
+          '/opt/PaperTidy/papertidy',
+          '--papertidy-test-hooks',
+          'a.pdf',
+          'sub/B.PDF',
+          '/abs/c.pdf',
+          'notes.txt'
+        ],
         cwd,
         true
       )
@@ -20,6 +27,6 @@ describe('extractPdfPaths', () => {
   })
 
   it('ignores Chromium switches that look like paths', () => {
-    expect(extractPdfPaths(['folio', '--user-data-dir=/tmp/a.pdf', '--inspect'], cwd, true)).toEqual([])
+    expect(extractPdfPaths(['papertidy', '--user-data-dir=/tmp/a.pdf', '--inspect'], cwd, true)).toEqual([])
   })
 })

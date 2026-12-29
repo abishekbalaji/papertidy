@@ -17,7 +17,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-signsave-'), 'signed.pdf')
+  const path = join(makeTempDir('papertidy-signsave-'), 'signed.pdf')
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -27,8 +27,8 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -39,13 +39,13 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 /** Places a 200 × 50 pt signature centred on (300, 650) through the command bus. */
 async function placeSignature(): Promise<void> {
   const r = await win.evaluate(
     (id) =>
-      window.__folioTest?.run(id, {
+      window.__papertidyTest?.run(id, {
         kind: 'addSignature',
         page: 0,
         signature: 'signature',
@@ -77,11 +77,11 @@ async function placeSignature(): Promise<void> {
 
 const liveTypes = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.map((a) => (a.signature ? 'Signature' : a.type)) : []
   }, doc)
 
-/** What a saved file holds: page 0's annotation types, Folio signatures among them, and blue ink in the content. */
+/** What a saved file holds: page 0's annotation types, PaperTidy signatures among them, and blue ink in the content. */
 async function inspect(path: string): Promise<{ types: string[]; signatures: number; ink: number }> {
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
@@ -122,7 +122,7 @@ test('Save flattens the signature into the page, the other annotations stay; Ctr
   expect(file.ink).toBeGreaterThan(300)
   expect(await liveTypes()).toEqual(before)
   expect(await edit()).toMatchObject({ undoLabel: 'Flatten Signatures' })
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(liveTypes).toEqual([...before, 'Signature'])
   expect((await edit())?.dirty).toBe(true)
 })
@@ -148,7 +148,7 @@ test('Save a Copy flattens the copy only; Flatten in the toolbar does it now', a
   const path = copyOf('simple')
   await open(path)
   await placeSignature()
-  const copy = join(makeTempDir('folio-signcopy-'), 'copy.pdf')
+  const copy = join(makeTempDir('papertidy-signcopy-'), 'copy.pdf')
   await stubDialogs(app, { save: copy })
   await menu('file-save-copy')
   await expect.poll(async () => (await inspect(copy).catch(() => null))?.ink ?? 0).toBeGreaterThan(300)

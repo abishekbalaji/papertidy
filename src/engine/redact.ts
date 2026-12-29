@@ -11,7 +11,7 @@ import { loadFont } from './fonts'
  * Redaction (M10, rule 4): marks are standard Redact annotations; applying
  * removes what lies under them for real (MuPDF's applyRedactions: text,
  * image pixels or whole images, vector art), then removes the annotations
- * and form fields a mark covers (MuPDF keeps those, S47), and draws Folio's
+ * and form fields a mark covers (MuPDF keeps those, S47), and draws PaperTidy's
  * own fill and label over each mark.
  */
 
@@ -209,7 +209,7 @@ export function drawFills(
       doc,
       pageIndex,
       'Font',
-      'FolioR',
+      'PaperTidyR',
       doc.addSimpleFont(new (mupdfModule().Font)('Helvetica-Bold'), 'Latin')
     )
     // Light text on a dark fill, dark on a light one.

@@ -35,7 +35,7 @@ const thumbs = (userData: string): string[] => {
 }
 
 test('opened files get a thumbnail; pins stay on top across restarts; Clear Recent keeps them', async () => {
-  const userData = makeTempDir('folio-e2e-welcome-')
+  const userData = makeTempDir('papertidy-e2e-welcome-')
   await start(userData, [fixture('simple').path, fixture('organizer').path])
   await expect.poll(() => thumbs(userData).length, { timeout: 15_000 }).toBe(2)
   await app.close()
@@ -66,13 +66,13 @@ test('opened files get a thumbnail; pins stay on top across restarts; Clear Rece
 })
 
 test('UI size scales the controls, not the pages; it is remembered', async () => {
-  const userData = makeTempDir('folio-e2e-welcome-')
+  const userData = makeTempDir('papertidy-e2e-welcome-')
   await start(userData, [fixture('simple').path])
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await menu('view-zoom-actual')
-  const pageWidth = () => win.evaluate((id) => window.__folioTest?.viewer(id)?.pageBoxes[0]?.width, doc)
-  await expect.poll(() => win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)).toBe(1)
+  const pageWidth = () => win.evaluate((id) => window.__papertidyTest?.viewer(id)?.pageBoxes[0]?.width, doc)
+  await expect.poll(() => win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)).toBe(1)
   const before = await pageWidth()
   const barHeight = async () => (await win.getByTestId('mode-bar').boundingBox())?.height ?? 0
   const barBefore = await barHeight()
@@ -82,7 +82,7 @@ test('UI size scales the controls, not the pages; it is remembered', async () =>
     .poll(() => win.evaluate(() => getComputedStyle(document.documentElement).fontSize))
     .toBe('20px')
   await expect.poll(barHeight).toBeGreaterThan(barBefore * 1.15)
-  expect(await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)).toBe(1)
+  expect(await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)).toBe(1)
   expect(await pageWidth()).toBe(before)
   expect(
     await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('view-ui-size-125')?.checked)
@@ -100,8 +100,8 @@ test('UI size scales the controls, not the pages; it is remembered', async () =>
     .toBe('16px')
 })
 
-test('Make Folio the default PDF app opens the system’s settings for it', async () => {
-  await start(makeTempDir('folio-e2e-welcome-'))
+test('Make PaperTidy the default PDF app opens the system’s settings for it', async () => {
+  await start(makeTempDir('papertidy-e2e-welcome-'))
   await app.evaluate(({ shell }) => {
     const g = globalThis as { __opened?: string[] }
     g.__opened = []
@@ -112,29 +112,29 @@ test('Make Folio the default PDF app opens the system’s settings for it', asyn
   })
   await menu('edit-preferences')
   await win.getByTestId('pref-default-app').click()
-  // The installed app is registered, so Settings opens at Folio; a development build isn't.
+  // The installed app is registered, so Settings opens at PaperTidy; a development build isn't.
   const packaged = await app.evaluate(({ app: a }) => a.isPackaged)
   await expect(win.getByTestId('pref-default-app-result')).toContainText(
-    packaged ? 'Settings is open at Folio' : 'Default apps'
+    packaged ? 'Settings is open at PaperTidy' : 'Default apps'
   )
   expect(await app.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual([
-    packaged ? 'ms-settings:defaultapps?registeredAppUser=Folio' : 'ms-settings:defaultapps'
+    packaged ? 'ms-settings:defaultapps?registeredAppUser=PaperTidy' : 'ms-settings:defaultapps'
   ])
 })
 
 test('no thumbnail for a password-protected file; saving over a file drops its thumbnail', async () => {
-  const userData = makeTempDir('folio-e2e-welcome-')
-  const dir = makeTempDir('folio-e2e-welcome-files-')
+  const userData = makeTempDir('papertidy-e2e-welcome-')
+  const dir = makeTempDir('papertidy-e2e-welcome-files-')
   const plain = join(dir, 'plain.pdf')
   copyFileSync(fixture('simple').path, plain)
   await start(userData, [plain])
   await expect.poll(() => thumbs(userData).length, { timeout: 15_000 }).toBe(1)
 
   // Saving over the file forgets its thumbnail (it may show what was redacted).
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await menu('doc-rotate-right')
-  await expect.poll(() => win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+  await expect.poll(() => win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(true)
   await menu('file-save')
   await expect.poll(() => thumbs(userData).length).toBe(0)
   await app.close()
@@ -151,10 +151,10 @@ test('no thumbnail for a password-protected file; saving over a file drops its t
 })
 
 test('Preferences: the memory for drawn pages changes the cache budget at once', async () => {
-  await start(makeTempDir('folio-e2e-welcome-'), [fixture('simple').path])
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  const budget = () => win.evaluate((id) => window.__folioTest?.viewer(id)?.cache.budget, doc)
+  await start(makeTempDir('papertidy-e2e-welcome-'), [fixture('simple').path])
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
+  const budget = () => win.evaluate((id) => window.__papertidyTest?.viewer(id)?.cache.budget, doc)
   expect(await budget()).toBe(512 * 1024 * 1024)
   await menu('edit-preferences')
   await win.getByTestId('pref-cache').selectOption('2048')

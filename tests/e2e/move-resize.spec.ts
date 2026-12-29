@@ -15,8 +15,8 @@ async function open(name: string, hasAnnots = true): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   if (hasAnnots) await expect(win.locator('[data-testid="annot"]').first()).toBeAttached()
 }
 
@@ -28,7 +28,7 @@ type Annot = {
 }
 const annots = (): Promise<Annot[]> =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value : []
   }, doc)
 const find = async (type: string): Promise<Annot> => {
@@ -37,11 +37,11 @@ const find = async (type: string): Promise<Annot> => {
   return a
 }
 const byId = async (id: number): Promise<Annot | undefined> => (await annots()).find((x) => x.id === id)
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 /** CSS px per page unit at the current zoom. */
 const scale = async (): Promise<number> =>
-  (((await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1) * 4) / 3
+  (((await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1) * 4) / 3
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
@@ -102,7 +102,7 @@ test('a foreign annotation keeps its own look when moved', async () => {
   await expect
     .poll(async () =>
       (
-        await win.evaluate(({ x, y }) => window.__folioTest?.canvasPixel(x, y), {
+        await win.evaluate(({ x, y }) => window.__papertidyTest?.canvasPixel(x, y), {
           x: Math.round((target.x - (canvas?.x ?? 0)) * dpr),
           y: Math.round((target.y - (canvas?.y ?? 0)) * dpr)
         })
@@ -142,7 +142,7 @@ test('handles resize; a line moves its ends; Shift+click selects several and the
   await win.keyboard.down('Shift')
   await win.mouse.click(st.x, st.y)
   await win.keyboard.up('Shift')
-  expect(await win.evaluate(() => window.__folioTest?.annotSelection().ids.length)).toBe(2)
+  expect(await win.evaluate(() => window.__papertidyTest?.annotSelection().ids.length)).toBe(2)
   const sqNow = (await byId(sq.id))?.rect ?? []
   await drag(st, { x: -40 * s, y: 30 * s })
   await expect.poll(async () => shifted(stamp.rect, (await byId(stamp.id))?.rect ?? [], -40, 30)).toBe(true)
@@ -176,7 +176,7 @@ test('a line end is dragged by its handle; arrow keys nudge the selection', asyn
   const before = (await byId(line.id))?.rect ?? []
   const scroll = (): Promise<[number, number] | undefined> =>
     win.evaluate((id) => {
-      const v = window.__folioTest?.viewer(id)
+      const v = window.__papertidyTest?.viewer(id)
       return v ? [v.scrollLeft, v.scrollTop] : undefined
     }, doc)
   const scrolled = await scroll()

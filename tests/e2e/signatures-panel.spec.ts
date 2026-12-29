@@ -63,7 +63,7 @@ test('page content changed after signing: flagged', async () => {
   await expect(card().getByTestId('signature-lines')).toContainText('page content')
 })
 
-test('a CA-issued signature not trusted by Folio names its issuer; two signatures are both listed', async () => {
+test('a CA-issued signature not trusted by PaperTidy names its issuer; two signatures are both listed', async () => {
   await open('signedTwice')
   await expect(win.getByTestId('signature-bar')).toContainText('2 signatures (Grace Hopper, Ada Lovelace)')
   await panel()

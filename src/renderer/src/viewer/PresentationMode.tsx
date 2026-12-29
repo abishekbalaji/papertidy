@@ -25,14 +25,14 @@ export function PresentationMode({ render }: { render: RenderService }): React.J
 
   useEffect(() => {
     if (!docId) return
-    void window.folio.window.setFullScreen(true)
+    void window.papertidy.window.setFullScreen(true)
     const onResize = (): void => {
       setSize({ w: window.innerWidth, h: window.innerHeight })
     }
     window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('resize', onResize)
-      void window.folio.window.setFullScreen(false)
+      void window.papertidy.window.setFullScreen(false)
     }
   }, [docId])
 

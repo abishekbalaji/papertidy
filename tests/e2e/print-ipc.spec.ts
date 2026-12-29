@@ -9,7 +9,7 @@ import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir } from './launch'
 
 // Main's print path (M17): pages in, sheets laid out, printed through
-// Chromium. FOLIO_E2E_PRINT sends the job to printToPDF and writes the
+// Chromium. PAPERTIDY_E2E_PRINT sends the job to printToPDF and writes the
 // options it would have given the printer.
 
 test('pages go in, sheets come out on the paper, laid out and vector; Cancel stops a job', async () => {
@@ -27,17 +27,18 @@ test('pages go in, sheets come out on the paper, laid out and vector; Cancel sto
   })
   doc.destroy()
 
-  const out = makeTempDir('folio-e2e-print-')
-  const app = await launchApp({ env: { FOLIO_E2E_PRINT: out } })
+  const out = makeTempDir('papertidy-e2e-print-')
+  const app = await launchApp({ env: { PAPERTIDY_E2E_PRINT: out } })
   const win = await app.firstWindow()
-  await win.waitForFunction(() => 'folio' in window)
-  const printers = await win.evaluate(() => window.folio.print.printers())
-  expect(printers.find((p) => p.isDefault)?.name).toBe('Folio Test Printer')
+  await win.waitForFunction(() => 'papertidy' in window)
+  const printers = await win.evaluate(() => window.papertidy.print.printers())
+  expect(printers.find((p) => p.isDefault)?.name).toBe('PaperTidy Test Printer')
 
   const result = await win.evaluate(async (ps) => {
-    const job = await window.folio.print.begin()
-    for (const [i, p] of ps.entries()) await window.folio.print.page(job, i, 'svg', p.svg, p.width, p.height)
-    return window.folio.print.run(
+    const job = await window.papertidy.print.begin()
+    for (const [i, p] of ps.entries())
+      await window.papertidy.print.page(job, i, 'svg', p.svg, p.width, p.height)
+    return window.papertidy.print.run(
       job,
       {
         printer: 'Office Laser',
@@ -79,10 +80,10 @@ test('pages go in, sheets come out on the paper, laid out and vector; Cancel sto
   const first = pages[0]
   if (!first) throw new Error('page')
   const cancelled = await win.evaluate(async (p) => {
-    const job = await window.folio.print.begin()
-    await window.folio.print.page(job, 0, 'svg', p.svg, p.width, p.height)
-    await window.folio.print.cancel(job)
-    return window.folio.print.run(job, { paper: 'Letter' } as never, false)
+    const job = await window.papertidy.print.begin()
+    await window.papertidy.print.page(job, 0, 'svg', p.svg, p.width, p.height)
+    await window.papertidy.print.cancel(job)
+    return window.papertidy.print.run(job, { paper: 'Letter' } as never, false)
   }, first)
   expect(cancelled.ok).toBe(false)
   expect(readdirSync(out).filter((f) => f.endsWith('.pdf'))).toEqual(['print-1.pdf'])

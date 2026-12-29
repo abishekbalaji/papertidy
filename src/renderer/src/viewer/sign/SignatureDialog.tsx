@@ -108,7 +108,7 @@ export function SignatureDialog({
   }
 
   const pick = async (): Promise<void> => {
-    const r = await window.folio.signatures.pickImage()
+    const r = await window.papertidy.signatures.pickImage()
     if (!r) return
     if (!r.ok) {
       toast.error('Couldn’t use that picture', { description: r.message })

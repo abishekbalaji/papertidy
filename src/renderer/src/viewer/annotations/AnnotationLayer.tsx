@@ -353,7 +353,7 @@ function AnnotTooltip({
       )}
       {!annot.editable && !annot.signature && (
         <div className="mt-1 text-muted-foreground">
-          {annot.locked ? 'Locked: can’t be changed.' : 'Folio can show this annotation but not edit it.'}
+          {annot.locked ? 'Locked: can’t be changed.' : 'PaperTidy can show this annotation but not edit it.'}
         </div>
       )}
     </div>

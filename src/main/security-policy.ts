@@ -1,6 +1,6 @@
 import type { WebPreferences } from 'electron'
 
-export const APP_SCHEME = 'folio'
+export const APP_SCHEME = 'papertidy'
 export const APP_HOST = 'app'
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`
 

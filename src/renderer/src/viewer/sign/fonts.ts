@@ -8,9 +8,9 @@ import greatVibes from '@fontsource/great-vibes/files/great-vibes-latin-400-norm
  * They are only used to draw a picture of the name; nothing is embedded as text.
  */
 export const SIGNATURE_FONTS = [
-  { id: 'dancing', label: 'Dancing Script', family: 'Folio Dancing Script', url: dancing },
-  { id: 'vibes', label: 'Great Vibes', family: 'Folio Great Vibes', url: greatVibes },
-  { id: 'caveat', label: 'Caveat', family: 'Folio Caveat', url: caveat }
+  { id: 'dancing', label: 'Dancing Script', family: 'PaperTidy Dancing Script', url: dancing },
+  { id: 'vibes', label: 'Great Vibes', family: 'PaperTidy Great Vibes', url: greatVibes },
+  { id: 'caveat', label: 'Caveat', family: 'PaperTidy Caveat', url: caveat }
 ] as const
 
 export type SignatureFontId = (typeof SIGNATURE_FONTS)[number]['id']

@@ -47,7 +47,7 @@ test('internal links jump, honouring XYZ positions, and Back returns', async () 
   await expect(indicator()).toHaveText('2 / 4')
   // The XYZ target (y = 280 pt down page 2) is at the top of the viewport.
   const docId = await win.getByTestId('tab').first().getAttribute('data-doc-id')
-  const v = await win.evaluate((id) => window.__folioTest?.viewer(id ?? ''), docId)
+  const v = await win.evaluate((id) => window.__papertidyTest?.viewer(id ?? ''), docId)
   const box = v?.pageBoxes[1]
   if (!v || !box) throw new Error('no viewer')
   const expectedTop = box.y + 280 * v.zoom * (4 / 3)
@@ -93,7 +93,7 @@ test('JavaScript and broken links never open anything', async () => {
   expect(await opened()).toEqual([])
 
   // Main re-validates whatever the renderer asks for.
-  const accepted = await win.evaluate(() => window.folio.shell.openExternal('javascript:alert(1)'))
+  const accepted = await win.evaluate(() => window.papertidy.shell.openExternal('javascript:alert(1)'))
   expect(accepted).toBe(false)
   expect(await opened()).toEqual([])
 })

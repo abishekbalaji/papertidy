@@ -14,7 +14,7 @@ export interface MenuActions {
   textEdit(kind: 'undo' | 'redo'): void
   /** Help > Reveal Logs (M19). */
   revealLogs(): void
-  /** Help > About Folio (M19). */
+  /** Help > About PaperTidy (M19). */
   about(): void
 }
 
@@ -692,7 +692,7 @@ export function installMenu(
             },
             {
               id: 'doc-remove-watermarks',
-              label: 'Remove Folio Watermarks',
+              label: 'Remove PaperTidy Watermarks',
               click: () => {
                 actions.command('removeWatermarks')
               }
@@ -718,7 +718,7 @@ export function installMenu(
             },
             {
               id: 'doc-remove-header-footer',
-              label: 'Remove Folio Headers && Footers',
+              label: 'Remove PaperTidy Headers && Footers',
               click: () => {
                 actions.command('removeHeaderFooter')
               }
@@ -737,7 +737,7 @@ export function installMenu(
             },
             {
               id: 'doc-remove-backgrounds',
-              label: 'Remove Folio Backgrounds',
+              label: 'Remove PaperTidy Backgrounds',
               click: () => {
                 actions.command('removeBackgrounds')
               }
@@ -756,7 +756,7 @@ export function installMenu(
             },
             {
               id: 'doc-remove-bates',
-              label: 'Remove Folio Bates Numbers',
+              label: 'Remove PaperTidy Bates Numbers',
               click: () => {
                 actions.command('removeBates')
               }
@@ -866,7 +866,7 @@ export function installMenu(
         { type: 'separator' },
         {
           id: 'help-about',
-          label: 'About Folio',
+          label: 'About PaperTidy',
           click: () => {
             actions.about()
           }

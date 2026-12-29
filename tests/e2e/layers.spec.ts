@@ -19,11 +19,11 @@ async function pixelOf(name: string): Promise<number[] | undefined> {
   const [x0, y0, x1, y1] = LAYER_BLOCKS[name] ?? [0, 0, 0, 0]
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
   const canvas = await win.getByTestId('viewer-canvas').boundingBox()
-  const s = (((await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1) * 4) / 3
+  const s = (((await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1) * 4) / 3
   const dpr = await win.evaluate(() => window.devicePixelRatio)
   const x = Math.round(((slot?.x ?? 0) + ((x0 + x1) / 2) * s - (canvas?.x ?? 0)) * dpr)
   const y = Math.round(((slot?.y ?? 0) + ((y0 + y1) / 2) * s - (canvas?.y ?? 0)) * dpr)
-  return (await win.evaluate(({ x, y }) => window.__folioTest?.canvasPixel(x, y), { x, y }))?.slice(0, 3)
+  return (await win.evaluate(({ x, y }) => window.__papertidyTest?.canvasPixel(x, y), { x, y }))?.slice(0, 3)
 }
 
 test('Show toggles a layer on the page; locked and usage-controlled layers canâ€™t; nothing becomes unsaved', async () => {
@@ -31,8 +31,8 @@ test('Show toggles a layer on the page; locked and usage-controlled layers canâ€
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await win.getByRole('tab', { name: 'Layers', exact: true }).click()
 
   const layer = (name: string) => win.locator(`[data-testid="layer"][data-name="${name}"]`)
@@ -56,7 +56,7 @@ test('Show toggles a layer on the page; locked and usage-controlled layers canâ€
   await expect.poll(() => pixelOf('Notes')).toEqual([0, 0, 255])
 
   // None of it is an edit.
-  const state = await win.evaluate((id) => window.__folioTest?.edit(id), doc)
+  const state = await win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
   expect(state).toMatchObject({ dirty: false, canUndo: false })
 })
 

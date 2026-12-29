@@ -13,7 +13,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): { path: string; original: Buffer } {
-  const path = join(makeTempDir('folio-recover-'), 'doc.pdf')
+  const path = join(makeTempDir('papertidy-recover-'), 'doc.pdf')
   copyFileSync(fixture(name).path, path)
   return { path, original: readFileSync(path) }
 }
@@ -22,7 +22,7 @@ async function launch(userDataDir: string, files: string[] = []): Promise<void> 
   app = await launchApp({ userDataDir, args: files })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
   if (files.length > 0) await expect(win.getByTestId('page-indicator')).toBeVisible()
 }
 
@@ -34,8 +34,8 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const active = () => win.evaluate(() => window.__folioTest?.activeDoc() ?? '')
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const active = () => win.evaluate(() => window.__papertidyTest?.activeDoc() ?? '')
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function rotate(): Promise<void> {
   const id = await active()
@@ -44,7 +44,7 @@ async function rotate(): Promise<void> {
   await expect.poll(async () => (await edit(id))?.version).toBe(before + 1)
 }
 
-const tick = () => win.evaluate(() => window.__folioTest?.recoveryTick())
+const tick = () => win.evaluate(() => window.__papertidyTest?.recoveryTick())
 
 /** Recovered PDFs waiting in userData/recovery. */
 function entries(userData: string): string[] {
@@ -68,7 +68,7 @@ const landscape = async (): Promise<boolean> => {
 }
 
 test('unsaved changes are written aside and removed once saved or closed', async () => {
-  const userData = makeTempDir('folio-ud-')
+  const userData = makeTempDir('papertidy-ud-')
   const f = copyOf('simple')
   await launch(userData, [f.path])
   await tick()
@@ -88,7 +88,7 @@ test('unsaved changes are written aside and removed once saved or closed', async
 })
 
 test('after a crash the next start offers the changes; Restore reopens them unsaved and Save writes the original file', async () => {
-  const userData = makeTempDir('folio-ud-')
+  const userData = makeTempDir('papertidy-ud-')
   const f = copyOf('simple')
   await launch(userData, [f.path])
   await rotate()
@@ -120,7 +120,7 @@ test('after a crash the next start offers the changes; Restore reopens them unsa
 })
 
 test('Discard deletes the changes; a clean quit leaves nothing to recover', async () => {
-  const userData = makeTempDir('folio-ud-')
+  const userData = makeTempDir('papertidy-ud-')
   const f = copyOf('simple')
   await launch(userData, [f.path])
   await rotate()
@@ -147,10 +147,10 @@ test('Discard deletes the changes; a clean quit leaves nothing to recover', asyn
 })
 
 test('the recovery interval setting is used', async () => {
-  const userData = makeTempDir('folio-ud-')
+  const userData = makeTempDir('papertidy-ud-')
   const f = copyOf('simple')
   await launch(userData, [f.path])
-  await win.evaluate(() => window.folio.settings.update({ recoveryIntervalSec: 5 }))
+  await win.evaluate(() => window.papertidy.settings.update({ recoveryIntervalSec: 5 }))
   await rotate()
   expect(entries(userData)).toEqual([])
   await expect.poll(() => entries(userData), { timeout: 9000 }).toHaveLength(1)

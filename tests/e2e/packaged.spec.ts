@@ -26,7 +26,7 @@ test('the package carries its engine, OCR models, CLI, icon and licences', { tag
     const has = (p: string): boolean => existsSync(join(resources, p))
     for (const p of [
       'app.asar',
-      'cli/folio.mjs',
+      'cli/papertidy.mjs',
       'cli/tesseract-worker.cjs',
       'cli/mupdf-wasm.wasm',
       'cli/tesseract-core-simd-lstm.wasm',
@@ -47,9 +47,9 @@ test('the package carries its engine, OCR models, CLI, icon and licences', { tag
       /^mupdf 1\.28\.1$/m
     )
 
-    // The CLI launcher for this OS, runnable, starting the CLI on Folio's own executable.
+    // The CLI launcher for this OS, runnable, starting the CLI on PaperTidy's own executable.
     const win = process.platform === 'win32'
-    const launcher = join(resources, 'cli', win ? 'folio.cmd' : 'folio')
+    const launcher = join(resources, 'cli', win ? 'papertidy.cmd' : 'papertidy')
     expect(existsSync(launcher)).toBe(true)
     if (!win) expect(statSync(launcher).mode & 0o111).not.toBe(0)
     const run = (args: string[]): SpawnSyncReturns<string> =>
@@ -57,7 +57,7 @@ test('the package carries its engine, OCR models, CLI, icon and licences', { tag
         ? spawnSync('cmd.exe', ['/d', '/c', launcher, ...args], { encoding: 'utf8', timeout: 120_000 })
         : spawnSync(launcher, args, { encoding: 'utf8', timeout: 120_000 })
     expect(run(['--help']).stdout).toContain('run-action')
-    const out = join(mkdtempSync(join(tmpdir(), 'folio-packaged-')), 'ocr.pdf')
+    const out = join(mkdtempSync(join(tmpdir(), 'papertidy-packaged-')), 'ocr.pdf')
     const r = run(['ocr', fixture('scan300').path, '-o', out, '-q'])
     expect(r.status, r.stderr).toBe(0)
     expect(existsSync(out)).toBe(true)
@@ -70,14 +70,14 @@ test(
   'what ships can’t be driven: fuses, inspector, remote debugging and test switches (D-048)',
   { tag: '@smoke' },
   async () => {
-    const shipped = process.env['FOLIO_SHIPPED_PATH']
+    const shipped = process.env['PAPERTIDY_SHIPPED_PATH']
     test.skip(!shipped, 'needs the shipped executable (pnpm test:e2e:packaged sets it)')
     if (!shipped) return
     const wire = await getCurrentFuseWire(shipped)
     // The wire holds '1' or '0' (its FuseState isn't exported).
     const on = (f: FuseV1Options): boolean => Number(wire[f]) === '1'.charCodeAt(0)
     expect({
-      // The folio command runs on it.
+      // The papertidy command runs on it.
       runAsNode: on(FuseV1Options.RunAsNode),
       nodeOptions: on(FuseV1Options.EnableNodeOptionsEnvironmentVariable),
       inspect: on(FuseV1Options.EnableNodeCliInspectArguments),
@@ -94,7 +94,7 @@ test(
     })
 
     // It starts (the log says so) and opens neither port.
-    const userData = makeTempDir('folio-shipped-')
+    const userData = makeTempDir('papertidy-shipped-')
     const app = spawn(shipped, [
       '--inspect=39229',
       `--user-data-dir=${userData}`,
@@ -102,7 +102,7 @@ test(
       TEST_HOOKS_FLAG
     ])
     try {
-      const log = join(userData, 'logs', 'folio.log')
+      const log = join(userData, 'logs', 'papertidy.log')
       await expect
         .poll(() => (existsSync(log) ? readFileSync(log, 'utf8') : ''), { timeout: 30_000 })
         .toContain('started')

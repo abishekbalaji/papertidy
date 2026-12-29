@@ -1,6 +1,6 @@
 /**
  * EXIF orientation (M14, D-037). MuPDF ignores it (S65), so a phone photo
- * stored sideways would land sideways on its page. Folio reads the tag and
+ * stored sideways would land sideways on its page. PaperTidy reads the tag and
  * places the image with a matrix that shows it upright; the JPEG data
  * itself is embedded unchanged.
  *

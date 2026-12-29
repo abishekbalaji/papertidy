@@ -78,11 +78,11 @@ function CompareForm({
   }
 
   const chooseFile = async (set: (p: Pick) => void): Promise<void> => {
-    const [h] = await window.folio.files.choosePdfs('Choose a PDF to Compare', false)
+    const [h] = await window.papertidy.files.choosePdfs('Choose a PDF to Compare', false)
     if (!h) return
     setBusy(true)
     try {
-      const bytes = new Uint8Array(await window.folio.files.read(h.id))
+      const bytes = new Uint8Array(await window.papertidy.files.read(h.id))
       const r = await probe(bytes)
       if (r.ok) set({ kind: 'file', name: h.name, bytes, locked: r.locked, password: '', error: null })
       else toast.error(`Can’t compare “${h.name}”`, { description: r.message })

@@ -105,7 +105,7 @@ test('1500 pages: results stream in, renders stay responsive, a new query cancel
     const out: number[] = []
     for (let i = 0; i < 15; i++) {
       const t = performance.now()
-      await window.__folioTest?.render(id, (i * 37) % 1500, 2)
+      await window.__papertidyTest?.render(id, (i * 37) % 1500, 2)
       out.push(performance.now() - t)
       await new Promise((r) => setTimeout(r, 40))
     }

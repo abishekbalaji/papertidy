@@ -20,7 +20,7 @@ const same = (a: Stamp | null, b: Stamp | null): boolean =>
 
 /**
  * Notices when another program changes or deletes an open file (M3).
- * `check()` runs every few seconds and when the window gains focus. Folio's
+ * `check()` runs every few seconds and when the window gains focus. PaperTidy's
  * own saves don't count: `writing()` wraps them and records the result.
  * Each change is reported once.
  */
@@ -41,7 +41,7 @@ export class FileWatcher {
     for (const p of wanted) if (!this.known.has(p)) this.known.set(p, await this.stat(p))
   }
 
-  /** Runs one of Folio's own writes to `path`; the file's new state is then the known one. */
+  /** Runs one of PaperTidy's own writes to `path`; the file's new state is then the known one. */
   async writing<T>(path: string, write: () => Promise<T>): Promise<T> {
     this.busy.add(path)
     try {
@@ -59,7 +59,7 @@ export class FileWatcher {
       for (const [path, before] of [...this.known]) {
         if (this.busy.has(path)) continue
         const now = await this.stat(path)
-        // Closed or written by Folio meanwhile.
+        // Closed or written by PaperTidy meanwhile.
         if (!this.known.has(path) || this.busy.has(path) || same(before, now)) continue
         if (this.known.get(path) !== before) continue
         this.known.set(path, now)

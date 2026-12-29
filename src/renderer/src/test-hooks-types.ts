@@ -15,8 +15,8 @@ import type {
 import type { ViewerDebug } from './viewer/viewer-debug'
 import type { FontRef } from '../../shared/fonts'
 
-/** What E2E tests can call through `window.__folioTest`. Installed only with --folio-test-hooks. */
-export interface FolioTestHooks {
+/** What E2E tests can call through `window.__papertidyTest`. Installed only with --papertidy-test-hooks. */
+export interface PaperTidyTestHooks {
   open(docId: string, bytes: ArrayBuffer, password?: string): Promise<EngineResult<DocInfo>>
   render(
     docId: string,
@@ -33,7 +33,7 @@ export interface FolioTestHooks {
   pageLinks(docId: string, page: number): Promise<EngineResult<PageLink[]>>
   /** The outline (bookmarks), as the panel reads it (M16). */
   outline(docId: string): Promise<EngineResult<OutlineNode[]>>
-  /** Content Folio added to a page (M8). */
+  /** Content PaperTidy added to a page (M8). */
   contentObjects(docId: string, page: number): Promise<EngineResult<ContentObjectInfo[]>>
   exhaustMemory(docId: string): Promise<EngineResult<never>>
   stats(): { workers: number; docsPerWorker: number[] }
@@ -75,7 +75,7 @@ export interface FolioTestHooks {
   /** Draws a typed signature (M7) and reports its size and how many pixels have ink. */
   /**
    * M11 (S53): recognizes PNGs with a pool of `workers` Tesseract workers
-   * (Folio's own files); each one's text and confidence, and the pool size.
+   * (PaperTidy's own files); each one's text and confidence, and the pool size.
    */
   /** Pauses Recognize Text before each page (ms; 0 = off), so a test can press Cancel mid-run. */
   setOcrPageDelay(ms: number): void
@@ -93,6 +93,6 @@ export interface FolioTestHooks {
 
 declare global {
   interface Window {
-    __folioTest?: FolioTestHooks
+    __papertidyTest?: PaperTidyTestHooks
   }
 }

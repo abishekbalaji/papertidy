@@ -15,8 +15,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await win.getByRole('tab', { name: 'Comments' }).click()
   await expect(win.getByTestId('annotations-panel')).toBeVisible()
 }
@@ -44,7 +44,7 @@ test('clicking a comment selects it; the list follows edits', async () => {
   const stamp = win.getByTestId('annots-item').filter({ hasText: 'Stamp' })
   await stamp.click()
   const id = Number(await stamp.getAttribute('data-annot-id'))
-  expect(await win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([id])
+  expect(await win.evaluate(() => window.__papertidyTest?.annotSelection().ids)).toEqual([id])
   await win.getByTestId('viewer-scroll').focus()
   await win.keyboard.press('Delete')
   await expect(win.getByTestId('annots-count')).toHaveText('5 comments')

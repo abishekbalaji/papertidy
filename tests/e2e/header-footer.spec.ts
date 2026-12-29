@@ -23,15 +23,15 @@ async function open(): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 const hits = (needle: string, page: number) =>
   win.evaluate(
     async ({ id, needle, page }) => {
-      const r = await window.__folioTest?.search(id, needle, page, page + 1)
+      const r = await window.__papertidyTest?.search(id, needle, page, page + 1)
       return r?.ok ? r.value.length : -1
     },
     { id: doc, needle, page }

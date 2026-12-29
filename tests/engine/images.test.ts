@@ -90,7 +90,7 @@ describe('images (M8)', () => {
         .created ?? []
     const now = list(e)
     const r = now.find((i) => i.id === replaced)
-    expect(r).toMatchObject({ source: 'folio', kind: 'image', editable: true })
+    expect(r).toMatchObject({ source: 'papertidy', kind: 'image', editable: true })
     expect(near(r?.rect ?? [], [87, 262, 117, 292])).toBe(true)
     img = render(e)
     expect(countInRect(img, [90, 265, 114, 289], green).hits).toBeGreaterThan(500)
@@ -113,7 +113,7 @@ describe('images (M8)', () => {
       expectOk(
         e.apply('d', { kind: 'addImage', page: 0, rect: [100, 300, 250, 400], image: png(30, 20, true) })
       ).created ?? []
-    expect(list(e)).toMatchObject([{ id, source: 'folio', kind: 'image', width: 150, height: 100 }])
+    expect(list(e)).toMatchObject([{ id, source: 'papertidy', kind: 'image', width: 150, height: 100 }])
     let img = render(e)
     expect(countInRect(img, [105, 305, 145, 395], green).hits).toBeGreaterThan(3000)
     expect(countInRect(img, [155, 305, 195, 395], green).hits).toBe(0)

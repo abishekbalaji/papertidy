@@ -25,19 +25,19 @@ async function menu(id: string): Promise<void> {
 /** The next save dialog answers `path`; its suggested name is recorded. */
 async function saveTo(path: string): Promise<void> {
   await app.evaluate(({ dialog }, p) => {
-    const g = globalThis as { __folioSuggested?: string[] }
-    g.__folioSuggested ??= []
+    const g = globalThis as { __papertidySuggested?: string[] }
+    g.__papertidySuggested ??= []
     dialog.showSaveDialog = (...args: unknown[]) => {
       const opts = args.find((a) => a !== null && typeof a === 'object' && 'defaultPath' in a) as
         Electron.SaveDialogOptions | undefined
-      g.__folioSuggested?.push(opts?.defaultPath ?? '')
+      g.__papertidySuggested?.push(opts?.defaultPath ?? '')
       return Promise.resolve({ canceled: false, filePath: p })
     }
   }, path)
 }
 
 test('Markdown, HTML and Word exports of a structured document', async () => {
-  const dir = makeTempDir('folio-e2e-export-doc-')
+  const dir = makeTempDir('papertidy-e2e-export-doc-')
   app = await launchApp({ args: [fixture('exportStructure').path] })
   win = await app.firstWindow()
   await expect(win.getByTestId('page-indicator')).toBeVisible()
@@ -66,7 +66,7 @@ test('Markdown, HTML and Word exports of a structured document', async () => {
   expect(docx.includes(Buffer.from('word/document.xml'))).toBe(true)
 
   const suggested = await app.evaluate(
-    () => (globalThis as { __folioSuggested?: string[] }).__folioSuggested ?? []
+    () => (globalThis as { __papertidySuggested?: string[] }).__papertidySuggested ?? []
   )
   expect(suggested.map((p) => p.split(/[\\/]/).pop())).toEqual([
     'export-structure.md',
@@ -76,7 +76,7 @@ test('Markdown, HTML and Word exports of a structured document', async () => {
 })
 
 test('Word export of tables and columns (X2): Word tables with borders, merged cells and header rows', async () => {
-  const dir = makeTempDir('folio-e2e-export-tables-')
+  const dir = makeTempDir('papertidy-e2e-export-tables-')
   app = await launchApp({ args: [fixture('exportTables').path] })
   win = await app.firstWindow()
   await expect(win.getByTestId('page-indicator')).toBeVisible()
@@ -91,7 +91,7 @@ test('Word export of tables and columns (X2): Word tables with borders, merged c
   expect(xml).toContain('<w:tblHeader/>')
 })
 
-/** word/document.xml from a .docx (Folio's zip: stored or deflated entries). */
+/** word/document.xml from a .docx (PaperTidy's zip: stored or deflated entries). */
 function documentXml(bytes: Buffer): string {
   const eocd = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]))
   let at = bytes.readUInt32LE(eocd + 16)

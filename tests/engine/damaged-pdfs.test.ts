@@ -11,9 +11,9 @@ import { damage, hostilePdfs } from '../support/hostile-pdfs'
 
 // Rule 6 and D-047: a hostile or damaged PDF gets an answer (or a readable
 // refusal) from every read the app does on opening it. Nothing throws past
-// the engine, and its memory stays sound. FOLIO_DAMAGED=20000 runs more files.
+// the engine, and its memory stays sound. PAPERTIDY_DAMAGED=20000 runs more files.
 
-const FILES = Number(process.env['FOLIO_DAMAGED'] ?? 1500)
+const FILES = Number(process.env['PAPERTIDY_DAMAGED'] ?? 1500)
 const PARTS = 3
 
 /**

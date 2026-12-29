@@ -18,7 +18,7 @@ export class UnsavedGuard {
       .map((id) => this.docs.tab(id))
       .filter((t) => t?.status.kind === 'ready' && edits.isDirty(t.id))
     if (dirty.length === 0) return true
-    const choice = await window.folio.dialog.confirmUnsaved(dirty.map((t) => t?.handle.name ?? ''))
+    const choice = await window.papertidy.dialog.confirmUnsaved(dirty.map((t) => t?.handle.name ?? ''))
     if (choice === 'cancel') return false
     if (choice === 'discard') return true
     for (const t of dirty) {
@@ -40,7 +40,7 @@ export class UnsavedGuard {
     try {
       proceed = await this.confirm(this.docs.tabIds())
     } finally {
-      await window.folio.window.closeResponse(proceed)
+      await window.papertidy.window.closeResponse(proceed)
     }
   }
 }

@@ -132,7 +132,7 @@ const VALID_MODS = new Set(['cmdorctrl', 'ctrl', 'alt', 'shift', 'super', 'cmd']
 const BARE_KEYS = /^(F([1-9]|1\d|2[0-4])|Delete)$/
 
 /**
- * True for an accelerator Folio accepts from the shortcut editor: known
+ * True for an accelerator PaperTidy accepts from the shortcut editor: known
  * modifiers, then one key; a bare key only for function keys and Delete
  * (a bare letter would stop typing in fields from reaching them).
  */

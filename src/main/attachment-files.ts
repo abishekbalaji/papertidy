@@ -21,13 +21,13 @@ export function safeFileName(name: string): string {
 
 /**
  * Attachments opened with their default app are written to a private
- * temporary folder, removed when Folio quits.
+ * temporary folder, removed when PaperTidy quits.
  */
 class AttachmentTemp {
   private dir: string | null = null
 
   async write(name: string, bytes: Uint8Array): Promise<string> {
-    this.dir ??= mkdtempSync(join(tmpdir(), 'folio-attachments-'))
+    this.dir ??= mkdtempSync(join(tmpdir(), 'papertidy-attachments-'))
     // A folder per file, so two attachments with one name don't collide.
     const folder = await fsp.mkdtemp(join(this.dir, 'f-'))
     const path = join(folder, name)
@@ -66,8 +66,8 @@ export async function markDownloaded(
     if (platform === 'win32') {
       await fsp.writeFile(`${path}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n')
     } else if (platform === 'darwin') {
-      // flags;time (hex seconds);agent;event id: as a download Folio made.
-      const value = `0083;${Math.floor(Date.now() / 1000).toString(16)};Folio;`
+      // flags;time (hex seconds);agent;event id: as a download PaperTidy made.
+      const value = `0083;${Math.floor(Date.now() / 1000).toString(16)};PaperTidy;`
       await new Promise<void>((resolve) => {
         execFile('/usr/bin/xattr', ['-w', 'com.apple.quarantine', value, path], { timeout: 5_000 }, () => {
           resolve()

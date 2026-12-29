@@ -264,7 +264,7 @@ function bloated(mupdf: MupdfModule): Fixture {
       Resources: { XObject: { ImF: formImage } }
     })
 
-    // A photo only in a stamp's appearance (Folio can't see its drawn size): left alone.
+    // A photo only in a stamp's appearance (PaperTidy can't see its drawn size): left alone.
     const stampPm = photoPixmap(mupdf, 800, 400, 33)
     const stampImage = doc.addImage(new mupdf.Image(stampPm))
     stampPm.destroy()

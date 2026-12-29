@@ -135,7 +135,7 @@ describe('filling fields (M6)', () => {
     expect(field(e, 'total').value).toBe('42')
     const h = opened('xfaHybrid')
     expect(expectOk(h.formInfo('d')).xfa).toBe('hybrid')
-    expectOk(fill(h, 'hybridName', 'Typed in Folio'))
+    expectOk(fill(h, 'hybridName', 'Typed in PaperTidy'))
     expect(expectOk(h.formInfo('d')).xfa).toBe('none')
     expectOk(h.undo('d'))
     expect(expectOk(h.formInfo('d')).xfa).toBe('hybrid')

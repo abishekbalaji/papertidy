@@ -6,7 +6,7 @@ import { APP_SCHEME, PROD_CSP } from './security-policy'
 
 /**
  * Must run before `app.whenReady()`. `standard` + `secure` give the app a real
- * origin (folio://app) so `'self'` in the CSP, fetch() of the WASM and module
+ * origin (papertidy://app) so `'self'` in the CSP, fetch() of the WASM and module
  * workers all behave like https.
  */
 export function registerAppScheme(): void {

@@ -12,7 +12,7 @@ export const OCR_LABEL = 'Recognize Text'
 export interface OcrOptions {
   /** Pages without text, every page, or the given 0-based pages. */
   readonly pages: 'withoutText' | 'all' | readonly number[]
-  /** Replace invisible text layers already there (Folio's or another program's); visible text stays. */
+  /** Replace invisible text layers already there (PaperTidy's or another program's); visible text stays. */
   readonly force: boolean
   /** Tesseract codes, e.g. ["eng", "deu"]. */
   readonly languages: readonly string[]
@@ -129,7 +129,7 @@ export async function runOcr(
             ok: false,
             error: {
               code: 'UNKNOWN',
-              message: 'Folio couldn’t load the text recognition languages.',
+              message: 'PaperTidy couldn’t load the text recognition languages.',
               detail: err instanceof Error ? err.message : String(err)
             }
           }

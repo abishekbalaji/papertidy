@@ -44,7 +44,7 @@ export function startViewPersistence(): { flush(docId: string): void } {
     const saved = toSaved(v)
     if (same(lastSaved.get(docId), saved)) return
     lastSaved.set(docId, saved)
-    void window.folio.viewState.set(fileId, saved)
+    void window.papertidy.viewState.set(fileId, saved)
   }
 
   useViews.subscribe((state, prev) => {

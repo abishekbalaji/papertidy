@@ -119,7 +119,7 @@ export class CommandBus {
     const tab = this.docs.tab(docId)
     const count = tab?.status.kind === 'ready' ? tab.status.info.signatures : 0
     if (!tab || count === 0 || this.breakingAllowed.has(docId)) return true
-    const yes = await window.folio.dialog.confirmBreakSignatures(tab.handle.name, action, count, rewrite)
+    const yes = await window.papertidy.dialog.confirmBreakSignatures(tab.handle.name, action, count, rewrite)
     if (yes) this.breakingAllowed.add(docId)
     return yes
   }
@@ -199,7 +199,7 @@ export class CommandBus {
         if (!current.ok) return this.report(current)
         const bytes = current.value.bytes.buffer as ArrayBuffer
         const beforeOnDisk = !edits.isDirty(docId)
-        const before = await window.folio.snapshots.create(bytes)
+        const before = await window.papertidy.snapshots.create(bytes)
         let after: string | null = null
         let kept = false
         try {
@@ -213,7 +213,7 @@ export class CommandBus {
             toast.message(`${label} cancelled. Nothing was changed.`)
             return out
           }
-          after = await window.folio.snapshots.create(out.value)
+          after = await window.papertidy.snapshots.create(out.value)
           const reloaded = await this.reload(docId, out.value)
           if (!reloaded.ok) {
             // The job's output couldn't be opened: put back what was there.
@@ -226,8 +226,8 @@ export class CommandBus {
           return await this.finish(docId, await this.host.markDirty(docId))
         } finally {
           if (!kept) {
-            void window.folio.snapshots.delete(before)
-            if (after) void window.folio.snapshots.delete(after)
+            void window.papertidy.snapshots.delete(before)
+            if (after) void window.papertidy.snapshots.delete(after)
           }
         }
       })
@@ -245,13 +245,13 @@ export class CommandBus {
         return { ok: false, error: { code: 'NO_SUCH_DOCUMENT', message: 'The document is no longer open.' } }
       let bytes: ArrayBuffer
       try {
-        bytes = await window.folio.files.read(tab.handle.id)
+        bytes = await window.papertidy.files.read(tab.handle.id)
       } catch (err) {
         return this.report({
           ok: false,
           error: {
             code: 'UNKNOWN',
-            message: 'Folio couldn’t read the file.',
+            message: 'PaperTidy couldn’t read the file.',
             detail: err instanceof Error ? err.message : String(err)
           }
         })
@@ -335,7 +335,7 @@ export class CommandBus {
   ): Promise<EngineResult<EditState>> {
     let bytes: ArrayBuffer
     try {
-      bytes = await window.folio.snapshots.read(b[which])
+      bytes = await window.papertidy.snapshots.read(b[which])
     } catch (err) {
       return this.report(snapshotLost(err instanceof Error ? err.message : String(err)))
     }
@@ -359,8 +359,8 @@ export class CommandBus {
     const b = this.boundaries.get(docId)
     if (!b) return
     this.boundaries.delete(docId)
-    void window.folio.snapshots.delete(b.before)
-    void window.folio.snapshots.delete(b.after)
+    void window.papertidy.snapshots.delete(b.before)
+    void window.papertidy.snapshots.delete(b.after)
   }
 
   /** Shows the engine's new state; returns it as the user sees it (with the boundary). */

@@ -8,7 +8,7 @@ export interface LaunchOptions {
   /** Reuse a userData folder (e.g. to test persistence across restarts). */
   readonly userDataDir?: string
   readonly args?: readonly string[]
-  /** Extra environment variables for the app (e.g. FOLIO_SOFFICE). */
+  /** Extra environment variables for the app (e.g. PAPERTIDY_SOFFICE). */
   readonly env?: Readonly<Record<string, string>>
 }
 
@@ -17,7 +17,7 @@ export function makeTempDir(prefix: string): string {
 }
 
 /** Set by `pnpm test:e2e:packaged`: run against the packaged executable instead of out/. */
-export const PACKAGED_APP = process.env['FOLIO_APP_PATH']
+export const PACKAGED_APP = process.env['PAPERTIDY_APP_PATH']
 
 /** How to start another copy of the app outside Playwright (second-instance test). */
 export function appCommand(args: readonly string[]): { command: string; args: string[] } {
@@ -32,8 +32,8 @@ export function appCommand(args: readonly string[]): { command: string; args: st
  * answer "Don't Save" (see stubMessageBox).
  */
 export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronApplication> {
-  const userData = opts.userDataDir ?? makeTempDir('folio-e2e-')
-  const args = [`--user-data-dir=${userData}`, '--folio-test-hooks', ...(opts.args ?? [])]
+  const userData = opts.userDataDir ?? makeTempDir('papertidy-e2e-')
+  const args = [`--user-data-dir=${userData}`, '--papertidy-test-hooks', ...(opts.args ?? [])]
   const app = await electron.launch({
     ...(PACKAGED_APP ? { executablePath: PACKAGED_APP, args } : { args: ['.', ...args] }),
     env: { ...process.env, NODE_ENV: 'test', ...opts.env }
@@ -44,7 +44,7 @@ export async function launchApp(opts: LaunchOptions = {}): Promise<ElectronAppli
   // Opt-in, for machines where another program holds the system clipboard
   // (Windows: OpenClipboard fails): main gets an in-memory clipboard. The
   // copy path through the renderer and IPC is unchanged.
-  if (process.env['FOLIO_E2E_FAKE_CLIPBOARD'] === '1') {
+  if (process.env['PAPERTIDY_E2E_FAKE_CLIPBOARD'] === '1') {
     await app.evaluate(({ clipboard }) => {
       let text = ''
       clipboard.writeText = (t: string) => {
@@ -80,12 +80,12 @@ export async function stubDialogs(
  */
 export async function stubMessageBox(app: ElectronApplication, response: number): Promise<void> {
   await app.evaluate(({ dialog }, r) => {
-    const g = globalThis as { __folioMessages?: string[] }
-    g.__folioMessages ??= []
+    const g = globalThis as { __papertidyMessages?: string[] }
+    g.__papertidyMessages ??= []
     const record = (...args: unknown[]): Promise<Electron.MessageBoxReturnValue> => {
       const opts = args.find((a) => a !== null && typeof a === 'object' && 'message' in a) as
         Electron.MessageBoxOptions | undefined
-      g.__folioMessages?.push(`${opts?.message ?? ''}\n${opts?.detail ?? ''}`)
+      g.__papertidyMessages?.push(`${opts?.message ?? ''}\n${opts?.detail ?? ''}`)
       return Promise.resolve({ response: r, checkboxChecked: false })
     }
     dialog.showMessageBox = record
@@ -94,7 +94,9 @@ export async function stubMessageBox(app: ElectronApplication, response: number)
 
 /** The message boxes shown so far (see stubMessageBox). */
 export async function shownMessages(app: ElectronApplication): Promise<string[]> {
-  return app.evaluate(() => [...((globalThis as { __folioMessages?: string[] }).__folioMessages ?? [])])
+  return app.evaluate(() => [
+    ...((globalThis as { __papertidyMessages?: string[] }).__papertidyMessages ?? [])
+  ])
 }
 
 /**
@@ -111,7 +113,7 @@ export async function openCommentToolbar(app: ElectronApplication, win: Page, do
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, docId)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, docId)) ?? -1
       const still = z === last
       last = z
       return still

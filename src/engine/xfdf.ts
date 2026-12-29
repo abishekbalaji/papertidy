@@ -8,7 +8,7 @@ import { childrenNamed, escapeXml, localName, parseXml, type XmlElement } from '
  * for imported annotations.
  */
 
-/** PDF subtype ↔ XFDF element name, for the types Folio exchanges. */
+/** PDF subtype ↔ XFDF element name, for the types PaperTidy exchanges. */
 const ELEMENTS: Readonly<Record<string, string>> = {
   Text: 'text',
   FreeText: 'freetext',
@@ -83,7 +83,7 @@ function fromHex(s: string | undefined): number[] | null {
 
 /** The name an annotation goes by in XFDF: its /NM, or one made from its object number. */
 function nameOf(o: Mupdf.PDFObject): string {
-  return text(o.get('NM')) ?? `folio-obj-${o.isIndirect() ? o.asIndirect() : 0}`
+  return text(o.get('NM')) ?? `papertidy-obj-${o.isIndirect() ? o.asIndirect() : 0}`
 }
 
 /** All annotations of the document as XFDF. `href` is the PDF's file name. */

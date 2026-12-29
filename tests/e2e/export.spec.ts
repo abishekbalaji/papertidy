@@ -28,7 +28,7 @@ async function menu(id: string): Promise<void> {
 
 test('Export Text as .txt: page separators, copy-style text, a note for image-only pages', async () => {
   await open('textFeatures')
-  const out = join(makeTempDir('folio-export-'), 'out.txt')
+  const out = join(makeTempDir('papertidy-export-'), 'out.txt')
   await stubDialogs(app, { save: out })
   await menu('file-export-txt')
   await expect(win.getByText('Exported text to out.txt')).toBeVisible()
@@ -41,7 +41,7 @@ test('Export Text as .txt: page separators, copy-style text, a note for image-on
 
 test('Export as Markdown: the title, then each page’s text with a rule between pages (M14 format)', async () => {
   await open('simple')
-  const out = join(makeTempDir('folio-export-'), 'out.md')
+  const out = join(makeTempDir('papertidy-export-'), 'out.md')
   await stubDialogs(app, { save: out })
   await menu('file-export-md')
   await expect(win.getByText('Exported to out.md')).toBeVisible()
@@ -54,7 +54,7 @@ test('Export as Markdown: the title, then each page’s text with a rule between
 
 test('a long export can be cancelled; nothing is written', async () => {
   await open('pages1500')
-  const out = join(makeTempDir('folio-export-'), 'big.txt')
+  const out = join(makeTempDir('papertidy-export-'), 'big.txt')
   await stubDialogs(app, { save: out })
   await menu('file-export-txt')
   await win.getByRole('button', { name: 'Cancel' }).click()

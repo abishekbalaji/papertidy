@@ -21,9 +21,9 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-/** Starts Folio with these Actions saved. */
+/** Starts PaperTidy with these Actions saved. */
 async function start(actions: Action[]): Promise<void> {
-  const userData = makeTempDir('folio-e2e-run-')
+  const userData = makeTempDir('papertidy-e2e-run-')
   writeFileSync(join(userData, 'actions.json'), JSON.stringify({ version: 1, actions }))
   app = await launchApp({ userDataDir: userData })
   win = await app.firstWindow()
@@ -34,7 +34,7 @@ async function start(actions: Action[]): Promise<void> {
 
 /** A folder of `n` copies of `source`, named file-01.pdf…; the ones in `broken` are damaged. */
 function folderOf(n: number, source: string, broken: readonly number[] = []): string {
-  const dir = makeTempDir('folio-e2e-run-in-')
+  const dir = makeTempDir('papertidy-e2e-run-in-')
   for (let i = 1; i <= n; i++) {
     const p = join(dir, `file-${String(i).padStart(2, '0')}.pdf`)
     if (broken.includes(i)) writeFileSync(p, '%PDF-1.7\n1 0 obj << /Type /Catalog garbage')
@@ -60,7 +60,7 @@ const stamp: Action = {
 test('20 files, one damaged: 19 done, the failure in the table and the log', async () => {
   await start([stamp])
   const inputs = folderOf(20, fixture('simple').path, [7])
-  const output = makeTempDir('folio-e2e-run-out-')
+  const output = makeTempDir('papertidy-e2e-run-out-')
   await choose(inputs, output)
   const dlg = win.getByTestId('run-dialog')
   await expect(dlg.getByTestId('run-count')).toHaveText('20 files')
@@ -77,9 +77,9 @@ test('20 files, one damaged: 19 done, the failure in the table and the log', asy
 
   const written = readdirSync(output).sort()
   expect(written.filter((f) => f.endsWith('.pdf'))).toHaveLength(19)
-  expect(written).toContain('folio-batch-log.txt')
+  expect(written).toContain('papertidy-batch-log.txt')
   expect(written).not.toContain('file-07-Stamp.pdf')
-  const log = readFileSync(join(output, 'folio-batch-log.txt'), 'utf8')
+  const log = readFileSync(join(output, 'papertidy-batch-log.txt'), 'utf8')
   expect(log).toMatch(/file-07\.pdf/)
   expect(log).toMatch(/19/)
   // The inputs are untouched (rule 1).
@@ -103,7 +103,7 @@ test('an output that would replace an input is refused', async () => {
 test('existing outputs: Ask offers Replace; Skip leaves those files out', async () => {
   await start([stamp])
   const inputs = folderOf(3, fixture('simple').path)
-  const output = makeTempDir('folio-e2e-run-out-')
+  const output = makeTempDir('papertidy-e2e-run-out-')
   writeFileSync(join(output, 'file-02-Stamp.pdf'), 'old')
   await choose(inputs, output)
   const dlg = win.getByTestId('run-dialog')
@@ -127,7 +127,7 @@ test('Cancel stops after the file being worked on', async () => {
   // Text recognition takes a few seconds a file: time to cancel.
   await start([{ id: 'ocr', name: 'OCR', steps: [newStep('ocr')] }])
   const inputs = folderOf(6, fixture('scanned').path)
-  const output = join(makeTempDir('folio-e2e-run-out-'), 'out')
+  const output = join(makeTempDir('papertidy-e2e-run-out-'), 'out')
   mkdirSync(output)
   await choose(inputs, output)
   const dlg = win.getByTestId('run-dialog')

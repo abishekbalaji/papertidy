@@ -61,14 +61,15 @@ describe('text boxes as page content (M8)', () => {
   it('added text is page content: selectable, searchable, where it was put, sized to its lines', () => {
     const e = opened('simple')
     const [id] =
-      expectOk(e.apply('d', add(0, 100, 300, 300, helv('Folio added this sentence.\nAnd a second line.'))))
-        .created ?? []
+      expectOk(
+        e.apply('d', add(0, 100, 300, 300, helv('PaperTidy added this sentence.\nAnd a second line.')))
+      ).created ?? []
     const [obj] = expectOk(e.contentObjects('d', 0))
     expect(obj).toMatchObject({
       id,
       kind: 'text',
       width: 300,
-      text: { text: 'Folio added this sentence.\nAnd a second line.' }
+      text: { text: 'PaperTidy added this sentence.\nAnd a second line.' }
     })
     expect(obj?.height).toBeCloseTo(2 * 1.2 * 12, 6)
     const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = obj?.rect ?? []
@@ -186,7 +187,7 @@ describe('text boxes as page content (M8)', () => {
     expectOk(e.apply('d', { kind: 'moveContent', page: 0, ids: [edited], dx: 50, dy: -100 }))
     ;[obj] = expectOk(e.contentObjects('d', 0))
     expect(near(obj?.rect[0] ?? 0, 150) && near(obj?.rect[1] ?? 0, 200)).toBe(true)
-    // Survives an incremental save and reopening, still Folio's.
+    // Survives an incremental save and reopening, still PaperTidy's.
     const reopened = new Engine(mupdf)
     expectOk(reopened.open('r', expectOk(e.save('d', 'incremental')).bytes))
     expect(expectOk(reopened.contentObjects('r', 0)).map((o) => o.text?.text)).toEqual([

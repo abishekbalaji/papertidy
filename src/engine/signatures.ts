@@ -3,7 +3,7 @@ import { turnedBox, type SignatureKind, type SignaturePayload } from '../shared/
 import { mupdfModule } from './annotations'
 
 /**
- * Visual signatures (M7): Stamp annotations whose appearance Folio writes
+ * Visual signatures (M7): Stamp annotations whose appearance PaperTidy writes
  * itself (S30) — vector strokes, or the picture as an image XObject with its
  * transparency — marked `/FolioSig << /Rot deg >>` so they can be found
  * again (rotation, flatten on save, S31). MuPDF never rebuilds them: /Rect
@@ -128,13 +128,13 @@ export function addSignature(
   obj.put('FolioSig', doc.addObject({ Rot: deg, Kind: doc.newName(opts.kind) }))
   obj.put(
     'NM',
-    doc.newString(`folio-sig-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
+    doc.newString(`papertidy-sig-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
   )
   putRect(page, obj, turnedBox(opts.center, opts.width, (opts.width * p.height) / p.width, deg))
   return obj.asIndirect()
 }
 
-/** Is this annotation one of Folio's signatures? */
+/** Is this annotation one of PaperTidy's signatures? */
 export function isSignature(a: Mupdf.PDFAnnotation): boolean {
   return a.getType() === 'Stamp' && a.getObject().get('FolioSig').isDictionary()
 }

@@ -46,7 +46,7 @@ export class RecoveryAutosaver {
     const w = this.written.get(id)
     this.written.delete(id)
     this.warnedTooLarge.delete(id)
-    if (w) await window.folio.recovery.remove(w.fileId)
+    if (w) await window.papertidy.recovery.remove(w.fileId)
   }
 
   private async check(id: string): Promise<void> {
@@ -77,7 +77,7 @@ export class RecoveryAutosaver {
       const before = this.written.get(id)
       try {
         // A document without a file is kept under its key, with its name (M5).
-        await window.folio.recovery.write(
+        await window.papertidy.recovery.write(
           fileId,
           r.value.bytes.buffer as ArrayBuffer,
           this.docs.tab(id)?.handle.name
@@ -86,7 +86,7 @@ export class RecoveryAutosaver {
         console.warn('[recovery] write failed:', err)
         return
       }
-      if (before && before.fileId !== fileId) await window.folio.recovery.remove(before.fileId)
+      if (before && before.fileId !== fileId) await window.papertidy.recovery.remove(before.fileId)
       this.written.set(id, { version: now.version, fileId })
     })
   }

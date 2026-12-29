@@ -16,7 +16,7 @@ test.afterEach(async () => {
 async function start(userData: string): Promise<void> {
   app = await launchApp({ userDataDir: userData })
   win = await app.firstWindow()
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 }
 
 const files = (userData: string): string => {
@@ -35,10 +35,10 @@ const PNG = [
 ]
 
 test('signatures and initials persist across restarts, encrypted on disk', async () => {
-  const userData = makeTempDir('folio-sig-')
+  const userData = makeTempDir('papertidy-sig-')
   await start(userData)
   const ids = await win.evaluate(async (png) => {
-    const a = await window.folio.signatures.add('signature', 'draw', {
+    const a = await window.papertidy.signatures.add('signature', 'draw', {
       type: 'strokes',
       width: 200,
       height: 60,
@@ -52,7 +52,7 @@ test('signatures and initials persist across restarts, encrypted on disk', async
       color: [0, 0, 0.5],
       lineWidth: 2
     })
-    const b = await window.folio.signatures.add('initials', 'type', {
+    const b = await window.papertidy.signatures.add('initials', 'type', {
       type: 'image',
       width: 1,
       height: 1,
@@ -60,7 +60,7 @@ test('signatures and initials persist across restarts, encrypted on disk', async
     })
     return [a.id, b.id]
   }, PNG)
-  const lib = await win.evaluate(() => window.folio.signatures.list())
+  const lib = await win.evaluate(() => window.papertidy.signatures.list())
   expect(lib.entries.map((e) => e.kind)).toEqual(['signature', 'initials'])
   if (process.platform !== 'linux') {
     expect(lib.encrypted).toBe(true)
@@ -71,35 +71,35 @@ test('signatures and initials persist across restarts, encrypted on disk', async
   await app.close()
 
   await start(userData)
-  const again = await win.evaluate(() => window.folio.signatures.list())
+  const again = await win.evaluate(() => window.papertidy.signatures.list())
   expect(again.entries.map((e) => e.id)).toEqual(ids)
-  const drawn = await win.evaluate((id) => window.folio.signatures.read(id), ids[0] ?? '')
+  const drawn = await win.evaluate((id) => window.papertidy.signatures.read(id), ids[0] ?? '')
   expect(drawn).toMatchObject({ type: 'strokes', width: 200, lineWidth: 2 })
   const typed = await win.evaluate(async (id) => {
-    const p = await window.folio.signatures.read(id)
+    const p = await window.papertidy.signatures.read(id)
     return p.type === 'image' ? [...p.png] : []
   }, ids[1] ?? '')
   expect(typed).toEqual(PNG)
-  await win.evaluate((id) => window.folio.signatures.remove(id), ids[0] ?? '')
-  expect((await win.evaluate(() => window.folio.signatures.list())).entries.map((e) => e.id)).toEqual([
+  await win.evaluate((id) => window.papertidy.signatures.remove(id), ids[0] ?? '')
+  expect((await win.evaluate(() => window.papertidy.signatures.list())).entries.map((e) => e.id)).toEqual([
     ids[1]
   ])
 })
 
 test('the main process refuses bad signatures', async () => {
-  await start(makeTempDir('folio-sig-'))
+  await start(makeTempDir('papertidy-sig-'))
   const errors = await win.evaluate(async () => {
     const tries: (() => Promise<unknown>)[] = [
       // @ts-expect-error: a kind that doesn't exist
-      () => window.folio.signatures.add('stamp', 'draw', { type: 'strokes' }),
+      () => window.papertidy.signatures.add('stamp', 'draw', { type: 'strokes' }),
       () =>
-        window.folio.signatures.add('signature', 'image', {
+        window.papertidy.signatures.add('signature', 'image', {
           type: 'image',
           width: 10,
           height: 10,
           png: new Uint8Array([1, 2, 3])
         }),
-      () => window.folio.signatures.read('../settings')
+      () => window.papertidy.signatures.read('../settings')
     ]
     const out: boolean[] = []
     for (const t of tries)
@@ -112,15 +112,15 @@ test('the main process refuses bad signatures', async () => {
     return out
   })
   expect(errors).toEqual([true, true, true])
-  expect((await win.evaluate(() => window.folio.signatures.list())).entries).toEqual([])
+  expect((await win.evaluate(() => window.papertidy.signatures.list())).entries).toEqual([])
 })
 
 test('Preferences turns encryption off and on; the files follow', async () => {
   test.skip(process.platform === 'linux', 'Linux may have no keychain')
-  const userData = makeTempDir('folio-sig-')
+  const userData = makeTempDir('papertidy-sig-')
   await start(userData)
   await win.evaluate(() =>
-    window.folio.signatures.add('signature', 'draw', {
+    window.papertidy.signatures.add('signature', 'draw', {
       type: 'strokes',
       width: 100,
       height: 40,
@@ -152,5 +152,5 @@ test('Preferences turns encryption off and on; the files follow', async () => {
   await box.check()
   await win.getByTestId('pref-save').click()
   await expect.poll(() => files(userData)).not.toContain('FOLIOSIG1 plain')
-  expect((await win.evaluate(() => window.folio.signatures.list())).entries).toHaveLength(1)
+  expect((await win.evaluate(() => window.papertidy.signatures.list())).entries).toHaveLength(1)
 })

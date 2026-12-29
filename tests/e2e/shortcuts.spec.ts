@@ -34,7 +34,7 @@ async function start(userDataDir: string, args: string[] = []): Promise<void> {
 const row = (id: string) => win.locator(`[data-testid="shortcut-row"][data-id="${id}"]`)
 
 test('the cheat sheet lists menu, tool and viewer keys, filtered', async () => {
-  await start(makeTempDir('folio-e2e-keys-'))
+  await start(makeTempDir('papertidy-e2e-keys-'))
   expect(await accelerator('help-shortcuts')).toBe('CmdOrCtrl+/')
   await expect(row('file-save').getByTestId('shortcut-keys')).toHaveText('Ctrl+S')
   await expect(row('tool:highlight').getByTestId('shortcut-keys')).toHaveText('H')
@@ -49,7 +49,7 @@ test('the cheat sheet lists menu, tool and viewer keys, filtered', async () => {
 })
 
 test('remap Zoom In; it stays after a restart; conflicts warn; reset', async () => {
-  const userData = makeTempDir('folio-e2e-keys-')
+  const userData = makeTempDir('papertidy-e2e-keys-')
   await start(userData)
   await win.getByTestId('shortcuts-filter').fill('zoom in')
   await row('view-zoom-in').getByTestId('shortcut-change').click()

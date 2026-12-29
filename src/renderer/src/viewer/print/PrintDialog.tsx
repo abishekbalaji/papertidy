@@ -29,7 +29,7 @@ import { printDialog, runPrint, usePrintDialog } from './run-print'
 type Printer = { readonly name: string; readonly displayName: string; readonly isDefault: boolean }
 type Which = 'all' | 'current' | 'range'
 
-/** File > Print… (Ctrl+P, M17): Folio's options; then the chosen printer, or the system's dialog. */
+/** File > Print… (Ctrl+P, M17): PaperTidy's options; then the chosen printer, or the system's dialog. */
 export function PrintDialog({
   render,
   docs
@@ -66,7 +66,7 @@ function PrintForm({
   const [range, setRange] = useState('')
   const [percent, setPercent] = useState(String(o.scale.mode === 'custom' ? o.scale.percent : 100))
   useEffect(() => {
-    void window.folio.print.printers().then((list) => {
+    void window.papertidy.print.printers().then((list) => {
       setPrinters(list)
       // Keep the remembered printer if it's still there, else the default.
       setO((x) =>

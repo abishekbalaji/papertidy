@@ -60,7 +60,7 @@ function open(bytes: Uint8Array, password: string | undefined): Mupdf.PDFDocumen
   try {
     doc = M.Document.openDocument(bytes, 'application/pdf')
   } catch {
-    throw new StepError('This file isn’t a PDF Folio can read (it may be damaged).')
+    throw new StepError('This file isn’t a PDF PaperTidy can read (it may be damaged).')
   }
   const pdf = doc.asPDF()
   if (!pdf) {

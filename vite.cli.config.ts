@@ -17,16 +17,16 @@ export default defineConfig({
     rollupOptions: {
       output: {
         format: 'es',
-        entryFileNames: 'folio.mjs',
+        entryFileNames: 'papertidy.mjs',
         codeSplitting: false,
         // Bundled CommonJS (tesseract.js) expects these; an ES module has to make them.
         banner: [
-          "import { createRequire as __folioRequire } from 'node:module'",
-          "import { fileURLToPath as __folioPath } from 'node:url'",
-          "import { dirname as __folioDir } from 'node:path'",
-          'const require = __folioRequire(import.meta.url)',
-          'const __filename = __folioPath(import.meta.url)',
-          'const __dirname = __folioDir(__filename)'
+          "import { createRequire as __papertidyRequire } from 'node:module'",
+          "import { fileURLToPath as __papertidyPath } from 'node:url'",
+          "import { dirname as __papertidyDir } from 'node:path'",
+          'const require = __papertidyRequire(import.meta.url)',
+          'const __filename = __papertidyPath(import.meta.url)',
+          'const __dirname = __papertidyDir(__filename)'
         ].join('\n')
       }
     }

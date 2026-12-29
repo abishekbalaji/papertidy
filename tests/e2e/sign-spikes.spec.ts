@@ -3,7 +3,7 @@ import { launchApp, PACKAGED_APP } from './launch'
 
 // M7 in-app spikes: S32 (safeStorage for the signature library) and S33
 // (bundled handwriting fonts under the strict CSP). Run on the built app and
-// on the packaged one (FOLIO_APP_PATH).
+// on the packaged one (PAPERTIDY_APP_PATH).
 
 let app: ElectronApplication
 let win: Page
@@ -13,7 +13,7 @@ test.beforeAll(async () => {
   app = await launchApp()
   win = await app.firstWindow()
   win.on('console', (m) => consoleLines.push(m.text()))
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 })
 
 test.afterAll(async () => {
@@ -26,7 +26,7 @@ test('S32: safeStorage encrypts and decrypts in the main process', async () => {
     if (!available) return { available, roundTrip: false, differs: false, opensOld: false }
     const plain = 'signature library index ✓'
     const sealed = await safeStorage.encryptStringAsync(plain)
-    // Sealed by Folio before D-048, with the calls Electron 46 removes.
+    // Sealed by PaperTidy before D-048, with the calls Electron 46 removes.
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- making old data is the point
     const old = safeStorage.encryptString(plain)
     return {
@@ -46,21 +46,21 @@ test('S33: the three handwriting fonts load from the app under the CSP and draw 
   const sizes: Record<string, { width: number; height: number; bytes: number; ink: number }> = {}
   for (const font of ['dancing', 'vibes', 'caveat'] as const) {
     sizes[font] = await win.evaluate((f) => {
-      const hooks = window.__folioTest
+      const hooks = window.__papertidyTest
       if (!hooks) throw new Error('no hooks')
       return hooks.typedSignature('Grace Hopper', f)
     }, font)
   }
   const faces = await win.evaluate(() =>
     [...document.fonts]
-      .filter((f) => f.family.includes('Folio'))
+      .filter((f) => f.family.includes('PaperTidy'))
       .map((f) => `${f.family.replace(/"/g, '')}:${f.status}`)
   )
   console.log(`[S33:${PACKAGED_APP ? 'packaged' : 'built'}]`, JSON.stringify({ sizes, faces }))
   expect(faces.sort()).toEqual([
-    'Folio Caveat:loaded',
-    'Folio Dancing Script:loaded',
-    'Folio Great Vibes:loaded'
+    'PaperTidy Caveat:loaded',
+    'PaperTidy Dancing Script:loaded',
+    'PaperTidy Great Vibes:loaded'
   ])
   for (const s of Object.values(sizes)) {
     // 36 pt at 4× is about 144 px high; a name is wider than it is high.

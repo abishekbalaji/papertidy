@@ -118,8 +118,8 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
 
   // Files from main (menu, argv, second instance, open-file) and menu commands.
   useEffect(() => {
-    const offOpen = window.folio.files.onOpenRequested((files) => void docs.open(files))
-    const offMenu = window.folio.onMenuCommand((cmd) => {
+    const offOpen = window.papertidy.files.onOpenRequested((files) => void docs.open(files))
+    const offMenu = window.papertidy.onMenuCommand((cmd) => {
       const active = useDocuments.getState().activeId
       switch (cmd) {
         case 'closeTab':
@@ -430,7 +430,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           break
       }
     })
-    void window.folio.files.takePending().then((files) => docs.open(files))
+    void window.papertidy.files.takePending().then((files) => docs.open(files))
     // Edit > Copy and Ctrl+C fire a DOM copy event; copy the PDF selection
     // unless the user is copying from a text field.
     // Copy: the selected text, else the selected annotations (M21). Cut and
@@ -520,7 +520,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
           return
         }
       }
-      if (window.folio.platform === 'darwin' || !e.ctrlKey || e.altKey || e.metaKey) return
+      if (window.papertidy.platform === 'darwin' || !e.ctrlKey || e.altKey || e.metaKey) return
       if (isEditable(e.target instanceof Element ? e.target : null)) return
       const key = e.key.toLowerCase()
       const redo = key === 'y' || (key === 'z' && e.shiftKey)
@@ -550,7 +550,7 @@ export function App({ render, docs, commands, saves, unsaved, autosaver }: Props
     e.preventDefault()
     setDragging(false)
     for (const file of Array.from(e.dataTransfer.files)) {
-      const handle = await window.folio.files.grantDropped(file)
+      const handle = await window.papertidy.files.grantDropped(file)
       if (handle) await docs.open([handle])
       else toast.error(`Can't open “${file.name}”`, { description: 'Only PDF files can be opened.' })
     }
@@ -783,7 +783,7 @@ function TabBar({
 }
 
 /** The drag data type of a tab being moved in the tab bar. */
-const TAB_DRAG = 'application/x-folio-tab'
+const TAB_DRAG = 'application/x-papertidy-tab'
 
 /** Shown while the tab's document has unsaved changes. */
 function DirtyDot({ tabId, ready }: { tabId: string; ready: boolean }): React.JSX.Element | null {
@@ -1007,32 +1007,32 @@ function Welcome({ docs }: { docs: DocumentController }): React.JSX.Element {
   useEffect(() => {
     let live = true
     const load = (): void => {
-      void window.folio.recent.list().then((l) => {
+      void window.papertidy.recent.list().then((l) => {
         if (live) setRecent(l)
       })
     }
     load()
-    const off = window.folio.recent.onChanged(load)
+    const off = window.papertidy.recent.onChanged(load)
     return () => {
       live = false
       off()
     }
   }, [])
   const open = (r: RecentFile): void => {
-    void window.folio.files.openRecent(r.path).then((h) => {
+    void window.papertidy.files.openRecent(r.path).then((h) => {
       if (h) return docs.open([h])
       toast.error(`“${r.name}” is no longer available`)
       return undefined
     })
   }
   const pin = async (r: RecentFile, pinned: boolean): Promise<void> => {
-    setRecent(await window.folio.recent.pin(r.path, pinned))
+    setRecent(await window.papertidy.recent.pin(r.path, pinned))
   }
   const menu = async (r: RecentFile): Promise<void> => {
-    const choice = await window.folio.recent.contextMenu(r.path)
+    const choice = await window.papertidy.recent.contextMenu(r.path)
     if (choice === 'open') open(r)
     else if (choice === 'pin' || choice === 'unpin') await pin(r, choice === 'pin')
-    else if (choice === 'remove') setRecent(await window.folio.recent.remove(r.path))
+    else if (choice === 'remove') setRecent(await window.papertidy.recent.remove(r.path))
   }
   const pinned = recent.filter((r) => r.pinned)
   const others = recent.filter((r) => !r.pinned)
@@ -1060,11 +1060,11 @@ function Welcome({ docs }: { docs: DocumentController }): React.JSX.Element {
       <div className="flex flex-col items-center gap-2">
         <FileText className="size-12 text-muted-foreground" aria-hidden />
         <h1 className="text-2xl font-semibold" data-testid="app-title">
-          Folio
+          PaperTidy
         </h1>
         <p className="text-sm text-muted-foreground">Open a PDF, or drop one anywhere in this window.</p>
       </div>
-      <Button onClick={() => void window.folio.files.openDialog().then((h) => docs.open(h))}>
+      <Button onClick={() => void window.papertidy.files.openDialog().then((h) => docs.open(h))}>
         <FolderOpen /> Open PDF…
       </Button>
       <div className="flex w-full max-w-4xl flex-col gap-6">
@@ -1091,7 +1091,7 @@ function RecentCard({
   useEffect(() => {
     let url: string | null = null
     let live = true
-    void window.folio.recent.thumbnail(file.path).then((png) => {
+    void window.papertidy.recent.thumbnail(file.path).then((png) => {
       if (!live || !png) return
       url = URL.createObjectURL(new Blob([png], { type: 'image/png' }))
       setThumb(url)

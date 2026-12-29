@@ -227,7 +227,7 @@ function ocHidden(oc: Mupdf.PDFObject, hidden: ReadonlySet<number>): boolean {
   const o = deref(oc)
   if (!o.isDictionary()) return false
   if (nameOf(o.get('Type')) !== 'OCMD') return oc.isIndirect() && hidden.has(oc.asIndirect())
-  // Visibility expressions (/VE) are kept: Folio doesn't evaluate them.
+  // Visibility expressions (/VE) are kept: PaperTidy doesn't evaluate them.
   if (!o.get('VE').isNull()) return false
   const members: boolean[] = []
   const g = o.get('OCGs')

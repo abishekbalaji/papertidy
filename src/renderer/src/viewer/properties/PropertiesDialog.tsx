@@ -190,7 +190,7 @@ function FontsPanel({
           Reading fonts… page {done + 1} of {pages}
         </p>
       )}
-      {failed && <p className="text-sm text-destructive">Folio couldn’t read the fonts.</p>}
+      {failed && <p className="text-sm text-destructive">PaperTidy couldn’t read the fonts.</p>}
       {done >= pages && list.length === 0 && (
         <p className="text-sm text-muted-foreground">No fonts (no text).</p>
       )}
@@ -301,8 +301,8 @@ function DescriptionPanel({
       )}
       {canEdit && props.hasXmp && !props.xmpReadable && (
         <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="properties-xmp-replaced">
-          Folio can’t edit this document’s XMP metadata in place: saving changes here replaces it with new XMP
-          holding these fields (other XMP properties are lost).
+          PaperTidy can’t edit this document’s XMP metadata in place: saving changes here replaces it with new
+          XMP holding these fields (other XMP properties are lost).
         </p>
       )}
       {canEdit && (
@@ -392,7 +392,7 @@ function PropertiesDialog({
         </div>
         {props === null && <p className="text-sm text-muted-foreground">Reading the document…</p>}
         {props === 'failed' && (
-          <p className="text-sm text-destructive">Folio couldn’t read the document’s properties.</p>
+          <p className="text-sm text-destructive">PaperTidy couldn’t read the document’s properties.</p>
         )}
         {props && props !== 'failed' && tab === 'description' && (
           <DescriptionPanel

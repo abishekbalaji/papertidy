@@ -14,19 +14,19 @@ async function open(name: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  const docId = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  const docId = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await expect(win.locator('[data-testid="annot"]').first()).toBeAttached()
   return docId
 }
 
 const annots = (docId: string) =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value : []
   }, docId)
-const selected = () => win.evaluate(() => window.__folioTest?.annotSelection().ids ?? [])
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const selected = () => win.evaluate(() => window.__papertidyTest?.annotSelection().ids ?? [])
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 /** Screen box of an annotation's overlay element. */
 async function boxOf(id: number): Promise<{ x: number; y: number; width: number; height: number }> {
@@ -116,7 +116,7 @@ test('annotations from other apps show as they are; locked ones can’t be delet
   await expect(win.getByTestId('annot-tooltip')).toContainText('Cloudy box from Acrobat')
   const canvas = await win.getByTestId('viewer-canvas').boundingBox()
   const dpr = await win.evaluate(() => window.devicePixelRatio)
-  const px = await win.evaluate(({ x, y }) => window.__folioTest?.canvasPixel(x, y), {
+  const px = await win.evaluate(({ x, y }) => window.__papertidyTest?.canvasPixel(x, y), {
     x: Math.round((sq.x + 10 - (canvas?.x ?? 0)) * dpr),
     y: Math.round((sq.y + 10 - (canvas?.y ?? 0)) * dpr)
   })

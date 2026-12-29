@@ -125,8 +125,8 @@ export function resizePage(doc: Mupdf.PDFDocument, index: number, width: number,
   const [w, h] = turned ? [height, width] : [width, height]
   const { xobj, box } = wrapPage(doc, page)
   const m = fitMatrix(box, w, h)
-  page.put('Contents', doc.addStream(`q ${cm(m)} /FolioPage Do Q`, {}))
-  page.put('Resources', doc.addObject({ XObject: { FolioPage: xobj } }))
+  page.put('Contents', doc.addStream(`q ${cm(m)} /PaperTidyPage Do Q`, {}))
+  page.put('Resources', doc.addObject({ XObject: { PaperTidyPage: xobj } }))
   page.put('MediaBox', [0, 0, w, h])
   for (const k of ['CropBox', 'TrimBox', 'BleedBox', 'ArtBox']) page.delete(k)
   const annots = page.get('Annots')

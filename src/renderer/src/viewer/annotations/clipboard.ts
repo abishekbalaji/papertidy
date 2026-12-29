@@ -6,7 +6,7 @@ import { deleteSelectedAnnotations } from './actions'
 import { annotSelection } from './annotation-store'
 
 /**
- * Folio's annotation clipboard (M21, D-044): copied annotations as the
+ * PaperTidy's annotation clipboard (M21, D-044): copied annotations as the
  * engine's small PDF, kept in memory for the session, pasted into any open
  * document. Other apps can't paste them (the system clipboard keeps text).
  */

@@ -18,7 +18,7 @@ export interface NewBookmark {
   readonly open?: boolean
 }
 
-/** Longest bookmark title Folio writes (longer ones are cut, as Acrobat does). */
+/** Longest bookmark title PaperTidy writes (longer ones are cut, as Acrobat does). */
 export const MAX_TITLE = 500
 
 export function cleanTitle(title: string): string {
@@ -95,10 +95,10 @@ export interface AttachmentInfo {
 export const LARGE_ATTACHMENT = 100 * 1024 * 1024
 
 /**
- * File types Folio opens with their default app (M16 answer 2; an allowlist
+ * File types PaperTidy opens with their default app (M16 answer 2; an allowlist
  * since the security check of 2026-11): documents, images, audio and video.
  * Everything else (programs, scripts, macro-enabled Office files, pages a
- * browser would run, archives) can only be saved. PDFs open in Folio.
+ * browser would run, archives) can only be saved. PDFs open in PaperTidy.
  */
 export const SAFE_TO_OPEN: ReadonlySet<string> = new Set([
   // Documents
@@ -133,7 +133,7 @@ export const SAFE_TO_OPEN: ReadonlySet<string> = new Set([
   'mov'
 ])
 
-/** Whether Folio may open a file of this name with its default app. */
+/** Whether PaperTidy may open a file of this name with its default app. */
 export function mayOpen(name: string): boolean {
   const dot = name.lastIndexOf('.')
   if (dot <= 0 || dot === name.length - 1) return false

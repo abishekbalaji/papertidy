@@ -149,14 +149,14 @@ export function FormLayer({
               type="button"
               aria-label={f.name}
               {...common}
-              title={f.action === 'reset' ? 'Reset the form' : 'Folio doesn’t run this button’s action'}
+              title={f.action === 'reset' ? 'Reset the form' : 'PaperTidy doesn’t run this button’s action'}
               className={cn(look, f.action === 'reset' ? 'cursor-pointer' : 'cursor-not-allowed')}
               style={style}
               onClick={() => {
                 if (f.action === 'reset') void commands.run(docId, { kind: 'pressButton', page, id: f.id })
                 else
-                  toast.message('Folio doesn’t run this button’s action.', {
-                    description: 'Scripts and sending forms never run in Folio.'
+                  toast.message('PaperTidy doesn’t run this button’s action.', {
+                    description: 'Scripts and sending forms never run in PaperTidy.'
                   })
               }}
             />

@@ -20,7 +20,7 @@ export function editFreeText(docId: string | null, id = -1, fresh = false): void
   useFreeTextEdit.setState({ docId, id, fresh })
 }
 
-/** PDF base-14 font names Folio offers, and the CSS family that looks like each. */
+/** PDF base-14 font names PaperTidy offers, and the CSS family that looks like each. */
 export const FREE_TEXT_FONTS: readonly {
   readonly pdf: string
   readonly label: string

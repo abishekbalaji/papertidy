@@ -10,8 +10,8 @@ async function open(name: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 test.afterEach(async () => {
@@ -33,7 +33,7 @@ async function accelerator(id: string): Promise<string | null | undefined> {
   )
 }
 
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function firstSlot(): Promise<{ width: number; height: number }> {
   const box = await win.getByTestId('page-slot').first().boundingBox()
@@ -44,7 +44,7 @@ async function firstSlot(): Promise<{ width: number; height: number }> {
 async function expectSharpPage0(docId: string, landscape: boolean): Promise<void> {
   await expect
     .poll(async () => {
-      const d = await win.evaluate((id) => window.__folioTest?.viewer(id), docId)
+      const d = await win.evaluate((id) => window.__papertidyTest?.viewer(id), docId)
       const s = d?.sharp.find((p) => p.page === 0)
       if (!s?.bitmap) return 'pending'
       const wide = s.bitmap.width > s.bitmap.height
@@ -66,7 +66,7 @@ test('Rotate Page Right/Left re-renders the page at its new size; menu and short
   const landscape = await firstSlot()
   expect(landscape.width / landscape.height).toBeCloseTo(portrait.height / portrait.width, 2)
   await expectSharpPage0(docId, true)
-  expect((await win.evaluate((id) => window.__folioTest?.viewer(id), docId))?.version).toBe(2)
+  expect((await win.evaluate((id) => window.__papertidyTest?.viewer(id), docId))?.version).toBe(2)
 
   await menu('doc-rotate-left')
   await expect.poll(async () => (await edit(docId))?.version).toBe(3)
@@ -101,8 +101,8 @@ test('text and search follow the rotated page', async () => {
   expect(hlBefore).not.toBeNull()
 
   // The rotated text is selectable where it now is.
-  await win.waitForFunction((id) => window.__folioTest?.charPoint(id, 0, 0, 0, 'center') != null, docId)
-  const p = await win.evaluate((id) => window.__folioTest?.charPoint(id, 0, 0, 0, 'center'), docId)
+  await win.waitForFunction((id) => window.__papertidyTest?.charPoint(id, 0, 0, 0, 'center') != null, docId)
+  const p = await win.evaluate((id) => window.__papertidyTest?.charPoint(id, 0, 0, 0, 'center'), docId)
   expect(p).toBeTruthy()
   expect(p && slot ? p.x > slot.x + slot.width / 2 : false).toBe(true)
 })
@@ -180,7 +180,9 @@ test('an edit re-renders only its own page; the other pages keep their bitmaps',
   const docId = await open('pages500')
   await win.getByTestId('zoom-select').selectOption('0.5')
   const sharpOf = async (page: number) =>
-    (await win.evaluate((id) => window.__folioTest?.viewer(id), docId))?.sharp.find((p) => p.page === page)
+    (await win.evaluate((id) => window.__papertidyTest?.viewer(id), docId))?.sharp.find(
+      (p) => p.page === page
+    )
   await expect
     .poll(async () => (await sharpOf(1))?.bitmap != null && (await sharpOf(0))?.bitmap != null)
     .toBe(true)

@@ -374,7 +374,7 @@ describe('Export Annotated PDF (M15)', () => {
       const at = (b: number): Found[] => annots(doc, summaryPages + b)
       expect(at(0).map((a) => [a.type, a.contents])).toEqual([['FreeText', 'Moved: this was old page 6']])
       const report = at(1)
-      expect(report.every((a) => a.author === 'Folio Compare')).toBe(true)
+      expect(report.every((a) => a.author === 'PaperTidy Compare')).toBe(true)
       expect(report.map((a) => [a.type, a.contents])).toEqual([
         ['Highlight', 'Replaced “seven” with “eight”'],
         ['Highlight', 'Inserted: very'],

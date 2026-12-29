@@ -20,9 +20,9 @@ async function docIdOf(win: Page, index: number): Promise<string> {
 
 /** The viewer state of a document, waiting for its viewer to mount. */
 async function viewer(win: Page, docId: string) {
-  await expect.poll(() => win.evaluate((id) => window.__folioTest?.viewer(id) != null, docId)).toBe(true)
+  await expect.poll(() => win.evaluate((id) => window.__papertidyTest?.viewer(id) != null, docId)).toBe(true)
   return win.evaluate((id) => {
-    const v = window.__folioTest?.viewer(id)
+    const v = window.__papertidyTest?.viewer(id)
     if (!v) throw new Error('no viewer')
     return v
   }, docId)

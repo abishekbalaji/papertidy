@@ -47,7 +47,7 @@ export const PAGE_NUMBERS: Readonly<Partial<Record<Slot, string>>> = {
 /**
  * Document > Header & Footer (M8): text in six slots with tokens, its look,
  * the margins, which pages and the first page number. Page Numbers opens it
- * with a preset. Running it again replaces Folio's earlier ones.
+ * with a preset. Running it again replaces PaperTidy's earlier ones.
  */
 export function HeaderFooterDialog({
   docId,
@@ -159,7 +159,7 @@ export function HeaderFooterDialog({
           <DialogTitle>
             {preset === 'pageNumbers' ? 'Add page numbers' : 'Add a header and footer'}
           </DialogTitle>
-          <DialogDescription>Folio can take them out again or replace them later.</DialogDescription>
+          <DialogDescription>PaperTidy can take them out again or replace them later.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-[1fr_200px] gap-6 text-sm">
           <div className="flex flex-col gap-3">
@@ -293,7 +293,7 @@ export function HeaderFooterDialog({
                   setReplace(e.target.checked)
                 }}
               />
-              Replace Folio’s earlier headers and footers
+              Replace PaperTidy’s earlier headers and footers
             </label>
           </div>
           <div className="flex flex-col items-center gap-1">

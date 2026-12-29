@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Folio's icon (M20): a page with a folded corner and an F, on a blue tile.
-       scripts/make-icon.ts renders it to build/icon.png and build/icons/. -->
+  <!-- PaperTidy's icon (D-049): a neat stack of two pages with a P, on a blue tile.
+       scripts/make-icon.cjs renders it to build/icon.png and build/icons/. -->
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3b82f6"/>
@@ -8,11 +8,11 @@
     </linearGradient>
   </defs>
   <rect x="64" y="64" width="896" height="896" rx="200" ry="200" fill="url(#tile)"/>
-  <!-- The page, its top-right corner folded. -->
-  <path d="M300 200 H620 L748 328 V824 H300 Z" fill="#ffffff"/>
-  <path d="M620 200 V328 H748 Z" fill="#bfdbfe"/>
-  <!-- The F, drawn as shapes so it needs no font. -->
-  <rect x="400" y="400" width="72" height="320" fill="#1d4ed8"/>
-  <rect x="400" y="400" width="232" height="70" fill="#1d4ed8"/>
-  <rect x="400" y="530" width="188" height="64" fill="#1d4ed8"/>
+  <!-- The page behind, showing on the left and below. -->
+  <rect x="236" y="272" width="440" height="592" rx="36" fill="#93c5fd"/>
+  <!-- The page in front, its top-right corner folded. -->
+  <path d="M352 160 H652 L788 296 V740 A36 36 0 0 1 752 776 H352 A36 36 0 0 1 316 740 V196 A36 36 0 0 1 352 160 Z" fill="#ffffff"/>
+  <path d="M652 160 V260 A36 36 0 0 0 688 296 H788 Z" fill="#bfdbfe"/>
+  <!-- The P, drawn as a shape so it needs no font. -->
+  <path fill-rule="evenodd" d="M424 344 H560 A112 112 0 0 1 560 568 H500 V688 H424 Z M500 414 V498 H556 A42 42 0 0 0 556 414 Z" fill="#1d4ed8"/>
 </svg>

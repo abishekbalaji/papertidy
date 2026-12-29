@@ -6,16 +6,16 @@ import { OCR_LANGUAGES } from './vite-tesseract'
 
 /**
  * Builds the CLI (M18, D-041) into out/cli/:
- * - folio.mjs: the CLI, ESM (mupdf.js uses top-level await), every
+ * - papertidy.mjs: the CLI, ESM (mupdf.js uses top-level await), every
  *   dependency inside except Node's own modules;
  * - tesseract-worker.cjs: Tesseract's Node worker script with its LSTM
  *   cores, which tesseract.js starts with worker_threads from a file;
  * - beside them: MuPDF's WASM, the bundled OCR models (lang/) and the Noto
  *   fonts (fonts/);
- * - the launchers folio.cmd and folio, which the packaged app carries in
+ * - the launchers papertidy.cmd and papertidy, which the packaged app carries in
  *   resources/cli/ (electron-builder extraResources) and which start the
- *   CLI on Folio's executable.
- * Runs with plain Node, or on Folio's own runtime (ELECTRON_RUN_AS_NODE=1).
+ *   CLI on PaperTidy's executable.
+ * Runs with plain Node, or on PaperTidy's own runtime (ELECTRON_RUN_AS_NODE=1).
  */
 
 const root = resolve(__dirname, '..')
@@ -57,9 +57,9 @@ function main(): void {
     )
   mkdirSync(join(out, 'fonts'), { recursive: true })
   for (const [name, from] of Object.entries(CLI_FONTS)) copyFileSync(join(nm, from), join(out, 'fonts', name))
-  for (const launcher of ['folio.cmd', 'folio'])
+  for (const launcher of ['papertidy.cmd', 'papertidy'])
     copyFileSync(join(root, 'scripts', 'cli-launchers', launcher), join(out, launcher))
-  chmodSync(join(out, 'folio'), 0o755)
+  chmodSync(join(out, 'papertidy'), 0o755)
   process.stdout.write(`CLI built in ${out}\n`)
 }
 

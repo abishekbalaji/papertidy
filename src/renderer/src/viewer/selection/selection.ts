@@ -122,7 +122,7 @@ export async function copySelection(render: RenderService): Promise<void> {
   const text = await selectedText(render)
   if (!text) return
   try {
-    await window.folio.clipboard.writeText(text)
+    await window.papertidy.clipboard.writeText(text)
   } catch {
     toast.error('Couldn’t copy to the clipboard.')
   }

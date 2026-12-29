@@ -144,10 +144,10 @@ function MergeForm({
         const which = handles.length > 1 ? ` (${i + 1} of ${handles.length})` : ''
         try {
           if (kind === 'pdf') {
-            out.push({ name: h.name, bytes: new Uint8Array(await window.folio.files.read(h.id)) })
+            out.push({ name: h.name, bytes: new Uint8Array(await window.papertidy.files.read(h.id)) })
           } else if (kind === 'image') {
             report(`Converting “${h.name}”${which}…`)
-            const input = await imageInput(h.name, await window.folio.files.read(h.id))
+            const input = await imageInput(h.name, await window.papertidy.files.read(h.id))
             const r = await host.runJob(
               (api) =>
                 api.imagesToPdf(
@@ -166,11 +166,11 @@ function MergeForm({
             report(`Converting “${h.name}” with LibreOffice${which}…`)
             const jobId = crypto.randomUUID()
             const onAbort = (): void => {
-              void window.folio.convert.cancel(jobId)
+              void window.papertidy.convert.cancel(jobId)
             }
             signal.addEventListener('abort', onAbort)
             try {
-              const r = await window.folio.convert.officeFileToPdf(jobId, h.id)
+              const r = await window.papertidy.convert.officeFileToPdf(jobId, h.id)
               if (!r.ok) {
                 if (r.cancelled) break
                 throw new Error(r.message)
@@ -191,7 +191,7 @@ function MergeForm({
     await add(files)
   }
   const addFiles = async (): Promise<void> => {
-    await read(await window.folio.files.chooseMergeInputs('Add Files to Merge'))
+    await read(await window.papertidy.files.chooseMergeInputs('Add Files to Merge'))
   }
   const addCurrent = async (): Promise<void> => {
     if (!activeId) return
@@ -320,7 +320,7 @@ function MergeForm({
             void (async () => {
               const handles: FileHandle[] = []
               for (const f of Array.from(e.dataTransfer.files)) {
-                const h = await window.folio.files.grantDropped(f, true)
+                const h = await window.papertidy.files.grantDropped(f, true)
                 if (h) handles.push(h)
                 else
                   toast.error(`Can’t add “${f.name}”`, {

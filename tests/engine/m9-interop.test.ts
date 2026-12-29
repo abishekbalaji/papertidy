@@ -50,11 +50,11 @@ const note: EditCommand = {
  * - m9-signer.cer: the self-signed certificate, to trust in Acrobat.
  */
 describe('M9 interop: signed files', () => {
-  it('signs, annotates and tampers with a document; Folio verifies each as expected', async () => {
+  it('signs, annotates and tampers with a document; PaperTidy verifies each as expected', async () => {
     const id = await createSelfSignedIdentity({
-      name: 'Folio Interop Tester',
+      name: 'PaperTidy Interop Tester',
       email: 'tester@example.com',
-      organization: 'Folio',
+      organization: 'PaperTidy',
       years: 5,
       passphrase: 'folio-test'
     })
@@ -62,9 +62,9 @@ describe('M9 interop: signed files', () => {
     expectOk(e.open('d', fixture('simple').bytes()))
     const now = new Date()
     const details: SignatureDetails = {
-      name: 'Folio Interop Tester',
+      name: 'PaperTidy Interop Tester',
       reason: 'I approve this document',
-      location: 'Folio interop check',
+      location: 'PaperTidy interop check',
       contactInfo: 'tester@example.com',
       signingTime: now.toISOString(),
       dateText: now.toUTCString(),

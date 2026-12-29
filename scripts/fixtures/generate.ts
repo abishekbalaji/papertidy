@@ -660,7 +660,7 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
         ...dates,
         AP: { N: form(228, 20, '/G0 gs 1 1 0 rg 0 0 228 20 re f', { ExtGState: { G0: gs } }) }
       })
-      // 3. A file attachment (a type Folio doesn't edit).
+      // 3. A file attachment (a type PaperTidy doesn't edit).
       const file = doc.addStream('notes from another app', { Type: 'EmbeddedFile' })
       add({
         Subtype: 'FileAttachment',
@@ -671,7 +671,7 @@ export async function generateFixtures(mupdf: MupdfModule): Promise<FixtureManif
         FS: { Type: 'Filespec', F: str('notes.txt'), EF: { F: file } },
         AP: { N: form(20, 20, '0.4 g 2 2 16 16 re f') }
       })
-      // 4. An insertion mark (caret), also not editable in Folio.
+      // 4. An insertion mark (caret), also not editable in PaperTidy.
       add({
         Subtype: 'Caret',
         Rect: [300, 690, 312, 702],

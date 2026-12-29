@@ -352,7 +352,7 @@ export type EditCommand =
       readonly fontBytes?: Uint8Array
     }
   | {
-      /** Rewrites a text box Folio added (M8); its top-left stays. */
+      /** Rewrites a text box PaperTidy added (M8); its top-left stays. */
       readonly kind: 'editTextBox'
       readonly page: number
       readonly id: number
@@ -362,7 +362,7 @@ export type EditCommand =
       readonly fontBytes?: Uint8Array
     }
   | {
-      /** Moves content Folio added (M8) by a page-space offset. */
+      /** Moves content PaperTidy added (M8) by a page-space offset. */
       readonly kind: 'moveContent'
       readonly page: number
       readonly ids: readonly number[]
@@ -404,14 +404,14 @@ export type EditCommand =
       readonly image: Uint8Array
     }
   | {
-      /** Replaces an image (Folio's or the page's own) with another, fitted in the same box (M8). */
+      /** Replaces an image (PaperTidy's or the page's own) with another, fitted in the same box (M8). */
       readonly kind: 'replaceImage'
       readonly page: number
       readonly id: number
       readonly image: Uint8Array
     }
   | {
-      /** Removes content Folio added, or an image of the page (M8). */
+      /** Removes content PaperTidy added, or an image of the page (M8). */
       readonly kind: 'deleteContent'
       readonly page: number
       readonly ids: readonly number[]
@@ -582,11 +582,11 @@ export interface EditResult {
   readonly created?: readonly number[]
 }
 
-/** Where a link Folio writes goes (M8): a page of this document, or a web or mail address. */
+/** Where a link PaperTidy writes goes (M8): a page of this document, or a web or mail address. */
 export type LinkEditTarget =
   { readonly kind: 'page'; readonly page: number } | { readonly kind: 'uri'; readonly uri: string }
 
-/** A link as Edit Content shows it (M8). `other`: a target Folio can't edit (named, remote, script…). */
+/** A link as Edit Content shows it (M8). `other`: a target PaperTidy can't edit (named, remote, script…). */
 export interface EditableLink {
   /** The link annotation's object number. */
   readonly id: number
@@ -595,7 +595,7 @@ export interface EditableLink {
   readonly target: LinkEditTarget | { readonly kind: 'other' }
 }
 
-/** A text box Folio adds as page content (M8). */
+/** A text box PaperTidy adds as page content (M8). */
 export interface TextBoxSpec {
   readonly text: string
   readonly font: FontRef
@@ -634,13 +634,13 @@ export interface TextLineInfo {
   readonly reason: string | null
 }
 
-/** Content Folio added to a page (M8), as the edit-content layer shows it. */
+/** Content PaperTidy added to a page (M8), as the edit-content layer shows it. */
 export interface ContentObjectInfo {
   /** The form XObject's object number: stable through undo, redo and saves. */
   readonly id: number
   readonly kind: 'text' | 'image' | 'other'
-  /** Folio added it, or it is an image in the page's own content (M8). */
-  readonly source: 'folio' | 'page'
+  /** PaperTidy added it, or it is an image in the page's own content (M8). */
+  readonly source: 'papertidy' | 'page'
   /** False for images inside forms (often shared between pages): shown, not changed. */
   readonly editable: boolean
   /** Page-space box (MuPDF page space). */
@@ -780,7 +780,7 @@ export interface AnnotInfo {
   readonly font?: { readonly name: string; readonly size: number; readonly color: AnnotColor }
   /** /IT, e.g. "FreeTextTypeWriter"; missing when none. */
   readonly intent?: string
-  /** One of Folio's signatures (M7): its kind and rotation (degrees clockwise). */
+  /** One of PaperTidy's signatures (M7): its kind and rotation (degrees clockwise). */
   readonly signature?: {
     readonly kind: SignatureKind
     readonly rotation: number
@@ -799,9 +799,9 @@ export interface AnnotInfo {
   readonly hidden: boolean
   /** Locked or read-only (flags): no changes at all. */
   readonly locked: boolean
-  /** Folio can edit it: a supported type, and not locked. */
+  /** PaperTidy can edit it: a supported type, and not locked. */
   readonly editable: boolean
-  /** Folio may delete it (any type, unless locked). */
+  /** PaperTidy may delete it (any type, unless locked). */
   readonly deletable: boolean
   /** Can be dragged to a new place (editable, and not text markup). */
   readonly movable: boolean
@@ -917,7 +917,7 @@ export interface FieldRef {
 export interface FormInfo {
   /** Top-level fields in /AcroForm. */
   readonly fields: number
-  /** JavaScript that Folio never runs (calculations, checks, document scripts). */
+  /** JavaScript that PaperTidy never runs (calculations, checks, document scripts). */
   readonly scripts: boolean
   readonly xfa: 'none' | 'hybrid' | 'pure'
 }

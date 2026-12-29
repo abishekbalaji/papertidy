@@ -31,7 +31,7 @@ const MIN_WIDTH = 20
 const DRAG_PX = 3
 
 /**
- * Edit Content (M8), one page: outlines of the content Folio added, to
+ * Edit Content (M8), one page: outlines of the content PaperTidy added, to
  * select, drag, widen (text), double-click to edit, and with the text tool,
  * a box to type into. Everything here is `data-content-edit`, so the
  * viewer's text selection and annotation tools leave it alone.
@@ -299,7 +299,7 @@ export function ContentLayer({
             data-editable={o.editable}
             data-replaced={note ? true : undefined}
             aria-label={o.kind === 'text' ? `Text: ${o.text?.text.slice(0, 40) ?? ''}` : 'Image'}
-            title={note ?? (o.editable ? undefined : 'Part of a group: Folio can’t change this picture.')}
+            title={note ?? (o.editable ? undefined : 'Part of a group: PaperTidy can’t change this picture.')}
             className={cn(
               'group pointer-events-auto absolute outline-1 outline-dashed',
               o.editable
@@ -314,7 +314,7 @@ export function ContentLayer({
               if (e.button !== 0 || !o.editable) return
               e.stopPropagation()
               e.preventDefault()
-              // Edit Text on text Folio added: its own editor.
+              // Edit Text on text PaperTidy added: its own editor.
               if (tool === 'edittext' && o.kind === 'text' && o.text) {
                 contentEdit.edit({
                   docId,
@@ -547,7 +547,7 @@ function LinkBox({
       ? `Goes to page ${link.target.page + 1}`
       : link.target.kind === 'uri'
         ? `Goes to ${link.target.uri}`
-        : 'Goes somewhere Folio can’t show'
+        : 'Goes somewhere PaperTidy can’t show'
   return (
     <div
       data-content-edit

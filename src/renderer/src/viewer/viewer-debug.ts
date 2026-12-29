@@ -1,7 +1,7 @@
 import type { ViewLocation } from './core/history'
 import type { PageBox, Viewport } from './core/layout'
 
-/** Snapshot of a viewer's state for E2E tests (via window.__folioTest.viewer). */
+/** Snapshot of a viewer's state for E2E tests (via window.__papertidyTest.viewer). */
 export interface ViewerDebug {
   readonly page: number
   readonly version: number

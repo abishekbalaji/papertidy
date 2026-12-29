@@ -15,8 +15,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -37,7 +37,7 @@ const status = () => win.getByTestId('organizer-status')
 /** The fixture's page numbers in document order ("Organizer page N" → N; blank → 0). */
 const order = () =>
   win.evaluate(async (id) => {
-    const t = window.__folioTest
+    const t = window.__papertidyTest
     const sizes = await t?.pageSizes(id)
     const n = sizes?.ok ? sizes.value.length : 0
     const out: number[] = Array<number>(n).fill(0)
@@ -48,7 +48,7 @@ const order = () =>
     return out
   }, doc)
 
-const undoLabel = () => win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)
+const undoLabel = () => win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)
 
 async function dragPage(from: number, toBefore: number): Promise<void> {
   const a = await cell(from).boundingBox()
@@ -114,7 +114,7 @@ test('keys and toolbar: delete, duplicate, rotate; each undoable', async () => {
   await win.getByRole('button', { name: 'Rotate right' }).click()
   const sizes = () =>
     win.evaluate(async (id) => {
-      const r = await window.__folioTest?.pageSizes(id)
+      const r = await window.__papertidyTest?.pageSizes(id)
       return r?.ok ? r.value.map((s) => s.width > s.height) : []
     }, doc)
   await expect.poll(sizes).toEqual([false, false, false, true, false, false])
@@ -151,7 +151,7 @@ test('Insert Blank Pages and Move Pages dialogs', async () => {
   expect(await undoLabel()).toBe('Insert Blank Pages')
   await expect(status()).toHaveText('2 of 8 selected')
   const w = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageSizes(id)
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? Math.round(r.value[2]?.width ?? 0) : 0
   }, doc)
   expect(w).toBe(595)
@@ -183,7 +183,7 @@ test('500 pages: moving the last page to the front shows at once, from renders a
   await expect(cell(499).locator('canvas')).toHaveAttribute('data-drawn', 'true')
   const ms = await win.evaluate(async (id) => {
     const t0 = performance.now()
-    await window.__folioTest?.run(id, { kind: 'movePages', pages: [499], to: 0 })
+    await window.__papertidyTest?.run(id, { kind: 'movePages', pages: [499], to: 0 })
     return performance.now() - t0
   }, doc)
   expect(ms).toBeLessThan(200)
@@ -191,7 +191,7 @@ test('500 pages: moving the last page to the front shows at once, from renders a
   await win.getByTestId('organizer-grid').press('Home')
   await expect(cell(0).locator('canvas')).toHaveAttribute('data-drawn', 'true', { timeout: 300 })
   const first = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.search(id, 'Page 500 of 500', 0, 1)
+    const r = await window.__papertidyTest?.search(id, 'Page 500 of 500', 0, 1)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(first).toBe(1)

@@ -2,6 +2,7 @@ import { userInfo } from 'node:os'
 import { attachmentTemp } from './attachment-files'
 import { printJobs } from './print'
 import { ActionStore } from './action-store'
+import { carryOverFromFolio } from './carry-over'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, nativeTheme, safeStorage, shell, type OpenDialogOptions } from 'electron'
 import { LIBRARY_VERSIONS, TEST_HOOKS_FLAG } from '@shared/constants'
@@ -36,11 +37,11 @@ const devOrigin =
     ? new URL(process.env['ELECTRON_RENDERER_URL']).origin
     : undefined
 
-/** E2E tests pass this to expose window.__folioTest (engine probes for the M0 spikes). */
+/** E2E tests pass this to expose window.__papertidyTest (engine probes for the M0 spikes). */
 const testHooks = underTest && process.argv.includes(TEST_HOOKS_FLAG)
 refuseRemoteDebugging()
 
-// One running Folio per user profile: a second launch forwards its files here and exits.
+// One running PaperTidy per user profile: a second launch forwards its files here and exits.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -48,9 +49,15 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function start(): void {
+  // Before anything reads the folder, Chromium included.
+  const carried = carryOverFromFolio(app.getPath('userData'))
   registerAppScheme()
   installSecurity(devOrigin)
   const log = startLog()
+  if (carried) {
+    log.info('main', `Copied from Folio: ${carried.copied.join(', ') || 'nothing'}`)
+    if (carried.failed.length > 0) log.warn('main', `Not copied from Folio: ${carried.failed.join(', ')}`)
+  }
 
   let mainWindow: BrowserWindow | null = null
   let intake: FileIntake | null = null
@@ -89,7 +96,7 @@ function start(): void {
       width: 1280,
       height: 860,
       show: false,
-      title: 'Folio',
+      title: 'PaperTidy',
       // Windows and macOS take the icon from the app itself; Linux window managers need it set.
       ...(process.platform === 'linux' ? { icon: windowIcon() } : {}),
       webPreferences: {
@@ -147,9 +154,9 @@ function start(): void {
       const viewState = new ViewStateStore(userData)
       await Promise.all([settings.load(), recent.load(), viewState.load()])
       const thumbnails = new ThumbnailStore(join(userData, 'thumbnails'))
-      // Thumbnails of files no longer in the list (trimmed, or cleared while Folio was closed).
+      // Thumbnails of files no longer in the list (trimmed, or cleared while PaperTidy was closed).
       void thumbnails.prune(recent.get().map((r) => r.path))
-      // Native menus, dialogs and scrollbars follow Folio's theme setting.
+      // Native menus, dialogs and scrollbars follow PaperTidy's theme setting.
       nativeTheme.themeSource = settings.get().theme
       const grants = new FileGrants()
 
@@ -192,10 +199,10 @@ function start(): void {
             about: () => {
               const opts = {
                 type: 'info' as const,
-                title: 'About Folio',
-                message: `Folio ${app.getVersion()}`,
+                title: 'About PaperTidy',
+                message: `PaperTidy ${app.getVersion()}`,
                 detail: [
-                  'A personal PDF editor. Works offline; files never leave this computer.',
+                  'A free, private PDF editor. Works offline; files never leave this computer.',
                   '',
                   `MuPDF ${LIBRARY_VERSIONS.mupdf} (AGPL-3.0) · Tesseract.js ${LIBRARY_VERSIONS.tesseract} (Apache-2.0)`,
                   `Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · Node ${process.versions.node}`
@@ -249,7 +256,7 @@ function start(): void {
         if (!res.canceled) await fileIntake.deliver(res.filePaths)
       }
 
-      snapshots = new SnapshotStore(join(app.getPath('temp'), 'folio-snapshots'))
+      snapshots = new SnapshotStore(join(app.getPath('temp'), 'papertidy-snapshots'))
       void snapshots.sweepStale()
       const recoveryStore = new RecoveryStore(join(userData, 'recovery'))
       recovery = recoveryStore
@@ -260,7 +267,7 @@ function start(): void {
         sendToRenderer(mainWindow, 'files:changedOnDisk', { fileId: grants.grant(path).id, change })
       })
       const fileWatcher = watcher
-      // Every 3 s, and when Folio's window gains focus (see createMainWindow).
+      // Every 3 s, and when PaperTidy's window gains focus (see createMainWindow).
       setInterval(() => void fileWatcher.check(), 3000).unref()
       const actions = new ActionStore(userData)
       await actions.load()
@@ -330,7 +337,7 @@ function startLog(): Logger {
   const log = new Logger(join(app.getPath('userData'), 'logs'))
   log.info(
     'main',
-    `Folio ${app.getVersion()} started (${process.platform} ${process.arch}, Electron ${process.versions.electron}${app.isPackaged ? '' : ', development'})`
+    `PaperTidy ${app.getVersion()} started (${process.platform} ${process.arch}, Electron ${process.versions.electron}${app.isPackaged ? '' : ', development'})`
   )
   process.on('uncaughtExceptionMonitor', (err) => {
     log.error('main', `Uncaught: ${describeError(err)}`)

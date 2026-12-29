@@ -22,12 +22,12 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
 }
 
 /** A copy of a fixture in a fresh folder, so signing can overwrite it. */
 function copyOf(name: string): string {
-  const dir = makeTempDir('folio-e2e-sign-')
+  const dir = makeTempDir('papertidy-e2e-sign-')
   const path = join(dir, fixture(name).file)
   copyFileSync(fixture(name).path, path)
   return path
@@ -83,8 +83,8 @@ test('no Digital ID yet: create one in the Sign dialog, draw a box, sign over th
   await expect(dlg).toHaveCount(0)
   // Reopened from the signed file: the bar shows the signature; the document is clean.
   await expect(win.getByTestId('signature-bar')).toContainText('Signed by Grace Hopper')
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(false)
 
   const signed = readFileSync(path)
   // Incremental: the original file is untouched at the start; the old file is the .bak.
@@ -104,7 +104,7 @@ test('click an empty signature field: passphrase asked, a saved signature drawn 
   await open(fixture('forms').path)
   // An ID whose passphrase this session doesn't know, and a saved (M7) signature.
   await win.evaluate(async () => {
-    const id = await window.folio.identities.create({
+    const id = await window.papertidy.identities.create({
       name: 'Ada Lovelace',
       email: 'ada@example.com',
       organization: '',
@@ -112,8 +112,8 @@ test('click an empty signature field: passphrase asked, a saved signature drawn 
       passphrase: 'engine-1843',
       remember: false
     })
-    await window.folio.identities.forget(id.id)
-    await window.folio.signatures.add('signature', 'draw', {
+    await window.papertidy.identities.forget(id.id)
+    await window.papertidy.signatures.add('signature', 'draw', {
       type: 'strokes',
       width: 200,
       height: 60,
@@ -139,7 +139,7 @@ test('click an empty signature field: passphrase asked, a saved signature drawn 
   await dlg.getByTestId('sign-submit').click()
   await expect(dlg.getByTestId('sign-error')).toHaveText('The passphrase is wrong.')
   await dlg.getByTestId('sign-pass').fill('engine-1843')
-  const out = join(makeTempDir('folio-e2e-sign-'), 'signed-form.pdf')
+  const out = join(makeTempDir('papertidy-e2e-sign-'), 'signed-form.pdf')
   await stubDialogs(app, { save: out })
   await dlg.getByTestId('sign-submit').click()
   await expect(win.getByTestId('signature-bar')).toContainText('Signed by Ada Lovelace')
@@ -161,7 +161,7 @@ test('Esc cancels drawing; cancelling the Save As writes nothing', async () => {
   await drag(0.15, 0.55, 200, 60)
   await expect(win.getByTestId('sign-dialog')).toHaveCount(0)
   await win.evaluate(() =>
-    window.folio.identities.create({
+    window.papertidy.identities.create({
       name: 'Grace Hopper',
       email: '',
       organization: '',

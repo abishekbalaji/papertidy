@@ -51,7 +51,7 @@ function PresetsDialog({ onClose }: { onClose: () => void }): React.JSX.Element 
         return
       }
     }
-    await window.folio.settings.update({ redactionPresets: list })
+    await window.papertidy.settings.update({ redactionPresets: list })
     onClose()
   }
   return (

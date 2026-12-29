@@ -30,7 +30,7 @@ export function RecoveryDialog({
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    void window.folio.recovery.pending().then(setEntries)
+    void window.papertidy.recovery.pending().then(setEntries)
   }, [])
 
   if (entries.length === 0) return null
@@ -38,13 +38,13 @@ export function RecoveryDialog({
   async function restore(): Promise<void> {
     setBusy(true)
     for (const e of entries) {
-      const r = await window.folio.recovery.restore(e.id)
+      const r = await window.papertidy.recovery.restore(e.id)
       if (!r) continue
       if (r.handle) autosaver.adoptRestored(await docs.openRecovered(r.handle, r.bytes), r.handle.id)
       // A document that had no file comes back as one without a file (M5); its old entry goes.
       else {
         await docs.openNew(r.name, r.bytes)
-        await window.folio.recovery.discard(e.id)
+        await window.papertidy.recovery.discard(e.id)
       }
     }
     setEntries([])
@@ -52,7 +52,7 @@ export function RecoveryDialog({
 
   async function discard(): Promise<void> {
     setBusy(true)
-    for (const e of entries) await window.folio.recovery.discard(e.id)
+    for (const e of entries) await window.papertidy.recovery.discard(e.id)
     setEntries([])
   }
 
@@ -71,8 +71,8 @@ export function RecoveryDialog({
         <DialogHeader>
           <DialogTitle>Recover unsaved changes?</DialogTitle>
           <DialogDescription>
-            Folio closed before {entries.length === 1 ? 'this document was' : 'these documents were'} saved.
-            Restored documents open with their changes, still unsaved.
+            PaperTidy closed before {entries.length === 1 ? 'this document was' : 'these documents were'}{' '}
+            saved. Restored documents open with their changes, still unsaved.
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-60 space-y-2 overflow-y-auto text-sm">

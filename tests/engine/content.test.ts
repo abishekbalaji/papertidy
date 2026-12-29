@@ -164,8 +164,8 @@ describe('page content (D-008)', () => {
     expect(shared.isIndirect() && shared.asIndirect() === doc.findPage(1).get('Resources').asIndirect()).toBe(
       true
     )
-    addResource(doc, 1, 'XObject', 'FolioX', doc.addObject({ Test: true }))
-    expect(doc.findPage(1).get('Resources', 'XObject', 'FolioX0').isNull()).toBe(false)
+    addResource(doc, 1, 'XObject', 'PaperTidyX', doc.addObject({ Test: true }))
+    expect(doc.findPage(1).get('Resources', 'XObject', 'PaperTidyX0').isNull()).toBe(false)
     expect(doc.findPage(0).get('Resources', 'XObject').isNull()).toBe(true)
     // The page keeps everything it had (its fonts).
     expect(doc.findPage(1).get('Resources', 'Font').isDictionary()).toBe(true)

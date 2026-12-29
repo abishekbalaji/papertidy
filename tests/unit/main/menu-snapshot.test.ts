@@ -57,7 +57,7 @@ describe('snapshotMenu (M19)', () => {
       },
       {
         key: 'at:0.3',
-        label: 'Quit Folio',
+        label: 'Quit PaperTidy',
         path: ['File'],
         accelerator: null,
         defaultAccelerator: null,

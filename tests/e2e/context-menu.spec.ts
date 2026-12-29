@@ -16,8 +16,8 @@ async function open(names: string[]): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -28,7 +28,7 @@ async function menu(id: string): Promise<void> {
 
 const pageMenu = () => win.getByTestId('page-context-menu')
 const box = (doc: string, page = 0) =>
-  win.evaluate(([id, p]) => window.__folioTest?.viewer(id)?.pageBoxes[p], [doc, page] as const)
+  win.evaluate(([id, p]) => window.__papertidyTest?.viewer(id)?.pageBoxes[p], [doc, page] as const)
 
 test('on selected text: Copy, and the markup and find items', async () => {
   await open(['textFeatures'])
@@ -61,7 +61,7 @@ test('on an annotation: it is selected, and Delete removes it', async () => {
   const doc = await open(['annotated'])
   const count = () =>
     win.evaluate(async (id) => {
-      const r = await window.__folioTest?.pageAnnotations(id, 0)
+      const r = await window.__papertidyTest?.pageAnnotations(id, 0)
       return r?.ok ? r.value.length : -1
     }, doc)
   const before = await count()
@@ -73,7 +73,7 @@ test('on an annotation: it is selected, and Delete removes it', async () => {
   if (!b) throw new Error('annotation not on screen')
   await win.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { button: 'right' })
   await expect(pageMenu().getByRole('menuitem', { name: /Delete/ })).toBeVisible()
-  expect((await win.evaluate(() => window.__folioTest?.annotSelection()))?.ids).toEqual([id])
+  expect((await win.evaluate(() => window.__papertidyTest?.annotSelection()))?.ids).toEqual([id])
   await pageMenu()
     .getByRole('menuitem', { name: /Delete/ })
     .click()

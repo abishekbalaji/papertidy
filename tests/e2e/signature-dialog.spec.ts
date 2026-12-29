@@ -23,13 +23,13 @@ async function open(): Promise<void> {
   await expect(win.getByTestId('fill-sign-toolbar')).toBeVisible()
 }
 
-const library = () => win.evaluate(() => window.folio.signatures.list())
+const library = () => win.evaluate(() => window.papertidy.signatures.list())
 
 /** What a stored payload is, and for pictures the alpha at a few points (fractions of its size). */
 const describePayload = (id: string, probes: readonly (readonly [number, number])[] = []) =>
   win.evaluate(
     async ({ id, probes }) => {
-      const p = await window.folio.signatures.read(id)
+      const p = await window.papertidy.signatures.read(id)
       if (p.type === 'strokes')
         return { type: p.type, strokes: p.strokes.length, w: p.width, h: p.height, alpha: [] }
       const bm = await createImageBitmap(new Blob([p.png as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
@@ -119,7 +119,7 @@ test('import a photo of a signature: the paper goes transparent, the ink stays',
       px[i + 1] = ink ? 40 : 232 + n
       px[i + 2] = ink ? 150 : 220 + n
     }
-  const path = join(makeTempDir('folio-sigimg-'), 'signature photo.png')
+  const path = join(makeTempDir('papertidy-sigimg-'), 'signature photo.png')
   writeFileSync(path, pm.asPNG())
 
   await open()
@@ -148,7 +148,7 @@ test('import a photo of a signature: the paper goes transparent, the ink stays',
 test('delete from the Sign menu, and undo the delete', async () => {
   await open()
   await win.evaluate(() =>
-    window.folio.signatures.add('signature', 'draw', {
+    window.papertidy.signatures.add('signature', 'draw', {
       type: 'strokes',
       width: 100,
       height: 30,

@@ -138,7 +138,7 @@ describe('deleteAnnotations', () => {
     expect(expectOk(e.pageAnnotations('d', 0)).map((a) => a.id)).toEqual(before.map((a) => a.id))
   })
 
-  it('deletes types Folio can’t edit; refuses locked ones and unknown ids', () => {
+  it('deletes types PaperTidy can’t edit; refuses locked ones and unknown ids', () => {
     const e = opened('foreignAnnots')
     const list = expectOk(e.pageAnnotations('d', 0))
     const id = (type: string) => list.find((a) => a.type === type)?.id ?? -1
@@ -188,7 +188,7 @@ describe('addAnnotations: text markup', () => {
     for (const a of list) {
       expect(a).toMatchObject({ author: 'Test Author', color: [1, 0.8, 0], editable: true })
       expect(a.quads?.[0]?.map(Math.round)).toEqual(quad)
-      expect(a.name).toMatch(/^folio-/)
+      expect(a.name).toMatch(/^papertidy-/)
       expect(a.created).not.toBeNull()
     }
     expect(new Set(list.map((a) => a.name)).size).toBe(4)

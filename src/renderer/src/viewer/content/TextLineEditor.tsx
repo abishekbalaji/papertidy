@@ -18,7 +18,7 @@ const STYLE_NAMES = (bold: boolean, italic: boolean): string =>
 /**
  * Edit Text (X1, D-045): one line of the page's own text, typed over
  * itself, with what will happen: "Edits in place" (its own font) or
- * "Replaced" (the closest font Folio has, and why). Enter or leaving it
+ * "Replaced" (the closest font PaperTidy has, and why). Enter or leaving it
  * writes it; Esc drops the change.
  */
 export function TextLineEditor({
@@ -120,7 +120,7 @@ export function TextLineEditor({
           </>
         ) : none ? (
           <>
-            <span className="font-medium">No font Folio has can show this text</span>
+            <span className="font-medium">No font PaperTidy has can show this text</span>
             {reason && <span className="block opacity-80">{reason}</span>}
           </>
         ) : (

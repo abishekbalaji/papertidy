@@ -77,7 +77,7 @@ export async function writeText(
 
 /** Asks for a PNG or JPEG; resolves to it with its size in pixels, or null. */
 export async function chooseImage(): Promise<PendingImage | null> {
-  const r = await window.folio.content.pickImage()
+  const r = await window.papertidy.content.pickImage()
   if (!r) return null
   if (!r.ok) {
     toast.error('Couldn’t use that image', { description: r.message })
@@ -168,7 +168,7 @@ export async function commitLine(
   if (e.text === e.info.text) return true
   const font = await replacementFont(render, e.docId, e.info, e.text)
   if (!font) {
-    toast.error('No font Folio has can show this text', {
+    toast.error('No font PaperTidy has can show this text', {
       description: 'Remove the characters it can’t show.'
     })
     return false

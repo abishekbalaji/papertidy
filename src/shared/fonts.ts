@@ -2,7 +2,7 @@
  * Fonts for added content (M8). Three sources:
  * - standard: the PDF standard 14, never embedded (every viewer has them),
  *   text limited to the WinAnsi character set;
- * - bundled: Noto Sans, Serif and Mono, shipped with Folio, embedded (subset);
+ * - bundled: Noto Sans, Serif and Mono, shipped with PaperTidy, embedded (subset);
  * - system: fonts installed on this computer, embedded (subset) when their
  *   licence allows.
  */
@@ -179,7 +179,7 @@ export function systemFamilies(faces: readonly SystemFontInfo[]): FontFamily[] {
 
 /**
  * WinAnsiEncoding (PDF 32000 annex D): the character set of the standard 14
- * as Folio writes them. Returns the byte for a character, or null.
+ * as PaperTidy writes them. Returns the byte for a character, or null.
  */
 export function winAnsiByte(ch: string): number | null {
   const c = ch.codePointAt(0) ?? 0

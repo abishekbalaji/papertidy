@@ -14,7 +14,7 @@ import { fixture } from '../support/fixtures'
 import { openPdf, save, saveForInterop } from './helpers'
 
 // M13 spike S63: MuPDF's encryption through write options. Every method,
-// password combination and permission bit, read back in Folio (and, outside
+// password combination and permission bit, read back in PaperTidy (and, outside
 // this test, by pypdf: see PROGRESS M13).
 
 let mupdf: MupdfModule
@@ -110,7 +110,7 @@ describe('M13 spikes', () => {
         ok: true,
         value: { encrypted: true, permissions: { copy: true, edit: true } }
       })
-      // The empty password opens nothing (Folio uses the open password as the owner password too).
+      // The empty password opens nothing (PaperTidy uses the open password as the owner password too).
       expect(openPdf(mupdf, openOnly).authenticatePassword(''), `${method} open only`).toBe(0)
       expect(r.ownerOnly.none).toMatchObject({
         ok: true,
@@ -157,7 +157,7 @@ describe('M13 spikes', () => {
       expect(m.copy, name).toBe(p.copy)
       expect(m.edit, name).toBe(p.edit)
       expect(m.annotate, name).toBe(p.comments)
-      // MuPDF's 'form' reads only bit 9, which Folio sets whenever comments or forms are allowed.
+      // MuPDF's 'form' reads only bit 9, which PaperTidy sets whenever comments or forms are allowed.
       expect(m.form, name).toBe(p.fillForms || p.comments)
       expect(m.assemble, name).toBe(p.assemble)
       expect(m.accessibility, name).toBe(p.accessibility)

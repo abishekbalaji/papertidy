@@ -18,7 +18,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-e2e-redact-'), fixture(name).file)
+  const path = join(makeTempDir('papertidy-e2e-redact-'), fixture(name).file)
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -28,8 +28,8 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -42,13 +42,13 @@ async function menu(id: string): Promise<void> {
 async function stubSave(path: string): Promise<void> {
   await app.evaluate(({ dialog }, p) => {
     const g = globalThis as {
-      __folioSaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
+      __papertidySaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
     }
-    g.__folioSaveDialogs ??= []
+    g.__papertidySaveDialogs ??= []
     dialog.showSaveDialog = (...args: unknown[]) => {
       const opts = args.find((a) => a !== null && typeof a === 'object' && 'defaultPath' in a) as
         Electron.SaveDialogOptions | undefined
-      g.__folioSaveDialogs?.push({ title: opts?.title, defaultPath: opts?.defaultPath })
+      g.__papertidySaveDialogs?.push({ title: opts?.title, defaultPath: opts?.defaultPath })
       return Promise.resolve({ canceled: false, filePath: p })
     }
   }, path)
@@ -57,16 +57,16 @@ const saveDialogs = () =>
   app.evaluate(() => [
     ...((
       globalThis as {
-        __folioSaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
+        __papertidySaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
       }
-    ).__folioSaveDialogs ?? [])
+    ).__papertidySaveDialogs ?? [])
   ])
 
 async function markSecrets(): Promise<void> {
   await win.evaluate(async (id) => {
-    const hits = await window.__folioTest?.search(id, 'SECRET-ALPHA-7731', 0, 1)
+    const hits = await window.__papertidyTest?.search(id, 'SECRET-ALPHA-7731', 0, 1)
     const q = hits?.ok ? (hits.value[0]?.quads ?? []) : []
-    await window.__folioTest?.run(id, {
+    await window.__papertidyTest?.run(id, {
       kind: 'addRedactions',
       items: [
         { page: 0, quads: q.map((x) => [...x]) },
@@ -106,7 +106,9 @@ test('apply: the report verifies; Save suggests name_redacted.pdf, rewrites in f
     '1 comment, link or form field under the marks removed'
   )
   await expect(report.getByTestId('redact-report-verify')).toHaveAttribute('data-verified', 'true')
-  expect((await win.evaluate((id) => window.__folioTest?.edit(id), doc))?.undoLabel).toBe('Apply Redactions')
+  expect((await win.evaluate((id) => window.__papertidyTest?.edit(id), doc))?.undoLabel).toBe(
+    'Apply Redactions'
+  )
 
   const out = join(dirname(path), 'secrets_redacted.pdf')
   await stubSave(out)
@@ -132,7 +134,7 @@ test('apply: the report verifies; Save suggests name_redacted.pdf, rewrites in f
 
   // Ctrl+S on the redacted document asks for a file again (never incremental onto it).
   await win.evaluate(async (id) => {
-    await window.__folioTest?.run(id, {
+    await window.__papertidyTest?.run(id, {
       kind: 'addRedactions',
       items: [{ page: 0, rect: [72, 600, 200, 620] }]
     })
@@ -151,13 +153,13 @@ test('undoing an apply brings the marks back, and the document saves normally ag
   await expect(win.getByTestId('redact-report')).toBeVisible()
   await win.getByTestId('redact-report-close').click()
   await expect(win.getByTestId('marks-count')).toHaveText('Marks (0)')
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect(win.getByTestId('marks-count')).toHaveText('Marks (3)')
   // A normal save now: no dialog.
   await stubSave('unused.pdf')
   await menu('file-save')
   await expect
-    .poll(async () => (await win.evaluate((id) => window.__folioTest?.edit(id), doc))?.dirty)
+    .poll(async () => (await win.evaluate((id) => window.__papertidyTest?.edit(id), doc))?.dirty)
     .toBe(false)
   expect(await saveDialogs()).toEqual([])
 })
@@ -194,7 +196,7 @@ test('a signed document asks before redacting (it rewrites the file); Cancel cha
   await stubMessageBox(app, 1)
   await menu('view-redact')
   await win.evaluate(async (id) => {
-    await window.__folioTest?.run(id, {
+    await window.__papertidyTest?.run(id, {
       kind: 'addRedactions',
       items: [{ page: 0, rect: [72, 60, 300, 120] }]
     })

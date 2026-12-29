@@ -16,7 +16,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-e2e-optimize-'), fixture(name).file)
+  const path = join(makeTempDir('papertidy-e2e-optimize-'), fixture(name).file)
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -26,8 +26,8 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -42,13 +42,13 @@ async function menu(id: string): Promise<void> {
 async function stubSave(path: string): Promise<void> {
   await app.evaluate(({ dialog }, p) => {
     const g = globalThis as {
-      __folioSaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
+      __papertidySaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
     }
-    g.__folioSaveDialogs ??= []
+    g.__papertidySaveDialogs ??= []
     dialog.showSaveDialog = (...args: unknown[]) => {
       const opts = args.find((a) => a !== null && typeof a === 'object' && 'defaultPath' in a) as
         Electron.SaveDialogOptions | undefined
-      g.__folioSaveDialogs?.push({ title: opts?.title, defaultPath: opts?.defaultPath })
+      g.__papertidySaveDialogs?.push({ title: opts?.title, defaultPath: opts?.defaultPath })
       return Promise.resolve({ canceled: false, filePath: p })
     }
   }, path)
@@ -57,12 +57,12 @@ const saveDialogs = () =>
   app.evaluate(() => [
     ...((
       globalThis as {
-        __folioSaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
+        __papertidySaveDialogs?: { title?: string | undefined; defaultPath?: string | undefined }[]
       }
-    ).__folioSaveDialogs ?? [])
+    ).__papertidySaveDialogs ?? [])
   ])
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 test('acceptance in the app: the breakdown, Balanced on a scan, the report, Save As name_optimized.pdf', async () => {
   const path = copyOf('scanPhoto')
@@ -110,18 +110,18 @@ test('never larger: a second run says so and changes nothing; undo restores the 
   await menu('doc-optimize')
   await expect(win.getByTestId('optimize-preset-lossless')).toBeChecked() // remembered
   await win.getByTestId('optimize-go').click()
-  await expect(report).toContainText('Already as Small as Folio Can Make It', { timeout: 30_000 })
-  await expect(win.getByText('Folio couldn’t make this file smaller. Nothing was changed.')).toBeVisible()
+  await expect(report).toContainText('Already as Small as PaperTidy Can Make It', { timeout: 30_000 })
+  await expect(win.getByText('PaperTidy couldn’t make this file smaller. Nothing was changed.')).toBeVisible()
   await report.getByTestId('optimize-report-close').click()
   expect((await edit())?.undoLabel).toBe('Optimize')
 
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(async () => (await edit())?.dirty).toBe(false)
 })
 
 test('Cancel stops the job and changes nothing', async () => {
   await open(copyOf('bloated'))
-  await win.evaluate(() => window.__folioTest?.setOptimizeDelay(10_000))
+  await win.evaluate(() => window.__papertidyTest?.setOptimizeDelay(10_000))
   await menu('doc-optimize')
   await win.getByTestId('optimize-go').click()
   // The progress notice's Cancel, once the dialog (with its own Cancel) has closed.

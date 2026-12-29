@@ -189,7 +189,7 @@ export function layerContent(
   return ops.join('\n')
 }
 
-/** Whether an XObject is one of Folio's OCR layers. */
+/** Whether an XObject is one of PaperTidy's OCR layers. */
 const isOcrLayer = (o: Mupdf.PDFObject): boolean => o.isDictionary() && !o.get('FolioOCR').isNull()
 
 /**
@@ -220,7 +220,7 @@ export function writeOcrLayer(
 
 /**
  * Removes earlier text layers from a page before OCR runs again (force
- * redo): Folio's own (the Do of a /FolioOCR form), and any invisible text
+ * redo): PaperTidy's own (the Do of a /FolioOCR form), and any invisible text
  * (render mode 3 or 7) in the page's content, as other programs write it.
  * Visible text stays. Returns how many operations were removed.
  */
@@ -283,7 +283,7 @@ export function removeTextLayers(doc: Mupdf.PDFDocument, pageIndex: number): num
   return drop.size
 }
 
-/** How many of a page's XObjects are Folio OCR layers (drawn or not). */
+/** How many of a page's XObjects are PaperTidy OCR layers (drawn or not). */
 export function ocrLayerCount(doc: Mupdf.PDFDocument, pageIndex: number): number {
   const res = doc.findPage(pageIndex).getInheritable('Resources')
   const x = res.isDictionary() ? res.get('XObject') : res
@@ -297,7 +297,7 @@ export function ocrLayerCount(doc: Mupdf.PDFDocument, pageIndex: number): number
 
 /**
  * Writes the recognized pages into `doc`: for each, earlier text layers
- * go first when `force` (S57), then Folio's layer is added. `fontPdf` is
+ * go first when `force` (S57), then PaperTidy's layer is added. `fontPdf` is
  * one of Tesseract's text-only PDFs (the glyphless font comes from it).
  * Pages with no words get no layer. Returns how many layers were written.
  */

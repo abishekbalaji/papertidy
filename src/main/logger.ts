@@ -6,7 +6,7 @@ export type LogLevel = 'info' | 'warn' | 'error'
 export interface LoggerOptions {
   /** Rotate when the file passes this size. */
   readonly maxBytes?: number
-  /** Older files kept: folio.1.log, folio.2.log… */
+  /** Older files kept: papertidy.1.log, papertidy.2.log… */
   readonly keep?: number
   /** At most this many lines a minute; the rest are counted and noted. */
   readonly perMinute?: number
@@ -18,7 +18,7 @@ const MAX_MESSAGE = 4000
 
 /**
  * Hides anything written as a password ("password: x", "openPassword=x",
- * `"password":"x"`), in case one reaches a message. Folio never logs
+ * `"password":"x"`), in case one reaches a message. PaperTidy never logs
  * passwords on purpose.
  */
 export function scrub(text: string): string {
@@ -29,7 +29,7 @@ export function scrub(text: string): string {
 }
 
 /**
- * Folio's log (M19, D-042): `userData/logs/folio.log`, plain text, local
+ * PaperTidy's log (M19, D-042): `userData/logs/papertidy.log`, plain text, local
  * only (rule 7). Errors and warnings from main, the renderer's console and
  * crashed processes, and a line at startup. Never document text, file
  * contents or passwords. Writes are synchronous so a line lands before a
@@ -50,7 +50,7 @@ export class Logger {
     readonly dir: string,
     opts: LoggerOptions = {}
   ) {
-    this.file = join(dir, 'folio.log')
+    this.file = join(dir, 'papertidy.log')
     this.maxBytes = opts.maxBytes ?? 2_000_000
     this.keep = opts.keep ?? 2
     this.perMinute = opts.perMinute ?? 300
@@ -93,7 +93,7 @@ export class Logger {
       const head = `${now.toISOString()} ${level.toUpperCase().padEnd(5)} [${source}] `
       appendFileSync(this.file, `${head}${lines.join(`\n${' '.repeat(head.length)}`)}\n`)
     } catch {
-      // A log that can't be written must never break Folio.
+      // A log that can't be written must never break PaperTidy.
       this.failed = true
     }
   }
@@ -106,7 +106,7 @@ export class Logger {
       return
     }
     if (size < this.maxBytes) return
-    const old = (k: number): string => join(this.dir, `folio.${k}.log`)
+    const old = (k: number): string => join(this.dir, `papertidy.${k}.log`)
     rmSync(old(this.keep), { force: true })
     for (let k = this.keep - 1; k >= 1; k--) {
       try {

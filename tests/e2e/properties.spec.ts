@@ -98,29 +98,29 @@ test('a linearized file says so; a document without XMP or tags too', async () =
 })
 
 test('edit the title, author, subject and keywords: one undo step, saved in Info and XMP', async () => {
-  const path = join(makeTempDir('folio-e2e-properties-'), 'properties.pdf')
+  const path = join(makeTempDir('papertidy-e2e-properties-'), 'properties.pdf')
   copyFileSync(fixture('properties').path, path)
   await open('properties', undefined, path)
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await properties()
   await expect(win.getByTestId('properties-apply')).toBeDisabled()
   await win.getByTestId('properties-title').fill('Annual Report 2026')
-  await win.getByTestId('properties-author').fill('Ana Folio')
+  await win.getByTestId('properties-author').fill('Ana PaperTidy')
   await win.getByTestId('properties-subject').fill('')
   await win.getByTestId('properties-keywords').fill('annual; finance')
   await win.getByTestId('properties-apply').click()
   await expect(win.getByTestId('properties-apply')).toBeDisabled()
   await expect(win.getByTestId('properties-title')).toHaveValue('Annual Report 2026')
-  const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+  const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
   expect((await edit())?.undoLabel).toBe('Edit Document Properties')
   await win.keyboard.press('Escape')
 
   // Undo and redo, then reopen the dialog: the values follow.
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await properties()
   await expect(win.getByTestId('properties-title')).toHaveValue('Quarterly Report')
   await win.keyboard.press('Escape')
-  await win.evaluate((id) => window.__folioTest?.redo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.redo(id), doc)
 
   await app.evaluate(({ Menu }) => {
     ;(Menu.getApplicationMenu()?.getMenuItemById('file-save')?.click as () => void)()

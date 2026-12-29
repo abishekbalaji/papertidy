@@ -24,7 +24,7 @@ function reopens(bytes: Uint8Array, password?: string): void {
 }
 
 /**
- * M3 acceptance: "Saved output reopens in Folio and passes the interop check."
+ * M3 acceptance: "Saved output reopens in PaperTidy and passes the interop check."
  * These files are written to tests/fixtures/generated/spikes/ for the owner
  * to open in Acrobat, Preview and Chrome.
  */

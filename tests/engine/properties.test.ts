@@ -53,7 +53,7 @@ describe('document properties (M13)', () => {
     expect(restricted.hasOpenPassword).toBe(false)
     expect(restricted.permissions).not.toEqual(ALL_PERMISSIONS)
     expect(restricted.canChange).toBe(false)
-    // The same as Folio's open reports it (the engine and the dialog agree).
+    // The same as PaperTidy's open reports it (the engine and the dialog agree).
     const e = new Engine(mupdf)
     const opened = e.open('r', fixture('ownerRestricted').bytes())
     expect(opened.ok && opened.value.permissions.copy).toBe(restricted.permissions.copy)
@@ -103,10 +103,10 @@ describe('document properties (M13)', () => {
 
 const FIELDS: XmpFields = {
   title: 'New <Title> & more',
-  author: 'Ana Folio',
+  author: 'Ana PaperTidy',
   subject: 'About it',
   keywords: 'one, two; three',
-  producer: 'Folio',
+  producer: 'PaperTidy',
   creatorTool: 'Folio fixtures',
   created: '2026-01-15T09:30:00+01:00',
   modified: '2026-10-28T10:00:00+00:00'
@@ -118,12 +118,12 @@ function xmpOf(name: string): string {
 }
 
 describe('XMP in step with Info (M13)', () => {
-  it('replaces Folio’s properties (element and attribute forms) and keeps the others', () => {
+  it('replaces PaperTidy’s properties (element and attribute forms) and keeps the others', () => {
     const { xml, replaced } = updateXmp(xmpOf('properties'), FIELDS)
     expect(replaced).toBe(false)
     expect(readXmp(xml)).toEqual({
       title: 'New <Title> & more',
-      author: 'Ana Folio',
+      author: 'Ana PaperTidy',
       subject: 'About it',
       keywords: 'one, two; three'
     })
@@ -132,7 +132,7 @@ describe('XMP in step with Info (M13)', () => {
     expect(xml).not.toContain('Quarterly Report')
     expect(xml).not.toContain('pdf:Producer="')
     expect(xml).not.toContain('pdf:Keywords="')
-    // Not Folio's: kept.
+    // Not PaperTidy's: kept.
     expect(xml).toContain('<xmpRights:Marked>True</xmpRights:Marked>')
     expect(xml).toContain('<photoshop:AuthorsPosition>Analyst</photoshop:AuthorsPosition>')
     expect(xml).toContain('<dc:format>application/pdf</dc:format>')
@@ -148,7 +148,7 @@ describe('XMP in step with Info (M13)', () => {
 
   it('a new packet when there is none; a fresh one (flagged) when the old isn’t XMP; empty fields are left out', () => {
     expect(updateXmp(null, FIELDS).replaced).toBe(false)
-    expect(readXmp(updateXmp(null, FIELDS).xml).author).toBe('Ana Folio')
+    expect(readXmp(updateXmp(null, FIELDS).xml).author).toBe('Ana PaperTidy')
     expect(updateXmp('<not xmp/>', FIELDS).replaced).toBe(true)
     const empty = updateXmp(null, { ...FIELDS, title: '', keywords: '' }).xml
     expect(empty).not.toContain('dc:title')
@@ -173,7 +173,7 @@ describe('editing metadata (M13)', () => {
   const edit = {
     kind: 'setMetadata' as const,
     title: 'Annual Report 2026',
-    author: 'Ana Folio',
+    author: 'Ana PaperTidy',
     subject: '',
     keywords: 'annual; finance',
     at: AT,
@@ -188,7 +188,7 @@ describe('editing metadata (M13)', () => {
     const p = ok(e.properties('p'))
     expect(p).toMatchObject({
       title: 'Annual Report 2026',
-      author: 'Ana Folio',
+      author: 'Ana PaperTidy',
       subject: '',
       keywords: 'annual; finance'
     })
@@ -197,7 +197,7 @@ describe('editing metadata (M13)', () => {
     const xmp = XMP_OF(e, 'p')
     expect(readXmp(xmp)).toEqual({
       title: 'Annual Report 2026',
-      author: 'Ana Folio',
+      author: 'Ana PaperTidy',
       subject: '',
       keywords: 'annual; finance'
     })

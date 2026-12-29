@@ -2,7 +2,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { APP_HOST, APP_SCHEME } from './security-policy'
 
 /**
- * Maps a folio://app/... URL to a file inside `rootDir`. Returns null for any
+ * Maps a papertidy://app/... URL to a file inside `rootDir`. Returns null for any
  * other host, or for a path that escapes `rootDir`.
  */
 export function resolveAppPath(rootDir: string, requestUrl: string): string | null {

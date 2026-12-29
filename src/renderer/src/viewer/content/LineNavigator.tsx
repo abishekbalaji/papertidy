@@ -67,7 +67,7 @@ export async function focusPageLines(
  * (like the tab and mode bars, D-042). Up and Down move line by line and
  * on to the next or previous page; Page Up and Down jump a page; Home and
  * End go to the page's first and last line; Enter (or Space) edits the line,
- * or opens a text box Folio added in its own editor. Focus comes back to
+ * or opens a text box PaperTidy added in its own editor. Focus comes back to
  * the line when the editor closes. Mouse clicks go through to the page.
  */
 export function LineNavigator({
@@ -119,7 +119,7 @@ export function LineNavigator({
     if (!line) return
     const returnTo: LineTarget = { docId, page, index: k, bbox: line.bbox }
     const [x, y] = middle(line.bbox)
-    // Text Folio added: its own editor, as a click does.
+    // Text PaperTidy added: its own editor, as a click does.
     const box = objects.find(
       (o) =>
         o.kind === 'text' &&

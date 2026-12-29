@@ -41,7 +41,7 @@ function patchTab(id: string, patch: Partial<Tab>): void {
 
 const readError = (detail: string): EngineError => ({
   code: 'UNKNOWN',
-  message: "Folio couldn't read this file.",
+  message: "PaperTidy couldn't read this file.",
   detail
 })
 
@@ -120,7 +120,7 @@ export class DocumentController {
       const tab: Tab = { id, handle, untitled: false, status: { kind: 'loading' } }
       useDocuments.setState((s) => ({ tabs: [...s.tabs, tab], activeId: id }))
       try {
-        this.bytes.set(id, await window.folio.files.read(handle.id))
+        this.bytes.set(id, await window.papertidy.files.read(handle.id))
       } catch (err) {
         const error = readError(err instanceof Error ? err.message : String(err))
         patchTab(id, { status: { kind: 'error', error, canReopen: false } })
@@ -351,7 +351,7 @@ export class DocumentController {
       const saved =
         previous || !handleId || isUntitledId(handleId)
           ? null
-          : await window.folio.viewState.get(handleId).catch(() => null)
+          : await window.papertidy.viewState.get(handleId).catch(() => null)
       if (!previous && saved) {
         views.init(id, sizes.value, {
           version,

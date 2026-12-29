@@ -118,7 +118,7 @@ export function PropertiesPanel({
         <p className="text-xs text-muted-foreground">
           {chosen.some((a) => a.locked)
             ? 'Locked: can’t be changed.'
-            : 'Folio can show this annotation but not edit it.'}
+            : 'PaperTidy can show this annotation but not edit it.'}
         </p>
       )}
       {editable && (

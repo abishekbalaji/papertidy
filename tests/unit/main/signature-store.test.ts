@@ -15,7 +15,7 @@ import {
   type SignaturePayload
 } from '../../../src/shared/signatures'
 
-const dir = (): string => join(mkdtempSync(join(tmpdir(), 'folio-sigs-')), 'signatures')
+const dir = (): string => join(mkdtempSync(join(tmpdir(), 'papertidy-sigs-')), 'signatures')
 
 /** A stand-in for safeStorage: XOR with a key, so sealed files don't show their JSON. */
 function fakeSealer(): Sealer & { on: boolean; key: number } {

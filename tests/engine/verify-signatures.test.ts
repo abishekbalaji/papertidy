@@ -31,7 +31,7 @@ async function signed(name: string, roots: readonly Uint8Array[] = NODE_ROOTS): 
 }
 
 describe('signature verification (M9)', () => {
-  it('a Folio-signed file: intact, self-signed, covers the whole file, with its details', async () => {
+  it('a PaperTidy-signed file: intact, self-signed, covers the whole file, with its details', async () => {
     const fields = await verifySignatures(fixture('signed').bytes(), NODE_ROOTS)
     expect(fields).toHaveLength(1)
     const f = fields[0] as SignatureField

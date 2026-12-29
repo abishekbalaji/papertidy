@@ -141,7 +141,7 @@ export async function exportComparison(
     fontBytes({ kind: 'bundled', id: 'noto-sans-bold' })
   ])
   if (!regular || !bold) {
-    toast.error('Couldn’t export the comparison', { description: 'Folio’s own font couldn’t be loaded.' })
+    toast.error('Couldn’t export the comparison', { description: 'PaperTidy’s own font couldn’t be loaded.' })
     return
   }
   const r = await withProgress('Marking the changes…', (signal) =>

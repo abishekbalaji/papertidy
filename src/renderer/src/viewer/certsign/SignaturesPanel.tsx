@@ -207,7 +207,8 @@ export function SignaturesPanel({
       {signed.length > 0 && (
         <p className="px-1 text-[11px] text-muted-foreground">
           Checked on this computer for the file as it was opened. Trust uses the certificate authorities built
-          into Folio (Mozilla’s list); Folio doesn’t go online, so revoked certificates aren’t detected.
+          into PaperTidy (Mozilla’s list); PaperTidy doesn’t go online, so revoked certificates aren’t
+          detected.
         </p>
       )}
     </div>

@@ -83,7 +83,7 @@ const fromMenu = (m: MenuEntry): PaletteEntry => ({
   enabled: m.enabled,
   checked: m.checked,
   run: () => {
-    void window.folio.menu.run(m.key)
+    void window.papertidy.menu.run(m.key)
   }
 })
 
@@ -94,7 +94,7 @@ const fromMenu = (m: MenuEntry): PaletteEntry => ({
  */
 export const commandPalette = {
   async open(): Promise<void> {
-    const menu = await window.folio.menu.snapshot()
+    const menu = await window.papertidy.menu.snapshot()
     const active = useDocuments.getState().activeId
     const ready = active !== null && views.get(active) !== undefined
     usePalette.setState({ open: true, entries: [...menu.map(fromMenu), ...toolEntries(active, ready)] })
@@ -226,7 +226,7 @@ function Palette(): React.JSX.Element {
                 <kbd className="shrink-0 rounded border bg-muted px-1.5 font-sans text-xs text-muted-foreground">
                   {e.shortcut.length === 1
                     ? e.shortcut
-                    : displayAccelerator(e.shortcut, window.folio.platform)}
+                    : displayAccelerator(e.shortcut, window.papertidy.platform)}
                 </kbd>
               )}
             </li>

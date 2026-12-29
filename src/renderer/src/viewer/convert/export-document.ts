@@ -23,7 +23,7 @@ export async function exportDocument(
   const tab = docs.tab(docId)
   if (tab?.status.kind !== 'ready') return false
   const base = safeBase(tab.handle.name)
-  const target = await window.folio.files.chooseTextPath(`${base}.${format}`, format)
+  const target = await window.papertidy.files.chooseTextPath(`${base}.${format}`, format)
   if (!target) return false
   const src = await host.save(docId, 'full')
   if (!src.ok) {
@@ -46,7 +46,7 @@ export async function exportDocument(
     else toast.error(`Couldn’t export as ${LABEL[format]}`, { description: r.error.message })
     return false
   }
-  const res = await window.folio.files.writeBytesTo(target.id, r.value)
+  const res = await window.papertidy.files.writeBytesTo(target.id, r.value)
   if (!res.ok) {
     toast.error(`Couldn’t save ${target.name}`, { description: res.message })
     return false

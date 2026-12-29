@@ -10,7 +10,7 @@ import { annotSelection } from './annotation-store'
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 /**
- * Folio's pop-up for a selected note (M4): its text (editable), the replies
+ * PaperTidy's pop-up for a selected note (M4): its text (editable), the replies
  * in its thread with their review states, and a box to reply. Changes are
  * commands, so they undo like everything else. Keyed by the note's id and
  * text, so it starts over when either changes (undo, another app's edit).

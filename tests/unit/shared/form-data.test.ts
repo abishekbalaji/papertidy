@@ -24,7 +24,7 @@ const plain = (list: readonly FormEntry[]) => list.map((e) => ({ name: e.name, v
 describe('form data files (M6)', () => {
   it('JSON round trip', () => {
     const text = toJson(entries, 'form.pdf')
-    expect(JSON.parse(text)).toMatchObject({ format: 'folio-form-data', version: 1, source: 'form.pdf' })
+    expect(JSON.parse(text)).toMatchObject({ format: 'papertidy-form-data', version: 1, source: 'form.pdf' })
     expect(plain(fromJson(text))).toEqual(plain(entries))
     expect(() => fromJson('{')).toThrow('This isn’t valid JSON.')
     expect(() => fromJson('{"x": 1}')).toThrow('no "fields"')

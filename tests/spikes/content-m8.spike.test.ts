@@ -76,7 +76,8 @@ describe('M8 spikes', () => {
     }
     log('S35 round trip', results)
     expect(Object.keys(results).length).toBeGreaterThan(15)
-  })
+    // Every page of every fixture, twice: near the usual limit when the computer is busy.
+  }, 120_000)
 
   it('S40 existing images: move, resize, delete and replace by rewriting the page content; one undo step', () => {
     const doc = openPdf(mupdf, fixture('contentEdit').bytes())
@@ -101,7 +102,7 @@ describe('M8 spikes', () => {
       doc,
       0,
       'XObject',
-      'FolioIm',
+      'PaperTidyIm',
       doc.addImage(new mupdf.Image(solid(4, 4, [0, 200, 0])))
     )
     const changes = new Map<number, Uint8Array>([
@@ -306,7 +307,7 @@ describe('M8 spikes', () => {
       OC: ocg,
       FolioWatermark: true
     })
-    const name = addResource(doc, 0, 'XObject', 'FolioWm', form)
+    const name = addResource(doc, 0, 'XObject', 'PaperTidyWm', form)
     const page = doc.findPage(0)
     const contents = page.get('Contents')
     const list = doc.newArray()

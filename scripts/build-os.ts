@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
  */
 const target = { win32: 'build:win', darwin: 'build:mac', linux: 'build:linux' }[process.platform as string]
 if (!target) {
-  console.error(`No Folio build for ${process.platform}`)
+  console.error(`No PaperTidy build for ${process.platform}`)
   process.exit(1)
 }
 const r = spawnSync('pnpm', [target], { stdio: 'inherit', shell: process.platform === 'win32' })

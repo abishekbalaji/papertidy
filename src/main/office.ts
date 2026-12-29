@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url'
 
 /**
  * Office files to PDF (M14, D-037) through LibreOffice, only when it is
- * installed (`soffice`); Folio never downloads it. The conversion runs
+ * installed (`soffice`); PaperTidy never downloads it. The conversion runs
  * headless with its own throwaway profile (so a LibreOffice already open
  * doesn't take the request), into a temporary folder, with a timeout and
- * Cancel. FOLIO_SOFFICE names the program to use instead of searching (a
+ * Cancel. PAPERTIDY_SOFFICE names the program to use instead of searching (a
  * .js/.cjs file runs with Electron's Node: the tests' stand-in).
  */
 
@@ -64,7 +64,7 @@ export async function findSoffice(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform
 ): Promise<string | null> {
-  const override = env['FOLIO_SOFFICE']
+  const override = env['PAPERTIDY_SOFFICE']
   if (override) return (await executable(override)) ? override : null
   const names = platform === 'win32' ? ['soffice.exe', 'soffice.com'] : ['soffice', 'libreoffice']
   for (const dir of (env['PATH'] ?? env['Path'] ?? '').split(delimiter).filter(Boolean))
@@ -103,7 +103,7 @@ export class OfficeError extends Error {
  * 0700), since it holds a copy of the document (security check, 2026-11).
  */
 export function workFolder(): Promise<string> {
-  return fsp.mkdtemp(join(tmpdir(), 'folio-office-'))
+  return fsp.mkdtemp(join(tmpdir(), 'papertidy-office-'))
 }
 
 /** Converts `input` to PDF with `soffice`; the PDF's bytes. Cancel kills the process. */

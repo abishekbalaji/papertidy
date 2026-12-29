@@ -18,8 +18,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -31,7 +31,8 @@ async function menu(id: string): Promise<void> {
 async function at(page: number, line: number, char: number, edge: 'start' | 'center' | 'end' = 'center') {
   const get = () =>
     win.evaluate(
-      ({ doc, page, line, char, edge }) => window.__folioTest?.charPoint(doc, page, line, char, edge) ?? null,
+      ({ doc, page, line, char, edge }) =>
+        window.__papertidyTest?.charPoint(doc, page, line, char, edge) ?? null,
       { doc, page, line, char, edge }
     )
   await expect.poll(async () => (await get()) !== null).toBe(true)
@@ -51,12 +52,12 @@ async function drag(from: { x: number; y: number }, to: { x: number; y: number }
 const marks = (page = 0) =>
   win.evaluate(
     async ({ id, page }) => {
-      const r = await window.__folioTest?.pageAnnotations(id, page)
+      const r = await window.__papertidyTest?.pageAnnotations(id, page)
       return r?.ok ? r.value.filter((a) => a.type === 'Redact') : []
     },
     { id: doc, page }
   )
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 test('mark text by selecting it, and an area by dragging; each is one undo step; nothing is removed', async () => {
   await open('simple')
@@ -76,11 +77,11 @@ test('mark text by selecting it, and an area by dragging; each is one undo step;
   await expect.poll(async () => (await marks()).length).toBe(2)
   // The text is still there until the marks are applied.
   const text = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.search(id, 'Hello Folio', 0, 1)
+    const r = await window.__papertidyTest?.search(id, 'Hello Folio', 0, 1)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(text).toBe(1)
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(async () => (await marks()).length).toBe(1)
 })
 
@@ -101,7 +102,7 @@ test('Mark pages: the current page, or ranges; a bad range says why', async () =
   // A page mark covers the whole page.
   const [m] = await marks(2)
   const size = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageSizes(id)
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? r.value[2] : null
   }, doc)
   expect(m?.rect.map(Math.round)).toEqual([0, 0, Math.round(size?.width ?? 0), Math.round(size?.height ?? 0)])
@@ -124,9 +125,9 @@ test('review: marks listed with their text; remove one, undo, remove all; Previe
   const panel = win.getByTestId('redact-panel')
   await expect(panel.getByTestId('marks-none')).toBeVisible()
   await win.evaluate(async (id) => {
-    const hits = await window.__folioTest?.search(id, 'SECRET-ALPHA-7731', 0, 1)
+    const hits = await window.__papertidyTest?.search(id, 'SECRET-ALPHA-7731', 0, 1)
     const q = hits?.ok ? (hits.value[0]?.quads ?? []) : []
-    await window.__folioTest?.run(id, {
+    await window.__papertidyTest?.run(id, {
       kind: 'addRedactions',
       items: [
         { page: 0, quads: q.map((x) => [...x]) },
@@ -151,7 +152,7 @@ test('review: marks listed with their text; remove one, undo, remove all; Previe
   await rows.nth(0).getByTestId('mark-remove').click()
   await expect(panel.getByTestId('marks-count')).toHaveText('Marks (1)')
   await expect.poll(async () => (await edit())?.undoLabel).toBe('Remove Redaction Mark')
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect(panel.getByTestId('marks-count')).toHaveText('Marks (2)')
   await panel.getByTestId('marks-remove-all').click()
   await expect(panel.getByTestId('marks-none')).toBeVisible()

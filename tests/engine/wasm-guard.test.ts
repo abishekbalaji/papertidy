@@ -31,7 +31,7 @@ describe('the WASM guard (D-047)', () => {
     const before = wasm.Module.exports(await wasm.compile(original()))
     const after = wasm.Module.exports(await wasm.compile(exposeStackPointer(original())))
     expect(after).toHaveLength(before.length + 1)
-    expect(after.at(-1)).toEqual({ name: 'folio_stack_pointer', kind: 'global' })
+    expect(after.at(-1)).toEqual({ name: 'papertidy_stack_pointer', kind: 'global' })
   })
 
   it('leaves a module it doesn’t recognise as it is', () => {
@@ -56,15 +56,15 @@ describe('the WASM guard (D-047)', () => {
   })
 
   it('an error puts the stack pointer back; a fault stops every later call', () => {
-    const folio_stack_pointer = { value: 1000 }
+    const papertidy_stack_pointer = { value: 1000 }
     let next: Error | null = null
     const { exports, moveStack } = guardExports({
-      folio_stack_pointer,
+      papertidy_stack_pointer,
       memory: 'memory',
       call: () => {
-        folio_stack_pointer.value -= 64
+        papertidy_stack_pointer.value -= 64
         if (next) throw next
-        folio_stack_pointer.value += 64
+        papertidy_stack_pointer.value += 64
         return 7
       }
     })
@@ -73,9 +73,9 @@ describe('the WASM guard (D-047)', () => {
     expect(g.call()).toBe(7)
     next = new Error('syntax error')
     expect(() => g.call()).toThrow('syntax error')
-    expect(folio_stack_pointer.value).toBe(1000)
+    expect(papertidy_stack_pointer.value).toBe(1000)
     expect(moveStack(4)).toBe(true)
-    expect(folio_stack_pointer.value).toBe(STACK_BYTES)
+    expect(papertidy_stack_pointer.value).toBe(STACK_BYTES)
     next = new wasm.RuntimeError('memory access out of bounds')
     expect(() => g.call()).toThrow('memory access out of bounds')
     next = null

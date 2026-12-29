@@ -56,7 +56,7 @@ test('S75 SVG sheets print as vector, on the paper, laid out as asked', async ()
   test.setTimeout(180_000)
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
-  const dir = makeTempDir('folio-print-spike-')
+  const dir = makeTempDir('papertidy-print-spike-')
   const write = (name: string, bytes: Uint8Array): { pages: number; images: number; sizes: number[][] } => {
     writeFileSync(join(dir, name), bytes)
     const doc = mupdf.Document.openDocument(bytes, 'application/pdf')

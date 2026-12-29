@@ -22,7 +22,7 @@ import { headingsDialog } from './headings-store'
 
 export type OutlineActivate = (node: OutlineNode) => void
 
-const DRAG_TYPE = 'application/x-folio-bookmark'
+const DRAG_TYPE = 'application/x-papertidy-bookmark'
 const key = (p: OutlinePath): string => p.join('.')
 
 type Where = 'before' | 'after' | 'inside'

@@ -242,7 +242,7 @@ describe('M11 spikes', () => {
     expect(inkUnder(lre, 'finance')).toBeGreaterThan(0.08)
   })
 
-  it('S57 force redo: another program’s invisible text and Folio’s own layer are removed, then replaced', async () => {
+  it('S57 force redo: another program’s invisible text and PaperTidy’s own layer are removed, then replaced', async () => {
     const doc = openPdf(mupdf, fixture('scanWithLayer').bytes())
     expect(pageText(doc)).toContain('OLD LAYER TEXT')
     expect(removeTextLayers(doc, 0)).toBe(1)
@@ -251,7 +251,7 @@ describe('M11 spikes', () => {
     const { doc: redone } = await ocr(cleaned)
     expect(pageText(redone)).not.toContain('OLD LAYER')
     for (const l of LINES) expect(pageText(redone), l).toContain(l)
-    // Folio's own layer comes out too, with its resource entry.
+    // PaperTidy's own layer comes out too, with its resource entry.
     expect(removeTextLayers(redone, 0)).toBe(1)
     const again = openPdf(mupdf, save(redone, 'garbage,compress'))
     expect(pageText(again).trim()).toBe('')

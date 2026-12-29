@@ -44,10 +44,10 @@ async function open(): Promise<void> {
   app = await launchApp()
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
   const bytes = await makePdf()
   doc = await win.evaluate(
-    (b) => window.__folioTest?.openNew('search.pdf', new Uint8Array(b).buffer) ?? Promise.resolve(''),
+    (b) => window.__papertidyTest?.openNew('search.pdf', new Uint8Array(b).buffer) ?? Promise.resolve(''),
     bytes
   )
   await expect(win.getByTestId('page-indicator')).toBeVisible()
@@ -60,7 +60,7 @@ async function open(): Promise<void> {
 const marks = (page = 0) =>
   win.evaluate(
     async ({ id, page }) => {
-      const r = await window.__folioTest?.pageAnnotations(id, page)
+      const r = await window.__papertidyTest?.pageAnnotations(id, page)
       return r?.ok ? r.value.filter((a) => a.type === 'Redact').length : -1
     },
     { id: doc, page }
@@ -82,7 +82,7 @@ test('a term and the email preset: hits listed with context; untick one; mark th
   await panel.getByTestId('redact-mark-hits').click()
   await expect.poll(() => marks(0)).toBe(2)
   await expect.poll(() => marks(1)).toBe(1)
-  expect((await win.evaluate((id) => window.__folioTest?.edit(id), doc))?.undoLabel).toBe(
+  expect((await win.evaluate((id) => window.__papertidyTest?.edit(id), doc))?.undoLabel).toBe(
     'Marks for Redaction'
   )
 })
@@ -122,7 +122,7 @@ test('a pattern of my own, saved in the settings, finds what it should', async (
   await dlg.getByTestId('preset-save').click()
   await expect(dlg).toHaveCount(0)
   const saved = await win.evaluate(() =>
-    window.folio.settings.get().then((s) => s.redactionPresets.map((p) => p.name))
+    window.papertidy.settings.get().then((s) => s.redactionPresets.map((p) => p.name))
   )
   expect(saved).toContain('Employee IDs')
   await panel.getByText('Employee IDs').click()

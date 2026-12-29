@@ -2,7 +2,7 @@
  * XMP metadata kept in step with the Info dictionary (M13, D-036).
  *
  * Workers have no XML parser, so the packet is edited as text: the
- * properties Folio owns are removed wherever they are (element or
+ * properties PaperTidy owns are removed wherever they are (element or
  * attribute form, with the usual prefixes), and one rdf:Description with
  * their new values goes in before </rdf:RDF>. Everything else in the packet
  * stays as it was. A packet that doesn't look like XMP (no rdf:RDF) is
@@ -28,7 +28,7 @@ const NS = {
   xmp: 'http://ns.adobe.com/xap/1.0/'
 } as const
 
-/** The properties Folio writes (and so removes first). */
+/** The properties PaperTidy writes (and so removes first). */
 const OWNED = [
   'dc:title',
   'dc:creator',
@@ -119,7 +119,7 @@ function dropEmptyDescriptions(xml: string): string {
 }
 
 /**
- * The packet with Folio's properties set to `f`. `replaced` is true when
+ * The packet with PaperTidy's properties set to `f`. `replaced` is true when
  * the old packet couldn't be edited and a new one was written instead.
  */
 export function updateXmp(old: string | null, f: XmpFields): { xml: string; replaced: boolean } {
@@ -133,7 +133,7 @@ export function updateXmp(old: string | null, f: XmpFields): { xml: string; repl
   return { xml: `${xml.slice(0, at)}${description(f)} ${xml.slice(at)}`, replaced: false }
 }
 
-/** Reads Folio's properties back from a packet (for tests and checks); empty when absent. */
+/** Reads PaperTidy's properties back from a packet (for tests and checks); empty when absent. */
 export function readXmp(xml: string): { title: string; author: string; subject: string; keywords: string } {
   const unesc = (s: string): string =>
     s

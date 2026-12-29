@@ -2,7 +2,7 @@ import type { FontRef } from './fonts'
 
 /**
  * Page decorations (M8): watermarks, headers and footers, Bates numbers and
- * backgrounds. Folio draws each as a marked form on the page, so it can find
+ * backgrounds. PaperTidy draws each as a marked form on the page, so it can find
  * and remove its own later. The placement maths here is shared by the
  * engine and the dialogs' previews.
  */
@@ -51,7 +51,7 @@ export interface WatermarkSpec {
   readonly behind: boolean
   /** 0-based pages; null for all. */
   readonly pages: readonly number[] | null
-  /** Take out Folio's earlier watermarks first. */
+  /** Take out PaperTidy's earlier watermarks first. */
   readonly replace: boolean
 }
 
@@ -147,7 +147,7 @@ export interface PageTextSpec {
   readonly pages: readonly number[] | null
   /** {page} on the first chosen page. */
   readonly startNumber: number
-  /** Take out Folio's earlier ones of the same kind first. */
+  /** Take out PaperTidy's earlier ones of the same kind first. */
   readonly replace: boolean
   /** For {filename} and {date}. */
   readonly fileName: string

@@ -142,7 +142,7 @@ export type IdentityRead =
   | { ok: false; problem: IdentityProblem }
 
 /**
- * Opens a PKCS#12 file with its passphrase and checks that Folio can sign
+ * Opens a PKCS#12 file with its passphrase and checks that PaperTidy can sign
  * with it: an RSA private key with its certificate. Expiry is reported, not
  * refused here (the caller decides).
  */

@@ -15,8 +15,8 @@ async function open(): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await openCommentToolbar(app, win, doc)
 }
 
@@ -29,13 +29,13 @@ type Ink = {
 }
 const inks = (): Promise<Ink[]> =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.filter((a) => a.type === 'Ink') : []
   }, doc)
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -97,7 +97,7 @@ test('the eraser cuts strokes where it passes and removes what it covers, in one
   const [left, right] = (await inks())[0]?.ink ?? []
   expect(Math.max(...(left ?? []).map((p) => p[0] ?? 0))).toBeLessThan(200)
   expect(Math.min(...(right ?? []).map((p) => p[0] ?? 0))).toBeGreaterThan(200)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Erase')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Erase')
   await win.keyboard.press('Control+Z')
   await expect.poll(async () => (await inks())[0]?.ink?.length).toBe(1)
 

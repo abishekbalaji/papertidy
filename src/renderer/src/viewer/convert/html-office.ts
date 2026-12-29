@@ -29,7 +29,7 @@ async function run(
   const jobId = `convert-${Date.now()}-${jobs++}`
   const r = await withProgress(label, (signal) => {
     signal.addEventListener('abort', () => {
-      void window.folio.convert.cancel(jobId)
+      void window.papertidy.convert.cancel(jobId)
     })
     return start(jobId)
   })
@@ -51,16 +51,16 @@ export function htmlToPdf(
 ): Promise<boolean> {
   return run(
     source.kind === 'url' ? 'Loading the page…' : 'Creating the PDF…',
-    (jobId) => window.folio.convert.htmlToPdf(jobId, source, options),
+    (jobId) => window.papertidy.convert.htmlToPdf(jobId, source, options),
     docs
   )
 }
 
 /** File > Create PDF > From Office File…: LibreOffice when installed, else the note on how to get it. */
 export async function officeToPdf(docs: DocumentController): Promise<boolean> {
-  if (!(await window.folio.convert.officeAvailable())) {
+  if (!(await window.papertidy.convert.officeAvailable())) {
     convertDialog.open('noOffice')
     return false
   }
-  return run('Converting with LibreOffice…', (jobId) => window.folio.convert.officeToPdf(jobId), docs)
+  return run('Converting with LibreOffice…', (jobId) => window.papertidy.convert.officeToPdf(jobId), docs)
 }

@@ -21,14 +21,14 @@ async function open(): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await menu('view-edit-content')
   await expect(win.getByTestId('edit-content-toolbar')).toBeVisible()
   let last = -1
   await expect
     .poll(async () => {
-      const z = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? -1
+      const z = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? -1
       const still = z === last
       last = z
       return still
@@ -38,14 +38,14 @@ async function open(): Promise<void> {
 
 const links = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageLinks(id, 0)
+    const r = await window.__papertidyTest?.pageLinks(id, 0)
     return r?.ok ? r.value : []
   }, doc)
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -95,6 +95,6 @@ test('drag out a link to page 2; it works for the reader; change it to a web add
 
   await win.getByTestId('content-delete-link').click()
   await expect.poll(links).toEqual([])
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(async () => (await links()).length).toBe(1)
 })

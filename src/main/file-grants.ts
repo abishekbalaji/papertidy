@@ -25,7 +25,7 @@ export class FileGrants {
     return this.byId.get(id)
   }
 
-  /** True when `path` is a file Folio was given (opened, or chosen as an input): never an output (rule 1). */
+  /** True when `path` is a file PaperTidy was given (opened, or chosen as an input): never an output (rule 1). */
   has(path: string): boolean {
     const abs = resolve(path)
     for (const h of this.byId.values()) if (samePath(h.path, abs)) return true

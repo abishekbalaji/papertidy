@@ -17,7 +17,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-e2e-security-'), fixture(name).file)
+  const path = join(makeTempDir('papertidy-e2e-security-'), fixture(name).file)
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -31,8 +31,8 @@ async function open(path: string, password?: string): Promise<void> {
     await win.getByTestId('password-submit').click()
   }
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -43,7 +43,7 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 async function securityTab(): Promise<void> {
   await menu('file-properties')
@@ -72,8 +72,8 @@ test('acceptance: encrypt with an open password and restrictions; Save keeps it;
   const dlg = win.getByTestId('security-dialog')
   await expect(dlg.getByTestId('security-current')).toHaveText('Now: no security.')
   await dlg.getByTestId('security-password').check()
-  await dlg.getByTestId('security-open').fill('folio-open')
-  await dlg.getByTestId('security-open-confirm').fill('folio-open')
+  await dlg.getByTestId('security-open').fill('papertidy-open')
+  await dlg.getByTestId('security-open-confirm').fill('papertidy-open')
   await dlg.getByTestId('security-restrict').check()
   await dlg.getByTestId('security-owner').fill('folio-owner')
   await dlg.getByTestId('security-owner-confirm').fill('folio-owner')
@@ -83,7 +83,7 @@ test('acceptance: encrypt with an open password and restrictions; Save keeps it;
   await expect(win.getByText('Security changed.')).toBeVisible()
   expect((await edit())?.undoLabel).toBe('Change Security')
 
-  // Folio holds the permissions password now: everything allowed in this session.
+  // PaperTidy holds the permissions password now: everything allowed in this session.
   await securityTab()
   await expect(win.getByTestId('properties-encryption')).toHaveText('Standard V5 R6 256-bit AES')
   await expect(win.getByTestId('properties-open-password')).toHaveText('Required to open')
@@ -91,11 +91,11 @@ test('acceptance: encrypt with an open password and restrictions; Save keeps it;
   await win.keyboard.press('Escape')
 
   // Undo: back to no security; redo: encrypted again (the tab knows both passwords).
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await securityTab()
   await expect(win.getByTestId('properties-encryption')).toHaveText('None')
   await win.keyboard.press('Escape')
-  await win.evaluate((id) => window.__folioTest?.redo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.redo(id), doc)
   await securityTab()
   await expect(win.getByTestId('properties-encryption')).toContainText('AES')
   await win.keyboard.press('Escape')
@@ -103,7 +103,7 @@ test('acceptance: encrypt with an open password and restrictions; Save keeps it;
   await menu('file-save')
   await expect.poll(async () => (await edit())?.dirty).toBe(false)
   expect(await fileOnDisk(path)).toMatchObject({ needs: true })
-  expect(await fileOnDisk(path, 'folio-open')).toMatchObject({
+  expect(await fileOnDisk(path, 'papertidy-open')).toMatchObject({
     encryption: 'Standard V5 R6 256-bit AES',
     copy: false,
     print: true
@@ -111,7 +111,7 @@ test('acceptance: encrypt with an open password and restrictions; Save keeps it;
   await app.close()
 
   // Reopening asks for the password; with the open password the restrictions apply.
-  await open(path, 'folio-open')
+  await open(path, 'papertidy-open')
   await securityTab()
   await expect(win.getByTestId('perm-copy')).toHaveAttribute('data-allowed', 'false')
   await expect(win.getByTestId('perm-print')).toContainText('low resolution')

@@ -38,7 +38,7 @@ const short = (s: string): string => {
   return one.length > 28 ? `${one.slice(0, 27)}…` : one
 }
 
-const ctrl = window.folio.platform === 'darwin' ? '⌘' : 'Ctrl+'
+const ctrl = window.papertidy.platform === 'darwin' ? '⌘' : 'Ctrl+'
 
 /**
  * The page area's right-click menu (M21, D-044): on selected text (copy,
@@ -281,14 +281,14 @@ export function TabContextMenu({
         <ContextMenuItem
           disabled={tab.untitled}
           title={tab.untitled ? 'Not saved to a file yet' : undefined}
-          onSelect={() => void window.folio.files.reveal(tab.handle.id)}
+          onSelect={() => void window.papertidy.files.reveal(tab.handle.id)}
         >
-          {window.folio.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder'}
+          {window.papertidy.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder'}
         </ContextMenuItem>
         <ContextMenuItem
           disabled={tab.untitled}
           onSelect={() =>
-            void window.folio.clipboard.writeText(tab.handle.path).then(
+            void window.papertidy.clipboard.writeText(tab.handle.path).then(
               () => toast.message('Path copied'),
               () => toast.error('Couldn’t copy to the clipboard.')
             )

@@ -24,7 +24,7 @@ import { fontObject, loadFont, type LoadedFont } from './fonts'
  * it goes on, drawn on each page inside `/Artifact` marked content (so
  * accessibility tools and copy skip it), under or over the page's content.
  * Watermarks also sit in an optional-content group with
- * `/Usage /PageElement /Watermark`, as Acrobat writes them (S38). Folio
+ * `/Usage /PageElement /Watermark`, as Acrobat writes them (S38). PaperTidy
  * removes its own decorations by their marker, wherever the drawing has
  * ended up in the page content.
  */
@@ -39,7 +39,7 @@ const ARTIFACT_SUBTYPE: Readonly<Record<DecorationKind, string>> = {
 const num = (v: number): string => String(Math.round(v * 1e4) / 1e4)
 const mat = (m: readonly number[]): string => m.map(num).join(' ')
 
-/** Folio's watermark layer, made once per document. */
+/** PaperTidy's watermark layer, made once per document. */
 function watermarkLayer(doc: Mupdf.PDFDocument): Mupdf.PDFObject {
   const root = doc.getTrailer().get('Root')
   let props = root.get('OCProperties')
@@ -89,7 +89,7 @@ function dropWatermarkLayer(doc: Mupdf.PDFDocument): void {
     doc.getTrailer().get('Root').delete('OCProperties')
 }
 
-/** A decoration's form: `content` drawn in a w × h box, at `opacity`, marked as Folio's. */
+/** A decoration's form: `content` drawn in a w × h box, at `opacity`, marked as PaperTidy's. */
 function decorationForm(
   doc: Mupdf.PDFDocument,
   kind: DecorationKind,
@@ -102,9 +102,9 @@ function decorationForm(
 ): Mupdf.PDFObject {
   const gs =
     opacity < 1
-      ? { ExtGState: { FolioGs: doc.addObject({ Type: 'ExtGState', ca: opacity, CA: opacity }) } }
+      ? { ExtGState: { PaperTidyGs: doc.addObject({ Type: 'ExtGState', ca: opacity, CA: opacity }) } }
       : {}
-  return doc.addStream(opacity < 1 ? `/FolioGs gs\n${content}` : content, {
+  return doc.addStream(opacity < 1 ? `/PaperTidyGs gs\n${content}` : content, {
     Type: 'XObject',
     Subtype: 'Form',
     BBox: [0, 0, w, h],
@@ -153,14 +153,14 @@ export function drawOnPage(
   const page = doc.loadPage(pageIndex)
   const cm = concatMatrix(pm as unknown as Matrix, invertMatrix(page.getTransform()))
   page.destroy()
-  const name = addResource(doc, pageIndex, 'XObject', 'FolioD', form)
+  const name = addResource(doc, pageIndex, 'XObject', 'PaperTidyD', form)
   const ops = `q /Artifact <<${ARTIFACT_SUBTYPE[kind]}>> BDC ${mat(cm)} cm /${name} Do EMC Q`
   if (!behind) {
     appendToPage(doc, pageIndex, ops)
     return
   }
   // Under the page's content: a stream of its own before the page's (balanced, so nothing leaks).
-  // Folio's backgrounds stay lowest; anything else behind goes just above them.
+  // PaperTidy's backgrounds stay lowest; anything else behind goes just above them.
   const p = doc.findPage(pageIndex)
   const c = p.get('Contents')
   const streams: Mupdf.PDFObject[] = []
@@ -171,8 +171,8 @@ export function drawOnPage(
   else if (c.isStream()) streams.push(c)
   let at = 0
   if (kind !== 'Background')
-    while (at < streams.length && streams[at]?.get('FolioDecoration').toString() === '/Background') at++
-  const mine = doc.addStream(`${ops}\n`, { FolioDecoration: doc.newName(kind) })
+    while (at < streams.length && streams[at]?.get('PaperTidyDecoration').toString() === '/Background') at++
+  const mine = doc.addStream(`${ops}\n`, { PaperTidyDecoration: doc.newName(kind) })
   const list = doc.newArray()
   streams.forEach((st, k) => {
     if (k === at) list.push(mine)
@@ -191,7 +191,7 @@ export function displayedSize(doc: Mupdf.PDFDocument, pageIndex: number): { widt
 }
 
 /**
- * Removes Folio's decorations of `kind` from every page (or `pages`):
+ * Removes PaperTidy's decorations of `kind` from every page (or `pages`):
  * their marked sections, or their drawing alone if it was moved out of one.
  * Returns how many pages changed. Pages whose content can't be read are skipped.
  */

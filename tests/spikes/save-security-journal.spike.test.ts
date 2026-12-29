@@ -229,7 +229,7 @@ describe('S10 search cost per page', () => {
     const n = (needle: string, opts: string): number => page.search(needle, opts).length
     // Default is case-sensitive in 1.28.1.
     expect(n('Hello Folio', '')).toBe(1)
-    expect(n('hello folio', '')).toBe(0)
+    expect(n('hello papertidy', '')).toBe(0)
     expect(n('HELLO', 'ignore-case')).toBe(1)
     expect(n('qu.ck', 'regexp')).toBe(1)
     expect(n('QU.CK', 'regexp,ignore-case')).toBe(1)

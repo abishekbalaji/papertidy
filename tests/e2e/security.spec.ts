@@ -16,14 +16,14 @@ test.afterAll(async () => {
 })
 
 test('renderer is served from the app origin', () => {
-  expect(win.url()).toBe('folio://app/index.html')
+  expect(win.url()).toBe('papertidy://app/index.html')
 })
 
 test('renderer has no Node access', { tag: '@smoke' }, async () => {
   const result = await win.evaluate(() => ({
     require: typeof (globalThis as Record<string, unknown>)['require'],
     process: typeof (globalThis as Record<string, unknown>)['process'],
-    bridge: Object.keys(window.folio).sort()
+    bridge: Object.keys(window.papertidy).sort()
   }))
   expect(result).toEqual({
     require: 'undefined',
@@ -90,7 +90,7 @@ test('navigation away from the app is blocked', async () => {
     window.location.href = 'https://example.com/'
   })
   await win.waitForTimeout(500)
-  expect(win.url()).toBe('folio://app/index.html')
+  expect(win.url()).toBe('papertidy://app/index.html')
 })
 
 test('remote network requests are cancelled', async () => {

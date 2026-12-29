@@ -9,11 +9,11 @@ import { underTest } from './under-test'
 
 /**
  * Printing (M17, D-040). The renderer sends each page (SVG or PNG, made in
- * a job worker) into a private temporary folder; Folio lays the sheets out
+ * a job worker) into a private temporary folder; PaperTidy lays the sheets out
  * as HTML (`printHtml`) and prints them from a hidden, sandboxed window
  * with no scripts, in a throwaway session that loads only the job's files,
  * through `webContents.print`: to the chosen printer without a dialog, or
- * with the system's dialog. `FOLIO_E2E_PRINT=<folder>` (tests) prints
+ * with the system's dialog. `PAPERTIDY_E2E_PRINT=<folder>` (tests) prints
  * through `printToPDF` instead, the same Chromium pipeline, writing the PDF
  * and the options it would have sent.
  */
@@ -37,7 +37,7 @@ interface Job {
 
 const LOAD_TIMEOUT_MS = 120_000
 const MAX_PAGE_BYTES = 300 * 1024 * 1024
-const TEST_FOLDER = (): string | undefined => (underTest && process.env.FOLIO_E2E_PRINT) || undefined
+const TEST_FOLDER = (): string | undefined => (underTest && process.env.PAPERTIDY_E2E_PRINT) || undefined
 
 export class PrintJobs {
   private readonly jobs = new Map<string, Job>()
@@ -47,7 +47,7 @@ export class PrintJobs {
   async printers(sender: WebContents): Promise<PrinterChoice[]> {
     if (TEST_FOLDER())
       return [
-        { name: 'Folio Test Printer', displayName: 'Folio Test Printer', isDefault: true },
+        { name: 'PaperTidy Test Printer', displayName: 'PaperTidy Test Printer', isDefault: true },
         { name: 'Office Laser', displayName: 'Office Laser', isDefault: false }
       ]
     const list = await sender.getPrintersAsync()
@@ -62,7 +62,7 @@ export class PrintJobs {
   }
 
   begin(): string {
-    this.root ??= mkdtempSync(join(tmpdir(), 'folio-print-'))
+    this.root ??= mkdtempSync(join(tmpdir(), 'papertidy-print-'))
     const id = randomUUID()
     const dir = join(this.root, id)
     this.jobs.set(id, { dir, pages: [], win: null, cancelled: false })
@@ -157,7 +157,7 @@ export class PrintJobs {
     job.win = null
   }
 
-  /** Removes what's left when Folio quits. */
+  /** Removes what's left when PaperTidy quits. */
   clean(): void {
     if (!this.root) return
     try {
@@ -169,7 +169,7 @@ export class PrintJobs {
   }
 
   private window(dir: string): BrowserWindow {
-    const ses = session.fromPartition(`folio-print-${randomUUID()}`, { cache: false })
+    const ses = session.fromPartition(`papertidy-print-${randomUUID()}`, { cache: false })
     ses.webRequest.onBeforeRequest((details, cb) => {
       cb({ cancel: !(details.url.startsWith('file:') && insideFolder(details.url, dir)) })
     })

@@ -10,8 +10,8 @@ import { fixture } from '../support/fixtures'
 import { GENERATED_DIR } from '../../scripts/fixtures/generate'
 import { launchApp, makeTempDir } from './launch'
 
-// File > Print… (M17) end to end. FOLIO_E2E_PRINT sends jobs to printToPDF
-// (Chromium's print pipeline) and writes the options Folio gives the printer.
+// File > Print… (M17) end to end. PAPERTIDY_E2E_PRINT sends jobs to printToPDF
+// (Chromium's print pipeline) and writes the options PaperTidy gives the printer.
 
 let app: ElectronApplication
 let win: Page
@@ -28,8 +28,8 @@ test.afterEach(async () => {
 })
 
 async function open(path: string): Promise<void> {
-  out = makeTempDir('folio-e2e-print-')
-  app = await launchApp({ args: [path], env: { FOLIO_E2E_PRINT: out } })
+  out = makeTempDir('papertidy-e2e-print-')
+  app = await launchApp({ args: [path], env: { PAPERTIDY_E2E_PRINT: out } })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
@@ -84,7 +84,7 @@ test(
     await open(fixture('printMix').path)
     await menu('file-print')
     const dlg = win.getByTestId('print-dialog')
-    await expect(dlg.getByTestId('print-printer')).toHaveValue('Folio Test Printer')
+    await expect(dlg.getByTestId('print-printer')).toHaveValue('PaperTidy Test Printer')
     // The first page is Letter: Letter is suggested.
     await expect(dlg.getByTestId('print-paper')).toHaveValue('Letter')
     await dlg.getByTestId('print-printer').selectOption('Office Laser')
@@ -179,7 +179,7 @@ test('a document that doesn’t allow printing can’t print; low resolution onl
     permissionsPassword: 'folio-owner',
     permissions: { ...ALL_PERMISSIONS, print: 'low' }
   })
-  const path = join(makeTempDir('folio-e2e-lowres-'), 'low-res.pdf')
+  const path = join(makeTempDir('papertidy-e2e-lowres-'), 'low-res.pdf')
   writeFileSync(path, src.saveToBuffer(options).asUint8Array())
   src.destroy()
   await open(path)

@@ -333,7 +333,7 @@ export class EngineHost {
     signal?: AbortSignal
   ): Promise<EngineResult<T>> {
     if (signal?.aborted) return { ok: false, error: CANCELLED }
-    const worker = new JobWorker({ name: 'folio-job' })
+    const worker = new JobWorker({ name: 'papertidy-job' })
     const api = Comlink.wrap<JobWorkerApi>(worker)
     let onAbort = (): void => undefined
     const stopped = new Promise<EngineResult<T>>((resolve) => {
@@ -400,7 +400,7 @@ export class EngineHost {
 
   private spawn(): Slot {
     const id = this.nextSlotId++
-    const worker = new ViewWorker({ name: `folio-view-${id}` })
+    const worker = new ViewWorker({ name: `papertidy-view-${id}` })
     const api = Comlink.wrap<ViewWorkerApi>(worker)
     let rejectDied: (err: Error) => void = () => undefined
     const died = new Promise<never>((_, reject) => {

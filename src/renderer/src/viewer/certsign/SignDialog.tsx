@@ -89,7 +89,7 @@ function SignForm({
     setError(null)
     try {
       if (!id.unlocked) {
-        const r = await window.folio.identities.unlock(id.id, passphrase, remember && canRemember)
+        const r = await window.papertidy.identities.unlock(id.id, passphrase, remember && canRemember)
         if (!r.ok) {
           setError(IDENTITY_PROBLEM_TEXT[r.problem])
           setBusy(false)
@@ -191,7 +191,7 @@ function SignForm({
                   setRemember(e.target.checked)
                 }}
               />
-              Remember it on this computer (system keychain); otherwise until Folio quits
+              Remember it on this computer (system keychain); otherwise until PaperTidy quits
             </label>
           </div>
         )}
@@ -258,7 +258,7 @@ function SignForm({
           Signing saves the document: you choose where next (this file is offered; replacing it keeps a .bak).
           The signature is added to the end of the file, so everything you signed stays exactly as it was.
           Later saves add to the end too and keep the signature valid. Changes that would rewrite the file
-          (deleting pages, flattening, watermarks) break it, and Folio asks first.
+          (deleting pages, flattening, watermarks) break it, and PaperTidy asks first.
         </p>
         {error && (
           <p className="text-sm text-destructive" role="alert" data-testid="sign-error">

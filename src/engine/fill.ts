@@ -5,7 +5,7 @@ import { FF, pageHasWidgets, rawValues } from './forms'
 
 /**
  * Filling form fields (M6), inside the caller's journal operation. MuPDF
- * sets values and rebuilds appearances (S24); Folio enforces read-only,
+ * sets values and rebuilds appearances (S24); PaperTidy enforces read-only,
  * /MaxLen and the choices, and draws list box selections (S25).
  */
 
@@ -204,7 +204,7 @@ export function pagesWithFields(doc: Mupdf.PDFDocument): number[] {
   return out
 }
 
-/** What a push button does, as far as Folio is concerned. */
+/** What a push button does, as far as PaperTidy is concerned. */
 export type ButtonAction =
   | { readonly kind: 'reset'; readonly fields: Mupdf.PDFObject | null; readonly exclude: boolean }
   | { readonly kind: 'submit' | 'script' | 'other' }

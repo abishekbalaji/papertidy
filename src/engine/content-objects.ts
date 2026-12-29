@@ -22,10 +22,10 @@ import { text as bytesOf } from './content/write'
 import { fontObject, loadFont, type LoadedFont } from './fonts'
 
 /**
- * Content Folio adds to a page (M8): text boxes now, images, watermarks and
+ * Content PaperTidy adds to a page (M8): text boxes now, images, watermarks and
  * other decorations later. Each is a Form XObject marked
  * `/FolioContent << /Kind … /Data (json) >>` and drawn by `q cm /Name Do Q`
- * in the page content, so Folio can find it again (by the marker, through
+ * in the page content, so PaperTidy can find it again (by the marker, through
  * the content tokenizer, D-008) to move, edit or remove it.
  */
 
@@ -43,11 +43,11 @@ interface Placed {
   readonly data: Record<string, unknown>
   /** The CTM the form is drawn with (form space → user space). */
   readonly ctm: Matrix
-  /** The CTM in force before our `cm` (when the q/cm/Do/Q shape Folio writes is intact). */
+  /** The CTM in force before our `cm` (when the q/cm/Do/Q shape PaperTidy writes is intact). */
   readonly parent: Matrix | null
 }
 
-/** Folio's content objects on a page, in drawing order. */
+/** PaperTidy's content objects on a page, in drawing order. */
 function placed(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Placed[] {
   const resources = doc.findPage(pageIndex).getInheritable('Resources')
   const out: Placed[] = []
@@ -84,7 +84,7 @@ function placed(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Pla
 
 function formSize(x: Mupdf.PDFObject): [number, number] {
   const b = x.get('BBox')
-  // Folio's forms keep their box in the data; BBox has padding.
+  // PaperTidy's forms keep their box in the data; BBox has padding.
   return [b.get(2).asNumber() - b.get(0).asNumber(), b.get(3).asNumber() - b.get(1).asNumber()]
 }
 
@@ -112,48 +112,48 @@ export function placementMatrix(page: Mupdf.PDFPage, x: number, y: number, h: nu
 }
 
 /**
- * Something on the page Edit Content can show: content Folio added, or an
+ * Something on the page Edit Content can show: content PaperTidy added, or an
  * image in the page's own content (moved, resized, deleted or replaced by
  * rewriting just its operation, S40). Images inside forms are shown but
- * can't be edited. Ids: Folio's are the form's object number; a page
+ * can't be edited. Ids: PaperTidy's are the form's object number; a page
  * image's is −(operation index + 1), valid until the page changes.
  */
 interface Item {
   readonly id: number
   readonly kind: 'text' | 'image' | 'other'
-  readonly source: 'folio' | 'page'
+  readonly source: 'papertidy' | 'page'
   readonly editable: boolean
   /** The CTM it is drawn with; the drawing is w × h in its own space (1 × 1 for images). */
   readonly ctm: Matrix
   readonly w: number
   readonly h: number
   readonly index: number
-  readonly folio?: Placed
+  readonly papertidy?: Placed
 }
 
 function items(doc: Mupdf.PDFDocument, pageIndex: number, pc: PageContent): Item[] {
   const all = placed(doc, pageIndex, pc)
   // Watermarks, headers and footers, Bates numbers and backgrounds have their own dialogs.
-  const folio = all.filter((p) => !DECORATIONS.has(p.kind))
-  const out: Item[] = folio.map((p) => {
+  const papertidy = all.filter((p) => !DECORATIONS.has(p.kind))
+  const out: Item[] = papertidy.map((p) => {
     const d = p.data
     const [fw, fh] = formSize(p.xobject)
     return {
       id: p.id,
       kind: p.kind === 'Text' ? 'text' : p.kind === 'Image' ? 'image' : 'other',
-      source: 'folio',
+      source: 'papertidy',
       editable: true,
       ctm: p.ctm,
       w: typeof d['width'] === 'number' ? d['width'] : fw,
       h: typeof d['height'] === 'number' ? d['height'] : fh,
       index: p.index,
-      folio: p
+      papertidy: p
     }
   })
   const ours = new Set(all.map((p) => p.index))
   let inner = 0
   for (const img of imagePlacements(doc, pageIndex, pc)) {
-    // An image inside one of Folio's forms is that object, already listed.
+    // An image inside one of PaperTidy's forms is that object, already listed.
     if (!img.editable && ours.has(img.index)) continue
     out.push({
       id: img.editable ? -(img.index + 1) : -(1_000_000 + inner++),
@@ -180,7 +180,7 @@ export function listContentObjects(doc: Mupdf.PDFDocument, pageIndex: number): C
   const page = doc.loadPage(pageIndex)
   try {
     return items(doc, pageIndex, pc).map((it) => {
-      const spec = it.folio?.data['spec']
+      const spec = it.papertidy?.data['spec']
       const [x0, y0, x1, y1] = pageBox(page, it.ctm, it.w, it.h)
       return {
         id: it.id,
@@ -188,8 +188,8 @@ export function listContentObjects(doc: Mupdf.PDFDocument, pageIndex: number): C
         source: it.source,
         editable: it.editable,
         rect: [x0, y0, x1, y1],
-        width: it.source === 'folio' ? it.w : x1 - x0,
-        height: it.source === 'folio' ? it.h : y1 - y0,
+        width: it.source === 'papertidy' ? it.w : x1 - x0,
+        height: it.source === 'papertidy' ? it.h : y1 - y0,
         ...(it.kind === 'text' && spec ? { text: spec as TextBoxSpec } : {})
       }
     })
@@ -373,7 +373,7 @@ function opBytes(pc: PageContent, index: number): Uint8Array {
 
 /** The change that draws an item with CTM `to` instead. */
 function redraw(pc: PageContent, it: Item, to: Matrix): [number, Uint8Array] {
-  const p = it.folio
+  const p = it.papertidy
   if (p?.parent) return [p.index - 1, bytesOf(`${mat(concatMatrix(to, invertMatrix(p.parent)))} cm`)]
   const x = concatMatrix(to, invertMatrix(it.ctm))
   const op = String.fromCharCode(...opBytes(pc, it.index))
@@ -399,7 +399,7 @@ function transformItems(doc: Mupdf.PDFDocument, pageIndex: number, ids: readonly
   writePageContent(doc, pageIndex, pc, changes)
 }
 
-/** Moves content (Folio's, or the page's own images) by a page-space offset. */
+/** Moves content (PaperTidy's, or the page's own images) by a page-space offset. */
 export function moveContentObjects(
   doc: Mupdf.PDFDocument,
   pageIndex: number,
@@ -437,11 +437,12 @@ export function deleteContentObjects(
   const gone = items(doc, pageIndex, pc).filter((it) => ids.includes(it.id) && it.editable)
   const changes = new Map<number, Uint8Array>()
   for (const it of gone) {
-    if (it.folio) for (const [k, v] of rewriteObject(pc, it.folio, new Uint8Array())) changes.set(k, v)
+    if (it.papertidy)
+      for (const [k, v] of rewriteObject(pc, it.papertidy, new Uint8Array())) changes.set(k, v)
     else changes.set(it.index, new Uint8Array())
   }
   writePageContent(doc, pageIndex, pc, changes)
-  for (const it of gone) if (it.folio) dropResource(doc, pageIndex, it.folio.name)
+  for (const it of gone) if (it.papertidy) dropResource(doc, pageIndex, it.papertidy.name)
 }
 
 /** Ids of what Edit Content may change on a page (for checks). */
@@ -459,7 +460,7 @@ export const MAX_IMAGE_BYTES = 50 * 1024 * 1024
 const PNG = [0x89, 0x50, 0x4e, 0x47]
 const JPEG = [0xff, 0xd8, 0xff]
 
-/** PNG or JPEG bytes Folio will place; anything else (or too large) is refused. */
+/** PNG or JPEG bytes PaperTidy will place; anything else (or too large) is refused. */
 export function validImage(bytes: Uint8Array): boolean {
   const starts = (sig: readonly number[]): boolean => sig.every((b, i) => bytes[i] === b)
   return bytes.byteLength > 0 && bytes.byteLength <= MAX_IMAGE_BYTES && (starts(PNG) || starts(JPEG))
@@ -503,7 +504,7 @@ export function imageSize(bytes: Uint8Array): [number, number] {
 
 /**
  * Replaces an image with another, fitted inside the same box (keeping the
- * new picture's proportions, centred). Returns the new id (a Folio image).
+ * new picture's proportions, centred). Returns the new id (a PaperTidy image).
  */
 export function replaceImage(
   doc: Mupdf.PDFDocument,
@@ -528,8 +529,8 @@ export function replaceImage(
   const name = addResource(doc, pageIndex, 'XObject', 'FolioC', form)
   const drawn = bytesOf(`q ${mat(ctm)} cm /${name} Do Q`)
   // The new form is drawn in the page's default space: undo the CTM in force at the old operation.
-  const changes = it.folio
-    ? rewriteObject(pc, it.folio, drawn)
+  const changes = it.papertidy
+    ? rewriteObject(pc, it.papertidy, drawn)
     : new Map([
         [
           it.index,
@@ -537,7 +538,7 @@ export function replaceImage(
         ]
       ])
   writePageContent(doc, pageIndex, pc, changes)
-  if (it.folio) dropResource(doc, pageIndex, it.folio.name)
+  if (it.papertidy) dropResource(doc, pageIndex, it.papertidy.name)
   return form.asIndirect()
 }
 

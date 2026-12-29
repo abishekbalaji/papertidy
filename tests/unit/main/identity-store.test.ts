@@ -7,7 +7,7 @@ import type { Sealer } from '../../../src/main/signature-store'
 import { checkNewId, type NewDigitalId } from '../../../src/shared/digital-signatures'
 
 const IDS = join(__dirname, '../../fixtures/identities')
-const dir = (): string => join(mkdtempSync(join(tmpdir(), 'folio-ids-')), 'identities')
+const dir = (): string => join(mkdtempSync(join(tmpdir(), 'papertidy-ids-')), 'identities')
 const file = (n: string): Uint8Array => new Uint8Array(readFileSync(join(IDS, n)))
 
 /** A stand-in for safeStorage: a marker plus XOR, so sealed passphrases don't show. */

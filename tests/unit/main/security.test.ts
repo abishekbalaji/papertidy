@@ -7,28 +7,28 @@ const root = resolve('/srv/renderer')
 
 describe('resolveAppPath', () => {
   it('maps app URLs into the root', () => {
-    expect(resolveAppPath(root, 'folio://app/index.html')).toBe(join(root, 'index.html'))
-    expect(resolveAppPath(root, 'folio://app/assets/a.js')).toBe(join(root, 'assets', 'a.js'))
-    expect(resolveAppPath(root, 'folio://app/')).toBe(join(root, 'index.html'))
+    expect(resolveAppPath(root, 'papertidy://app/index.html')).toBe(join(root, 'index.html'))
+    expect(resolveAppPath(root, 'papertidy://app/assets/a.js')).toBe(join(root, 'assets', 'a.js'))
+    expect(resolveAppPath(root, 'papertidy://app/')).toBe(join(root, 'index.html'))
   })
 
   it('dot segments are normalized by the URL parser and stay inside the root', () => {
-    expect(resolveAppPath(root, 'folio://app/../secret.txt')).toBe(join(root, 'secret.txt'))
-    expect(resolveAppPath(root, 'folio://app/%2e%2e/secret.txt')).toBe(join(root, 'secret.txt'))
+    expect(resolveAppPath(root, 'papertidy://app/../secret.txt')).toBe(join(root, 'secret.txt'))
+    expect(resolveAppPath(root, 'papertidy://app/%2e%2e/secret.txt')).toBe(join(root, 'secret.txt'))
   })
 
   it('decodes percent-encoding', () => {
-    expect(resolveAppPath(root, 'folio://app/a%20b.js')).toBe(join(root, 'a b.js'))
+    expect(resolveAppPath(root, 'papertidy://app/a%20b.js')).toBe(join(root, 'a b.js'))
   })
 
   it.each([
-    'folio://app/assets/%2e%2e%2f%2e%2e%2fsecret.txt',
-    'folio://app/..%5c..%5csecret.txt',
-    'folio://app/a%00.js',
-    'folio://other/index.html',
+    'papertidy://app/assets/%2e%2e%2f%2e%2e%2fsecret.txt',
+    'papertidy://app/..%5c..%5csecret.txt',
+    'papertidy://app/a%00.js',
+    'papertidy://other/index.html',
     'file:///srv/renderer/index.html',
     'https://app/index.html',
-    'folio://app/%E0%A4%A',
+    'papertidy://app/%E0%A4%A',
     'not a url'
   ])('rejects %s', (url) => {
     expect(resolveAppPath(root, url)).toBeNull()
@@ -37,7 +37,7 @@ describe('resolveAppPath', () => {
 
 describe('isAllowedRequest', () => {
   it('allows only the app origin when packaged', () => {
-    expect(isAllowedRequest('folio://app/assets/x.wasm', undefined)).toBe(true)
+    expect(isAllowedRequest('papertidy://app/assets/x.wasm', undefined)).toBe(true)
     expect(isAllowedRequest('https://example.com/', undefined)).toBe(false)
     expect(isAllowedRequest('http://localhost:5173/', undefined)).toBe(false)
     expect(isAllowedRequest('wss://example.com/', undefined)).toBe(false)

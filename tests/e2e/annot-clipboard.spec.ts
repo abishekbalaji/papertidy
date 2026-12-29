@@ -16,7 +16,7 @@ const docIds = (): Promise<string[]> =>
 
 const annots = (doc: string) =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value : []
   }, doc)
 
@@ -43,7 +43,9 @@ test('copy into another document; paste twice on the same page (offset); cut; pa
   const square = (await annots(annotated)).find((a) => a.type === 'Square')
   if (!square) throw new Error('no square')
   await clickAnnot(square.id)
-  await expect.poll(() => win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([square.id])
+  await expect
+    .poll(() => win.evaluate(() => window.__papertidyTest?.annotSelection().ids))
+    .toEqual([square.id])
   await win.keyboard.press('Control+C')
 
   // Into the other document: where it was, selected.
@@ -56,8 +58,12 @@ test('copy into another document; paste twice on the same page (offset); cut; pa
   expect(copy?.type).toBe('Square')
   expect(copy?.rect.map(Math.round)).toEqual(square.rect.map(Math.round))
   expect(copy?.color).toEqual(square.color)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, simple)).toBe('Paste Annotation')
-  await expect.poll(() => win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([copy?.id])
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, simple)).toBe(
+    'Paste Annotation'
+  )
+  await expect
+    .poll(() => win.evaluate(() => window.__papertidyTest?.annotSelection().ids))
+    .toEqual([copy?.id])
 
   // Back on its own page, each paste lands 10 pt further down and right.
   await win.getByTestId('tab').nth(0).click()

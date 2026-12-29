@@ -124,7 +124,7 @@ export async function processFile(
  * Runs an Action over files (M18, D-041): one file at a time, each in a
  * fresh job worker (text recognition through the renderer's Tesseract
  * pool), outputs written by main into the chosen folder, a failure logged
- * and the rest going on; folio-batch-log.txt at the end.
+ * and the rest going on; papertidy-batch-log.txt at the end.
  */
 export async function runAction(host: EngineHost, plan: RunPlan): Promise<readonly BatchOutcome[]> {
   const { action } = plan
@@ -143,7 +143,7 @@ export async function runAction(host: EngineHost, plan: RunPlan): Promise<readon
   const batch: BatchInput[] = order.map(({ f }) => ({
     name: f.handle.name,
     where: f.where,
-    read: async () => new Uint8Array(await window.folio.files.read(f.handle.id))
+    read: async () => new Uint8Array(await window.papertidy.files.read(f.handle.id))
   }))
   const date = today()
   let bates: number | null = null
@@ -166,7 +166,7 @@ export async function runAction(host: EngineHost, plan: RunPlan): Promise<readon
         return { bytes: r.bytes, notes: [...r.notes] }
       },
       write: async (name, bytes) => {
-        const w = await window.folio.batch.write(plan.folder.id, name, bytes.slice().buffer, plan.replace)
+        const w = await window.papertidy.batch.write(plan.folder.id, name, bytes.slice().buffer, plan.replace)
         if (!w.ok) throw new Error(w.message)
         return w.name
       },
@@ -190,7 +190,7 @@ export async function runAction(host: EngineHost, plan: RunPlan): Promise<readon
     started,
     total: order.length
   })
-  await window.folio.batch.writeLog(
+  await window.papertidy.batch.writeLog(
     plan.folder.id,
     skipped > 0 ? `${log}\nSkipped (output already there): ${skipped}\n` : log
   )

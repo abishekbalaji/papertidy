@@ -30,7 +30,7 @@ async function pagePixel(win: Page): Promise<number[]> {
 }
 
 test('theme: View > Theme switches the UI to dark and back, and persists', async () => {
-  const userData = makeTempDir('folio-theme-')
+  const userData = makeTempDir('papertidy-theme-')
   const first = await open('simple', userData)
   try {
     const isDark = () => first.win.evaluate(() => document.documentElement.classList.contains('dark'))
@@ -101,7 +101,7 @@ test('presentation mode: full screen, one page per screen, keys move, Esc leaves
 })
 
 test('remembers the last page, zoom and layout per file across restarts', async () => {
-  const userData = makeTempDir('folio-viewstate-')
+  const userData = makeTempDir('papertidy-viewstate-')
   const first = await open('pages500', userData)
   try {
     const input = first.win.getByTestId('page-input')

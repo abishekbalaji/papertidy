@@ -79,7 +79,7 @@ function validSpec(s: TextBoxSpec): boolean {
   )
 }
 
-/** Refuses pages whose content Folio can't parse (it never writes what it couldn't read). */
+/** Refuses pages whose content PaperTidy can't parse (it never writes what it couldn't read). */
 function readable(doc: Mupdf.PDFDocument, page: number): 'CONTENT_UNREADABLE' | null {
   try {
     readPageContent(doc, page)

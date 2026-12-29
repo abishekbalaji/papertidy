@@ -157,7 +157,7 @@ export function useDrawingTools(
       let aspect = STAMP_BOX[0] / STAMP_BOX[1]
       if (choice.kind === 'image') {
         try {
-          const buf = await window.folio.stamps.read(choice.id)
+          const buf = await window.papertidy.stamps.read(choice.id)
           image = new Uint8Array(buf)
           const bm = await createImageBitmap(new Blob([buf]))
           aspect = bm.width / Math.max(1, bm.height)

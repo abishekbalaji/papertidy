@@ -39,7 +39,7 @@ export const actionsDialog = {
     useActions.setState({ open: false })
   },
   async reload(): Promise<readonly Action[]> {
-    const list = await window.folio.actions.list()
+    const list = await window.papertidy.actions.list()
     useActions.setState({ list })
     return list
   }
@@ -105,7 +105,7 @@ function ActionsForm(): React.JSX.Element {
       return
     }
     try {
-      const saved = await window.folio.actions.save(draft)
+      const saved = await window.papertidy.actions.save(draft)
       await actionsDialog.reload()
       setDraft(saved)
       setDirty(false)
@@ -127,18 +127,18 @@ function ActionsForm(): React.JSX.Element {
     if (
       !(await confirm(
         `Delete “${draft.name}”?`,
-        'The Action is removed from Folio. Files it made stay.',
+        'The Action is removed from PaperTidy. Files it made stay.',
         'Delete'
       ))
     )
       return
-    await window.folio.actions.remove(draft.id)
+    await window.papertidy.actions.remove(draft.id)
     const l = await actionsDialog.reload()
     setDraft(l[0] ?? null)
     setDirty(false)
   }
   const doImport = async (): Promise<void> => {
-    const r = await window.folio.actions.import()
+    const r = await window.papertidy.actions.import()
     if (!r) return
     if ('error' in r) {
       toast.error('Couldn’t import the Action', { description: r.error })
@@ -151,7 +151,7 @@ function ActionsForm(): React.JSX.Element {
   }
   const doExport = async (): Promise<void> => {
     if (!draft) return
-    const r = await window.folio.actions.export(draft.id)
+    const r = await window.papertidy.actions.export(draft.id)
     if (r.ok) toast.success(`Exported “${r.message}”`)
     else if (r.message) toast.error('Couldn’t export the Action', { description: r.message })
   }

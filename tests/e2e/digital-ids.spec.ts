@@ -18,7 +18,7 @@ const IDS = join(__dirname, '../fixtures/identities')
 async function start(userData: string): Promise<void> {
   app = await launchApp({ userDataDir: userData })
   win = await app.firstWindow()
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 }
 
 async function prefs(): Promise<void> {
@@ -29,7 +29,7 @@ async function prefs(): Promise<void> {
 }
 
 test('create a Digital ID, remember its passphrase across a restart, export its certificate, remove it', async () => {
-  const userData = makeTempDir('folio-e2e-ids-')
+  const userData = makeTempDir('papertidy-e2e-ids-')
   await start(userData)
   await prefs()
   await expect(win.getByTestId('ids-empty')).toBeVisible()
@@ -43,7 +43,7 @@ test('create a Digital ID, remember its passphrase across a restart, export its 
   await expect(dlg.getByTestId('id-error')).toHaveText('The passphrases don’t match.')
   await dlg.getByTestId('id-pass2').fill('cobol-1959')
   // Remembering needs the OS keychain; on a machine without one the box is disabled.
-  const canRemember = (await win.evaluate(() => window.folio.identities.list())).canRemember
+  const canRemember = (await win.evaluate(() => window.papertidy.identities.list())).canRemember
   if (canRemember) await dlg.getByTestId('id-remember').check()
   await dlg.getByTestId('id-create').click()
   await expect(dlg).toHaveCount(0)
@@ -57,7 +57,7 @@ test('create a Digital ID, remember its passphrase across a restart, export its 
   const index = readFileSync(join(userData, 'identities', 'index.json'), 'utf8')
   expect(index).not.toContain('cobol-1959')
 
-  const cer = join(makeTempDir('folio-e2e-cer-'), 'grace.cer')
+  const cer = join(makeTempDir('papertidy-e2e-cer-'), 'grace.cer')
   await stubDialogs(app, { save: cer })
   await row.getByRole('button', { name: 'Export certificate' }).click()
   // The file appears when main has written it.
@@ -65,14 +65,14 @@ test('create a Digital ID, remember its passphrase across a restart, export its 
 
   await app.close()
   await start(userData)
-  const ids = await win.evaluate(() => window.folio.identities.list())
+  const ids = await win.evaluate(() => window.papertidy.identities.list())
   expect(ids.ids).toHaveLength(1)
   expect(ids.ids[0]?.unlocked).toBe(canRemember)
   await prefs()
   if (canRemember) {
     await win.getByTestId('id-forget').click()
     await expect
-      .poll(async () => (await win.evaluate(() => window.folio.identities.list())).ids[0]?.unlocked)
+      .poll(async () => (await win.evaluate(() => window.papertidy.identities.list())).ids[0]?.unlocked)
       .toBe(false)
   }
   await win.getByTestId('id-remove').click()
@@ -81,7 +81,7 @@ test('create a Digital ID, remember its passphrase across a restart, export its 
 })
 
 test('import a .p12: a wrong passphrase and an EC key are refused with the reason; the right one imports', async () => {
-  await start(makeTempDir('folio-e2e-ids-'))
+  await start(makeTempDir('papertidy-e2e-ids-'))
   await prefs()
   await stubDialogs(app, { open: [join(IDS, 'openssl-ec.p12')] })
   await win.getByTestId('ids-import').click()
@@ -101,6 +101,6 @@ test('import a .p12: a wrong passphrase and an EC key are refused with the reaso
   await expect(pp).toHaveCount(0)
   await expect(win.getByTestId('id-row')).toContainText('OpenSSL Modern Test')
   // Not remembered: unlocked for this session only.
-  const ids = await win.evaluate(() => window.folio.identities.list())
+  const ids = await win.evaluate(() => window.papertidy.identities.list())
   expect(ids.ids[0]).toMatchObject({ unlocked: true, remembered: false, source: 'imported' })
 })

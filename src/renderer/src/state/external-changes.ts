@@ -7,7 +7,7 @@ import { edits } from './edits'
 /**
  * Another program changed or deleted an open file (M3). A document without
  * unsaved changes gets a Reload button; one with unsaved changes asks first,
- * because reloading throws them away. Keeping Folio's version means the next
+ * because reloading throws them away. Keeping PaperTidy's version means the next
  * Save replaces the other program's changes (with a .bak, per the setting).
  */
 export class ExternalChanges {
@@ -23,7 +23,7 @@ export class ExternalChanges {
     if (change === 'deleted') {
       toast.warning(`${handle.name} was moved or deleted`, {
         id: `external-${id}`,
-        description: 'Folio still has it open. Save to write it back.',
+        description: 'PaperTidy still has it open. Save to write it back.',
         duration: Infinity
       })
       return
@@ -40,7 +40,7 @@ export class ExternalChanges {
       })
       return
     }
-    const choice = await window.folio.dialog.confirmExternalChange(handle.name)
+    const choice = await window.papertidy.dialog.confirmExternalChange(handle.name)
     if (choice === 'reload') await this.reload(id)
   }
 

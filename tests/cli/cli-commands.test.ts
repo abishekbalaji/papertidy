@@ -10,9 +10,9 @@ import { actionFileText, newStep } from '../../src/shared/actions'
 import { fixture } from '../support/fixtures'
 import { buildCli, CLI, ELECTRON, PACKAGED_LAUNCHER } from './cli-helpers'
 
-// `folio <command>` (M18). Most run from source through runCli; the
+// `papertidy <command>` (M18). Most run from source through runCli; the
 // acceptance batch runs the built CLI under node. Spikes S77 and S78: the
-// built bundle runs under node and on Folio's own runtime (Electron's,
+// built bundle runs under node and on PaperTidy's own runtime (Electron's,
 // ELECTRON_RUN_AS_NODE=1), OCR included, from the files beside it.
 
 let mupdf: MupdfModule
@@ -21,9 +21,9 @@ beforeAll(async () => {
   mupdf.setLog(null)
 })
 
-const temp = (): string => mkdtempSync(join(tmpdir(), 'folio-cli-'))
+const temp = (): string => mkdtempSync(join(tmpdir(), 'papertidy-cli-'))
 
-async function folio(...argv: string[]): Promise<{ code: number; out: string; err: string }> {
+async function papertidy(...argv: string[]): Promise<{ code: number; out: string; err: string }> {
   let out = ''
   let err = ''
   const io: Io = {
@@ -46,44 +46,48 @@ function doc(path: string, password?: string): { pages: number; text: string; lo
   return { pages, text, locked }
 }
 
-describe('folio <command> (M18)', () => {
+describe('papertidy <command> (M18)', () => {
   it('help and usage errors', async () => {
-    expect((await folio()).code).toBe(2)
-    const help = await folio('--help')
+    expect((await papertidy()).code).toBe(2)
+    const help = await papertidy('--help')
     expect(help.code).toBe(0)
     expect(help.out).toContain('run-action <action>')
-    const bad = await folio('shred', 'x.pdf', '-o', 'y.pdf')
+    const bad = await papertidy('shred', 'x.pdf', '-o', 'y.pdf')
     expect(bad.code).toBe(2)
     expect(bad.err).toContain('Unknown command')
-    expect((await folio('compress', fixture('simple').path)).code).toBe(2)
+    expect((await papertidy('compress', fixture('simple').path)).code).toBe(2)
   })
 
   it('merge; never over an input; never over a file without --overwrite', async () => {
     const dir = temp()
     const out = join(dir, 'merged.pdf')
-    const r = await folio('merge', fixture('printMix').path, fixture('simple').path, '-o', out, '--quiet')
+    const r = await papertidy('merge', fixture('printMix').path, fixture('simple').path, '-o', out, '--quiet')
     expect(r.code).toBe(0)
     expect(doc(out).pages).toBe(3 + doc(fixture('simple').path).pages)
-    expect((await folio('merge', fixture('printMix').path, fixture('simple').path, '-o', out)).code).toBe(2)
+    expect((await papertidy('merge', fixture('printMix').path, fixture('simple').path, '-o', out)).code).toBe(
+      2
+    )
     const copy = join(dir, 'a.pdf')
     copyFileSync(fixture('simple').path, copy)
-    const over = await folio('merge', copy, fixture('printMix').path, '-o', copy, '--overwrite')
+    const over = await papertidy('merge', copy, fixture('printMix').path, '-o', copy, '--overwrite')
     expect(over.code).toBe(2)
     expect(over.err).toContain('replace an input')
   })
 
   it('split every N, by ranges, at bookmarks', async () => {
     const dir = temp()
-    expect((await folio('split', fixture('printMix').path, '-o', dir, '--every', '2', '-q')).code).toBe(0)
+    expect((await papertidy('split', fixture('printMix').path, '-o', dir, '--every', '2', '-q')).code).toBe(0)
     expect(readdirSync(dir).sort()).toEqual(['print-mix-01.pdf', 'print-mix-02.pdf'])
     const d2 = temp()
-    expect((await folio('split', fixture('printMix').path, '-o', d2, '--ranges', '1,2-3', '-q')).code).toBe(0)
+    expect(
+      (await papertidy('split', fixture('printMix').path, '-o', d2, '--ranges', '1,2-3', '-q')).code
+    ).toBe(0)
     expect(readdirSync(d2).map((f) => doc(join(d2, f)).pages)).toEqual([1, 2])
     const d3 = temp()
-    expect((await folio('split', fixture('outline').path, '-o', d3, '--bookmarks', '-q')).code).toBe(0)
+    expect((await papertidy('split', fixture('outline').path, '-o', d3, '--bookmarks', '-q')).code).toBe(0)
     expect(readdirSync(d3).length).toBeGreaterThanOrEqual(2)
     expect(
-      (await folio('split', fixture('printMix').path, '-o', d3, '--every', '2', '--bookmarks')).code
+      (await papertidy('split', fixture('printMix').path, '-o', d3, '--every', '2', '--bookmarks')).code
     ).toBe(2)
   })
 
@@ -91,17 +95,17 @@ describe('folio <command> (M18)', () => {
     const dir = temp()
     const small = join(dir, 'small.pdf')
     expect(
-      (await folio('compress', fixture('bloated').path, '-o', small, '--preset', 'smallest', '-q')).code
+      (await papertidy('compress', fixture('bloated').path, '-o', small, '--preset', 'smallest', '-q')).code
     ).toBe(0)
     expect(readFileSync(small).length).toBeLessThan(readFileSync(fixture('bloated').path).length)
     const locked = join(dir, 'locked.pdf')
     expect(
-      (await folio('encrypt', fixture('simple').path, '-o', locked, '--open-password', 'open', '-q')).code
+      (await papertidy('encrypt', fixture('simple').path, '-o', locked, '--open-password', 'open', '-q')).code
     ).toBe(0)
     expect(doc(locked).locked).toBe(true)
     expect(doc(locked, 'open').pages).toBeGreaterThan(0)
     const marked = temp()
-    const r = await folio(
+    const r = await papertidy(
       'watermark',
       fixture('simple').path,
       fixture('printMix').path,
@@ -112,25 +116,36 @@ describe('folio <command> (M18)', () => {
       '-q'
     )
     expect(r.code).toBe(0)
-    expect(readdirSync(marked).sort()).toEqual(['folio-batch-log.txt', 'print-mix.pdf', 'simple.pdf'])
+    expect(readdirSync(marked).sort()).toEqual(['papertidy-batch-log.txt', 'print-mix.pdf', 'simple.pdf'])
     expect(doc(join(marked, 'print-mix.pdf')).text).toContain('CONFIDENTIAL')
     // A protected input without --password fails; with it, works.
-    const enc = await folio('watermark', locked, '-o', join(dir, 'wm.pdf'), '--text', 'X', '-q')
+    const enc = await papertidy('watermark', locked, '-o', join(dir, 'wm.pdf'), '--text', 'X', '-q')
     expect(enc.code).toBe(1)
     expect(enc.err).toContain('needs a password')
     expect(
-      (await folio('watermark', locked, '-o', join(dir, 'wm.pdf'), '--text', 'X', '--password', 'open', '-q'))
-        .code
+      (
+        await papertidy(
+          'watermark',
+          locked,
+          '-o',
+          join(dir, 'wm.pdf'),
+          '--text',
+          'X',
+          '--password',
+          'open',
+          '-q'
+        )
+      ).code
     ).toBe(0)
   })
 
   it('ocr makes a scan searchable', async () => {
     const out = join(temp(), 'ocr.pdf')
-    const r = await folio('ocr', fixture('scan300').path, '-o', out, '--lang', 'eng', '-q')
+    const r = await papertidy('ocr', fixture('scan300').path, '-o', out, '--lang', 'eng', '-q')
     expect(r.code).toBe(0)
     expect(doc(out).text).toContain('Quarterly report')
     expect(
-      (await folio('ocr', fixture('scan300').path, '-o', join(temp(), 'x.pdf'), '--lang', 'klingon')).code
+      (await papertidy('ocr', fixture('scan300').path, '-o', join(temp(), 'x.pdf'), '--lang', 'klingon')).code
     ).toBe(1)
   }, 120_000)
 
@@ -141,7 +156,7 @@ describe('folio <command> (M18)', () => {
       if (i === 7) writeFileSync(join(input, 'file-07.pdf'), '%PDF-1.4\nnot really a pdf')
       else copyFileSync(fixture('simple').path, join(input, `file-${String(i).padStart(2, '0')}.pdf`))
     }
-    const actionFile = join(temp(), 'stamp.folio-action.json')
+    const actionFile = join(temp(), 'stamp.papertidy-action.json')
     writeFileSync(
       actionFile,
       actionFileText({ id: 'stamp', name: 'Stamp', steps: [newStep('watermark'), newStep('headerFooter')] })
@@ -157,14 +172,14 @@ describe('folio <command> (M18)', () => {
     const written = readdirSync(out).filter((f) => f.endsWith('.pdf'))
     expect(written).toHaveLength(19)
     expect(written).toContain('file-20-Stamp.pdf')
-    const log = readFileSync(join(out, 'folio-batch-log.txt'), 'utf8')
+    const log = readFileSync(join(out, 'papertidy-batch-log.txt'), 'utf8')
     expect(log).toContain('done: 19; failed: 1')
     expect(existsSync(join(out, 'file-07-Stamp.pdf'))).toBe(false)
   }, 180_000)
 
   for (const [name, exe, env] of [
     ['node', process.execPath, {}],
-    ['Folio’s runtime', ELECTRON, { ELECTRON_RUN_AS_NODE: '1' }]
+    ['PaperTidy’s runtime', ELECTRON, { ELECTRON_RUN_AS_NODE: '1' }]
   ] as const)
     it(`the built CLI runs on ${name}, OCR from the files beside it (S77, S78)`, () => {
       buildCli()
@@ -186,9 +201,9 @@ describe('folio <command> (M18)', () => {
       expect(doc(out).text).toContain('Quarterly report')
     }, 180_000)
 
-  // After `pnpm build:<os>`: the launcher the package carries starts the CLI on Folio's executable.
+  // After `pnpm build:<os>`: the launcher the package carries starts the CLI on PaperTidy's executable.
   it.runIf(PACKAGED_LAUNCHER !== null)(
-    'the packaged folio launcher',
+    'the packaged papertidy launcher',
     () => {
       const launcher = PACKAGED_LAUNCHER ?? ''
       // A .cmd runs through cmd.exe.

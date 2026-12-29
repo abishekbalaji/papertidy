@@ -7,7 +7,7 @@ import type { DocumentController } from '../../state/documents'
 import { edits } from '../../state/edits'
 import { views } from '../view-store'
 
-/** The label of Folio's Optimize step: a document it produced saves as a new file by default. */
+/** The label of PaperTidy's Optimize step: a document it produced saves as a new file by default. */
 export const OPTIMIZE_LABEL = 'Optimize'
 
 /** Whether the open document is the result of Optimize (and it hasn't been undone). */
@@ -99,7 +99,10 @@ export async function runOptimize(
     if (!out.value.report.smaller)
       return {
         ok: false,
-        error: { code: 'NO_CHANGE', message: 'Folio couldn’t make this file smaller. Nothing was changed.' }
+        error: {
+          code: 'NO_CHANGE',
+          message: 'PaperTidy couldn’t make this file smaller. Nothing was changed.'
+        }
       }
     return { ok: true, value: out.value.bytes }
   })

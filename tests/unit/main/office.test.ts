@@ -15,7 +15,7 @@ import {
 import { sanitizeHtmlPdfOptions, webAddress } from '../../../src/shared/convert'
 
 const FAKE = join(__dirname, '../../fixtures/fake-soffice.cjs')
-const temp = (): string => mkdtempSync(join(tmpdir(), 'folio-office-'))
+const temp = (): string => mkdtempSync(join(tmpdir(), 'papertidy-office-'))
 
 describe('LibreOffice (M14)', () => {
   it('standard install folders per platform', () => {
@@ -36,9 +36,9 @@ describe('LibreOffice (M14)', () => {
     const dir = temp()
     const exe = join(dir, process.platform === 'win32' ? 'soffice.exe' : 'soffice')
     writeFileSync(exe, '', { mode: 0o755 })
-    expect(await findSoffice({ PATH: dir, FOLIO_SOFFICE: '' }, process.platform)).toBe(exe)
-    expect(await findSoffice({ FOLIO_SOFFICE: FAKE }, process.platform)).toBe(FAKE)
-    expect(await findSoffice({ FOLIO_SOFFICE: join(dir, 'missing') }, process.platform)).toBeNull()
+    expect(await findSoffice({ PATH: dir, PAPERTIDY_SOFFICE: '' }, process.platform)).toBe(exe)
+    expect(await findSoffice({ PAPERTIDY_SOFFICE: FAKE }, process.platform)).toBe(FAKE)
+    expect(await findSoffice({ PAPERTIDY_SOFFICE: join(dir, 'missing') }, process.platform)).toBeNull()
     expect(await findSoffice({ PATH: temp() }, 'linux')).toBeNull()
   })
 

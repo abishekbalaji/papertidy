@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 
 /**
  * Tesseract's Node worker script for the CLI (M18): tesseract.js starts it
- * with worker_threads from a file. Only the LSTM cores (Folio asks for
+ * with worker_threads from a file. Only the LSTM cores (PaperTidy asks for
  * OEM.LSTM_ONLY): the legacy ones are swapped for them.
  */
 const tesseract = dirname(createRequire(join(__dirname, 'package.json')).resolve('tesseract.js/package.json'))

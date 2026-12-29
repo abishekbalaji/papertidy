@@ -8,7 +8,7 @@ let app: ElectronApplication
 let win: Page
 
 function copyOf(name: string, fileName: string): { path: string; original: Buffer } {
-  const path = join(makeTempDir('folio-unsaved-'), fileName)
+  const path = join(makeTempDir('papertidy-unsaved-'), fileName)
   copyFileSync(fixture(name).path, path)
   return { path, original: readFileSync(path) }
 }
@@ -34,8 +34,8 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const active = () => win.evaluate(() => window.__folioTest?.activeDoc() ?? '')
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const active = () => win.evaluate(() => window.__papertidyTest?.activeDoc() ?? '')
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function rotateActive(): Promise<void> {
   const id = await active()
@@ -54,15 +54,15 @@ async function closeWindow(): Promise<void> {
 test('the tab and the window title show unsaved changes', async () => {
   const f = copyOf('simple', 'doc.pdf')
   await launch([f.path])
-  await expect(win).toHaveTitle('doc.pdf — Folio')
+  await expect(win).toHaveTitle('doc.pdf — PaperTidy')
   await expect(win.getByTestId('tab-dirty')).toHaveCount(0)
   await rotateActive()
   await expect(win.getByTestId('tab-dirty')).toBeVisible()
-  await expect(win).toHaveTitle('• doc.pdf — Folio')
+  await expect(win).toHaveTitle('• doc.pdf — PaperTidy')
   await win.getByTestId('viewer-scroll').click({ position: { x: 5, y: 5 } })
   await win.keyboard.press('Control+Z')
   await expect(win.getByTestId('tab-dirty')).toHaveCount(0)
-  await expect(win).toHaveTitle('doc.pdf — Folio')
+  await expect(win).toHaveTitle('doc.pdf — PaperTidy')
 })
 
 test('closing an unsaved tab asks: Cancel keeps it, Don’t Save closes it, Save writes then closes', async () => {

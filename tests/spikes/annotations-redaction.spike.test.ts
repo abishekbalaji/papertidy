@@ -127,7 +127,7 @@ describe('S3 annotation appearance streams', () => {
     for (const [type, setup] of make) {
       const a = page.createAnnotation(type)
       setup(a)
-      a.setAuthor('Folio spike')
+      a.setAuthor('PaperTidy spike')
       a.update()
     }
     const bytes = save(doc, 'compress,garbage')

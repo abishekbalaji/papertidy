@@ -25,7 +25,7 @@ async function start(env: Record<string, string> = {}): Promise<void> {
   app = await launchApp({ env })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 }
 
 async function menu(id: string): Promise<void> {
@@ -44,8 +44,8 @@ async function openDialogAnswers(path: string): Promise<void> {
 
 const found = (needle: string): Promise<number> =>
   win.evaluate(async (n) => {
-    const id = window.__folioTest?.activeDoc() ?? ''
-    const r = await window.__folioTest?.search(id, n, 0, 1)
+    const id = window.__papertidyTest?.activeDoc() ?? ''
+    const r = await window.__papertidyTest?.search(id, n, 0, 1)
     return r?.ok ? r.value.length : -1
   }, needle)
 
@@ -56,7 +56,7 @@ const PAGE = (
 <script>document.body.insertAdjacentHTML('beforeend', '<p>SCRIPT RAN</p>')</script></body></html>`
 
 test('a local HTML file: laid out offline, scripts don’t run, opened as a new PDF', async () => {
-  const dir = makeTempDir('folio-e2e-html-')
+  const dir = makeTempDir('papertidy-e2e-html-')
   copyFileSync(join(GENERATED_DIR, 'images', 'sample.png'), join(dir, 'local.png'))
   writeFileSync(join(dir, 'page.html'), PAGE('<img src="local.png"><img src="https://example.com/x.png">'))
   await start()
@@ -69,14 +69,14 @@ test('a local HTML file: laid out offline, scripts don’t run, opened as a new 
   expect(await found('Hello Folio')).toBe(1)
   expect(await found('SCRIPT RAN')).toBe(0)
   const sizes = await win.evaluate(async () => {
-    const r = await window.__folioTest?.pageSizes(window.__folioTest.activeDoc() ?? '')
+    const r = await window.__papertidyTest?.pageSizes(window.__papertidyTest.activeDoc() ?? '')
     return r?.ok ? r.value.map((s) => [Math.round(s.width), Math.round(s.height)]) : []
   })
   expect(sizes[0]).toEqual([612, 792])
 })
 
 test('a web page by address: its scripts run, local files stay out of reach; bad addresses are refused', async () => {
-  const secret = join(makeTempDir('folio-e2e-secret-'), 'secret.html')
+  const secret = join(makeTempDir('papertidy-e2e-secret-'), 'secret.html')
   writeFileSync(secret, '<p>TOP SECRET LOCAL TEXT</p>')
   const requests: string[] = []
   server = createServer((req, res) => {
@@ -102,17 +102,17 @@ test('a web page by address: its scripts run, local files stay out of reach; bad
   expect(await found('TOP SECRET LOCAL TEXT')).toBe(0)
 })
 
-test('an Office file through LibreOffice (the stand-in); without it, Folio says what to install', async () => {
-  const dir = makeTempDir('folio-e2e-office-')
+test('an Office file through LibreOffice (the stand-in); without it, PaperTidy says what to install', async () => {
+  const dir = makeTempDir('papertidy-e2e-office-')
   writeFileSync(join(dir, 'report.docx'), 'not really Word')
-  await start({ FOLIO_SOFFICE: join(__dirname, '../fixtures/fake-soffice.cjs') })
+  await start({ PAPERTIDY_SOFFICE: join(__dirname, '../fixtures/fake-soffice.cjs') })
   await openDialogAnswers(join(dir, 'report.docx'))
   await menu('file-office-to-pdf')
   await expect(win.getByRole('tab', { name: /report\.pdf/ })).toBeVisible({ timeout: 30_000 })
   expect(await found('Converted report.docx')).toBe(1)
   await app.close()
 
-  await start({ FOLIO_SOFFICE: join(dir, 'no-such-soffice') })
+  await start({ PAPERTIDY_SOFFICE: join(dir, 'no-such-soffice') })
   await menu('file-office-to-pdf')
   await expect(win.getByTestId('no-office-dialog')).toContainText('LibreOffice')
   await win.getByTestId('no-office-close').click()

@@ -135,7 +135,7 @@ describe('images to PDF (M14, S65)', () => {
     ).toThrow()
   })
 
-  it('WebP isn’t read by MuPDF (Chromium decodes it for Folio)', () => {
+  it('WebP isn’t read by MuPDF (Chromium decodes it for PaperTidy)', () => {
     expect(() => imagesToPdf([{ kind: 'encoded', bytes: STATIC('sample.webp') }], FIT)).toThrow()
   })
 

@@ -35,7 +35,7 @@ export async function htmlToPdf(
   options: HtmlPdfOptions,
   signal: AbortSignal
 ): Promise<Uint8Array> {
-  const ses = session.fromPartition(`folio-convert-${randomUUID()}`, { cache: false })
+  const ses = session.fromPartition(`papertidy-convert-${randomUUID()}`, { cache: false })
   const local = source.kind === 'file'
   const dir = local ? dirname(source.path) : ''
   const blocked: string[] = []
@@ -86,7 +86,9 @@ export async function htmlToPdf(
     } catch (err) {
       if (signal.aborted) throw new ConvertError('Cancelled.', true)
       if (err instanceof ConvertError) throw err
-      throw new ConvertError(local ? 'Folio couldn’t open that HTML file.' : 'Folio couldn’t load that page.')
+      throw new ConvertError(
+        local ? 'PaperTidy couldn’t open that HTML file.' : 'PaperTidy couldn’t load that page.'
+      )
     } finally {
       clearTimeout(timer)
     }

@@ -64,14 +64,14 @@ test('make, save, reopen, export, import, delete', async () => {
   await expect(dlg.getByTestId('action-step')).toHaveCount(3)
 
   // Export to a file, then import it back: a second copy, renamed.
-  const dir = makeTempDir('folio-e2e-actions-')
-  const target = join(dir, 'scan-prep.folio-action.json')
+  const dir = makeTempDir('papertidy-e2e-actions-')
+  const target = join(dir, 'scan-prep.papertidy-action.json')
   await app.evaluate(({ dialog }, p) => {
     dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: p })
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [p] })
   }, target)
   await dlg.getByTestId('action-export').click()
-  await expect(win.getByText('Exported “scan-prep.folio-action.json”')).toBeVisible()
+  await expect(win.getByText('Exported “scan-prep.papertidy-action.json”')).toBeVisible()
   expect(readActionFile(readFileSync(target, 'utf8'))?.name).toBe('Scan prep')
   await dlg.getByTestId('action-import').click()
   await expect(dlg.getByTestId('action-item')).toHaveText(['Scan prep', 'Scan prep (2)'])

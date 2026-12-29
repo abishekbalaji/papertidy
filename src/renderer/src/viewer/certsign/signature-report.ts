@@ -12,7 +12,7 @@ let roots: Promise<Uint8Array[]> | null = null
 
 /** The trusted roots from main, fetched once per run. */
 export function trustRoots(): Promise<Uint8Array[]> {
-  roots ??= window.folio.signing.trustRoots().then((list) => list.map((b) => new Uint8Array(b)))
+  roots ??= window.papertidy.signing.trustRoots().then((list) => list.map((b) => new Uint8Array(b)))
   return roots
 }
 

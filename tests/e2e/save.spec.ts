@@ -10,7 +10,7 @@ let win: Page
 
 /** Tests edit copies; fixtures are never written. */
 function copyOf(name: string, fileName = 'doc.pdf'): { dir: string; path: string; original: Buffer } {
-  const dir = makeTempDir('folio-save-')
+  const dir = makeTempDir('papertidy-save-')
   const path = join(dir, fileName)
   copyFileSync(fixture(name).path, path)
   return { dir, path, original: readFileSync(path) }
@@ -21,8 +21,8 @@ async function open(path: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 860 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 test.afterEach(async () => {
@@ -41,7 +41,7 @@ async function enabled(id: string): Promise<boolean | undefined> {
   return app.evaluate(({ Menu }, itemId) => Menu.getApplicationMenu()?.getMenuItemById(itemId)?.enabled, id)
 }
 
-const edit = (docId: string) => win.evaluate((id) => window.__folioTest?.edit(id), docId)
+const edit = (docId: string) => win.evaluate((id) => window.__papertidyTest?.edit(id), docId)
 
 async function rotate(docId: string): Promise<void> {
   const before = (await edit(docId))?.version ?? 0
@@ -56,7 +56,7 @@ async function orientations(path: string): Promise<('portrait' | 'landscape')[]>
   const id = `inspect-${inspectSeq++}`
   return win.evaluate(
     async ({ id, bytes }) => {
-      const hooks = window.__folioTest
+      const hooks = window.__papertidyTest
       if (!hooks) throw new Error('no hooks')
       const opened = await hooks.open(id, new Uint8Array(bytes).buffer)
       if (!opened.ok) throw new Error(opened.error.code)
@@ -107,7 +107,7 @@ test(
 test('with "keep .bak" off, no backup is written', async () => {
   const f = copyOf('simple')
   const docId = await open(f.path)
-  await win.evaluate(() => window.folio.settings.update({ keepBackupOnSave: false }))
+  await win.evaluate(() => window.papertidy.settings.update({ keepBackupOnSave: false }))
   await rotate(docId)
   await menu('file-save')
   await expect.poll(async () => (await edit(docId))?.dirty).toBe(false)

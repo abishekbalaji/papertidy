@@ -36,7 +36,7 @@ const clean = (label: string): string => label.replace(/&(.)/g, '$1').replace(/&
 
 /** A role item's label when its template gave none. */
 const ROLE_LABELS: Readonly<Record<string, string>> = {
-  quit: 'Quit Folio',
+  quit: 'Quit PaperTidy',
   togglefullscreen: 'Toggle Full Screen',
   reload: 'Reload',
   toggledevtools: 'Toggle Developer Tools',

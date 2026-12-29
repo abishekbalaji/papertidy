@@ -36,7 +36,7 @@ function pageRect(m: Mupdf.Matrix, rect: Mupdf.PDFObject): [number, number, numb
   return [Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1])]
 }
 
-/** A web address Folio writes into a link: http(s) or mailto, as the viewer would open (D-021). */
+/** A web address PaperTidy writes into a link: http(s) or mailto, as the viewer would open (D-021). */
 export function validLinkTarget(t: LinkEditTarget, pageCount: number): boolean {
   if (t.kind === 'page') return Number.isInteger(t.page) && t.page >= 0 && t.page < pageCount
   return t.uri.length <= 2000 && openableExternalUrl(t.uri) !== null

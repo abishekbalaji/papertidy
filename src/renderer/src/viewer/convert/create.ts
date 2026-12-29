@@ -46,10 +46,10 @@ export const createDialogs = {
 
 /** Asks for images and opens the dialog with them (nothing when none are chosen). */
 export async function chooseImages(add = false): Promise<void> {
-  const handles = await window.folio.files.chooseImages('Choose Images')
+  const handles = await window.papertidy.files.chooseImages('Choose Images')
   if (handles.length === 0) return
   const items = await Promise.all(
-    handles.map(async (h) => imageItem(h.name, await window.folio.files.read(h.id)))
+    handles.map(async (h) => imageItem(h.name, await window.papertidy.files.read(h.id)))
   )
   createDialogs.setImages([...(add ? (useCreateDialogs.getState().images ?? []) : []), ...items])
 }
@@ -81,7 +81,7 @@ export async function imageInput(name: string, bytes: ArrayBuffer): Promise<Imag
     }
   } catch {
     throw new Error(
-      `“${name}” isn’t an image Folio can read (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF and WebP are).`
+      `“${name}” isn’t an image PaperTidy can read (PNG, JPEG, JPEG 2000, TIFF, BMP, GIF and WebP are).`
     )
   }
 }
@@ -142,7 +142,7 @@ export async function pasteImagePage(
   commands: CommandBus,
   active: string | null
 ): Promise<void> {
-  const png = await window.folio.clipboard.readImage()
+  const png = await window.papertidy.clipboard.readImage()
   if (!png) {
     toast.message('The clipboard has no image.')
     return

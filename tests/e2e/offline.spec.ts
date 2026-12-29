@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir } from './launch'
 
-// Rule 7: Folio contacts nobody. Chromium's own log of everything the
+// Rule 7: PaperTidy contacts nobody. Chromium's own log of everything the
 // network stack did while a document is opened, searched, edited and saved.
 
 /** Hosts asked for or looked up, by the log. */
@@ -22,8 +22,8 @@ function hosts(log: string): string[] {
   return [...new Set(out)]
 }
 
-test('using Folio makes no network request and looks up no host', { tag: '@smoke' }, async () => {
-  const dir = makeTempDir('folio-e2e-offline-')
+test('using PaperTidy makes no network request and looks up no host', { tag: '@smoke' }, async () => {
+  const dir = makeTempDir('papertidy-e2e-offline-')
   const app = await launchApp({ args: [fixture('forms').path, fixture('simple').path] })
   try {
     const win = await app.firstWindow()
@@ -39,9 +39,9 @@ test('using Folio makes no network request and looks up no host', { tag: '@smoke
       await win.reload()
       await expect(win.getByTestId('tab')).toHaveCount(2)
       await expect(win.getByTestId('page-indicator')).toBeVisible()
-      await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+      await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
       await win.evaluate(async () => {
-        const t = window.__folioTest
+        const t = window.__papertidyTest
         const id = t?.activeDoc() ?? ''
         await t?.search(id, 'the', 0, 1)
         await t?.run(id, { kind: 'rotatePages', pages: [0], delta: 90 })
@@ -52,7 +52,7 @@ test('using Folio makes no network request and looks up no host', { tag: '@smoke
     })
     expect(used).toEqual([])
 
-    // The log does see a request: with Folio's own block lifted, one to a closed local port.
+    // The log does see a request: with PaperTidy's own block lifted, one to a closed local port.
     const control = await record('control.json', async () => {
       await app.evaluate(async ({ net, session }) => {
         session.defaultSession.webRequest.onBeforeRequest(null)

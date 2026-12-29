@@ -5,7 +5,7 @@ import { edits, useEdits } from './edits'
 /**
  * Keeps main in step with the documents: the Edit menu's "Undo Rotate Page",
  * Save's enabled state, whether closing the window needs a prompt, and the
- * window title ("• name.pdf — Folio" while unsaved).
+ * window title ("• name.pdf — PaperTidy" while unsaved).
  */
 export function startWindowSync(): () => void {
   let lastMenu = ''
@@ -25,22 +25,22 @@ export function startWindowSync(): () => void {
     const key = JSON.stringify(state)
     if (key !== lastMenu) {
       lastMenu = key
-      void window.folio.menu.setState(state)
+      void window.papertidy.menu.setState(state)
     }
 
     const anyDirty = tabs.some((t) => t.status.kind === 'ready' && edits.isDirty(t.id))
     if (anyDirty !== lastDirty) {
       lastDirty = anyDirty
-      void window.folio.window.setDirty(anyDirty)
+      void window.papertidy.window.setDirty(anyDirty)
     }
 
     const files = tabs.filter((t) => !t.untitled).map((t) => t.handle.id)
     if (files.join('|') !== lastWatched) {
       lastWatched = files.join('|')
-      void window.folio.files.watch(files)
+      void window.papertidy.files.watch(files)
     }
 
-    document.title = tab ? `${state.dirty ? '• ' : ''}${tab.handle.name} — Folio` : 'Folio'
+    document.title = tab ? `${state.dirty ? '• ' : ''}${tab.handle.name} — PaperTidy` : 'PaperTidy'
   }
   const offEdits = useEdits.subscribe(sync)
   const offDocs = useDocuments.subscribe(sync)

@@ -1,6 +1,6 @@
-appId: app.folio.desktop
-productName: Folio
-copyright: Folio is free software under the GNU AGPL v3 or later.
+appId: app.papertidy.desktop
+productName: PaperTidy
+copyright: PaperTidy is free software under the GNU AGPL v3 or later.
 directories:
   output: release/${version}
   buildResources: build
@@ -22,7 +22,7 @@ extraResources:
   - from: build/icons/512x512.png
     to: icon.png
 asar: true
-# What the program itself refuses (D-048). RunAsNode stays on: the folio command runs on it.
+# What the program itself refuses (D-048). RunAsNode stays on: the papertidy command runs on it.
 electronFuses:
   runAsNode: true
   enableCookieEncryption: true
@@ -31,12 +31,12 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
-# Folio-<version>-<os>-<arch>.<ext>; the Windows installer and portable build are named apart.
+# PaperTidy-<version>-<os>-<arch>.<ext>; the Windows installer and portable build are named apart.
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 fileAssociations:
-  # name is the Windows ProgID; scripts/installer.nsh registers it as Folio's capability (M19).
+  # name is the Windows ProgID; scripts/installer.nsh registers it as PaperTidy's capability (M19).
   - ext: pdf
-    name: Folio.Document
+    name: PaperTidy.Document
     description: PDF Document
     role: Editor
     mimeType: application/pdf
@@ -64,13 +64,13 @@ mac:
   minimumSystemVersion: '12.0'
 linux:
   icon: build/icons
-  # folio.desktop, which Preferences > Make Folio the Default PDF App names to xdg-mime (M19).
-  executableName: folio
+  # papertidy.desktop, which Preferences > Make PaperTidy the Default PDF App names to xdg-mime (M19).
+  executableName: papertidy
   synopsis: A personal PDF editor that works offline
   description: Read, annotate, organize, fill and sign, redact, OCR, compress and convert PDFs. No cloud, no accounts.
   # A project name, not a person (owner's choice, M20).
-  maintainer: Folio
-  vendor: Folio
+  maintainer: PaperTidy
+  vendor: PaperTidy
   desktop:
     entry:
       Categories: Office;Viewer;

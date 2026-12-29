@@ -37,7 +37,7 @@ async function folder(dir: string): Promise<void> {
 }
 
 test('pages as WebP (chosen pages) and PNG (all); a second export asks before replacing', async () => {
-  const dir = makeTempDir('folio-e2e-page-images-')
+  const dir = makeTempDir('papertidy-e2e-page-images-')
   await open('properties')
   await folder(dir)
   await menu('file-export-page-images')
@@ -60,7 +60,7 @@ test('pages as WebP (chosen pages) and PNG (all); a second export asks before re
   expect(pngs).toHaveLength(4)
   expect(readFileSync(join(dir, 'properties-page-4.png')).subarray(1, 4).toString('latin1')).toBe('PNG')
 
-  // The same again: Folio asks before replacing; Cancel writes nothing.
+  // The same again: PaperTidy asks before replacing; Cancel writes nothing.
   await stubMessageBox(app, 1)
   await folder(dir)
   await menu('file-export-page-images')
@@ -79,7 +79,7 @@ test('a page range the document doesn’t have is explained', async () => {
 })
 
 test('embedded images: each image once, original format where possible; a document without any says so', async () => {
-  const dir = makeTempDir('folio-e2e-embedded-')
+  const dir = makeTempDir('papertidy-e2e-embedded-')
   await open('bloated')
   await folder(dir)
   await menu('file-export-embedded-images')
@@ -91,7 +91,7 @@ test('embedded images: each image once, original format where possible; a docume
   await app.close()
 
   await open('simple')
-  await folder(makeTempDir('folio-e2e-embedded-none-'))
+  await folder(makeTempDir('papertidy-e2e-embedded-none-'))
   await menu('file-export-embedded-images')
   await expect(win.getByText('This document has no images.')).toBeVisible()
 })

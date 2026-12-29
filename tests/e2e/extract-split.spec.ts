@@ -25,8 +25,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -67,7 +67,7 @@ test('extract the selected pages into a new document; the original is untouched'
   await expect(win.getByTestId('outline')).toContainText('Part A')
   await expect(win.getByTestId('outline')).toContainText('Part B')
   // The original is as it was.
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(false)
 })
 
 test('extract includes unsaved changes', async () => {
@@ -78,9 +78,9 @@ test('extract includes unsaved changes', async () => {
   await expect(dlg.getByTestId('extract-pages')).toHaveValue('1')
   await dlg.getByRole('button', { name: 'Extract' }).click()
   await expect(win.getByTestId('tab')).toHaveCount(2)
-  const newDoc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const newDoc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   const landscape = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageSizes(id)
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? r.value.map((s) => s.width > s.height) : []
   }, newDoc)
   expect(landscape).toEqual([true])
@@ -88,21 +88,21 @@ test('extract includes unsaved changes', async () => {
 
 test('split every 2 pages into a folder', async () => {
   await open('organizer')
-  const dir = makeTempDir('folio-split-')
+  const dir = makeTempDir('papertidy-split-')
   await stubDialogs(app, { open: [dir] })
   await menu('doc-split')
   const dlg = win.getByTestId('split-dialog')
   await dlg.getByTestId('split-every-pages').fill('2')
   await expect(dlg.getByTestId('split-summary')).toHaveText('Makes 3 files.')
   await dlg.getByRole('button', { name: 'Split…' }).click()
-  await expect(win.getByText(/Split into 3 files in folio-split-/)).toBeVisible()
+  await expect(win.getByText(/Split into 3 files in papertidy-split-/)).toBeVisible()
   expect(readdirSync(dir).sort()).toEqual(['organizer-01.pdf', 'organizer-02.pdf', 'organizer-03.pdf'])
   expect(pagesOf(join(dir, 'organizer-02.pdf'))).toEqual([3, 4])
 })
 
 test('split at bookmarks names the files after them; replacing files asks first', async () => {
   await open('organizer')
-  const dir = makeTempDir('folio-split-')
+  const dir = makeTempDir('papertidy-split-')
   await stubDialogs(app, { open: [dir] })
   await menu('doc-split')
   let dlg = win.getByTestId('split-dialog')

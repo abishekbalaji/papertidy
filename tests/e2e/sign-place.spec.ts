@@ -16,8 +16,8 @@ async function open(): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await win.evaluate(async () => {
     const zigzag = {
       type: 'strokes' as const,
@@ -35,8 +35,8 @@ async function open(): Promise<void> {
       color: [0, 0, 0.8],
       lineWidth: 3
     }
-    await window.folio.signatures.add('signature', 'draw', zigzag)
-    await window.folio.signatures.add('initials', 'draw', {
+    await window.papertidy.signatures.add('signature', 'draw', zigzag)
+    await window.papertidy.signatures.add('initials', 'draw', {
       ...zigzag,
       width: 60,
       height: 30,
@@ -63,14 +63,14 @@ type A = {
 }
 const signatures = (): Promise<A[]> =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.filter((a) => a.signature) : []
   }, doc)
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 async function screen(x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator('[data-testid="page-slot"][data-page="0"]').boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   const s = (zoom * 4) / 3
   return { x: (slot?.x ?? 0) + x * s, y: (slot?.y ?? 0) + y * s }
 }
@@ -151,8 +151,8 @@ test('the rotation handle turns it (Shift: 15° steps); resizing keeps the turn;
   const [rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0] = r?.rect ?? []
   expect(Math.abs((ry1 - ry0) / (rx1 - rx0) - 4)).toBeLessThan(0.05)
 
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect.poll(async () => (await signatures())[0]?.signature?.rotation).toBe(0)
 })
 

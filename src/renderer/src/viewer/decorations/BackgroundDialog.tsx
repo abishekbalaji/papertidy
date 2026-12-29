@@ -229,7 +229,7 @@ export function BackgroundDialog({
                   setReplace(e.target.checked)
                 }}
               />
-              Replace Folio’s earlier backgrounds
+              Replace PaperTidy’s earlier backgrounds
             </label>
           </div>
           <svg

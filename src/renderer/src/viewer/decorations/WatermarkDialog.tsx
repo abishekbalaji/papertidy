@@ -156,7 +156,8 @@ export function WatermarkDialog({
         <DialogHeader>
           <DialogTitle>Add a watermark</DialogTitle>
           <DialogDescription>
-            Folio marks it as a watermark, so it can be taken out again (Document &gt; Watermark &gt; Remove).
+            PaperTidy marks it as a watermark, so it can be taken out again (Document &gt; Watermark &gt;
+            Remove).
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-[1fr_220px] gap-6 text-sm">
@@ -384,7 +385,7 @@ export function WatermarkDialog({
                   setReplace(e.target.checked)
                 }}
               />
-              Replace Folio’s earlier watermarks
+              Replace PaperTidy’s earlier watermarks
             </label>
           </div>
           <div className="flex flex-col items-center gap-1">

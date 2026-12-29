@@ -619,8 +619,8 @@ describe('M5 spikes: geometry', () => {
     const s = Math.min(W / (bx1 - bx0), H / (by1 - by0))
     const tx = (W - (bx1 - bx0) * s) / 2 - bx0 * s
     const ty = (H - (by1 - by0) * s) / 2 - by0 * s
-    page.put('Contents', doc.addStream(`q ${s} 0 0 ${s} ${tx} ${ty} cm /FolioPage Do Q`, {}))
-    page.put('Resources', doc.addObject({ XObject: { FolioPage: xobj } }))
+    page.put('Contents', doc.addStream(`q ${s} 0 0 ${s} ${tx} ${ty} cm /PaperTidyPage Do Q`, {}))
+    page.put('Resources', doc.addObject({ XObject: { PaperTidyPage: xobj } }))
     page.put('MediaBox', [0, 0, W, H])
     for (const k of ['CropBox', 'TrimBox', 'BleedBox', 'ArtBox']) page.delete(k)
     doc.endOperation()

@@ -6,7 +6,7 @@ import { writeFileAtomic } from './atomic-write'
 /**
  * Saved Actions (M18, D-041) as JSON in `userData/actions.json`:
  * `{ "version": 1, "actions": [...] }`, the file the CLI reads for
- * `folio run-action <name>`. Every Action is checked on the way in and out.
+ * `papertidy run-action <name>`. Every Action is checked on the way in and out.
  * Passwords are never part of an Action.
  */
 export class ActionStore {

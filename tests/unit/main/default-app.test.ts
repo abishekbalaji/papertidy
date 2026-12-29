@@ -19,10 +19,10 @@ function deps(platform: NodeJS.Platform, opts: { isPackaged?: boolean; fail?: bo
 }
 
 describe('makeDefaultPdfApp (M19)', () => {
-  it('Windows: opens Default apps at Folio (the plain page in development)', async () => {
+  it('Windows: opens Default apps at PaperTidy (the plain page in development)', async () => {
     const a = deps('win32')
     expect((await makeDefaultPdfApp(a.d)).ok).toBe(true)
-    expect(a.calls).toEqual(['open ms-settings:defaultapps?registeredAppUser=Folio'])
+    expect(a.calls).toEqual(['open ms-settings:defaultapps?registeredAppUser=PaperTidy'])
     const b = deps('win32', { isPackaged: false })
     expect((await makeDefaultPdfApp(b.d)).message).toContain('development')
     expect(b.calls).toEqual(['open ms-settings:defaultapps'])
@@ -37,7 +37,7 @@ describe('makeDefaultPdfApp (M19)', () => {
     expect(mac.calls).toEqual([])
     const linux = deps('linux')
     expect((await makeDefaultPdfApp(linux.d)).ok).toBe(true)
-    expect(linux.calls).toEqual(['run xdg-mime default folio.desktop application/pdf'])
+    expect(linux.calls).toEqual(['run xdg-mime default papertidy.desktop application/pdf'])
     expect((await makeDefaultPdfApp(deps('linux', { fail: true }).d)).message).toContain('xdg-mime')
   })
 })

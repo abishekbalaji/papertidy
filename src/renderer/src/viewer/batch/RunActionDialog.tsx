@@ -50,7 +50,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
   const needs = action ? passwordsNeeded(action) : { open: false, permissions: false }
 
   const add = async (kind: 'files' | 'folder'): Promise<void> => {
-    const got = await window.folio.batch.chooseInputs(kind, recursive)
+    const got = await window.papertidy.batch.chooseInputs(kind, recursive)
     if (!got) return
     if (got.length === 0) {
       toast.message('No PDFs there.')
@@ -62,7 +62,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
     })
   }
   const chooseFolder = async (): Promise<void> => {
-    const f = await window.folio.files.chooseFolder('Output Folder')
+    const f = await window.papertidy.files.chooseFolder('Output Folder')
     if (f) setFolder(f)
   }
   const naming = { pattern, action: action?.name ?? '', date: today() }
@@ -81,7 +81,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
       inputs.map((i) => ({ name: i.handle.name })),
       naming
     )
-    const there = new Set(await window.folio.batch.existing(folder.id, names))
+    const there = new Set(await window.papertidy.batch.existing(folder.id, names))
     let replace = existing === 'replace'
     const skip = new Set<number>()
     if (there.size > 0 && existing === 'ask') {
@@ -307,8 +307,8 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
             {finished && (
               <p className="text-sm font-medium" data-testid="run-summary">
                 {finished.done} done, {finished.failed} failed
-                {finished.skipped > 0 ? `, ${finished.skipped} not run` : ''}. The log is folio-batch-log.txt
-                in {folder?.name}.
+                {finished.skipped > 0 ? `, ${finished.skipped} not run` : ''}. The log is
+                papertidy-batch-log.txt in {folder?.name}.
               </p>
             )}
             <div className="max-h-[50vh] overflow-y-auto rounded-md border">
@@ -364,7 +364,7 @@ function RunForm({ host }: { host: EngineHost }): React.JSX.Element {
             <>
               <Button
                 variant="outline"
-                onClick={() => folder && void window.folio.batch.openFolder(folder.id)}
+                onClick={() => folder && void window.papertidy.batch.openFolder(folder.id)}
               >
                 Show Folder
               </Button>

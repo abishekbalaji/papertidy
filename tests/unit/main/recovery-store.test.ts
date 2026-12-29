@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RecoveryStore } from '../../../src/main/recovery-store'
 
-const dir = () => join(mkdtempSync(join(tmpdir(), 'folio-recovery-test-')), 'recovery')
+const dir = () => join(mkdtempSync(join(tmpdir(), 'papertidy-recovery-test-')), 'recovery')
 const doc = join(tmpdir(), 'Report.pdf')
 
 describe('RecoveryStore', () => {

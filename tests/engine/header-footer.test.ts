@@ -108,7 +108,7 @@ describe('headers and footers (M8)', () => {
     expect(fonts.size).toBe(1)
   })
 
-  it('replace takes out Folio’s earlier ones; removing them leaves the pages as they were', () => {
+  it('replace takes out PaperTidy’s earlier ones; removing them leaves the pages as they were', () => {
     const doc = new mupdf.PDFDocument(fixture('simple').bytes())
     const before = [0, 1].map((p) => renderRgb(mupdf, doc.loadPage(p)))
     addPageText(doc, 'HeaderFooter', spec(), undefined)

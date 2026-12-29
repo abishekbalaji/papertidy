@@ -44,7 +44,7 @@ export class ThumbnailStore {
   }
 
   /**
-   * Forgets a file's thumbnail. Folio does this whenever it saves over the
+   * Forgets a file's thumbnail. PaperTidy does this whenever it saves over the
    * file, so a page that was redacted or protected since never lingers here.
    */
   async remove(path: string): Promise<void> {

@@ -8,8 +8,8 @@ import type { SignatureDetails, SignatureTarget } from '../../src/shared/digital
 import type { FixtureEntry } from './manifest'
 
 /**
- * Signed PDFs (M9): signed by Folio's own code (sign-fields + signing), so
- * the fixtures stay in step with what Folio writes. Keys are made fresh
+ * Signed PDFs (M9): signed by PaperTidy's own code (sign-fields + signing), so
+ * the fixtures stay in step with what PaperTidy writes. Keys are made fresh
  * each time; nothing secret is committed.
  */
 
@@ -66,7 +66,7 @@ export async function signedFixtures(mupdf: MupdfModule, simple: Uint8Array, wri
   const year = 365 * 864e5
   const now = Date.now()
 
-  // A self-signed ID, as Folio makes them.
+  // A self-signed ID, as PaperTidy makes them.
   const selfKeys = await rsaKeyPair()
   const selfName = [
     { name: 'commonName', value: 'Grace Hopper' },

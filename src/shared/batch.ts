@@ -131,7 +131,7 @@ export function batchLog(
 ): string {
   const failed = outcomes.filter((o) => !o.ok)
   const lines = [
-    `Folio batch: ${meta.action}`,
+    `PaperTidy batch: ${meta.action}`,
     `Started: ${meta.started.toISOString()}`,
     `Steps: ${meta.steps.join(' → ')}`,
     `Files: ${meta.total}; done: ${outcomes.length - failed.length}; failed: ${failed.length}${

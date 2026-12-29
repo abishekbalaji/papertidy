@@ -17,8 +17,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -29,12 +29,12 @@ async function menu(id: string): Promise<void> {
 
 const types = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.map((a) => a.type) : []
   }, doc)
 
 test('export to XFDF, then import into another document as one undo step', async () => {
-  const out = join(makeTempDir('folio-xfdf-'), 'notes.xfdf')
+  const out = join(makeTempDir('papertidy-xfdf-'), 'notes.xfdf')
   await open('foreignAnnots')
   await stubDialogs(app, { save: out })
   await menu('file-export-xfdf')
@@ -51,19 +51,21 @@ test('export to XFDF, then import into another document as one undo step', async
   await expect
     .poll(types)
     .toEqual(['Square', 'Highlight', 'Caret', 'Text', 'Text', 'Text', 'FreeText', 'Ink'])
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Import Annotations')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe(
+    'Import Annotations'
+  )
   await win.getByTestId('viewer-scroll').focus()
   await win.keyboard.press('Control+Z')
   await expect.poll(types).toEqual([])
 })
 
 test('a file that isn’t XFDF is refused with a message, and nothing changes', async () => {
-  const bad = join(makeTempDir('folio-xfdf-'), 'bad.xfdf')
+  const bad = join(makeTempDir('papertidy-xfdf-'), 'bad.xfdf')
   writeFileSync(bad, '<html><body>not annotations</body></html>')
   await open('simple')
   await stubDialogs(app, { open: [bad] })
   await menu('file-import-xfdf')
-  await expect(win.getByText('This isn’t an XFDF file Folio can read.')).toBeVisible()
+  await expect(win.getByText('This isn’t an XFDF file PaperTidy can read.')).toBeVisible()
   expect(await types()).toEqual([])
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(false)
 })

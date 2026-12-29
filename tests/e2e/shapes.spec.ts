@@ -15,25 +15,25 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await openCommentToolbar(app, win, doc)
 }
 
 const annots = (page = 0) =>
   win.evaluate(
     async ({ id, page }) => {
-      const r = await window.__folioTest?.pageAnnotations(id, page)
+      const r = await window.__papertidyTest?.pageAnnotations(id, page)
       return r?.ok ? r.value : []
     },
     { id: doc, page }
   )
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 /** Screen point of a page-space point on page `page` (unrotated view). */
 async function screen(page: number, x: number, y: number): Promise<{ x: number; y: number }> {
   const slot = await win.locator(`[data-testid="page-slot"][data-page="${page}"]`).boundingBox()
-  const zoom = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom, doc)) ?? 1
+  const zoom = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom, doc)) ?? 1
   if (!slot) throw new Error('page not on screen')
   const s = (zoom * 4) / 3
   return { x: slot.x + x * s, y: slot.y + y * s }
@@ -70,7 +70,7 @@ test('rectangle by dragging: drawn where dragged, selected, tool back to Select;
   expect(r).toMatchObject({ type: 'Square', borderWidth: 4, interiorColor: [0.13, 0.4, 0.95] })
   // The rect includes half the stroke on each side.
   expect(near(r?.rect, [98, 298, 252, 402], 3)).toBe(true)
-  expect(await win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([r?.id])
+  expect(await win.evaluate(() => window.__papertidyTest?.annotSelection().ids)).toEqual([r?.id])
   await expect(win.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true')
   expect(await edit()).toMatchObject({ undoLabel: 'Add Rectangle' })
   // A click without a drag draws nothing.
@@ -161,7 +161,7 @@ test('a polygon’s vertices: drag one, undo; nudge one from the keyboard (M21)'
   await expect.poll(async () => (await annots()).length).toBe(1)
   const id = (await annots())[0]?.id ?? -1
   // A new shape is selected, the tool back to Select.
-  await expect.poll(() => win.evaluate(() => window.__folioTest?.annotSelection().ids)).toEqual([id])
+  await expect.poll(() => win.evaluate(() => window.__papertidyTest?.annotSelection().ids)).toEqual([id])
   // Vertex handles, no box handles.
   await expect(win.getByTestId('handle-vertex-2')).toBeVisible()
   await expect(win.getByTestId('handle-se')).toHaveCount(0)

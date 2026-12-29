@@ -3,8 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { join } from 'node:path'
 
 /**
- * Folio's licence files for the packages (M20, D-043): out/licenses/LICENSE
- * (Folio's own, AGPL-3.0-or-later, as MuPDF requires) and
+ * PaperTidy's licence files for the packages (M20, D-043): out/licenses/LICENSE
+ * (PaperTidy's own, AGPL-3.0-or-later, as MuPDF requires) and
  * THIRD-PARTY-NOTICES.txt, every production dependency (transitive too,
  * from `pnpm licenses list --prod`) with its licence and licence text.
  * electron-builder copies them into resources/licenses/; Electron's and
@@ -40,7 +40,7 @@ export function licenseText(dir: string): string {
 }
 
 const NOTES = [
-  'Folio is free software under the GNU Affero General Public License, version 3 or later',
+  'PaperTidy is free software under the GNU Affero General Public License, version 3 or later',
   '(LICENSE, beside this file), as MuPDF (AGPL-3.0-or-later) requires. Its source is the',
   'repository the package was built from.',
   '',
@@ -61,7 +61,7 @@ export function noticesText(
     .flat()
     .sort((a, b) => a.name.localeCompare(b.name))
   const rule = '='.repeat(78)
-  const parts = [`Folio: third-party notices\n${rule}\n\n${NOTES.join('\n')}\n`]
+  const parts = [`PaperTidy: third-party notices\n${rule}\n\n${NOTES.join('\n')}\n`]
   for (const p of packages) {
     const text = p.paths.map(readText).find((t) => t !== '') ?? ''
     parts.push(

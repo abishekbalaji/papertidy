@@ -19,8 +19,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await win.getByRole('tab', { name: 'Bookmarks' }).click()
 }
 
@@ -35,7 +35,7 @@ async function menu(id: string): Promise<void> {
 type Shape = string | [string, Shape[]]
 const outline = (): Promise<Shape[]> =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.outline(id)
+    const r = await window.__papertidyTest?.outline(id)
     type N = { readonly title: string; readonly children: readonly N[] }
     const conv = (ns: readonly N[]): Shape[] =>
       ns.map((n) => (n.children.length ? [n.title, conv(n.children)] : n.title))
@@ -55,7 +55,7 @@ test('add from the view (renamed in place) and from selected text; undo removes 
   await box.press('Enter')
   await expect.poll(outline).toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web', 'My place'])
   const target = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.outline(id)
+    const r = await window.__papertidyTest?.outline(id)
     return r?.ok ? r.value[4]?.target : null
   }, doc)
   expect(target).toMatchObject({ kind: 'page', page: 2 })
@@ -69,7 +69,7 @@ test('add from the view (renamed in place) and from selected text; undo removes 
     await expect
       .poll(async () => {
         const p = await win.evaluate(
-          ({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge) ?? null,
+          ({ id, char, edge }) => window.__papertidyTest?.charPoint(id, 0, 0, char, edge) ?? null,
           { id: doc, char, edge }
         )
         const now = JSON.stringify(p)
@@ -79,7 +79,7 @@ test('add from the view (renamed in place) and from selected text; undo removes 
       })
       .toBe(true)
     const p = await win.evaluate(
-      ({ id, char, edge }) => window.__folioTest?.charPoint(id, 0, 0, char, edge),
+      ({ id, char, edge }) => window.__papertidyTest?.charPoint(id, 0, 0, char, edge),
       { id: doc, char, edge }
     )
     if (!p) throw new Error('no point')
@@ -105,7 +105,7 @@ test('add from the view (renamed in place) and from selected text; undo removes 
   await win.keyboard.press('Control+Z')
   await expect.poll(outline).toEqual(['Intro', ['Chapter A', ['A.1', 'A.2']], 'Next page', 'Web', 'My place'])
   // The step before is the first bookmark's rename.
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)).toBe('Rename Bookmark')
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)).toBe('Rename Bookmark')
 })
 
 test('rename by double click; drag to nest and reorder; Alt+Shift+arrows; Delete; a click still navigates', async () => {

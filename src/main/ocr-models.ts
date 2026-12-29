@@ -48,7 +48,7 @@ export class OcrModelStore {
       throw new Error(
         'Choose a Tesseract language file named like “chi_sim.traineddata” (letters, digits and _ only).'
       )
-    if (this.bundled.includes(code)) throw new Error(`“${code}” is already included with Folio.`)
+    if (this.bundled.includes(code)) throw new Error(`“${code}” is already included with PaperTidy.`)
     const st = await fsp.stat(path)
     if (st.size > MAX_MODEL_BYTES) throw new Error('That file is too large to be a Tesseract language file.')
     const raw = new Uint8Array(await fsp.readFile(path))

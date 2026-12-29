@@ -44,7 +44,7 @@ function quadsOf(doc: Mupdf.PDFDocument, page: number, needle: string): number[]
 }
 
 describe('M10 spikes', () => {
-  it('S47 apply: content, the annotations and fields under marks, Folio’s fill and label', () => {
+  it('S47 apply: content, the annotations and fields under marks, PaperTidy’s fill and label', () => {
     const doc = sanitizeDoc()
     // The field, the script link and the note (page space), and a line of text by its quads.
     addMark(doc, 0, { rect: [70, 300, 280, 395] })

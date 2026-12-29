@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import type { FolioApi } from '@shared/api'
+import type { PaperTidyApi } from '@shared/api'
 import { TEST_HOOKS_FLAG } from '@shared/constants'
 import type { ExternalChange, FileHandle, IpcChannel, IpcContract, MenuCommand, Settings } from '@shared/ipc'
 import type { KeyPress } from '@shared/shortcuts'
@@ -14,7 +14,7 @@ function invoke<C extends IpcChannel>(
   return ipcRenderer.invoke(channel, ...args) as Promise<IpcContract[C]['result']>
 }
 
-const api: FolioApi = {
+const api: PaperTidyApi = {
   platform: process.platform,
   testHooks: process.argv.includes(TEST_HOOKS_FLAG),
   files: {
@@ -254,4 +254,4 @@ const api: FolioApi = {
   }
 }
 
-contextBridge.exposeInMainWorld('folio', api)
+contextBridge.exposeInMainWorld('papertidy', api)

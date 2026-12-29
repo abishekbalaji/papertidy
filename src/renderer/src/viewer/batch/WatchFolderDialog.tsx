@@ -49,7 +49,7 @@ function WatchForm({ host }: { host: EngineHost }): React.JSX.Element {
     (!needs.open || openPw !== '') &&
     (!needs.permissions || permPw !== '')
   const pick = async (title: string, set: (f: Folder) => void): Promise<void> => {
-    const f = await window.folio.files.chooseFolder(title)
+    const f = await window.papertidy.files.chooseFolder(title)
     if (f) set(f)
   }
   const start = async (): Promise<void> => {
@@ -79,8 +79,8 @@ function WatchForm({ host }: { host: EngineHost }): React.JSX.Element {
         <DialogHeader>
           <DialogTitle>Watch Folder</DialogTitle>
           <DialogDescription>
-            While Folio is open, each PDF put in the watched folder runs through the Action into the output
-            folder. Closing this window keeps watching.
+            While PaperTidy is open, each PDF put in the watched folder runs through the Action into the
+            output folder. Closing this window keeps watching.
           </DialogDescription>
         </DialogHeader>
         {active ? (

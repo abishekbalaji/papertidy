@@ -19,7 +19,7 @@ async function start(args: string[] = []): Promise<void> {
   app = await launchApp({ args })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 }
 
 async function menu(id: string): Promise<void> {
@@ -30,10 +30,10 @@ async function menu(id: string): Promise<void> {
   }, id)
 }
 
-const active = () => win.evaluate(() => window.__folioTest?.activeDoc() ?? '')
+const active = () => win.evaluate(() => window.__papertidyTest?.activeDoc() ?? '')
 const sizes = async (): Promise<[number, number][]> => {
   const id = await active()
-  const r = await win.evaluate((d) => window.__folioTest?.pageSizes(d), id)
+  const r = await win.evaluate((d) => window.__papertidyTest?.pageSizes(d), id)
   return r?.ok ? r.value.map((s) => [Math.round(s.width), Math.round(s.height)]) : []
 }
 
@@ -94,7 +94,7 @@ test('File > Create PDF from Images: four formats (WebP too), reordered and one 
 })
 
 /**
- * Puts an image (or nothing) on the clipboard as Folio's main process reads it. The OS
+ * Puts an image (or nothing) on the clipboard as PaperTidy's main process reads it. The OS
  * clipboard is stubbed: on the test machine it can be unavailable to Electron (M12, M14).
  */
 async function clipboardImage(path: string | null): Promise<void> {
@@ -126,10 +126,10 @@ test('Edit > Paste Image as New Page: after the current page, one undo step; wit
   await expect(win.getByTestId('page-indicator')).toHaveText('2 / 3')
   // Fitted to the current page's size (Letter), turned for the landscape image.
   expect((await sizes())[1]).toEqual([792, 612])
-  expect((await win.evaluate((id) => window.__folioTest?.edit(id), doc))?.undoLabel).toBe(
+  expect((await win.evaluate((id) => window.__papertidyTest?.edit(id), doc))?.undoLabel).toBe(
     'Paste Image as Page'
   )
-  await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+  await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
   await expect(win.getByTestId('page-indicator')).toHaveText(/\/ 2$/)
 
   await menu('file-close-tab')

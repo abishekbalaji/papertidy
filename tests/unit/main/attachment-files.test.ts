@@ -30,6 +30,6 @@ describe('attachment copies', () => {
   it.runIf(process.platform === 'darwin')('macOS: carries the quarantine attribute', async () => {
     const path = await attachmentTemp.write('report.docx', new Uint8Array([1, 2, 3]))
     const value = execFileSync('/usr/bin/xattr', ['-p', 'com.apple.quarantine', path], { encoding: 'utf8' })
-    expect(value.trim()).toMatch(/^0083;[0-9a-f]+;Folio;$/)
+    expect(value.trim()).toMatch(/^0083;[0-9a-f]+;PaperTidy;$/)
   })
 })

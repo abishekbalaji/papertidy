@@ -13,7 +13,7 @@ import {
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'folio-stores-'))
+  dir = mkdtempSync(join(tmpdir(), 'papertidy-stores-'))
 })
 
 describe('settings', () => {

@@ -5,7 +5,7 @@ import type { DocumentController } from '../../state/documents'
 import { annotSelection } from '../annotations/annotation-store'
 
 /**
- * Flatten Signatures (M7): Folio's signature stamps become part of the page,
+ * Flatten Signatures (M7): PaperTidy's signature stamps become part of the page,
  * everything else stays as it is. A destructive step (snapshot first, undo
  * restores it, D-023) with progress and Cancel. `quiet` leaves out the
  * toast (when saving). Resolves to how many were flattened, or null when it

@@ -7,7 +7,7 @@ import { launchApp, stubDialogs } from './launch'
 
 // In-app spikes S2 (render speed), S8 (memory/crash containment) and S10
 // (responsive, cancellable search). Run against the built app, and in slice 8
-// against the packaged app (FOLIO_APP_PATH). Numbers go to spike-results.json.
+// against the packaged app (PAPERTIDY_APP_PATH). Numbers go to spike-results.json.
 
 let app: ElectronApplication
 let win: Page
@@ -17,13 +17,13 @@ const SPIKE_OUT_DIR = join(GENERATED_DIR, 'spikes')
 test.beforeAll(async () => {
   app = await launchApp()
   win = await app.firstWindow()
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
 })
 
 test.afterAll(async () => {
   await app.close()
   mkdirSync(SPIKE_OUT_DIR, { recursive: true })
-  const tag = process.env['FOLIO_APP_PATH'] ? 'packaged' : 'built'
+  const tag = process.env['PAPERTIDY_APP_PATH'] ? 'packaged' : 'built'
   writeFileSync(join(SPIKE_OUT_DIR, `spike-results-${tag}.json`), JSON.stringify(results, null, 2))
   console.log(`[spikes:${tag}]`, JSON.stringify(results, null, 2))
 })
@@ -33,10 +33,10 @@ async function openFixture(docId: string, name: string): Promise<{ ms: number; o
   await stubDialogs(app, { open: [fixture(name).path] })
   return win.evaluate(async (id) => {
     const t0 = performance.now()
-    const [h] = await window.folio.files.openDialog()
+    const [h] = await window.papertidy.files.openDialog()
     if (!h) throw new Error('no handle')
-    const bytes = await window.folio.files.read(h.id)
-    const r = await window.__folioTest?.open(id, bytes)
+    const bytes = await window.papertidy.files.read(h.id)
+    const r = await window.__papertidyTest?.open(id, bytes)
     return { ms: performance.now() - t0, ok: r?.ok === true }
   }, docId)
 }
@@ -46,7 +46,7 @@ async function renderTimes(docId: string, page: number, scale: number, runs: num
     async ({ docId, page, scale, runs }) => {
       const times: number[] = []
       for (let i = 0; i < runs; i++) {
-        const r = await window.__folioTest?.render(docId, page, scale)
+        const r = await window.__papertidyTest?.render(docId, page, scale)
         if (!r?.ok) throw new Error(r ? r.error.code : 'no hooks')
         times.push(r.value.totalMs)
       }
@@ -104,27 +104,27 @@ test('S8: huge images render; an out-of-memory worker only takes down its own do
   const hugeRender = await renderTimes('huge', 0, 2, 1)
   results['S8.hugeImageRenderMs'] = Math.round(hugeRender[0] ?? NaN)
 
-  const before = await win.evaluate(() => window.__folioTest?.stats())
-  const oom = await win.evaluate(() => window.__folioTest?.exhaustMemory('huge'))
+  const before = await win.evaluate(() => window.__papertidyTest?.stats())
+  const oom = await win.evaluate(() => window.__papertidyTest?.exhaustMemory('huge'))
   results['S8.exhaustResult'] = oom?.ok === false ? oom.error.code : 'unexpected-ok'
   expect(oom).toMatchObject({ ok: false })
   expect(['OUT_OF_MEMORY', 'WORKER_CRASHED']).toContain(oom?.ok === false ? oom.error.code : '')
 
-  await expect.poll(() => win.evaluate(() => window.__folioTest?.crashes())).toContain('huge')
-  const after = await win.evaluate(() => window.__folioTest?.stats())
+  await expect.poll(() => win.evaluate(() => window.__papertidyTest?.crashes())).toContain('huge')
+  const after = await win.evaluate(() => window.__papertidyTest?.stats())
   expect(after?.workers).toBe((before?.workers ?? 0) - 1)
 
   // The other document is unaffected...
-  expect(await win.evaluate(() => window.__folioTest?.render('small', 0, 1))).toMatchObject({ ok: true })
+  expect(await win.evaluate(() => window.__papertidyTest?.render('small', 0, 1))).toMatchObject({ ok: true })
   // ...and the crashed one can be reopened on a fresh worker.
   expect((await openFixture('huge', 'hugeImages')).ok).toBe(true)
-  expect(await win.evaluate(() => window.__folioTest?.render('huge', 1, 1))).toMatchObject({ ok: true })
+  expect(await win.evaluate(() => window.__papertidyTest?.render('huge', 1, 1))).toMatchObject({ ok: true })
 })
 
 test('S10: renders stay responsive during a chunked search, and cancel is prompt', async () => {
   expect((await openFixture('search', 'pages1500')).ok).toBe(true)
   const r = await win.evaluate(async () => {
-    const hooks = window.__folioTest
+    const hooks = window.__papertidyTest
     if (!hooks) throw new Error('no hooks')
     const CHUNK = 25
     // An object so TS doesn't narrow the flag to a constant inside the loop.

@@ -7,7 +7,7 @@ import { mupdfModule } from '../annotations'
  * S87): how a string splits into codes, each code's advance, and what
  * character each code stands for. MuPDF.js exposes none of this for fonts
  * already in a document, so it's read from the dictionary (PDF 32000 §9.6–
- * 9.10). Anything Folio can't read (a CMap other than Identity, vertical
+ * 9.10). Anything PaperTidy can't read (a CMap other than Identity, vertical
  * writing, a simple font with no widths that isn't a standard 14) leaves
  * `readable` false, and the text is replaced rather than edited in place.
  */

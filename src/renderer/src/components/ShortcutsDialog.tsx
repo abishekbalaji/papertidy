@@ -62,13 +62,13 @@ export const shortcutsDialog = {
     useShortcutsDialog.setState({ open: true })
   },
   close(): void {
-    void window.folio.menu.record(false)
+    void window.papertidy.menu.record(false)
     useShortcutsDialog.setState({ open: false })
   }
 }
 
 const show = (acc: string | null, tool: boolean): string =>
-  !acc ? '—' : tool ? acc : displayAccelerator(acc, window.folio.platform)
+  !acc ? '—' : tool ? acc : displayAccelerator(acc, window.papertidy.platform)
 
 /**
  * Help > Keyboard Shortcuts… (M19, D-042): every shortcut, filterable, and
@@ -89,7 +89,7 @@ function Shortcuts(): React.JSX.Element {
   const [problem, setProblem] = useState<{ id: string; text: string; assign?: () => void } | null>(null)
   useEffect(() => {
     let live = true
-    void window.folio.menu.snapshot().then((m) => {
+    void window.papertidy.menu.snapshot().then((m) => {
       if (live) setMenu(m)
     })
     return () => {
@@ -125,7 +125,7 @@ function Shortcuts(): React.JSX.Element {
   }, [menu, shortcuts])
 
   const save = async (next: Record<string, string>): Promise<void> => {
-    await window.folio.settings.update({ shortcuts: next })
+    await window.papertidy.settings.update({ shortcuts: next })
   }
   const setShortcut = async (row: Row, acc: string, clear: readonly string[] = []): Promise<void> => {
     const next = new Map(Object.entries(shortcuts ?? {}))
@@ -150,7 +150,7 @@ function Shortcuts(): React.JSX.Element {
         return
       }
     } else {
-      acc = acceleratorFromPress(press, window.folio.platform)
+      acc = acceleratorFromPress(press, window.papertidy.platform)
       if (!acc || !isMenuAccelerator(acc)) {
         setProblem({
           id: row.id,
@@ -160,7 +160,7 @@ function Shortcuts(): React.JSX.Element {
       }
     }
     const current = Object.fromEntries(rows.map((r) => [r.id, r.current]))
-    const clash = shortcutConflicts(row.id, acc, current, window.folio.platform)
+    const clash = shortcutConflicts(row.id, acc, current, window.papertidy.platform)
     const names = clash.map((id) => `“${rows.find((r) => r.id === id)?.label ?? id}”`).join(', ')
     if (clash.some((id) => FIXED.has(id))) {
       setProblem({ id: row.id, text: `${show(acc, row.tool)} belongs to ${names}, which can’t change.` })
@@ -186,10 +186,10 @@ function Shortcuts(): React.JSX.Element {
   useEffect(() => {
     if (!recording) return undefined
     const row = rows.find((r) => r.id === recording)
-    const off = window.folio.menu.onPressed((p) => {
+    const off = window.papertidy.menu.onPressed((p) => {
       if (row) void take(row, p)
     })
-    void window.folio.menu.record(true)
+    void window.papertidy.menu.record(true)
     // A press main didn't take (it takes real ones first) comes here.
     const onKey = (e: KeyboardEvent): void => {
       if (MODIFIER_KEYS.has(e.key)) return
@@ -209,7 +209,7 @@ function Shortcuts(): React.JSX.Element {
     return () => {
       off()
       window.removeEventListener('keydown', onKey, true)
-      void window.folio.menu.record(false)
+      void window.papertidy.menu.record(false)
     }
     // take reads rows and shortcuts, which are in the dependencies through rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,7 +236,7 @@ function Shortcuts(): React.JSX.Element {
         <DialogHeader>
           <DialogTitle>Keyboard Shortcuts</DialogTitle>
           <DialogDescription>
-            Every shortcut in Folio. Choose Change, then press the new keys (Esc cancels).
+            Every shortcut in PaperTidy. Choose Change, then press the new keys (Esc cancels).
           </DialogDescription>
         </DialogHeader>
         <Input
@@ -377,7 +377,7 @@ function Shortcuts(): React.JSX.Element {
             onClick={() =>
               void confirm(
                 'Reset every shortcut?',
-                `${changed} changed shortcuts go back to Folio’s own.`,
+                `${changed} changed shortcuts go back to PaperTidy’s own.`,
                 'Reset All'
               ).then(async (yes) => {
                 if (!yes) return

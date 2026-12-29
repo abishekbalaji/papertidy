@@ -21,8 +21,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -36,7 +36,7 @@ async function menu(id: string): Promise<void> {
 const hits = (needle: string, from = 0, to = 1): Promise<number> =>
   win.evaluate(
     async ([id, n, a, b]) => {
-      const r = await window.__folioTest?.search(id, n, a, b)
+      const r = await window.__papertidyTest?.search(id, n, a, b)
       return r?.ok ? r.value.length : -1
     },
     [doc, needle, from, to] as const
@@ -57,7 +57,7 @@ test(
     await win.getByTestId('ocr-go').click()
     await expect(win.getByText('Text recognized on 2 pages.')).toBeVisible({ timeout: 60_000 })
     await expect(win.getByTestId('no-text-hint')).toHaveCount(0)
-    expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+    expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(true)
 
     // Searchable: each page's words are found on that page.
     expect(await hits('Scanned page one', 0, 1)).toBe(1)
@@ -71,11 +71,11 @@ test(
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Scanned page one')
     await win.getByTestId('find-input').press('Escape')
 
-    // Only Folio's own files were loaded (rule 7).
-    expect(requests.filter((u) => !/^(folio|blob|data):/.test(u))).toEqual([])
+    // Only PaperTidy's own files were loaded (rule 7).
+    expect(requests.filter((u) => !/^(papertidy|blob|data):/.test(u))).toEqual([])
 
     // Undo: the scan has no text again.
-    await win.evaluate((id) => window.__folioTest?.undo(id), doc)
+    await win.evaluate((id) => window.__papertidyTest?.undo(id), doc)
     await expect.poll(() => hits('Scanned page one')).toBe(0)
     await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
   }
@@ -86,13 +86,13 @@ test('Cancel stops recognition and changes nothing', async () => {
   await menu('doc-ocr')
   await win.getByTestId('ocr-pages-all').check()
   // Each page waits 10 s first, so the run is surely still going when Cancel is pressed.
-  await win.evaluate(() => window.__folioTest?.setOcrPageDelay(10_000))
+  await win.evaluate(() => window.__papertidyTest?.setOcrPageDelay(10_000))
   await win.getByTestId('ocr-go').click()
   await expect(win.getByText('Recognize Text: page 1 of 2…')).toBeVisible({ timeout: 30_000 })
   await win.getByRole('button', { name: 'Cancel' }).click()
   await expect(win.getByText('Recognize Text cancelled. Nothing was changed.')).toBeVisible()
   expect(await hits('Scanned page one')).toBe(0)
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(false)
   await expect(win.getByTestId('no-text-hint').first()).toBeVisible()
 })
 
@@ -103,7 +103,7 @@ test('pages that have text are left alone unless Force redo, which replaces anot
   await win.getByTestId('ocr-pages-all').check()
   await win.getByTestId('ocr-go').click()
   await expect(win.getByText('The page already has text. Choose Force redo')).toBeVisible()
-  expect(await win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(false)
+  expect(await win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(false)
 
   await menu('doc-ocr')
   await win.getByTestId('ocr-pages-all').check()
@@ -144,10 +144,10 @@ test('the confidence report opens when a page needs a look, flags it, and goes t
   app = await launchApp()
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
   const bytes = await scanWithBlankPage()
   doc = await win.evaluate(
-    (b) => window.__folioTest?.openNew('scan.pdf', new Uint8Array(b).buffer) ?? Promise.resolve(''),
+    (b) => window.__papertidyTest?.openNew('scan.pdf', new Uint8Array(b).buffer) ?? Promise.resolve(''),
     bytes
   )
   await expect(win.getByTestId('page-indicator')).toHaveText('1 / 3')
@@ -170,7 +170,7 @@ test('the confidence report opens when a page needs a look, flags it, and goes t
 })
 
 test('Preferences: add a language from a .traineddata file, make it the default, recognize with it; bad files are refused', async () => {
-  const dir = makeTempDir('folio-e2e-ocr-lang-')
+  const dir = makeTempDir('papertidy-e2e-ocr-lang-')
   // The English model under another name, so it counts as an added language.
   const good = join(dir, 'engx.traineddata.gz')
   copyFileSync(

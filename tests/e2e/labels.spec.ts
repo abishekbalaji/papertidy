@@ -14,7 +14,7 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
 }
 
 async function menu(id: string): Promise<void> {
@@ -67,7 +67,7 @@ test('edit page labels in ranges; one undo step', async () => {
   await go('A-2')
   await expect(win.getByTestId('page-indicator')).toHaveText('4 / 6')
   expect(
-    await win.evaluate(() => window.__folioTest?.edit(window.__folioTest.activeDoc() ?? '').undoLabel)
+    await win.evaluate(() => window.__papertidyTest?.edit(window.__papertidyTest.activeDoc() ?? '').undoLabel)
   ).toBe('Edit Page Labels')
   // The organizer shows label and number.
   await menu('doc-organize')
@@ -97,8 +97,8 @@ test('labels in the page box’s tooltip and in each bookmark’s page (M16)', a
   await win.getByRole('tab', { name: 'Bookmarks', exact: true }).click()
   // Each bookmark names its page by label: compare with the outline and the labels.
   const expected = await win.evaluate(async () => {
-    const id = window.__folioTest?.activeDoc() ?? ''
-    const r = await window.__folioTest?.outline(id)
+    const id = window.__papertidyTest?.activeDoc() ?? ''
+    const r = await window.__papertidyTest?.outline(id)
     const labels = ['i', 'ii', '1', '2', '3', '4']
     return r?.ok
       ? r.value.map((n) =>

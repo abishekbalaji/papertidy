@@ -74,7 +74,7 @@ export function BatesDialog({
   const onlyThis = files.length === 1 && files[0]?.kind === 'current'
 
   const add = async (): Promise<void> => {
-    const picked = await window.folio.files.choosePdfs('Choose Files to Number', true)
+    const picked = await window.papertidy.files.choosePdfs('Choose Files to Number', true)
     if (picked.length > 0)
       setFiles([...files, ...picked.map((handle) => ({ kind: 'file' as const, handle }))])
   }

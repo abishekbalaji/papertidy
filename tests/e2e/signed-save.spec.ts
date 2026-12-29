@@ -21,7 +21,7 @@ test.afterEach(async () => {
 })
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-e2e-signed-'), fixture(name).file)
+  const path = join(makeTempDir('papertidy-e2e-signed-'), fixture(name).file)
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -31,8 +31,8 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await expect(win.getByTestId('signature-bar')).toBeVisible()
 }
 
@@ -43,8 +43,8 @@ async function menu(id: string): Promise<void> {
 }
 
 const run = (cmd: EditCommand) =>
-  win.evaluate(([id, c]) => window.__folioTest?.run(id, c), [doc, cmd] as const)
-const state = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+  win.evaluate(([id, c]) => window.__papertidyTest?.run(id, c), [doc, cmd] as const)
+const state = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 const note = (y: number): EditCommand => ({
   kind: 'addAnnotations',
@@ -114,7 +114,7 @@ test('rotating a page of a signed file asks first; Cancel changes nothing; the a
 test('an operation that rewrites the file asks first, saying the signatures will stop verifying', async () => {
   await open(copyOf('signed'))
   await stubMessageBox(app, 1)
-  const r = await win.evaluate((id) => window.__folioTest?.clearPage(id, 1), doc)
+  const r = await win.evaluate((id) => window.__papertidyTest?.clearPage(id, 1), doc)
   expect(r?.ok).toBe(false)
   expect((await shownMessages(app))[0]).toContain('rewrites the whole file')
   expect((await state())?.dirty).toBe(false)
@@ -125,14 +125,14 @@ test('Save As of a signed file keeps its bytes; Save a Copy too, and the tab kee
   const original = readFileSync(path)
   await open(path)
   expect((await run(note(100)))?.ok).toBe(true)
-  const copy = join(makeTempDir('folio-e2e-signed-'), 'copy.pdf')
+  const copy = join(makeTempDir('papertidy-e2e-signed-'), 'copy.pdf')
   await stubDialogs(app, { save: copy })
   await menu('file-save-copy')
   await expect.poll(async () => (await verify(copy))[0]?.signed?.integrity ?? null).toBe('intact')
   expect(readFileSync(copy).subarray(0, original.length).equals(original)).toBe(true)
   expect((await state())?.dirty).toBe(true)
 
-  const other = join(makeTempDir('folio-e2e-signed-'), 'renamed.pdf')
+  const other = join(makeTempDir('papertidy-e2e-signed-'), 'renamed.pdf')
   await stubDialogs(app, { save: other })
   await menu('file-save-as')
   await expect(win.getByRole('tab', { name: /renamed\.pdf/ })).toBeVisible()

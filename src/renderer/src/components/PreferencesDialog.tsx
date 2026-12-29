@@ -44,7 +44,7 @@ export function PreferencesDialog({
   const [defaultApp, setDefaultApp] = useState<{ ok: boolean; message: string } | null>(null)
   useEffect(() => {
     let live = true
-    void window.folio.signatures.list().then((l) => {
+    void window.papertidy.signatures.list().then((l) => {
       if (live) setLibrary(l)
     })
     return () => {
@@ -53,7 +53,7 @@ export function PreferencesDialog({
   }, [])
 
   const save = async (): Promise<void> => {
-    await window.folio.settings.update({
+    await window.papertidy.settings.update({
       annotationAuthor: author,
       keepBackupOnSave: keepBackup,
       recoveryIntervalSec: interval,
@@ -137,9 +137,9 @@ export function PreferencesDialog({
                 variant="outline"
                 size="sm"
                 data-testid="pref-default-app"
-                onClick={() => void window.folio.app.makeDefault().then(setDefaultApp)}
+                onClick={() => void window.papertidy.app.makeDefault().then(setDefaultApp)}
               >
-                Make Folio the Default PDF App…
+                Make PaperTidy the Default PDF App…
               </Button>
             </div>
             {defaultApp && (
@@ -224,8 +224,8 @@ export function PreferencesDialog({
             </label>
             {library?.encryptionAvailable === false && (
               <p className="text-xs text-muted-foreground" data-testid="pref-signatures-plain">
-                This system has no keychain Folio can use, so saved signatures are stored unencrypted in
-                Folio’s settings folder.
+                This system has no keychain PaperTidy can use, so saved signatures are stored unencrypted in
+                PaperTidy’s settings folder.
               </p>
             )}
             {library?.locked && (
@@ -239,9 +239,9 @@ export function PreferencesDialog({
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    void window.folio.signatures
+                    void window.papertidy.signatures
                       .clear()
-                      .then(() => window.folio.signatures.list())
+                      .then(() => window.papertidy.signatures.list())
                       .then(setLibrary)
                   }}
                 >
@@ -286,7 +286,7 @@ function OcrSection({
   const [problem, setProblem] = useState<string | null>(null)
   useEffect(() => {
     let live = true
-    void window.folio.ocr
+    void window.papertidy.ocr
       .listModels()
       .catch(() => [])
       .then((list) => {
@@ -300,7 +300,7 @@ function OcrSection({
   const add = async (): Promise<void> => {
     setProblem(null)
     try {
-      const m = await window.folio.ocr.importModel()
+      const m = await window.papertidy.ocr.importModel()
       if (m) reload()
     } catch (err) {
       // Main's message comes wrapped by IPC ("Error invoking remote method …: Error: <message>").
@@ -347,7 +347,7 @@ function OcrSection({
                 size="sm"
                 data-testid={`pref-ocr-remove-${l.code}`}
                 onClick={() => {
-                  void window.folio.ocr.removeModel(l.code).then(() => {
+                  void window.papertidy.ocr.removeModel(l.code).then(() => {
                     onChange(chosen.filter((c) => c !== l.code))
                     reload()
                   })

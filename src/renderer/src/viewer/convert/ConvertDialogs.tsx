@@ -35,7 +35,7 @@ function HtmlDialog({ mode, docs }: { mode: 'file' | 'url'; docs: DocumentContro
           </DialogTitle>
           <DialogDescription>
             {mode === 'url'
-              ? 'Folio loads this page from the internet in a separate, isolated window (its scripts run there) and discards it afterwards.'
+              ? 'PaperTidy loads this page from the internet in a separate, isolated window (its scripts run there) and discards it afterwards.'
               : 'The file is laid out offline: its scripts don’t run, and only files from its own folder are used.'}
           </DialogDescription>
         </DialogHeader>
@@ -151,13 +151,13 @@ function NoOfficeDialog(): React.JSX.Element {
         <DialogHeader>
           <DialogTitle>LibreOffice Is Needed</DialogTitle>
           <DialogDescription>
-            Folio turns Word, Excel, PowerPoint and OpenDocument files into PDFs with LibreOffice, which isn’t
-            installed on this computer.
+            PaperTidy turns Word, Excel, PowerPoint and OpenDocument files into PDFs with LibreOffice, which
+            isn’t installed on this computer.
           </DialogDescription>
         </DialogHeader>
         <p className="text-sm">
-          Install LibreOffice (free, from libreoffice.org), then choose this again. Folio finds it by itself;
-          nothing else is needed.
+          Install LibreOffice (free, from libreoffice.org), then choose this again. PaperTidy finds it by
+          itself; nothing else is needed.
         </p>
         <DialogFooter>
           <Button

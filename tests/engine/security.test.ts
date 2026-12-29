@@ -21,7 +21,7 @@ type Locked = Extract<SecuritySpec, { kind: 'password' }>
 const OPEN: Locked = {
   kind: 'password',
   method: 'aes-256',
-  openPassword: 'folio-open',
+  openPassword: 'papertidy-open',
   permissionsPassword: null,
   permissions: ALL_PERMISSIONS
 }
@@ -61,7 +61,7 @@ describe('changing security (M13)', () => {
     saveForInterop('m13-open-password.pdf', open)
     const e = new Engine(mupdf)
     expect(e.open('a', open)).toMatchObject({ ok: false, error: { code: 'PASSWORD_REQUIRED' } })
-    expect(e.open('b', open, 'folio-open')).toMatchObject({ ok: true, value: { encrypted: true } })
+    expect(e.open('b', open, 'papertidy-open')).toMatchObject({ ok: true, value: { encrypted: true } })
     // Nothing else opens it: not the empty password as user or as owner (MuPDF would leave
     // the owner password empty without one; pypdf found that opening the file).
     expect(openPdf(mupdf, open).authenticatePassword('')).toBe(0)

@@ -18,7 +18,7 @@
  * workers and the CLI share it.
  */
 
-const STACK_EXPORT = 'folio_stack_pointer'
+const STACK_EXPORT = 'papertidy_stack_pointer'
 
 /** What calls throw after a fault; classifyError knows it. */
 export const ENGINE_FAULT = 'The PDF engine stopped after a memory fault'

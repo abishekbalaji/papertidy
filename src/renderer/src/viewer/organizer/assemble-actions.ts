@@ -59,7 +59,7 @@ export async function splitDocument(
   docId: string,
   plan: SplitPlan
 ): Promise<void> {
-  const folder = await window.folio.files.chooseFolder('Split into Folder')
+  const folder = await window.papertidy.files.chooseFolder('Split into Folder')
   if (!folder) return
   const r = await withProgress('Splitting…', async (signal, report) => {
     const now = await host.currentBytes(docId)
@@ -88,7 +88,7 @@ export async function splitDocument(
     return
   }
   const base = baseName(docs, docId)
-  const w = await window.folio.files.writeParts(
+  const w = await window.papertidy.files.writeParts(
     folder.id,
     parts.map((p) => ({ name: `${base}-${p.label}.pdf`, bytes: p.bytes }))
   )

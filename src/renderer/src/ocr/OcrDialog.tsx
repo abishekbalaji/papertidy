@@ -45,7 +45,7 @@ export function useOcrLanguages(refresh = 0): [readonly OcrLanguage[] | null, ()
   const key = `${refresh}|${seq}`
   useEffect(() => {
     let live = true
-    void window.folio.ocr
+    void window.papertidy.ocr
       .listModels()
       .catch(() => [])
       .then((list) => {
@@ -232,7 +232,7 @@ function OcrDialog({
           {check(
             'force',
             'Force redo',
-            'Also recognize pages that have text: invisible text layers (from Folio or another program) are replaced. Visible text stays.'
+            'Also recognize pages that have text: invisible text layers (from PaperTidy or another program) are replaced. Visible text stays.'
           )}
         </fieldset>
         {problem && (

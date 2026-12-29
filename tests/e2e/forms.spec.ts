@@ -17,8 +17,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   await expect(win.getByTestId('form-field').first()).toBeVisible()
 }
 
@@ -30,13 +30,13 @@ const editor = () => win.getByTestId('field-editor')
 const value = (name: string, what: 'value' | 'values' | 'checked' = 'value', nth = 0, page = 0) =>
   win.evaluate(
     async ([id, n, w, i, p]) => {
-      const r = await window.__folioTest?.pageFields(id, p)
+      const r = await window.__papertidyTest?.pageFields(id, p)
       const f = r?.ok ? r.value.filter((x) => x.name === n)[i] : undefined
       return f ? f[w] : null
     },
     [doc, name, what, nth, page] as const
   )
-const undoLabel = () => win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)
+const undoLabel = () => win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)
 
 test('type into a text field; Enter commits as one undo step; Esc cancels', async () => {
   await open('forms')
@@ -156,7 +156,7 @@ test('the form bar: scripts never run, highlight toggle, XFA notices', async () 
 
   app = await launchApp({ args: [fixture('xfaPure').path] })
   win = await app.firstWindow()
-  await expect(win.getByTestId('form-bar-xfa')).toContainText('uses XFA, which Folio can’t show or fill')
+  await expect(win.getByTestId('form-bar-xfa')).toContainText('uses XFA, which PaperTidy can’t show or fill')
 })
 
 test('typing straight on in the next field survives the page re-rendering with the last value', async () => {
@@ -201,7 +201,7 @@ test('Flatten Form Fields: the fields become part of the page; Ctrl+Z restores t
 })
 
 test('export form data as FDF, XFDF or JSON; import it into another copy as one undo step', async () => {
-  const dir = makeTempDir('folio-formdata-')
+  const dir = makeTempDir('papertidy-formdata-')
   await open('forms')
   await field('name').click()
   await win.keyboard.type('Grace Hopper')

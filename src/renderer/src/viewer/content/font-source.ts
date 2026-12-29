@@ -53,7 +53,7 @@ export function fontBytes(ref: FontRef): Promise<Uint8Array | undefined> {
     p =
       ref.kind === 'bundled'
         ? fetch(BUNDLED[ref.id]).then(async (r) => new Uint8Array(await r.arrayBuffer()))
-        : window.folio.fonts.read(ref.path).then((b) => new Uint8Array(b))
+        : window.papertidy.fonts.read(ref.path).then((b) => new Uint8Array(b))
     p.catch(() => bytesCache.delete(key))
     bytesCache.set(key, p)
     while (bytesCache.size > MAX_CACHED) {
@@ -76,7 +76,7 @@ export const useFontFamilies = create<{ readonly system: readonly FontFamily[] |
 let loading: Promise<void> | null = null
 
 export function loadSystemFonts(): Promise<void> {
-  loading ??= window.folio.fonts
+  loading ??= window.papertidy.fonts
     .system()
     .then((faces) => {
       useFontFamilies.setState({ system: systemFamilies(faces) })

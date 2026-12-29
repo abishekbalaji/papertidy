@@ -26,11 +26,11 @@ async function open(): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 test('this document alone: numbered in place, one undo step', async () => {
   await open()
@@ -40,7 +40,7 @@ test('this document alone: numbered in place, one undo step', async () => {
   await win.getByTestId('bates-save').click()
   await expect.poll(async () => (await edit())?.undoLabel).toBe('Add Bates Numbers')
   const hits = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.search(id, 'ACME000002', 1, 2)
+    const r = await window.__papertidyTest?.search(id, 'ACME000002', 1, 2)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(hits).toBe(1)
@@ -55,7 +55,7 @@ test('a set of files: numbered copies in a folder, counting on; the open documen
   await win.getByTestId('bates-prefix').fill('CASE-')
   await win.getByTestId('bates-start').fill('100')
   await win.getByTestId('bates-digits').fill('4')
-  const dir = makeTempDir('folio-bates-')
+  const dir = makeTempDir('papertidy-bates-')
   await stubDialogs(app, { open: [dir] })
   await win.getByTestId('bates-save').click()
   await expect.poll(() => readdirSync(dir).sort()).toEqual(['outline-bates.pdf', 'simple-bates.pdf'])

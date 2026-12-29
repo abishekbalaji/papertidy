@@ -3,7 +3,7 @@ import { wordsFromBlocks, type OcrWord } from '@shared/ocr'
 
 /**
  * Tesseract in the renderer (M11): a pool of Web Workers, each with the
- * chosen languages, loaded from Folio's own files (out/renderer/tesseract,
+ * chosen languages, loaded from PaperTidy's own files (out/renderer/tesseract,
  * never a CDN; rule 7). Workers are separate threads, so recognition never
  * blocks the UI; terminate() stops them at once (Cancel).
  */
@@ -14,7 +14,7 @@ export interface Recognized {
   readonly words: OcrWord[]
   readonly confidence: number
   readonly text: string
-  /** Tesseract's text-only PDF of the page (Folio takes its glyphless font from it). */
+  /** Tesseract's text-only PDF of the page (PaperTidy takes its glyphless font from it). */
   readonly pdf: Uint8Array
   /** The small turn Tesseract straightened the image by (deskew), radians. */
   readonly skew: number

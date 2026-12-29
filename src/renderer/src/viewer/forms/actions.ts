@@ -51,7 +51,7 @@ export async function exportFormData(host: EngineHost, docId: string, fileName: 
     return
   }
   const base = fileName.replace(/\.pdf$/i, '')
-  const target = await window.folio.files.chooseTextPath(`${base}.fdf`, 'formdata')
+  const target = await window.papertidy.files.chooseTextPath(`${base}.fdf`, 'formdata')
   if (!target) return
   const ext = target.name.toLowerCase().split('.').pop()
   const text =
@@ -60,7 +60,7 @@ export async function exportFormData(host: EngineHost, docId: string, fileName: 
       : ext === 'xfdf' || ext === 'xml'
         ? toXfdf(values.value, fileName)
         : toFdf(values.value, fileName)
-  const w = await window.folio.files.writeTextTo(target.id, text)
+  const w = await window.papertidy.files.writeTextTo(target.id, text)
   if (!w.ok) toast.error('Couldn\u2019t export the form data', { description: w.message })
   else
     toast.success(
@@ -70,7 +70,7 @@ export async function exportFormData(host: EngineHost, docId: string, fileName: 
 
 /** File > Import Form Data: values from FDF, XFDF or JSON by field name, as one undo step. */
 export async function importFormData(host: EngineHost, commands: CommandBus, docId: string): Promise<void> {
-  const file = await window.folio.files.openFormData()
+  const file = await window.papertidy.files.openFormData()
   if (!file) return
   if ('error' in file) {
     toast.error('Couldn\u2019t import the form data', { description: file.error })
@@ -81,7 +81,7 @@ export async function importFormData(host: EngineHost, commands: CommandBus, doc
     entries = readFormData(file.name, new Uint8Array(file.bytes))
   } catch (err) {
     toast.error('Couldn\u2019t import the form data', {
-      description: err instanceof FormDataError ? err.message : 'Folio couldn\u2019t read this file.'
+      description: err instanceof FormDataError ? err.message : 'PaperTidy couldn\u2019t read this file.'
     })
     return
   }

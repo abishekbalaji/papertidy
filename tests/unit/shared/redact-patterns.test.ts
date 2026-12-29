@@ -46,9 +46,9 @@ describe('Search & Redact presets', () => {
   })
 
   it('web addresses, without trailing punctuation', () => {
-    expect(find('url', 'See https://example.com/a?b=1. Or www.folio.app, then (http://x.org).')).toEqual([
+    expect(find('url', 'See https://example.com/a?b=1. Or www.papertidy.app, then (http://x.org).')).toEqual([
       'https://example.com/a?b=1',
-      'www.folio.app',
+      'www.papertidy.app',
       'http://x.org'
     ])
   })

@@ -16,7 +16,7 @@ import { changesAfter } from './revisions'
  * Signature fields and their verification (M9, D-007). Verification runs
  * in the view worker with pkijs over WebCrypto, on the bytes the document
  * was opened from (unsaved edits aren't signed). Trust roots come from
- * main (Node's copy of the Mozilla list): Folio never goes online, so
+ * main (Node's copy of the Mozilla list): PaperTidy never goes online, so
  * there is no revocation check.
  */
 
@@ -32,7 +32,10 @@ let engineReady = false
 function ensureCryptoEngine(): void {
   if (engineReady) return
   // pkijs types `crypto` as the DOM's Crypto, which the Node lib doesn't declare; it's the same object.
-  pkijs.setEngine('folio', new pkijs.CryptoEngine({ name: 'folio', crypto: globalThis.crypto as never }))
+  pkijs.setEngine(
+    'papertidy',
+    new pkijs.CryptoEngine({ name: 'papertidy', crypto: globalThis.crypto as never })
+  )
   engineReady = true
 }
 
@@ -255,7 +258,7 @@ async function verifyOne(
     return {
       info: broken(
         withRange,
-        `Its format (${base.subFilter || 'none'}) isn’t one Folio checks.`,
+        `Its format (${base.subFilter || 'none'}) isn’t one PaperTidy checks.`,
         'unsupported'
       ),
       end

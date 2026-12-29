@@ -5,11 +5,11 @@ import { fixture } from '../support/fixtures'
 import { launchApp, makeTempDir, stubDialogs } from './launch'
 
 // M19 performance pass: startup, open, scroll and search on the 1500-page
-// and huge-image fixtures. Run with FOLIO_PERF=1 (timings depend on the
+// and huge-image fixtures. Run with PAPERTIDY_PERF=1 (timings depend on the
 // machine, so it is not part of the normal suite). Writes perf-results.json
 // beside the test results and checks the budgets in DECISIONS D-042.
 
-test.skip(process.env['FOLIO_PERF'] !== '1', 'set FOLIO_PERF=1 to measure')
+test.skip(process.env['PAPERTIDY_PERF'] !== '1', 'set PAPERTIDY_PERF=1 to measure')
 
 const BUDGET = {
   startupMs: 1500,
@@ -51,20 +51,20 @@ async function openTimed(name: string): Promise<{ ms: number; doc: string }> {
   await win.getByRole('button', { name: 'Open PDF…' }).click()
   await win.waitForFunction(
     () => {
-      const id = window.__folioTest?.activeDoc()
-      const v = id ? window.__folioTest?.viewer(id) : undefined
+      const id = window.__papertidyTest?.activeDoc()
+      const v = id ? window.__papertidyTest?.viewer(id) : undefined
       return v != null && v.cache.entries > 0
     },
     undefined,
     { polling: 'raf', timeout: 30_000 }
   )
   const ms = (await win.evaluate(() => performance.now())) - t0
-  return { ms, doc: (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? '' }
+  return { ms, doc: (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? '' }
 }
 
 test('startup, and opening the 1500-page file', async () => {
   const t = Date.now()
-  app = await launchApp({ userDataDir: makeTempDir('folio-perf-') })
+  app = await launchApp({ userDataDir: makeTempDir('papertidy-perf-') })
   win = await app.firstWindow()
   await expect(win.getByTestId('welcome')).toBeVisible()
   results['startupMs'] = Date.now() - t
@@ -81,7 +81,7 @@ test('startup, and opening the 1500-page file', async () => {
 
 test('scrolling the 1500-page file end to end keeps the main thread free', async () => {
   test.setTimeout(120_000)
-  app = await launchApp({ userDataDir: makeTempDir('folio-perf-') })
+  app = await launchApp({ userDataDir: makeTempDir('papertidy-perf-') })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('welcome')).toBeVisible()
@@ -104,7 +104,7 @@ test('scrolling the 1500-page file end to end keeps the main thread free', async
     return gaps
   })
   // Then wait for the last page to be drawn.
-  await win.waitForFunction((id) => (window.__folioTest?.viewer(id)?.page ?? 0) >= 1499, doc)
+  await win.waitForFunction((id) => (window.__papertidyTest?.viewer(id)?.page ?? 0) >= 1499, doc)
   const sorted = [...frames].sort((a, b) => a - b)
   results['scrollFrameP50Ms'] = Math.round(sorted[Math.floor(sorted.length / 2)] ?? 0)
   results['scrollFrameP95Ms'] = Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0)
@@ -117,7 +117,7 @@ test('scrolling the 1500-page file end to end keeps the main thread free', async
 
 test('searching all 1500 pages', async () => {
   test.setTimeout(120_000)
-  app = await launchApp({ userDataDir: makeTempDir('folio-perf-') })
+  app = await launchApp({ userDataDir: makeTempDir('papertidy-perf-') })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('welcome')).toBeVisible()
@@ -137,14 +137,14 @@ test('searching all 1500 pages', async () => {
 
 test('opening and scrolling the huge-image file', async () => {
   test.setTimeout(120_000)
-  app = await launchApp({ userDataDir: makeTempDir('folio-perf-') })
+  app = await launchApp({ userDataDir: makeTempDir('papertidy-perf-') })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1300, height: 900 })
   await expect(win.getByTestId('welcome')).toBeVisible()
   await watchLongTasks()
   const { ms, doc } = await openTimed('hugeImages')
   results['hugeFirstPageMs'] = Math.round(ms)
-  const pages = (await win.evaluate((id) => window.__folioTest?.viewer(id)?.pageBoxes.length, doc)) ?? 1
+  const pages = (await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.pageBoxes.length, doc)) ?? 1
   await win.evaluate(async () => {
     const el = document.querySelector<HTMLElement>('[data-testid="viewer-scroll"]')
     if (!el) return
@@ -153,7 +153,7 @@ test('opening and scrolling the huge-image file', async () => {
       await new Promise((r) => requestAnimationFrame(r))
     }
   })
-  await win.waitForFunction(([id, last]) => (window.__folioTest?.viewer(id)?.page ?? 0) >= last, [
+  await win.waitForFunction(([id, last]) => (window.__papertidyTest?.viewer(id)?.page ?? 0) >= last, [
     doc,
     pages - 1
   ] as const)

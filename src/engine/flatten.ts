@@ -17,12 +17,12 @@ function entries(arr: Mupdf.PDFObject): Mupdf.PDFObject[] {
 
 /**
  * What to flatten: everything (null), chosen annotations on one page, or
- * Folio's signature stamps (M7, flatten on save).
+ * PaperTidy's signature stamps (M7, flatten on save).
  */
 export type FlattenSelection =
   { readonly page: number; readonly ids: readonly number[] } | { readonly signatures: true } | null
 
-/** How many of Folio's signatures the document has, without loading pages. */
+/** How many of PaperTidy's signatures the document has, without loading pages. */
 export function countSignatures(doc: Mupdf.PDFDocument): number {
   let n = 0
   for (let p = 0; p < doc.countPages(); p++)

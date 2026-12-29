@@ -13,7 +13,7 @@ export function flattenSignaturesOnSave(): boolean {
   return useSettings.getState().settings?.flattenSignaturesOnSave ?? true
 }
 
-/** Author for new annotations: the setting, else "Folio user". */
+/** Author for new annotations: the setting, else "PaperTidy user". */
 export function annotationAuthor(): string {
-  return useSettings.getState().settings?.annotationAuthor || 'Folio user'
+  return useSettings.getState().settings?.annotationAuthor || 'PaperTidy user'
 }

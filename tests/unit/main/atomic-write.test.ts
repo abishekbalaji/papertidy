@@ -9,7 +9,7 @@ let dir: string
 const bytes = (s: string): Uint8Array => new TextEncoder().encode(s)
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'folio-atomic-'))
+  dir = mkdtempSync(join(tmpdir(), 'papertidy-atomic-'))
 })
 
 const realOps: AtomicFs = {

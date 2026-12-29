@@ -111,7 +111,7 @@ export function pasteAnnotations(
 ): number[] {
   const M = mupdfModule()
   const source = M.Document.openDocument(bytes, 'application/pdf').asPDF()
-  if (!source) throw new Error('Not a Folio annotation copy')
+  if (!source) throw new Error('Not a PaperTidy annotation copy')
   try {
     const sourcePage = source.findPage(0)
     const items = sourcePage.get('Annots')

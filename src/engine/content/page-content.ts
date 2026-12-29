@@ -165,7 +165,7 @@ export interface ImagePlacement {
   readonly ref: Mupdf.PDFObject | null
   /** Where the unit square goes, in PDF user space. */
   readonly ctm: Matrix
-  /** In the page's own content (so Folio can move, delete or replace it), not inside a form. */
+  /** In the page's own content (so PaperTidy can move, delete or replace it), not inside a form. */
   readonly editable: boolean
   readonly marked: readonly MarkedContent[]
 }

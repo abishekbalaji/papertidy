@@ -90,9 +90,9 @@ test('runs a menu action and a comment tool on the open document', async () => {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  const docId = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
-  const box = () => win.evaluate((id) => window.__folioTest?.viewer(id)?.pageBoxes[0], docId)
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  const docId = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
+  const box = () => win.evaluate((id) => window.__papertidyTest?.viewer(id)?.pageBoxes[0], docId)
   const before = await box()
   expect(before && before.width < before.height).toBe(true)
 

@@ -57,7 +57,7 @@
 | signedChanged | signed-changed.pdf | signed.pdf with page 1's content replaced in a later update: intact, content changed (M9) |
 | signedTwice | signed-twice.pdf | Two signatures in two revisions (M9) |
 
-Signed fixtures use Folio's own signing code, with keys made fresh on each generation. Nothing secret is committed.
+Signed fixtures use PaperTidy's own signing code, with keys made fresh on each generation. Nothing secret is committed.
 
 ## Digital IDs (`identities/`, committed)
 
@@ -67,7 +67,7 @@ Made with OpenSSL 3.2.4 for M9; they are test keys only. Passphrase `folio-test`
 |---|---|---|
 | openssl-modern.p12 | RSA-2048, self-signed (OpenSSL Modern Test), OpenSSL 3 defaults (AES-256-CBC, PBKDF2, SHA-256 MAC) | `openssl req -x509 -newkey rsa:2048 …` then `openssl pkcs12 -export` |
 | openssl-legacy.p12 | The same key and certificate, legacy encryption (3DES, RC2) | `openssl pkcs12 -export -legacy` |
-| openssl-ec.p12 | P-256 elliptic-curve key (Folio refuses it: RSA only) | `openssl ecparam -name prime256v1 -genkey` … `pkcs12 -export` |
+| openssl-ec.p12 | P-256 elliptic-curve key (PaperTidy refuses it: RSA only) | `openssl ecparam -name prime256v1 -genkey` … `pkcs12 -export` |
 | openssl-cert-only.p12 | The RSA certificate with no private key | `openssl pkcs12 -export -nokeys` |
 
 ## Manual (`manual/`, committed, each with source and license)
@@ -83,7 +83,7 @@ Still needed. MuPDF's WASM build has no CJK or RTL fonts, so these can't be gene
 
 ## Committed images (`images/`)
 
-Tiny samples in formats MuPDF reads but can't write, and WebP (which Chromium decodes for Folio), each 80 × 40, white with a red block top-left. Made with Pillow 12.2 by Folio's developer for these tests (M14); no third-party content.
+Tiny samples in formats MuPDF reads but can't write, and WebP (which Chromium decodes for PaperTidy), each 80 × 40, white with a red block top-left. Made with Pillow 12.2 by PaperTidy's developer for these tests (M14); no third-party content.
 
 | File | Format |
 |---|---|

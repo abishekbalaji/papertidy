@@ -18,7 +18,7 @@ test.afterEach(async () => {
 const stamp: Action = { id: 'stamp', name: 'Stamp', steps: [newStep('watermark')] }
 
 async function start(): Promise<void> {
-  const userData = makeTempDir('folio-e2e-watch-')
+  const userData = makeTempDir('papertidy-e2e-watch-')
   writeFileSync(join(userData, 'actions.json'), JSON.stringify({ version: 1, actions: [stamp] }))
   app = await launchApp({ userDataDir: userData })
   win = await app.firstWindow()
@@ -42,8 +42,8 @@ async function folders(watched: string, output: string): Promise<void> {
 test('new files run through the Action; a damaged one is logged; Stop stops', async () => {
   test.setTimeout(60_000)
   await start()
-  const watched = makeTempDir('folio-e2e-watch-in-')
-  const output = makeTempDir('folio-e2e-watch-out-')
+  const watched = makeTempDir('papertidy-e2e-watch-in-')
+  const output = makeTempDir('papertidy-e2e-watch-out-')
   copyFileSync(fixture('simple').path, join(watched, 'already.pdf'))
   await folders(watched, output)
   const dlg = win.getByTestId('watch-dialog')
@@ -58,8 +58,8 @@ test('new files run through the Action; a damaged one is logged; Stop stops', as
   await expect(dlg.locator('[data-testid="watch-line"][data-ok="false"]')).toContainText('bad.pdf')
 
   const written = readdirSync(output).sort()
-  expect(written).toEqual(['folio-watch-log.txt', 'new-Stamp.pdf'])
-  const log = readFileSync(join(output, 'folio-watch-log.txt'), 'utf8')
+  expect(written).toEqual(['new-Stamp.pdf', 'papertidy-watch-log.txt'])
+  const log = readFileSync(join(output, 'papertidy-watch-log.txt'), 'utf8')
   expect(log).toMatch(/OK .*new\.pdf → new-Stamp\.pdf/)
   expect(log).toMatch(/FAILED .*bad\.pdf/)
   // The watched files are untouched (rule 1).
@@ -83,7 +83,7 @@ test('new files run through the Action; a damaged one is logged; Stop stops', as
 
 test('the output folder can’t be the watched folder', async () => {
   await start()
-  const watched = makeTempDir('folio-e2e-watch-in-')
+  const watched = makeTempDir('papertidy-e2e-watch-in-')
   await folders(watched, watched)
   await win.getByTestId('watch-dialog').getByTestId('watch-start').click()
   await expect(win.getByText('The output folder can’t be the watched folder.')).toBeVisible()

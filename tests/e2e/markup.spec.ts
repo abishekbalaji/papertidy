@@ -17,12 +17,12 @@ async function open(path: string, args: string[] = []): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 function copyOf(name: string): string {
-  const path = join(makeTempDir('folio-markup-'), 'doc.pdf')
+  const path = join(makeTempDir('papertidy-markup-'), 'doc.pdf')
   copyFileSync(fixture(name).path, path)
   return path
 }
@@ -39,7 +39,8 @@ async function menu(id: string): Promise<void> {
 async function at(page: number, line: number, char: number, edge: 'start' | 'center' | 'end' = 'center') {
   const get = () =>
     win.evaluate(
-      ({ doc, page, line, char, edge }) => window.__folioTest?.charPoint(doc, page, line, char, edge) ?? null,
+      ({ doc, page, line, char, edge }) =>
+        window.__papertidyTest?.charPoint(doc, page, line, char, edge) ?? null,
       { doc, page, line, char, edge }
     )
   await expect.poll(async () => (await get()) !== null).toBe(true)
@@ -59,17 +60,17 @@ async function drag(from: { x: number; y: number }, to: { x: number; y: number }
 const annots = (page = 0) =>
   win.evaluate(
     async ({ id, page }) => {
-      const r = await window.__folioTest?.pageAnnotations(id, page)
+      const r = await window.__papertidyTest?.pageAnnotations(id, page)
       return r?.ok ? r.value : []
     },
     { id: doc, page }
   )
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
 test('select text, then Highlight: one highlight in yellow with the author, selected, undoable; it survives save', async () => {
   const path = copyOf('simple')
   await open(path)
-  await win.evaluate(() => window.folio.settings.update({ annotationAuthor: 'E2E Tester' }))
+  await win.evaluate(() => window.papertidy.settings.update({ annotationAuthor: 'E2E Tester' }))
   await openCommentToolbar(app, win, doc)
 
   // "Hello Folio": line 0, characters 0..10.
@@ -87,7 +88,7 @@ test('select text, then Highlight: one highlight in yellow with the author, sele
   const box = await win.locator(`[data-testid="annot"][data-annot-id="${hl?.id}"]`).boundingBox()
   expect(box && h.x > box.x && o.x < box.x + box.width).toBe(true)
   await expect(win.getByTestId('selection-overlay')).toHaveCount(0)
-  expect((await win.evaluate(() => window.__folioTest?.annotSelection().ids))?.[0]).toBe(hl?.id)
+  expect((await win.evaluate(() => window.__papertidyTest?.annotSelection().ids))?.[0]).toBe(hl?.id)
   // The tool stays Select (Acrobat: marking up a selection doesn't change tools).
   await expect(win.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true')
   expect(await edit()).toMatchObject({ undoLabel: 'Add Highlight', dirty: true })

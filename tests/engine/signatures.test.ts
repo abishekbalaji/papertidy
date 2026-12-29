@@ -83,7 +83,7 @@ function saved(e: Engine): Uint8Array {
 }
 
 describe('signatures on the page (M7)', () => {
-  it('places a drawn signature where asked, at the asked width; it is a stamp Folio can move, resize and turn but not restyle', () => {
+  it('places a drawn signature where asked, at the asked width; it is a stamp PaperTidy can move, resize and turn but not restyle', () => {
     const e = new Engine(mupdf)
     expectOk(e.open('d', fixture('simple').bytes()))
     const [id] = expectOk(e.apply('d', sign(0, zigzag, [300, 500], 150))).created ?? []

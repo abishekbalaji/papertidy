@@ -16,7 +16,7 @@ async function launch(files: string[] = []): Promise<void> {
   app = await launchApp({ args: files })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
-  await win.waitForFunction(() => window.__folioTest !== undefined)
+  await win.waitForFunction(() => window.__papertidyTest !== undefined)
   if (files.length > 0) await expect(win.getByTestId('page-indicator')).toBeVisible()
 }
 
@@ -32,7 +32,7 @@ const entries = () => dialog().getByTestId('merge-entry')
 /** The active document's pages as text snippets: "O4" for "Organizer page 4", "S1"/"S2" for simple's pages. */
 const pages = () =>
   win.evaluate(async () => {
-    const t = window.__folioTest
+    const t = window.__papertidyTest
     const id = t?.activeDoc() ?? ''
     const sizes = await t?.pageSizes(id)
     const n = sizes?.ok ? sizes.value.length : 0
@@ -122,9 +122,9 @@ test('the current document can be added, with its unsaved changes', async () => 
 })
 
 test('images and Office documents join a merge as pages (M21)', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'folio-e2e-merge-'))
+  const dir = mkdtempSync(join(tmpdir(), 'papertidy-e2e-merge-'))
   writeFileSync(join(dir, 'report.docx'), 'not really Word')
-  app = await launchApp({ env: { FOLIO_SOFFICE: join(__dirname, '../fixtures/fake-soffice.cjs') } })
+  app = await launchApp({ env: { PAPERTIDY_SOFFICE: join(__dirname, '../fixtures/fake-soffice.cjs') } })
   win = await app.firstWindow()
   await expect(win.getByTestId('welcome')).toBeVisible()
   await menu('file-merge')
@@ -142,7 +142,7 @@ test('images and Office documents join a merge as pages (M21)', async () => {
   await expect(win.getByTestId('tab')).toHaveText(/Merged\.pdf/)
   const count = async (): Promise<number> =>
     win.evaluate(async () => {
-      const t = window.__folioTest
+      const t = window.__papertidyTest
       const r = await t?.pageSizes(t.activeDoc() ?? '')
       return r?.ok ? r.value.length : 0
     })

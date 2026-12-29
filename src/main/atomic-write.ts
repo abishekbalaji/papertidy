@@ -42,7 +42,7 @@ export async function writeFileAtomic(
   fs: AtomicFs = realFs
 ): Promise<AtomicWriteResult> {
   const dir = dirname(target)
-  const temp = join(dir, `.${basename(target)}.${randomBytes(6).toString('hex')}.folio-tmp`)
+  const temp = join(dir, `.${basename(target)}.${randomBytes(6).toString('hex')}.papertidy-tmp`)
 
   const existingMode = await fs.stat(target).then(
     (s) => s.mode,

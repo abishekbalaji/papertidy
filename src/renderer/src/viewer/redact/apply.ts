@@ -5,7 +5,7 @@ import type { EngineHost } from '../../engine-host/engine-host'
 import type { CommandBus } from '../../state/commands'
 import type { DocumentController } from '../../state/documents'
 
-/** The labels of Folio's redaction operations: a document they produced saves as a redacted file. */
+/** The labels of PaperTidy's redaction operations: a document they produced saves as a redacted file. */
 export const REDACT_LABEL = 'Apply Redactions'
 export const SANITIZE_LABEL = 'Sanitize Document'
 

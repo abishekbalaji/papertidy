@@ -83,7 +83,7 @@ export const MAX_IMAGE_BASE64 = 14_000_000
 
 const HELVETICA: TextLook = { font: { kind: 'standard', name: 'Helvetica' }, size: 12, color: [0, 0, 0] }
 
-/** A new step of a kind, with Folio's defaults. */
+/** A new step of a kind, with PaperTidy's defaults. */
 export function newStep(kind: StepKind): ActionStep {
   switch (kind) {
     case 'ocr':
@@ -218,7 +218,7 @@ function permissions(v: unknown): Permissions | null {
   }
 }
 
-/** A step as Folio can run it, or null when anything in it is off. */
+/** A step as PaperTidy can run it, or null when anything in it is off. */
 export function sanitizeStep(v: unknown): ActionStep | null {
   const s = obj(v)
   if (!s) return null
@@ -323,7 +323,7 @@ export function sanitizeStep(v: unknown): ActionStep | null {
   }
 }
 
-/** An Action as Folio can run it, or null. */
+/** An Action as PaperTidy can run it, or null. */
 export function sanitizeAction(v: unknown): Action | null {
   const a = obj(v)
   const id = str(a?.id, 100)
@@ -398,13 +398,13 @@ export function outputName(
 
 // --- Action files (export from the app, run from the CLI) -------------------
 
-export const ACTION_FILE_EXTENSION = '.folio-action.json'
+export const ACTION_FILE_EXTENSION = '.papertidy-action.json'
 
 export function actionFileText(a: Action): string {
-  return `${JSON.stringify({ format: 'folio-action', version: 1, action: a }, null, 2)}\n`
+  return `${JSON.stringify({ format: 'papertidy-action', version: 1, action: a }, null, 2)}\n`
 }
 
-/** An Action from a file's text (Folio's export, or a bare Action), or null. */
+/** An Action from a file's text (PaperTidy's export, or a bare Action), or null. */
 export function readActionFile(text: string): Action | null {
   let v: unknown
   try {
@@ -413,5 +413,6 @@ export function readActionFile(text: string): Action | null {
     return null
   }
   const o = obj(v)
-  return sanitizeAction(o?.format === 'folio-action' ? o.action : v)
+  // 'folio-action': exported before the app was renamed (D-049).
+  return sanitizeAction(o?.format === 'papertidy-action' || o?.format === 'folio-action' ? o.action : v)
 }

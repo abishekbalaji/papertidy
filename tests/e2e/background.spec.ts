@@ -26,13 +26,13 @@ async function open(path: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
-const edit = () => win.evaluate((id) => window.__folioTest?.edit(id), doc)
+const edit = () => win.evaluate((id) => window.__papertidyTest?.edit(id), doc)
 
-/** Pages of a saved file that carry a Folio background. */
+/** Pages of a saved file that carry a PaperTidy background. */
 async function backgroundPages(path: string): Promise<number[]> {
   const mupdf = await loadMupdf()
   mupdf.setLog(null)
@@ -51,7 +51,7 @@ async function backgroundPages(path: string): Promise<number[]> {
 }
 
 test('a colour background on every page, then a picture on page 2 only, then removed', async () => {
-  const path = join(makeTempDir('folio-bg-'), 'doc.pdf')
+  const path = join(makeTempDir('papertidy-bg-'), 'doc.pdf')
   copyFileSync(fixture('simple').path, path)
   await open(path)
   await menu('doc-add-background')
@@ -67,7 +67,7 @@ test('a colour background on every page, then a picture on page 2 only, then rem
   const mupdf = await loadMupdf()
   const pm = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 20, 10], false)
   pm.clear(200)
-  const png = join(makeTempDir('folio-bgimg-'), 'paper.png')
+  const png = join(makeTempDir('papertidy-bgimg-'), 'paper.png')
   writeFileSync(png, pm.asPNG())
   await menu('doc-add-background')
   await win.getByTestId('bg-kind-image').check()

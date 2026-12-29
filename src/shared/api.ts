@@ -32,10 +32,10 @@ import type {
   SignatureSource
 } from './signatures'
 
-/** Shape of `window.folio`, exposed by the preload script. */
-export interface FolioApi {
+/** Shape of `window.papertidy`, exposed by the preload script. */
+export interface PaperTidyApi {
   readonly platform: string
-  /** True only when launched with --folio-test-hooks (E2E). */
+  /** True only when launched with --papertidy-test-hooks (E2E). */
   readonly testHooks: boolean
   readonly files: {
     /** M21: PDFs, images and Office documents to merge. */
@@ -97,7 +97,7 @@ export interface FolioApi {
     writeText(text: string): Promise<undefined>
   }
   readonly shell: {
-    /** Opens an http(s)/mailto URL outside Folio. Main re-validates it. */
+    /** Opens an http(s)/mailto URL outside PaperTidy. Main re-validates it. */
     openExternal(url: string): Promise<boolean>
   }
   readonly recent: {
@@ -188,7 +188,7 @@ export interface FolioApi {
       bytes: ArrayBuffer,
       replace: boolean
     ): Promise<IpcContract['batch:write']['result']>
-    /** folio-batch-log.txt, or folio-watch-log.txt for `watch`. */
+    /** papertidy-batch-log.txt, or papertidy-watch-log.txt for `watch`. */
     writeLog(folderId: string, text: string, which?: 'batch' | 'watch'): Promise<undefined>
     openFolder(folderId: string): Promise<undefined>
   }

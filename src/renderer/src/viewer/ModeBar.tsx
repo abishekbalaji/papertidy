@@ -29,7 +29,7 @@ const ICONS: Readonly<Record<ToolMode, LucideIcon>> = {
 
 /** Runs an application menu item, as the palette does: one list of actions. */
 const run = (id: string): void => {
-  void window.folio.menu.run(`id:${id}`)
+  void window.papertidy.menu.run(`id:${id}`)
 }
 
 /**

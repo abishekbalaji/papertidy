@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { MAX_STAMP_BYTES, StampStore, imageType } from '../../../src/main/stamp-store'
 
-const dir = () => join(mkdtempSync(join(tmpdir(), 'folio-stamps-')), 'stamps')
+const dir = () => join(mkdtempSync(join(tmpdir(), 'papertidy-stamps-')), 'stamps')
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])
 

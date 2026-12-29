@@ -1,8 +1,8 @@
-# Folio Roadmap
+# PaperTidy Roadmap
 
 Modules are ordered by dependency and usefulness.
 - After **Phase 1** you have a solid reader.
-- After **Phase 2** Folio replaces most everyday Acrobat use.
+- After **Phase 2** PaperTidy replaces most everyday Acrobat use.
 - **Phase 3** adds the power tools.
 - **Phase 4** is polish and shipping.
 
@@ -140,7 +140,7 @@ Every module follows the workflow in the project guide:
 
 **Acceptance**
 - A test command (e.g. rotate page) undoes and redoes correctly.
-- Saved output reopens in Folio and passes the interop check.
+- Saved output reopens in PaperTidy and passes the interop check.
 - Killing the app mid-edit leads to a restore offer on relaunch.
 
 ---
@@ -167,8 +167,8 @@ Every module follows the workflow in the project guide:
 - [x] Default author name in settings
 
 **Acceptance**
-- Annotations made in Folio pass the interop check.
-- Annotations made in Acrobat/Preview display in Folio.
+- Annotations made in PaperTidy pass the interop check.
+- Annotations made in Acrobat/Preview display in PaperTidy.
 - Everything is undoable and survives save/reopen.
 
 ---
@@ -262,7 +262,7 @@ Every module follows the workflow in the project guide:
 - [x] Add, edit and remove links (to a page or a URL)
 
 **Page decorations**
-- [x] Watermark: text or image, with opacity, rotation, position, page range, and behind/above content. Tagged (optional content/artifact) so Folio can later remove its own watermarks.
+- [x] Watermark: text or image, with opacity, rotation, position, page range, and behind/above content. Tagged (optional content/artifact) so PaperTidy can later remove its own watermarks.
 - [x] Header/footer: left/center/right templates with tokens `{page}`, `{total}`, `{date}`, `{filename}`; margins; page ranges
 - [x] Page numbers (preset of header/footer)
 - [x] Bates numbering: prefix, start number, digits; across a set of files
@@ -271,7 +271,7 @@ Every module follows the workflow in the project guide:
 **Acceptance**
 - Added content passes the interop check.
 - Added text is selectable and searchable.
-- Folio watermarks are removable.
+- PaperTidy watermarks are removable.
 
 ---
 
@@ -299,8 +299,8 @@ Every module follows the workflow in the project guide:
 **Out of scope:** RFC 3161 timestamps (they need a network TSA).
 
 **Acceptance**
-- A Folio-signed PDF shows as intact (valid but untrusted, since self-signed) in Acrobat.
-- Folio detects edits made after signing.
+- A PaperTidy-signed PDF shows as intact (valid but untrusted, since self-signed) in Acrobat.
+- PaperTidy detects edits made after signing.
 
 ---
 
@@ -367,7 +367,7 @@ After apply + save:
 - [x] Garbage collection and object deduplication
 - [x] Stream compression and object streams
 - [x] Remove unused resources
-- ~~Linearize ("fast web view")~~ cut: MuPDF no longer writes it, and Folio is offline (D-006)
+- ~~Linearize ("fast web view")~~ cut: MuPDF no longer writes it, and PaperTidy is offline (D-006)
 
 **Lossy**
 - [x] Downsample images above a target DPI
@@ -475,7 +475,7 @@ Text prints sharp on macOS and Windows; ranges and scaling are correct.
 - [x] Watch folder (optional)
 
 **CLI**
-- [x] `folio <command>` built on `src/engine` in plain Node, no Electron
+- [x] `papertidy <command>` built on `src/engine` in plain Node, no Electron
 - [x] Commands: `merge`, `split`, `compress`, `ocr`, `encrypt`, `watermark`, `run-action`
 
 **Acceptance**
@@ -538,7 +538,7 @@ Found by the review after M20: follow-ups earlier modules left for M19 that M19 
 - [x] Clearly flag runs that can't be edited faithfully. Expect imperfection; this is Acrobat's hardest feature.
 
 ### X2: Higher-fidelity PDF → DOCX
-- [x] Investigate options and report trade-offs before building anything (D-046: Folio's own writer, with tables and page columns).
+- [x] Investigate options and report trade-offs before building anything (D-046: PaperTidy's own writer, with tables and page columns).
 
 ---
 

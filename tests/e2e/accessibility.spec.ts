@@ -198,10 +198,10 @@ test('Edit Text: no serious or critical axe problems with the line editor and it
   await win.keyboard.press('Enter')
   await expect(win.getByTestId('line-item').first()).toBeFocused()
   expect(await problems(), 'line group').toEqual([])
-  const id = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const id = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   // "Invoice number 1042", once the page's text has loaded.
-  await win.waitForFunction((d) => window.__folioTest?.charPoint(d, 0, 0, 3, 'center') != null, id)
-  const at = await win.evaluate((d) => window.__folioTest?.charPoint(d, 0, 0, 3, 'center') ?? null, id)
+  await win.waitForFunction((d) => window.__papertidyTest?.charPoint(d, 0, 0, 3, 'center') != null, id)
+  const at = await win.evaluate((d) => window.__papertidyTest?.charPoint(d, 0, 0, 3, 'center') ?? null, id)
   if (!at) throw new Error('no line to edit')
   await win.mouse.click(at.x, at.y)
   await expect(win.getByTestId('line-editor')).toBeFocused()

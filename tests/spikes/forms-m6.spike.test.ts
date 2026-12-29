@@ -337,7 +337,7 @@ describe('M6 spikes', () => {
     h.enableJournal()
     h.beginOperation('fill')
     h.getTrailer().get('Root', 'AcroForm').delete('XFA')
-    widget(h, 0, 'hybridName').setTextValue('Typed in Folio')
+    widget(h, 0, 'hybridName').setTextValue('Typed in PaperTidy')
     h.endOperation()
     log(
       'hybrid after',

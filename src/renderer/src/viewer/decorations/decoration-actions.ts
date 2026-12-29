@@ -147,7 +147,7 @@ export async function addBackground(
   return r.ok
 }
 
-/** Takes Folio's decorations of one kind out of every page (destructive step). */
+/** Takes PaperTidy's decorations of one kind out of every page (destructive step). */
 export async function removeDecorations(
   host: EngineHost,
   docs: DocumentController,
@@ -166,7 +166,7 @@ export async function removeDecorations(
   if (!r.ok) return
   toast.success(
     pages === 0
-      ? `There was no Folio ${one} to remove.`
-      : `Removed Folio’s ${many} from ${pages === 1 ? '1 page' : `${pages} pages`}.`
+      ? `There was no PaperTidy ${one} to remove.`
+      : `Removed PaperTidy’s ${many} from ${pages === 1 ? '1 page' : `${pages} pages`}.`
   )
 }

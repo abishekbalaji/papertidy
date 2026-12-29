@@ -17,7 +17,7 @@ export async function exportText(
   kind: 'txt' | 'md'
 ): Promise<void> {
   const base = fileName.replace(/\.pdf$/i, '')
-  const target = await window.folio.files.chooseTextPath(`${base}.${kind}`, kind)
+  const target = await window.papertidy.files.chooseTextPath(`${base}.${kind}`, kind)
   if (!target) return
 
   // An object, so TS doesn't narrow the flag the toast's Cancel button sets.
@@ -52,7 +52,7 @@ export async function exportText(
       toast('Export cancelled.')
       return
     }
-    const res = await window.folio.files.writeTextTo(target.id, formatText(pages, kind, title ?? base))
+    const res = await window.papertidy.files.writeTextTo(target.id, formatText(pages, kind, title ?? base))
     if (res.ok) toast.success(`Exported text to ${target.name}`, { id, duration: 4000, action: undefined })
     else toast.error('Couldn’t save the text.', { id, description: res.message, duration: 6000 })
   } catch (err) {

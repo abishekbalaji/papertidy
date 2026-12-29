@@ -1,0 +1,19 @@
+#!/bin/sh
+# PaperTidy's command line (M18): runs the CLI on PaperTidy's own runtime.
+# macOS: PaperTidy.app/Contents/Resources/cli/papertidy; Linux: <PaperTidy>/resources/cli/papertidy.
+# Add that folder to PATH to type "papertidy" (or symlink this file: links are followed).
+self="$0"
+while [ -L "$self" ]; do
+  link="$(readlink "$self")"
+  case "$link" in
+    /*) self="$link" ;;
+    *) self="$(dirname "$self")/$link" ;;
+  esac
+done
+here="$(cd "$(dirname "$self")" && pwd)"
+if [ -x "$here/../../MacOS/PaperTidy" ]; then
+  exe="$here/../../MacOS/PaperTidy"
+else
+  exe="$here/../../papertidy"
+fi
+ELECTRON_RUN_AS_NODE=1 exec "$exe" "$here/papertidy.mjs" "$@"

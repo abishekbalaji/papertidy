@@ -18,7 +18,7 @@ import { extractLines } from '../text'
  * - Text (a note): where a deleted page was, and page-size changes.
  */
 
-export const AUTHOR = 'Folio Compare'
+export const AUTHOR = 'PaperTidy Compare'
 
 export interface ExportComparisonOptions {
   readonly oldName: string
@@ -196,7 +196,12 @@ function summaryLines(r: CompareResult, o: ExportComparisonOptions): Line[] {
   section('Page changes', pages, false)
   section('Looks different', looks, false)
   out.push(
-    line('The changes are marked on the pages that follow, as annotations by “Folio Compare”.', false, 9, 14)
+    line(
+      'The changes are marked on the pages that follow, as annotations by “PaperTidy Compare”.',
+      false,
+      9,
+      14
+    )
   )
   return out
 }

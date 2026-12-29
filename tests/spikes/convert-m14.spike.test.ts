@@ -7,7 +7,7 @@ import { loadMupdf } from '../../src/engine/load-mupdf'
 import { fixture } from '../support/fixtures'
 import { openPdf, saveForInterop } from './helpers'
 
-// M14 spikes: S68 a Word package from Folio's own zip writer (checked by
+// M14 spikes: S68 a Word package from PaperTidy's own zip writer (checked by
 // Python's zipfile and python-docx outside this test, see PROGRESS M14);
 // S69 the export model's headings, paragraphs and lists on the fixtures.
 // S65 (image intake) is tests/engine/create.test.ts; S66/S67 run in the app
@@ -34,7 +34,7 @@ describe('M14 spikes', () => {
     const files = {
       '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
       '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
-      'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${w}"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Folio spike</w:t></w:r></w:p><w:p><w:r><w:t xml:space="preserve">Ünïcödé and ‘quotes’ — fine.</w:t></w:r></w:p></w:body></w:document>`
+      'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${w}"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>PaperTidy spike</w:t></w:r></w:p><w:p><w:r><w:t xml:space="preserve">Ünïcödé and ‘quotes’ — fine.</w:t></w:r></w:p></w:body></w:document>`
     }
     const bytes = await zip(
       Object.entries(files).map(([name, s], i) => ({ name, data: enc.encode(s), compress: i !== 1 }))

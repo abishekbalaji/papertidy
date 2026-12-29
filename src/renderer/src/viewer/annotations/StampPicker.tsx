@@ -33,24 +33,24 @@ export function StampPicker(): React.JSX.Element {
   const choice = useTools((s) => s.stamp)
   const [custom, setCustom] = useState<readonly StampEntry[]>([])
   useEffect(() => {
-    void window.folio.stamps.list().then(setCustom)
+    void window.papertidy.stamps.list().then(setCustom)
   }, [])
 
   const value = choice.kind === 'standard' ? `std:${choice.name}` : `img:${choice.id}`
   const add = async (): Promise<void> => {
-    const r = await window.folio.stamps.add()
+    const r = await window.papertidy.stamps.add()
     if (!r) return
     if (!r.ok) {
       toast.error('Couldn’t add the image', { description: r.message })
       return
     }
-    setCustom(await window.folio.stamps.list())
+    setCustom(await window.papertidy.stamps.list())
     tools.setStamp({ kind: 'image', id: r.entry.id, name: r.entry.name })
   }
   const remove = async (): Promise<void> => {
     if (choice.kind !== 'image') return
-    await window.folio.stamps.remove(choice.id)
-    setCustom(await window.folio.stamps.list())
+    await window.papertidy.stamps.remove(choice.id)
+    setCustom(await window.papertidy.stamps.list())
     tools.setStamp({ kind: 'standard', name: 'Approved' })
   }
 

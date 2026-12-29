@@ -1,8 +1,8 @@
-import type { FolioApi } from '../shared/api'
+import type { PaperTidyApi } from '../shared/api'
 
 declare global {
   interface Window {
-    readonly folio: FolioApi
+    readonly papertidy: PaperTidyApi
   }
 }
 

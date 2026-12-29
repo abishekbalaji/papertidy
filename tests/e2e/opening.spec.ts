@@ -31,10 +31,10 @@ async function rendered(
   const docId = await activeTab(win).getAttribute('data-doc-id')
   if (!docId) throw new Error('no active tab')
   await expect
-    .poll(() => win.evaluate((id) => window.__folioTest?.viewer(id)?.sharp[0]?.bitmap?.width ?? 0, docId))
+    .poll(() => win.evaluate((id) => window.__papertidyTest?.viewer(id)?.sharp[0]?.bitmap?.width ?? 0, docId))
     .toBeGreaterThan(0)
   return win.evaluate((id) => {
-    const v = window.__folioTest?.viewer(id)
+    const v = window.__papertidyTest?.viewer(id)
     const s = v?.sharp[0]
     if (!v || !s?.bitmap) throw new Error('not rendered')
     return { page: s.page, boxWidth: s.boxWidth, bitmapWidth: s.bitmap.width, dpr: v.dpr }
@@ -120,7 +120,7 @@ test.describe('opening files', () => {
     await openViaMenu(app, 'simple', 'outline')
     await expect(tabs(win)).toHaveCount(2)
     await expect(win.getByTestId('page-indicator')).toHaveText('1 / 6')
-    const crashed = await win.evaluate(() => window.__folioTest?.exhaustMemory('doc-2'))
+    const crashed = await win.evaluate(() => window.__papertidyTest?.exhaustMemory('doc-2'))
     expect(crashed?.ok).toBe(false)
     await expect(win.getByTestId('tab-error')).toContainText('stopped unexpectedly')
 
@@ -183,7 +183,7 @@ test('a PDF on the command line opens at startup', { tag: '@smoke' }, async () =
 })
 
 test('a second launch forwards its file to the running app and exits', { tag: '@smoke' }, async () => {
-  const userData = makeTempDir('folio-single-')
+  const userData = makeTempDir('papertidy-single-')
   const app = await launchApp({ userDataDir: userData })
   try {
     const win = await app.firstWindow()

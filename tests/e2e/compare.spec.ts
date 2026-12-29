@@ -17,8 +17,8 @@ async function start(file: string): Promise<string> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1400, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  return (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  return (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -105,7 +105,7 @@ test('compare a file with the open document: summary, highlights on both sides, 
   await win.keyboard.press('Escape')
   await expect(view).toHaveCount(0)
   await expect(win.getByRole('tab', { name: /compare-new\.pdf/ })).toBeVisible()
-  const stats = await win.evaluate(() => window.__folioTest?.stats())
+  const stats = await win.evaluate(() => window.__papertidyTest?.stats())
   expect(stats?.docsPerWorker.reduce((x, y) => x + y, 0)).toBe(1)
 })
 
@@ -115,7 +115,7 @@ test('compare with the saved version shows an unsaved edit; a clean document has
   await expect(win.getByText('Nothing to compare')).toBeVisible()
   await win.evaluate(
     (id) =>
-      window.__folioTest?.run(id, {
+      window.__papertidyTest?.run(id, {
         kind: 'addAnnotations',
         items: [
           {
@@ -197,19 +197,19 @@ test('Export Annotated PDF: a new unsaved tab with a summary page and the change
   await expect(tab).toHaveAttribute('aria-selected', 'true')
   // The new tab's own id: it becomes active (and unsaved) a moment after it appears.
   const doc = (await tab.getAttribute('data-doc-id')) ?? ''
-  await expect.poll(() => win.evaluate((id) => window.__folioTest?.edit(id).dirty, doc)).toBe(true)
+  await expect.poll(() => win.evaluate((id) => window.__papertidyTest?.edit(id).dirty, doc)).toBe(true)
   const sizes = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageSizes(id)
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(sizes).toBe(9)
   const found = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.search(id, 'Replaced “seven” with “eight”', 0, 1)
+    const r = await window.__papertidyTest?.search(id, 'Replaced “seven” with “eight”', 0, 1)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(found).toBe(1)
   const annots = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 2)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 2)
     return r?.ok ? r.value.map((a) => a.type) : []
   }, doc)
   expect(annots).toEqual(['Highlight', 'Highlight', 'Caret'])

@@ -1,10 +1,10 @@
 {
-  "name": "folio",
+  "name": "papertidy",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal cross-platform PDF editor",
+  "description": "A free, private PDF editor that works offline",
   "license": "AGPL-3.0-or-later",
-  "author": "Folio",
+  "author": "PaperTidy",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -19,7 +19,7 @@
     "build:cli": "tsx scripts/build-cli.ts",
     "notices": "tsx scripts/third-party-notices.ts",
     "icon": "electron scripts/make-icon.cjs",
-    "folio": "tsx --tsconfig tsconfig.node.json src/cli/main.ts",
+    "papertidy": "tsx --tsconfig tsconfig.node.json src/cli/main.ts",
     "test:e2e": "electron-vite build && playwright test",
     "test:e2e:packaged": "tsx scripts/e2e-packaged.ts",
     "test:smoke:packaged": "tsx scripts/e2e-packaged.ts --grep @smoke",

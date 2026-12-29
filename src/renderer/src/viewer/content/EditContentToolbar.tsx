@@ -64,7 +64,7 @@ const ALIGNS: readonly { readonly id: TextAlign; readonly label: string; readonl
 
 /**
  * View > Edit Content (M8): add text as part of the page, and select,
- * move and change what Folio added. A style change applies to the text
+ * move and change what PaperTidy added. A style change applies to the text
  * being typed, or to the selected text box at once, and to new text.
  */
 export function EditContentToolbar({

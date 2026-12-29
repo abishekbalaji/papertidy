@@ -10,10 +10,10 @@ const DELAY_MS = 2000
 
 /**
  * Page 1 of each file opened, kept by main as the file's thumbnail on the
- * welcome screen (M19, D-042). Once per file per run. None for a file Folio
+ * welcome screen (M19, D-042). Once per file per run. None for a file PaperTidy
  * has no path for yet (untitled), or one that needed a password to open:
  * its page would sit on disk unprotected. Main forgets a thumbnail when
- * Folio saves over its file.
+ * PaperTidy saves over its file.
  */
 export function startRecentThumbnails(host: EngineHost, isProtected: (docId: string) => boolean): () => void {
   const done = new Set<string>()
@@ -23,7 +23,7 @@ export function startRecentThumbnails(host: EngineHost, isProtected: (docId: str
     const scale = THUMB_PX / Math.max(size.width, size.height, 1)
     // The view worker draws and encodes it (doing it here cost the window ~130 ms).
     const r = await host.pagePng(tab.id, 0, scale)
-    if (r.ok) await window.folio.recent.setThumbnail(tab.handle.id, r.value)
+    if (r.ok) await window.papertidy.recent.setThumbnail(tab.handle.id, r.value)
   }
   const check = (tabs: readonly Tab[]): void => {
     for (const t of tabs) {

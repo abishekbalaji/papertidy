@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SnapshotStore } from '../../../src/main/snapshots'
 
-const root = () => mkdtempSync(join(tmpdir(), 'folio-snap-test-'))
+const root = () => mkdtempSync(join(tmpdir(), 'papertidy-snap-test-'))
 
 describe('SnapshotStore', () => {
   it('creates, reads and removes snapshots in a per-process folder', async () => {

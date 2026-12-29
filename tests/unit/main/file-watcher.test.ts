@@ -24,7 +24,7 @@ describe('FileWatcher', () => {
     expect(changes).toEqual([['a.pdf', 'modified']])
   })
 
-  it('ignores Folio’s own writes', async () => {
+  it('ignores PaperTidy’s own writes', async () => {
     const { disk, changes, watcher } = setup()
     disk.set('a.pdf', { mtimeMs: 1, size: 10 })
     await watcher.watch(['a.pdf'])

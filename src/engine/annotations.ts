@@ -2,7 +2,7 @@ import type * as Mupdf from 'mupdf'
 import type { AnnotColor, AnnotInfo, AnnotProps, AnnotSpec } from '@shared/engine-types'
 import type { MupdfModule } from './engine'
 
-/** Types Folio can create and edit (M4). Others display and can be deleted, but not edited. */
+/** Types PaperTidy can create and edit (M4). Others display and can be deleted, but not edited. */
 export const EDITABLE_TYPES: ReadonlySet<string> = new Set([
   'Text',
   'FreeText',
@@ -153,7 +153,7 @@ function describe(a: Mupdf.PDFAnnotation, type: string, pageIndex: number): Anno
   return info
 }
 
-/** One of Folio's signature stamps (M7, engine/signatures.ts). */
+/** One of PaperTidy's signature stamps (M7, engine/signatures.ts). */
 export function isFolioSignature(obj: Mupdf.PDFObject): boolean {
   return obj.get('FolioSig').isDictionary()
 }
@@ -206,7 +206,7 @@ let nameSeq = 0
 /** A unique /NM for a new annotation (XFDF import matches on it). */
 export function uniqueName(): string {
   nameSeq = (nameSeq + 1) % 1e6
-  return `folio-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}-${nameSeq}`
+  return `papertidy-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}-${nameSeq}`
 }
 
 /** Creates an annotation from a spec, with its appearance stream (rule 2). Returns its id. */

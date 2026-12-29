@@ -29,7 +29,8 @@ async function goTo(page: number): Promise<void> {
 async function at(page: number, line: number, char: number, edge: 'start' | 'center' | 'end' = 'center') {
   const get = () =>
     win.evaluate(
-      ({ doc, page, line, char, edge }) => window.__folioTest?.charPoint(doc, page, line, char, edge) ?? null,
+      ({ doc, page, line, char, edge }) =>
+        window.__papertidyTest?.charPoint(doc, page, line, char, edge) ?? null,
       { doc, page, line, char, edge }
     )
   await expect.poll(async () => (await get()) !== null).toBe(true)
@@ -44,7 +45,7 @@ async function zoomTo(value: string): Promise<void> {
   let last = -1
   await expect
     .poll(async () => {
-      const z = await win.evaluate((id) => window.__folioTest?.viewer(id)?.zoom ?? -1, doc)
+      const z = await win.evaluate((id) => window.__papertidyTest?.viewer(id)?.zoom ?? -1, doc)
       const stable = z === last
       last = z
       return stable
@@ -119,7 +120,7 @@ test('Select All (Ctrl+A) selects the whole document’s text; Edit > Copy works
   })
   await expect(win.getByTestId('selection-overlay').first()).toBeVisible()
   // Pages 1–4 have text; page 5 has none, so the selection ends on page 4 (M21).
-  expect(await win.evaluate(() => window.__folioTest?.textSelection())).toMatchObject({ from: 0, to: 3 })
+  expect(await win.evaluate(() => window.__papertidyTest?.textSelection())).toMatchObject({ from: 0, to: 3 })
   const expected = fixture('textFeatures').expect as { copyPage0: string; columnOrder: string[] }
   const text = await copied()
   expect(text.startsWith(expected.copyPage0)).toBe(true)
@@ -135,7 +136,7 @@ test('Select All on 1500 pages spans them all; copying shows progress, and Cance
     ;(Menu.getApplicationMenu()?.getMenuItemById('edit-select-all')?.click as () => void)()
   })
   await expect
-    .poll(() => win.evaluate(() => window.__folioTest?.textSelection()))
+    .poll(() => win.evaluate(() => window.__papertidyTest?.textSelection()))
     .toMatchObject({
       from: 0,
       to: 1499
@@ -156,9 +157,9 @@ test('Select All on 1500 pages spans them all; copying shows progress, and Cance
   await win.getByTestId('tool-highlight').click()
   await expect(win.getByText('Mark up 1500 pages?')).toBeVisible()
   await win.getByTestId('confirm-cancel').click()
-  const doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  const doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
   const annots = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(annots).toBe(0)

@@ -7,7 +7,7 @@ import { testableCopy } from './testable-copy'
  * `pnpm test:e2e:packaged`: runs the Playwright suite against the app built by
  * `pnpm build:<os>` (release/<version>/<os>-unpacked) instead of out/: a copy
  * of it that Playwright can drive (testable-copy.ts, D-048). Two or more runs
- * at once (--shard) share the copy of the first: set FOLIO_APP_PATH.
+ * at once (--shard) share the copy of the first: set PAPERTIDY_APP_PATH.
  */
 const root = join(__dirname, '..')
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
@@ -15,12 +15,12 @@ const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 }
 const dir = join(root, 'release', version)
 const candidates: Record<string, string[]> = {
-  win32: [join(dir, 'win-unpacked', 'Folio.exe')],
+  win32: [join(dir, 'win-unpacked', 'PaperTidy.exe')],
   darwin: [
-    join(dir, 'mac-arm64', 'Folio.app', 'Contents', 'MacOS', 'Folio'),
-    join(dir, 'mac', 'Folio.app', 'Contents', 'MacOS', 'Folio')
+    join(dir, 'mac-arm64', 'PaperTidy.app', 'Contents', 'MacOS', 'PaperTidy'),
+    join(dir, 'mac', 'PaperTidy.app', 'Contents', 'MacOS', 'PaperTidy')
   ],
-  linux: [join(dir, 'linux-unpacked', 'folio')]
+  linux: [join(dir, 'linux-unpacked', 'papertidy')]
 }
 const exe = (candidates[process.platform] ?? []).find((p) => existsSync(p))
 if (!exe) {
@@ -29,13 +29,13 @@ if (!exe) {
 }
 const shipped = exe
 async function main(): Promise<void> {
-  const testable = process.env['FOLIO_APP_PATH'] ?? (await testableCopy(shipped))
+  const testable = process.env['PAPERTIDY_APP_PATH'] ?? (await testableCopy(shipped))
   console.log(`E2E against packaged app: ${testable}`)
   if (process.argv[2] === '--copy-only') return
   const res = spawnSync('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)], {
     stdio: 'inherit',
     shell: process.platform === 'win32',
-    env: { ...process.env, FOLIO_APP_PATH: testable, FOLIO_SHIPPED_PATH: shipped }
+    env: { ...process.env, PAPERTIDY_APP_PATH: testable, PAPERTIDY_SHIPPED_PATH: shipped }
   })
   process.exit(res.status ?? 1)
 }

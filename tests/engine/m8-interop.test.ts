@@ -48,7 +48,7 @@ describe('M8 interop: added content', () => {
       page: 0,
       at: { x: 72, y: 260, width: 460 },
       spec: {
-        text: 'Added by Folio in Helvetica: selectable and searchable.',
+        text: 'Added by PaperTidy in Helvetica: selectable and searchable.',
         font: { kind: 'standard', name: 'Helvetica' },
         size: 14,
         color: [0, 0, 0],
@@ -76,7 +76,7 @@ describe('M8 interop: added content', () => {
       rect: [72, 530, 300, 550],
       target: { kind: 'uri', uri: 'https://example.com/' }
     })
-    // The decorations run on the saved bytes, as Folio's jobs do.
+    // The decorations run on the saved bytes, as PaperTidy's jobs do.
     const doc = new mupdf.PDFDocument(expectOk(e.save('d', 'full')).bytes)
     new Engine(mupdf)
     addBackground(
@@ -133,7 +133,7 @@ describe('M8 interop: added content', () => {
       {
         ...base,
         slots: { footerRight: '{bates}' },
-        bates: { prefix: 'FOLIO', suffix: '', start: 1, digits: 6 }
+        bates: { prefix: 'PAPERTIDY', suffix: '', start: 1, digits: 6 }
       },
       undefined
     )
@@ -143,15 +143,15 @@ describe('M8 interop: added content', () => {
     const re = new mupdf.PDFDocument(bytes)
     const text = re.loadPage(0).toStructuredText('').asText()
     for (const s of [
-      'Added by Folio in Helvetica',
+      'Added by PaperTidy in Helvetica',
       'Grüße, Привет, Ωμέγα.',
       'Page 1 of 2',
-      'FOLIO000001',
+      'PAPERTIDY000001',
       'm8-content.pdf'
     ])
       expect(text, s).toContain(s)
     expect(re.loadPage(0).search('selectable and searchable', null)).toHaveLength(1)
-    expect(re.loadPage(1).search('FOLIO000002', null)).toHaveLength(1)
+    expect(re.loadPage(1).search('PAPERTIDY000002', null)).toHaveLength(1)
     // Rule 2: the embedded font is a real, subset font with a ToUnicode map.
     const forms: string[] = []
     re.findPage(0)
@@ -171,9 +171,9 @@ describe('M8 interop: added content', () => {
     expect(countInRect(renderRgb(mupdf, re.loadPage(0)), [80, 410, 220, 470], green).hits).toBeGreaterThan(
       7000
     )
-    // And Folio's own decorations come out again.
+    // And PaperTidy's own decorations come out again.
     for (const kind of ['Watermark', 'HeaderFooter', 'Bates', 'Background'] as const)
       expect(removeDecorations(re, kind)).toBe(2)
-    expect(re.loadPage(0).toStructuredText('').asText()).not.toContain('FOLIO000001')
+    expect(re.loadPage(0).toStructuredText('').asText()).not.toContain('PAPERTIDY000001')
   })
 })

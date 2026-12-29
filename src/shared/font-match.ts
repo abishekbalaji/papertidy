@@ -9,7 +9,7 @@ import {
 } from './fonts'
 
 /**
- * The closest font Folio has for text that replaces a line (X1, D-045): the
+ * The closest font PaperTidy has for text that replaces a line (X1, D-045): the
  * same family by name (its subset prefix and style suffixes dropped), among
  * the bundled Noto fonts and this computer's embeddable fonts (M8 keeps
  * fonts whose licence forbids embedding out of `system`); then the
@@ -78,7 +78,7 @@ export function fontCandidates(
   const std = STANDARD_FAMILIES.find((f) => f.name === (mono ? 'Courier' : serif ? 'Times' : 'Helvetica'))
   if (winAnsi(text)) add(std, false)
   add(noto, false)
-  // Last: Noto Sans, the widest coverage Folio ships.
+  // Last: Noto Sans, the widest coverage PaperTidy ships.
   add(
     BUNDLED_FAMILIES.find((f) => f.name === 'Noto Sans'),
     false

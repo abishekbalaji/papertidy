@@ -45,7 +45,7 @@ describe('ThumbnailStore (M19)', () => {
   }
 
   it('saves only small PNGs, reads them back by path, and prunes the rest', async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'folio-thumbs-')), 'thumbnails')
+    const dir = join(mkdtempSync(join(tmpdir(), 'papertidy-thumbs-')), 'thumbnails')
     const t = new ThumbnailStore(dir, 'win32')
     expect(await t.save(p('a.pdf'), png())).toBe(true)
     expect(await t.save(p('b.pdf'), png())).toBe(true)
@@ -62,7 +62,7 @@ describe('ThumbnailStore (M19)', () => {
   })
 
   it('a missing folder is no thumbnails', async () => {
-    const dir = join(tmpdir(), 'folio-no-such-thumbs-folder')
+    const dir = join(tmpdir(), 'papertidy-no-such-thumbs-folder')
     const t = new ThumbnailStore(dir)
     expect(await t.read(p('a.pdf'))).toBeNull()
     await t.prune([])
@@ -72,7 +72,7 @@ describe('ThumbnailStore (M19)', () => {
 
 describe('ThumbnailStore.remove (M20 review)', () => {
   it('forgets one file’s thumbnail and leaves the others', async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'folio-thumbs-')), 'thumbnails')
+    const dir = join(mkdtempSync(join(tmpdir(), 'papertidy-thumbs-')), 'thumbnails')
     const t = new ThumbnailStore(dir, 'linux')
     const png = new Uint8Array(64)
     png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])

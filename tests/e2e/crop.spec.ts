@@ -15,8 +15,8 @@ async function open(name: string): Promise<void> {
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1200, height: 900 })
   await expect(win.getByTestId('page-indicator')).toBeVisible()
-  await win.waitForFunction(() => window.__folioTest?.activeDoc() != null)
-  doc = (await win.evaluate(() => window.__folioTest?.activeDoc())) ?? ''
+  await win.waitForFunction(() => window.__papertidyTest?.activeDoc() != null)
+  doc = (await win.evaluate(() => window.__papertidyTest?.activeDoc())) ?? ''
 }
 
 async function menu(id: string): Promise<void> {
@@ -28,11 +28,11 @@ async function menu(id: string): Promise<void> {
 /** Page sizes in whole points. */
 const sizes = () =>
   win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageSizes(id)
+    const r = await window.__papertidyTest?.pageSizes(id)
     return r?.ok ? r.value.map((s) => [Math.round(s.width), Math.round(s.height)]) : []
   }, doc)
 
-const undoLabel = () => win.evaluate((id) => window.__folioTest?.edit(id).undoLabel, doc)
+const undoLabel = () => win.evaluate((id) => window.__papertidyTest?.edit(id).undoLabel, doc)
 const dialog = () => win.getByTestId('crop-dialog')
 
 test('crop the current page by margins; Remove Crop shows it all again', async () => {
@@ -109,7 +109,7 @@ test('draw a crop box on the page', async () => {
   await expect.poll(async () => (await sizes())[0]).toEqual([306, 396])
   // No annotation was made while drawing.
   const annots = await win.evaluate(async (id) => {
-    const r = await window.__folioTest?.pageAnnotations(id, 0)
+    const r = await window.__papertidyTest?.pageAnnotations(id, 0)
     return r?.ok ? r.value.length : -1
   }, doc)
   expect(annots).toBe(0)

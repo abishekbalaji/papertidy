@@ -169,7 +169,7 @@ const note = (y: number, contents: string): Parameters<Engine['apply']>[1] => ({
 const dark = (r: number, g: number, b: number): boolean => r < 110 && g < 110 && b < 110
 
 describe('M9 spikes', () => {
-  it('S41 MuPDF writes the placeholder, Folio splices it, P12Signer signs, pkijs verifies; a changed byte fails', async () => {
+  it('S41 MuPDF writes the placeholder, PaperTidy splices it, P12Signer signs, pkijs verifies; a changed byte fails', async () => {
     const src = fixture('simple').bytes()
     const prepared = prepare(src, { kind: 'new', page: 0, rect: [72, 600, 312, 672] })
     // An incremental update: the original bytes are a prefix.
@@ -457,7 +457,7 @@ describe('M9 spikes', () => {
     }
   })
 
-  it('S45 Digital ID files: Folio-made, OpenSSL modern and legacy sign; EC, certificate-only, wrong passphrase and junk are refused', async () => {
+  it('S45 Digital ID files: PaperTidy-made, OpenSSL modern and legacy sign; EC, certificate-only, wrong passphrase and junk are refused', async () => {
     const own = await identity()
     expect(readIdentity(own.p12, PASS)).toMatchObject({
       ok: true,
@@ -495,7 +495,7 @@ describe('M9 spikes', () => {
     expect(readIdentity(fixture('simple').bytes(), PASS)).toEqual({ ok: false, problem: 'NOT_PKCS12' })
   })
 
-  it('S46 trust: a chain to a CA Folio is given verifies; self-signed and unknown CAs do not; Node has the Mozilla roots', async () => {
+  it('S46 trust: a chain to a CA PaperTidy is given verifies; self-signed and unknown CAs do not; Node has the Mozilla roots', async () => {
     const rootKeys = await rsaKeyPair()
     const rootName = [{ name: 'commonName', value: 'Folio Test Root CA' }]
     const now = Date.now()
@@ -537,7 +537,7 @@ describe('M9 spikes', () => {
     const [chained] = await verifyAll(signed, [toPkijs(root)])
     expect(chained).toMatchObject({ intact: true, certificates: 2, chainTrusted: true })
 
-    // The Mozilla roots Node bundles: offline, and they don't include Folio's test CA.
+    // The Mozilla roots Node bundles: offline, and they don't include PaperTidy's test CA.
     const mozilla = rootCertificates.map((pem) =>
       pkijs.Certificate.fromBER(new Uint8Array(Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64')))
     )

@@ -15,11 +15,11 @@ const STANDARD_CSS: Readonly<Record<string, string>> = {
 
 const loaded = new Set<string>()
 
-/** Makes a bundled face available to CSS as "Folio <family>" with its weight and style. */
+/** Makes a bundled face available to CSS as "PaperTidy <family>" with its weight and style. */
 function loadBundled(ref: FontRef, family: string, bold: boolean, italic: boolean): void {
   if (ref.kind !== 'bundled' || loaded.has(ref.id)) return
   loaded.add(ref.id)
-  const face = new FontFace(`Folio ${family}`, `url(${bundledFontUrl(ref.id)})`, {
+  const face = new FontFace(`PaperTidy ${family}`, `url(${bundledFontUrl(ref.id)})`, {
     weight: bold ? '700' : '400',
     style: italic ? 'italic' : 'normal'
   })
@@ -37,7 +37,7 @@ export function textCss(
 ): { fontFamily: string; fontWeight: number; fontStyle: string } {
   const bundled = BUNDLED_FAMILIES.some((f) => f.name === style.family)
   if (bundled) loadBundled(font, style.family, style.bold, style.italic)
-  const family = STANDARD_CSS[style.family] ?? (bundled ? `"Folio ${style.family}"` : `"${style.family}"`)
+  const family = STANDARD_CSS[style.family] ?? (bundled ? `"PaperTidy ${style.family}"` : `"${style.family}"`)
   return {
     fontFamily: `${family}, sans-serif`,
     fontWeight: style.bold ? 700 : 400,

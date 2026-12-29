@@ -22,7 +22,7 @@ import { keepingLinks } from './redact'
  * with the pen where the old text left it, so what follows doesn't move.
  * Otherwise it is replaced (S89): its glyphs are removed by text-only
  * redaction (images and vector art untouched) and the new text is added as
- * a Folio text box on the same baseline in the closest font.
+ * a PaperTidy text box on the same baseline in the closest font.
  */
 
 const MATCH = 0.5
@@ -261,7 +261,7 @@ export function verdict(
   try {
     pc = readPageContent(doc, pageIndex)
   } catch {
-    return no('Folio can’t read this page’s content')
+    return no('PaperTidy can’t read this page’s content')
   }
   const shows = textShows(doc, pageIndex, pc)
   const tm = page.getTransform()
@@ -303,8 +303,8 @@ export function verdict(
         return no(
           unplaced
             ? (shows.find((s) => !s.placed)?.state.font?.reason ??
-                'Folio can’t tell where some of this text is drawn')
-            : 'Folio can’t tell where some of this text is drawn'
+                'PaperTidy can’t tell where some of this text is drawn')
+            : 'PaperTidy can’t tell where some of this text is drawn'
         )
       }
     }
@@ -312,11 +312,11 @@ export function verdict(
   const mine = [...used.keys()].sort((a, b) => a - b)
   const own = mine.map((si) => shows[si]).filter((s): s is TextShow => s !== undefined)
   const first = own[0]
-  if (!first) return no('Folio can’t tell where this text is drawn')
+  if (!first) return no('PaperTidy can’t tell where this text is drawn')
   if (own.some((s) => !s.editable)) return no('The text is inside a form (drawing that may be shared)')
   const font = first.state.font
   if (!font) return no('The text’s font is missing')
-  if (!font.readable) return no(font.reason ?? 'Folio can’t read this font')
+  if (!font.readable) return no(font.reason ?? 'PaperTidy can’t read this font')
   // The run: consecutive operations, in one BT, nothing else drawn between them.
   for (let k = 1; k < mine.length; k++)
     if ((mine[k] ?? 0) !== (mine[k - 1] ?? 0) + 1) return no('Other text is drawn in the middle of the line')

@@ -16,9 +16,9 @@ function expectOk<T>(r: EngineResult<T>): T {
   return r.value
 }
 
-/** One of every kind Folio creates, on page 1 of the simple fixture (page space, Letter). */
+/** One of every kind PaperTidy creates, on page 1 of the simple fixture (page space, Letter). */
 function everyKind(png: Uint8Array): AnnotSpec[] {
-  const base = { author: 'Folio interop', opacity: 1 }
+  const base = { author: 'PaperTidy interop', opacity: 1 }
   return [
     { ...base, type: 'Highlight', color: [1, 0.92, 0.23], quads: [[72, 62, 160, 62, 72, 78, 160, 78]] },
     { ...base, type: 'Underline', color: [0.13, 0.4, 0.95], quads: [[72, 79, 300, 79, 72, 95, 300, 95]] },
@@ -113,14 +113,14 @@ function everyKind(png: Uint8Array): AnnotSpec[] {
       color: [1, 0.85, 0.2],
       at: [540, 72],
       icon: 'Comment',
-      contents: 'A sticky note from Folio'
+      contents: 'A sticky note from PaperTidy'
     },
     {
       ...base,
       type: 'FreeText',
       color: [0, 0, 0],
       rect: [300, 420, 540, 470],
-      contents: 'A text box from Folio',
+      contents: 'A text box from PaperTidy',
       font: 'Helv',
       size: 14,
       background: [1, 0.92, 0.23],
@@ -131,7 +131,7 @@ function everyKind(png: Uint8Array): AnnotSpec[] {
   ]
 }
 
-describe('M4 interop: every annotation Folio makes', () => {
+describe('M4 interop: every annotation PaperTidy makes', () => {
   it('has an appearance stream, survives save and reopen, and is written out for the interop check', () => {
     // A 3:1 PNG with a transparent right quarter.
     const pm = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [0, 0, 120, 40], true)
@@ -156,7 +156,7 @@ describe('M4 interop: every annotation Folio makes', () => {
         page: 0,
         parentId: note,
         contents: 'A reply in the thread',
-        author: 'Folio interop'
+        author: 'PaperTidy interop'
       })
     )
 

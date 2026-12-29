@@ -20,10 +20,10 @@ export function installTestHooks(
   commands: CommandBus,
   autosaver: RecoveryAutosaver
 ): void {
-  if (!window.folio.testHooks) return
+  if (!window.papertidy.testHooks) return
   const crashed: string[] = []
   host.onCrash((docId) => crashed.push(docId))
-  window.__folioTest = {
+  window.__papertidyTest = {
     open: (docId, bytes, password) => host.open(docId, bytes, password),
     async render(docId, page, scale, rotation = 0) {
       const t0 = performance.now()

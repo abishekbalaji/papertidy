@@ -133,7 +133,7 @@ export function pdfDate(date: Date, offsetMinutes = -date.getTimezoneOffset()): 
   return `${base}${sign}${p(Math.floor(abs / 60))}'${p(abs % 60)}'`
 }
 
-/** What Folio shows about a certificate. Names are as written in it; dates are ISO. */
+/** What PaperTidy shows about a certificate. Names are as written in it; dates are ISO. */
 export interface CertificateSummary {
   readonly commonName: string
   readonly email: string | null
@@ -163,7 +163,7 @@ export const IDENTITY_PROBLEM_TEXT: Record<IdentityProblem, string> = {
   WRONG_PASSPHRASE: 'The passphrase is wrong.',
   NO_PRIVATE_KEY: 'This file has no private key, so it can verify but not sign.',
   UNSUPPORTED_KEY:
-    'Folio can sign with RSA keys only. This Digital ID uses another key type (such as elliptic curve).',
+    'PaperTidy can sign with RSA keys only. This Digital ID uses another key type (such as elliptic curve).',
   NO_MATCHING_CERTIFICATE: 'This file has no certificate for its private key.',
   EXPIRED: 'This Digital ID has expired.'
 }
@@ -188,7 +188,7 @@ export interface SignatureDetails {
   readonly image: SignaturePayload | null
 }
 
-/** A Digital ID Folio can sign with (M9). Its private key stays in main. */
+/** A Digital ID PaperTidy can sign with (M9). Its private key stays in main. */
 export interface DigitalId {
   readonly id: string
   readonly certificate: CertificateSummary
@@ -273,7 +273,7 @@ export interface SignedInfo {
   readonly certificate: CertificateSummary | null
   /** The other certificates in the signature. */
   readonly chain: readonly CertificateSummary[]
-  /** Chains to a root Folio trusts (Mozilla's list, offline), is self-signed, or neither. */
+  /** Chains to a root PaperTidy trusts (Mozilla's list, offline), is self-signed, or neither. */
   readonly trust: 'trusted' | 'selfSigned' | 'untrusted'
   /** The certificate was valid at the signing time (null when unknown). */
   readonly certificateValidAtSigning: boolean | null
@@ -315,7 +315,7 @@ export function signatureVerdict(s: SignedInfo): { level: VerdictLevel; headline
   if (s.integrity === 'unsupported')
     return {
       level: 'caution',
-      headline: 'Folio can’t check this signature',
+      headline: 'PaperTidy can’t check this signature',
       lines: [s.problem ?? `Its format (${s.subFilter}) isn’t supported.`]
     }
   const serious = s.changes.filter((c) => !ALLOWED_CHANGES.has(c))
@@ -329,7 +329,7 @@ export function signatureVerdict(s: SignedInfo): { level: VerdictLevel; headline
     s.trust === 'trusted'
       ? 'The signer’s certificate is issued by a trusted certificate authority.'
       : s.trust === 'selfSigned'
-        ? 'The certificate is self-signed: Folio can’t confirm who the signer is.'
+        ? 'The certificate is self-signed: PaperTidy can’t confirm who the signer is.'
         : `The certificate’s issuer (${s.certificate?.issuer ?? 'unknown'}) isn’t trusted.`
   )
   if (s.certificateValidAtSigning === false) lines.push('The certificate was not valid at the signing time.')

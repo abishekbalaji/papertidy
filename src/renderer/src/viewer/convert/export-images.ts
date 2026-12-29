@@ -40,7 +40,7 @@ async function writeAll(
   files: { name: string; bytes: ArrayBuffer }[],
   what: string
 ): Promise<boolean> {
-  const r = await window.folio.files.writeParts(folder.id, files)
+  const r = await window.papertidy.files.writeParts(folder.id, files)
   if (r.ok) {
     toast.success(`Saved ${r.written} ${what} in “${folder.name}”.`)
     return true
@@ -57,7 +57,7 @@ export async function exportPageImages(
   docId: string,
   opts: PageImagesOptions
 ): Promise<boolean> {
-  const folder = await window.folio.files.chooseFolder('Save the page images in')
+  const folder = await window.papertidy.files.chooseFolder('Save the page images in')
   if (!folder) return false
   const src = await currentBytes(host, docId)
   if (!src.ok) {
@@ -95,7 +95,7 @@ export async function exportEmbeddedImages(
   docs: DocumentController,
   docId: string
 ): Promise<boolean> {
-  const folder = await window.folio.files.chooseFolder('Save the document’s images in')
+  const folder = await window.papertidy.files.chooseFolder('Save the document’s images in')
   if (!folder) return false
   const src = await currentBytes(host, docId)
   if (!src.ok) {
@@ -117,7 +117,7 @@ export async function exportEmbeddedImages(
   if (images.length === 0) {
     toast.message(
       inline > 0
-        ? 'This document’s only images are inside its page content, which Folio can’t extract.'
+        ? 'This document’s only images are inside its page content, which PaperTidy can’t extract.'
         : 'This document has no images.'
     )
     return false

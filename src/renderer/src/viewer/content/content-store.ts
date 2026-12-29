@@ -32,7 +32,7 @@ export interface PendingImage {
   readonly height: number
 }
 
-/** A text box being typed into: a new one (id null) or one Folio added before. */
+/** A text box being typed into: a new one (id null) or one PaperTidy added before. */
 export interface TextEditing {
   readonly docId: string
   readonly page: number
@@ -236,7 +236,7 @@ export function loadEditableLinks(
 
 const objects = new Map<string, Promise<readonly ContentObjectInfo[]>>()
 
-/** A page's Folio content, by page version (an edit makes a new version). */
+/** A page's PaperTidy content, by page version (an edit makes a new version). */
 export function loadContentObjects(
   render: RenderService,
   docId: string,

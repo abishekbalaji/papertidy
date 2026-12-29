@@ -359,9 +359,9 @@ function WatermarkEditor({
   onChange: (s: ActionStep) => void
 }): React.JSX.Element {
   const choose = async (): Promise<void> => {
-    const [h] = await window.folio.files.chooseImages('Watermark Picture')
+    const [h] = await window.papertidy.files.chooseImages('Watermark Picture')
     if (!h) return
-    const bytes = new Uint8Array(await window.folio.files.read(h.id))
+    const bytes = new Uint8Array(await window.papertidy.files.read(h.id))
     if (!(bytes[0] === 0x89 && bytes[1] === 0x50) && !(bytes[0] === 0xff && bytes[1] === 0xd8)) {
       toast.error('Choose a PNG or JPEG picture.')
       return

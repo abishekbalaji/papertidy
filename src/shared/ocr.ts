@@ -46,7 +46,7 @@ export const TRY_ROTATIONS_BELOW = LOW_CONFIDENCE
 
 export const OCR_DPI = 300
 
-/** The languages Folio bundles (Tesseract codes), and their names. */
+/** The languages PaperTidy bundles (Tesseract codes), and their names. */
 export const BUNDLED_LANGUAGES: readonly { readonly code: string; readonly name: string }[] = [
   { code: 'eng', name: 'English' },
   { code: 'deu', name: 'German' },
@@ -64,7 +64,7 @@ export interface OcrModel {
   readonly size: number
 }
 
-/** A Tesseract language code as Folio accepts it ("eng", "chi_sim", "script_Latin"…): safe as a file name. */
+/** A Tesseract language code as PaperTidy accepts it ("eng", "chi_sim", "script_Latin"…): safe as a file name. */
 export function isOcrCode(v: unknown): v is string {
   return typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(v)
 }
@@ -79,7 +79,7 @@ export function sanitizeOcrLanguages(v: unknown): string[] | null {
   return codes.length > 0 ? codes : null
 }
 
-/** The parts of Tesseract's result Folio reads (structural, so tests and the renderer share it). */
+/** The parts of Tesseract's result PaperTidy reads (structural, so tests and the renderer share it). */
 interface TessLine {
   readonly baseline: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
   readonly words: readonly {
@@ -92,7 +92,7 @@ interface TessBlock {
   readonly paragraphs: readonly { readonly lines: readonly TessLine[] }[]
 }
 
-/** Tesseract's blocks as Folio's words: each with its line's baseline under it. */
+/** Tesseract's blocks as PaperTidy's words: each with its line's baseline under it. */
 export function wordsFromBlocks(blocks: readonly TessBlock[] | null): OcrWord[] {
   const words: OcrWord[] = []
   for (const b of blocks ?? [])

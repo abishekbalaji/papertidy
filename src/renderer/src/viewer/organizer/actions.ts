@@ -92,7 +92,7 @@ async function readSource(
 ): Promise<PendingSource | null> {
   let bytes: Uint8Array
   try {
-    bytes = new Uint8Array(await window.folio.files.read(handle.id))
+    bytes = new Uint8Array(await window.papertidy.files.read(handle.id))
   } catch (err) {
     toast.error(`Couldn’t read “${handle.name}”`, {
       description: err instanceof Error ? err.message : String(err)
@@ -108,7 +108,7 @@ async function readSource(
 
 /** Document > Insert Pages from File…: pick a PDF, then the dialog asks which pages and where. */
 export async function insertFromFile(host: EngineHost, docId: string): Promise<void> {
-  const [handle] = await window.folio.files.choosePdfs('Insert Pages from', false)
+  const [handle] = await window.papertidy.files.choosePdfs('Insert Pages from', false)
   if (!handle) return
   const source = await readSource(host, docId, handle, null)
   if (source) organizer.openSourceDialog(docId, source)
@@ -128,7 +128,7 @@ export async function insertDropped(
 ): Promise<void> {
   let where = at
   for (const file of files) {
-    const handle = await window.folio.files.grantDropped(file, true)
+    const handle = await window.papertidy.files.grantDropped(file, true)
     if (!handle) {
       toast.error(`Can’t insert “${file.name}”`, { description: 'Only PDF files can be inserted.' })
       continue
