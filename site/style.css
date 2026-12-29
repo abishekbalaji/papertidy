@@ -569,6 +569,41 @@ figcaption span:not(:nth-child(2)) {
   border-radius: 12px;
   overflow: hidden;
 }
+.more a {
+  cursor: zoom-in;
+}
+.viewer {
+  border: 0;
+  padding: 0;
+  background: none;
+  max-width: none;
+  max-height: none;
+  width: min(96vw, 1500px, 134vh);
+  margin: auto;
+  cursor: zoom-out;
+}
+.viewer::backdrop {
+  background: #0b1220d9;
+}
+.viewer form {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.75rem;
+}
+.viewer .button {
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.viewer img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  background: var(--sheet);
+  border-radius: 12px;
+}
 .more h3 {
   margin: 1.1rem 0 0.3rem;
 }

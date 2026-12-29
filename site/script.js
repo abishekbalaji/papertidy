@@ -65,3 +65,22 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   )
   for (const scene of document.querySelectorAll('[data-scene], #compare')) seen.observe(scene)
 }
+
+// The smaller pictures enlarge on the page. Without this, their links open the file.
+const viewer = document.getElementById('viewer')
+const large = viewer?.querySelector('img')
+if (viewer?.showModal && large) {
+  for (const link of document.querySelectorAll('.more a')) {
+    link.addEventListener('click', (e) => {
+      // Ctrl, Shift or the like: the visitor wants a tab or window of their own.
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      large.src = link.href
+      large.alt = link.querySelector('img').alt.replace(' Enlarge.', '')
+      viewer.showModal()
+    })
+  }
+  // A click anywhere closes it; so do Esc and the button.
+  viewer.addEventListener('click', () => viewer.close())
+  viewer.addEventListener('close', () => large.removeAttribute('src'))
+}
