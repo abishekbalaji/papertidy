@@ -553,6 +553,44 @@ figcaption span:not(:nth-child(2)) {
   }
 }
 
+.more {
+  padding-top: clamp(5rem, 11vw, 9rem);
+}
+.more ul {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2.75rem clamp(1.5rem, 3vw, 2.5rem);
+}
+.more a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.more h3 {
+  margin: 1.1rem 0 0.3rem;
+}
+.more p {
+  color: var(--soft);
+  margin: 0;
+  max-width: 34em;
+}
+@media (min-width: 700px) {
+  .more ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .more img {
+    transition: scale 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .more a:hover img {
+    scale: 1.03;
+  }
+}
+
 .all {
   padding-top: clamp(5rem, 11vw, 9rem);
 }
