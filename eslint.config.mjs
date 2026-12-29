@@ -46,7 +46,7 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules
   },
   {
-    // The renderer must never import the PDF engine directly (the project guide).
+    // The renderer must never import the PDF engine directly (docs/ARCHITECTURE.md).
     files: ['src/renderer/src/**/*.{ts,tsx}'],
     ignores: ['src/renderer/src/workers/**'],
     rules: {

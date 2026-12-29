@@ -36,7 +36,7 @@ export type DestructiveJob = (
 /**
  * The last destructive operation of a document. The engine reloaded its
  * output, so the journal starts over there: undoing past that point
- * restores the snapshot taken before (the project guide: Undo/redo).
+ * restores the snapshot taken before (docs/ARCHITECTURE.md).
  */
 interface Boundary {
   readonly label: string

@@ -15,8 +15,8 @@ function pidAlive(pid: number): boolean {
 
 /**
  * Full copies of a document taken before a destructive operation (redaction
- * apply, OCR, compress, flatten), so undo can restore them (the project guide:
- * Undo/redo). They are copies of the user's files, so they live only in this
+ * apply, OCR, compress, flatten), so undo can restore them
+ * (docs/ARCHITECTURE.md). They are copies of the user's files, so they live only in this
  * run's temp folder: deleted when their document closes, at quit, and, for
  * runs that crashed, at the next start.
  */

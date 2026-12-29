@@ -41,12 +41,18 @@ This page is the map. The reasons behind each choice are in [DECISIONS.md](DECIS
 
 ## Rules the code keeps
 
-1. The original file changes only on Save.
-2. What's saved is standard PDF that other apps can open.
-3. Redaction removes the content, and a test proves it.
-4. Damaged or hostile files show a message; they don't crash the app.
-5. The app never uses the network unless the user asks for something that needs it.
-6. Scripts inside PDFs never run.
+The code and the decisions cite these by number.
+
+1. **The original file changes only on Save**, by writing a new file beside it and swapping it in.
+2. **What's saved is standard PDF** that other apps can open.
+3. **Library calls are checked against the installed version**, not remembered: MuPDF.js changes between versions.
+4. **Redaction removes the content**, and a test proves it.
+5. **PDF work never blocks the window.** Anything that takes a while shows progress and can be cancelled.
+6. **Damaged or hostile files show a message**; they don't crash the app or its other tabs.
+7. **The app never uses the network** unless the user asks for something that needs it.
+8. **The window is locked down:** sandboxed, without access to Node, under a strict content policy. Scripts inside PDFs never run.
+9. **TypeScript is strict.** An `any` needs a comment saying why.
+10. **Dependencies are few**, with their reason and licence in [DECISIONS.md](DECISIONS.md), and must be compatible with the AGPL.
 
 ## MuPDF's surprises
 

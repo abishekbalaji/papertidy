@@ -1443,7 +1443,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
 - `getFilespecParams().size` is a pointer.
 - Layers are numbered in reverse `/OCGs` order, and `setLayerVisible` isn't journalled or saved.
 - The outline iterator drops styling.
-- `pnpm check` doesn't run Prettier, so the M15 and M16 files went in unformatted; they were formatted in `6ab45f3`.
+- `pnpm check` doesn't run Prettier, so the M15 and M16 files went in unformatted; they were formatted in `a5d6521`.
 
 **Known gaps:**
 - **Layers:** a document reloaded after a destructive step (OCR, Optimize, flatten…) shows its default layer visibility again. Layers whose screen visibility the document's usage settings decide can't be shown on screen. Only the default layer configuration is used.
@@ -1522,7 +1522,7 @@ A full review of docs, code, rules and dependencies, at the owner's request.
   - A pixmap's pixel view can be detached by a later render (WASM memory growth).
   - Copying every render made garbage collection the slowest part of a comparison, so the cell diff reads MuPDF's buffers directly: 500 pages went from about 20 s to 7 s.
   - Embedded fonts' ToUnicode maps write non-BMP targets as 5 hex digits. pypdf warns; the problem predates M15 (M8's output has it too).
-- **Fixed after M14:** arrow-key nudges were lost while a page's annotations reloaded (`e8f6120`, see M14).
+- **Fixed after M14:** arrow-key nudges were lost while a page's annotations reloaded (`494a6a6`, see M14).
 
 **Known gaps:**
 - **Reading order:** MuPDF's reading order decides the text diff, so layouts that look the same but read differently (columns, floating boxes) show text changes.

@@ -1,5 +1,5 @@
 /**
- * The single geometry module (the project guide). All conversions between MuPDF page
+ * The single geometry module (docs/ARCHITECTURE.md). All conversions between MuPDF page
  * space and screen pixels go through here.
  *
  * MuPDF page space (verified in spike S7, see DECISIONS.md):

@@ -6,7 +6,7 @@ Modules are ordered by dependency and usefulness.
 - **Phase 3** adds the power tools.
 - **Phase 4** is polish and shipping.
 
-Every module follows the workflow in the project guide:
+Every module follows the same workflow:
 
 > plan → approval → slices → tests → evidence → docs updated
 
