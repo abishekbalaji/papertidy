@@ -6,8 +6,9 @@ Update this file at the end of every module, and before any break in the middle 
 
 ## Now
 
-- **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the repository is up (`abishekbalaji/papertidy`, private for now); CI passes on Windows; next the first Windows release (0.1.0, D-053), then making it public and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. macOS and Linux are untested (D-052).
+- **Released:** 0.1.0 for Windows is public since 2026-12-30 (D-053), with a landing page (D-054): <https://abishekbalaji.github.io/papertidy/>.
+- **Next action:** answer what the first users report.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.

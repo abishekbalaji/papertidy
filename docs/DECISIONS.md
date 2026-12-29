@@ -1175,6 +1175,7 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Status:** Accepted · 2026-12-30. Plain HTML, CSS and one small script in `site/`; no framework, no build step. GitHub Pages serves it (`.github/workflows/site.yml`).
 - **Privacy:** the page loads nothing from other sites and sets no cookies, like the app.
 - **Pictures** are the real app with made-up documents. The icons are Lucide's, the app's own set (`site/img/icons-licence.txt`).
+- **With each release,** update the version in the page's download section.
 
 ### Amendments to D-014 (viewer) from M2
 
