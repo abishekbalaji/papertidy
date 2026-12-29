@@ -7,7 +7,7 @@ Update this file at the end of every module, and before any break in the middle 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the repository is up (`abishekbalaji/papertidy`, private for now); next a green Windows run there, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Next action:** getting ready to share it (see "Before going public" below): the repository is up (`abishekbalaji/papertidy`, private for now); CI passes on Windows; next the first Windows release (0.1.0, D-053), then making it public and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -703,6 +703,10 @@ The owner wants to share the app free of charge: first a public repository, then
 - **Packaged:** 343 passed, 4 skipped (perf). Under the load that hung 5 of 24 Playwright starts before, 0 of 105 did.
 - **Built E2E:** 340 of 341 passed. The failure was a race in `sign-place.spec.ts` (a corner handle taken before it had followed the turn); it now waits.
 - **Unit and engine:** 918 passed, 2 skipped. The failure was the 1500-page search's time limit, with eight other runs going on; it passes alone.
+
+**Runs for the first release** (0.1.0, D-053: new build tools, installer rebuilt):
+- **Unit and engine:** 918 passed, 3 skipped.
+- **Packaged:** 344 of 345 passed, 4 skipped (perf). In the failure, `crop.spec.ts`, someone's typing had gone into the test's window (the margin read "36" and stray letters, which the dialog refused); it then passed 64 of 64.
 
 ### Security check (2026-11-10)
 

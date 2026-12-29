@@ -32,6 +32,12 @@ jobs:
       - name: The tag matches the version
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
 
+      # Before the long part: without its notes, there's nothing to release.
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 11.5.2
@@ -68,4 +74,5 @@ jobs:
         run: |
           cd "release/${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" *.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --draft --verify-tag --title "PaperTidy ${GITHUB_REF_NAME#v}" --generate-notes
+            --draft --verify-tag --title "PaperTidy ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md"

@@ -1161,6 +1161,14 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Linux:** `tests/fixtures/fake-soffice.cjs` needs its executable bit; `security.test.ts` expects a backslash in an address to be refused, but there it's an ordinary character in a file name, inside the folder.
   - **macOS:** GitHub refused the `macos-14` runner; use a newer one.
 
+### D-053: The first release, 0.1.0
+
+- **Status:** Accepted · 2026-12-30. Windows only; the version stays 0.1.0, as first packaged (M20).
+- **Notes:** a version's section of `CHANGELOG.md` is its release notes. The workflow stops early if there's none.
+- **Support:** `.github/FUNDING.yml` puts GitHub's Sponsor button on the repository.
+- **Build tools:** a full audit named 36 vulnerabilities, two critical, in tools that don't ship. Vite is now 8.3.8, and `overrides` in `pnpm-workspace.yaml` move `cross-spawn`, `fast-uri` and `semver` to fixed versions.
+  - **Left:** `tar` 7, whose fixes are in a new major version, and `minimatch`. electron-builder uses `tar` to unpack its own downloads, and it and the linter use `minimatch` on the project's own patterns, so neither reads a stranger's data. Drop the overrides once the tools ask for fixed versions themselves.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.
