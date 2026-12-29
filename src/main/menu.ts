@@ -14,6 +14,8 @@ export interface MenuActions {
   textEdit(kind: 'undo' | 'redo'): void
   /** Help > Reveal Logs (M19). */
   revealLogs(): void
+  /** Help > Check for Updates (D-050): opens the download page in the browser. */
+  checkForUpdates(): void
   /** Help > About PaperTidy (M19). */
   about(): void
 }
@@ -864,6 +866,13 @@ export function installMenu(
           }
         },
         { type: 'separator' },
+        {
+          id: 'help-updates',
+          label: 'Check for Updates…',
+          click: () => {
+            actions.checkForUpdates()
+          }
+        },
         {
           id: 'help-about',
           label: 'About PaperTidy',

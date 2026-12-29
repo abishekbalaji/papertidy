@@ -1,6 +1,10 @@
 /** Command-line flag that enables renderer test hooks (E2E only). */
 export const TEST_HOOKS_FLAG = '--papertidy-test-hooks'
 
+/** The project's public page: the source code (AGPL) and the downloads. */
+export const PROJECT_URL = 'https://github.com/abishekbalaji/papertidy'
+export const DOWNLOAD_URL = `${PROJECT_URL}/releases/latest`
+
 /** URL schemes a PDF link may open outside PaperTidy (after the user confirms). */
 export const OPENABLE_LINK_SCHEMES = ['http:', 'https:', 'mailto:'] as const
 

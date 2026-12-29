@@ -4,8 +4,17 @@ import { printJobs } from './print'
 import { ActionStore } from './action-store'
 import { carryOverFromFolio } from './carry-over'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, nativeTheme, safeStorage, shell, type OpenDialogOptions } from 'electron'
-import { LIBRARY_VERSIONS, TEST_HOOKS_FLAG } from '@shared/constants'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  nativeTheme,
+  safeStorage,
+  shell,
+  type MessageBoxOptions,
+  type OpenDialogOptions
+} from 'electron'
+import { DOWNLOAD_URL, LIBRARY_VERSIONS, PROJECT_URL, TEST_HOOKS_FLAG } from '@shared/constants'
 import { describeError, Logger } from './logger'
 import { EMPTY_MENU_STATE, type MenuState, type Settings } from '@shared/ipc'
 import { handleAppProtocol, registerAppScheme } from './app-protocol'
@@ -196,21 +205,33 @@ function start(): void {
               log.info('main', 'Logs revealed')
               shell.showItemInFolder(log.file)
             },
+            checkForUpdates: () => {
+              void askThenOpen(mainWindow, DOWNLOAD_URL, {
+                type: 'info',
+                title: 'Check for Updates',
+                message: `You have PaperTidy ${app.getVersion()}.`,
+                detail:
+                  'The download page shows the newest version. It opens in your browser: PaperTidy doesn’t go online by itself.',
+                buttons: ['Open Download Page', 'Cancel'],
+                defaultId: 0
+              })
+            },
             about: () => {
-              const opts = {
-                type: 'info' as const,
+              void askThenOpen(mainWindow, PROJECT_URL, {
+                type: 'info',
                 title: 'About PaperTidy',
                 message: `PaperTidy ${app.getVersion()}`,
                 detail: [
                   'A free, private PDF editor. Works offline; files never leave this computer.',
                   '',
+                  'Free software under the GNU AGPL v3 or later, with no warranty.',
+                  '',
                   `MuPDF ${LIBRARY_VERSIONS.mupdf} (AGPL-3.0) · Tesseract.js ${LIBRARY_VERSIONS.tesseract} (Apache-2.0)`,
                   `Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · Node ${process.versions.node}`
                 ].join('\n'),
-                buttons: ['OK'],
-                noLink: true
-              }
-              void (mainWindow ? dialog.showMessageBox(mainWindow, opts) : dialog.showMessageBox(opts))
+                buttons: ['Source Code', 'OK'],
+                defaultId: 1
+              })
             }
           },
           !app.isPackaged,
@@ -346,6 +367,13 @@ function startLog(): Logger {
     log.error('main', `Unhandled rejection: ${describeError(reason)}`)
   })
   return log
+}
+
+/** A message whose first button opens `url`, one of PaperTidy's own pages, in the browser; the second closes it. */
+async function askThenOpen(win: BrowserWindow | null, url: string, opts: MessageBoxOptions): Promise<void> {
+  const box = { ...opts, cancelId: 1, noLink: true }
+  const { response } = await (win ? dialog.showMessageBox(win, box) : dialog.showMessageBox(box))
+  if (response === 0) await shell.openExternal(url)
 }
 
 /** The Linux window icon: beside the app when packaged, from build/ in development. */

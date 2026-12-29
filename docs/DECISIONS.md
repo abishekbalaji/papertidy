@@ -1136,6 +1136,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
 - **Public documents:** `README.md`, `SECURITY.md`, `docs/INSTALL.md` (Windows; macOS and Linux as "not released").
 - **Releases** (`.github/workflows/release.yml`): a tag `v<version>` audits, checks, builds and smoke-tests on Windows, then makes a **draft** with `SHA256SUMS.txt`; the owner publishes it. Actions are pinned to commits, here and in `build.yml`.
 
+### D-050: Check for Updates opens the download page
+
+- **Status:** Accepted · 2026-12-29 (part of the plan the owner approved).
+- **Help > Check for Updates…** names the installed version and offers to open the project's latest release in the browser. **About** has a Source Code button (the AGPL asks for the source to be offered). Both addresses are constants in `shared/constants.ts`; the app sends no request itself (rule 7).
+- **Not done:** checking or updating by itself. It would need the network without being asked, and updates that install themselves should wait until the builds are signed.
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.

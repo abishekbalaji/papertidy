@@ -5,7 +5,7 @@ Update this file at the end of every module, and before any break in the middle 
 ## Now
 
 - **Current module:** X2 (PDF → Word fidelity) is done on Windows, after X1. Every roadmap module is now done. CI, and so macOS and Linux, wait for the owner to push to a private GitHub repository.
-- **Next action:** getting ready to share it (see "Before going public" below): the owner gives the GitHub account; then Check for Updates, the history, the release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
+- **Next action:** getting ready to share it (see "Before going public" below): the owner approves taking their email out of the history and creates the GitHub repository; then the push, the first Windows release and the landing page. The M20, M21, X1 and X2 QA checklists are still open.
 - **Open questions for the owner** (carried over):
   1. Manual fixtures (real scan, real corrupted file, CJK/RTL, XFA), plus files annotated in Acrobat and Preview.
   2. The remaining roadmap changes from the pre-M0 review.
@@ -680,9 +680,8 @@ The owner wants to share the app free of charge: first a public repository, then
 4. **Offline, shown** by Chromium's network log: `offline.spec.ts`.
 
 **Not done yet:**
-- **Check for Updates** (opens the download page; no request from the app): waits for the project's address.
-- **Before the first push:** the owner's email out of the history (a backup and their OK first), and a source link in About (waits for the project's address).
-- **Done since:** the new name, PaperTidy, with what Folio kept carried over (D-049); README, SECURITY.md, the install guide and the release workflow. The workflow hasn't run yet.
+- **Before the first push:** the owner's email out of the history (a backup and their OK first).
+- **Done since:** the new name, PaperTidy, with what Folio kept carried over (D-049); Check for Updates and a Source Code button in About (D-050); README, SECURITY.md, the install guide and the release workflow. The workflow hasn't run yet.
 - **Windows only** for the first release.
 
 **Runs** (Electron 45.8.2; the E2E suite now runs in four parallel parts, `--shard` with its own `--output`, about 4 minutes instead of 10):
