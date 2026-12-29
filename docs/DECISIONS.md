@@ -1170,6 +1170,12 @@ Classification legend: **N** = MuPDF.js native · **W** = MuPDF.js + workaround 
   - **Left:** `tar` 7, whose fixes are in a new major version, and `minimatch`. electron-builder uses `tar` to unpack its own downloads, and it and the linter use `minimatch` on the project's own patterns, so neither reads a stranger's data. Drop the overrides once the tools ask for fixed versions themselves.
 - **Speed limits in tests** are ten times looser on CI (`tests/support/timing.ts`): the first two release builds stopped on a chance failure and a slow machine, not on the app.
 
+### D-054: The landing page
+
+- **Status:** Accepted · 2026-12-30. Plain HTML, CSS and one small script in `site/`; no framework, no build step. GitHub Pages serves it (`.github/workflows/site.yml`).
+- **Privacy:** the page loads nothing from other sites and sets no cookies, like the app.
+- **Pictures** are the real app with made-up documents. The icons are Lucide's, the app's own set (`site/img/icons-licence.txt`).
+
 ### Amendments to D-014 (viewer) from M2
 
 - **Fit modes** (fit width / fit page) refit when chosen, on resize, and on layout or rotation changes. They don't refit while scrolling through mixed page sizes, except per page in single-page mode.

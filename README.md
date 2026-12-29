@@ -8,6 +8,8 @@
 - **Works offline.** PaperTidy doesn't upload your files, and has no tracking or ads. It uses the internet only when you ask it to: opening a web link, or turning a web page into a PDF.
 - **Open source**, under the GNU AGPL.
 
+[See what it looks like](https://abishekbalaji.github.io/papertidy/)
+
 ## Download
 
 Get the latest version from the [Releases page](../../releases/latest). It needs Windows 10 or 11 (64-bit).
