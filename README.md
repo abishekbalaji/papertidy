@@ -56,7 +56,7 @@ pnpm check       # types, lint, formatting and tests
 pnpm build:win   # the installer and portable app, in release/
 ```
 
-The reasons behind how it works are in [docs/DECISIONS.md](docs/DECISIONS.md). The code also builds for macOS and Linux, but those versions are untested and not offered for download yet.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it works, and [CONTRIBUTING.md](CONTRIBUTING.md) how to help. The code also builds for macOS and Linux, but those versions are untested and not offered for download yet.
 
 ## Licence
 

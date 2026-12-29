@@ -1,5 +1,7 @@
 # PaperTidy Progress
 
+The working diary: what was built when, how it was tested, and what's still imperfect. For how the app works now, see [ARCHITECTURE.md](../ARCHITECTURE.md).
+
 Update this file at the end of every module, and before any break in the middle of a module.
 
 ## Now
