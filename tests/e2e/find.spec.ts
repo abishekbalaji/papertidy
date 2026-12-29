@@ -58,6 +58,35 @@ test('find: count, next/previous, highlights, selection, Escape', async () => {
   await expect(win.getByTestId('search-highlights')).toHaveCount(0)
 })
 
+test('the current match is orange only: the selection isn’t painted over it until Find closes', async () => {
+  await open('textFeatures')
+  const selected = win.getByTestId('selection-overlay')
+  const current = win.locator('[data-testid="search-highlights"] polygon[data-current="true"]')
+  await menu('edit-find')
+  await input().fill('column')
+  await expect(count()).toHaveText('1 of 10')
+  await expect(current).toHaveCount(1)
+  await expect(selected).toHaveCount(0)
+  await input().press('Enter')
+  await expect(count()).toHaveText('2 of 10')
+  await expect(selected).toHaveCount(0)
+
+  // Other text selected while Find is open shows as usual.
+  await win.getByTestId('viewer-scroll').focus()
+  await menu('edit-select-all')
+  await expect(selected.first()).toBeVisible()
+  await expect(current).toHaveCount(1)
+
+  // Closing Find leaves the match selected, and now it shows.
+  await input().focus()
+  await input().press('Enter')
+  await expect(count()).toHaveText('3 of 10')
+  await expect(selected).toHaveCount(0)
+  await input().press('Escape')
+  await expect(win.getByTestId('search-highlights')).toHaveCount(0)
+  await expect(selected).toHaveCount(1)
+})
+
 test('match case and whole words', async () => {
   await open('textFeatures')
   await menu('edit-find')

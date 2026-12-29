@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { TextHit, TextSearchOptions } from '@shared/engine-types'
+import { comparePos } from '@shared/text/text'
 import type { RenderService } from '../render-service'
-import { selection } from '../selection/selection'
+import { selection, useSelection } from '../selection/selection'
 import { useUi } from '../ui-store'
 import { views } from '../view-store'
 import { revealHit } from '../viewer-debug'
@@ -46,6 +47,30 @@ export const useSearch = create<SearchState>(() => ({
   run: 0,
   focusSeq: 0
 }))
+
+/** Whether a document's matches are highlighted: while the find bar or the sidebar's Search tab is up. */
+export function useMatchesShown(docId: string): boolean {
+  const panel = useUi((u) => u.sidebarOpen && u.sidebarTab === 'search')
+  return useSearch((s) => (s.open || panel) && s.docId === docId)
+}
+
+/**
+ * Whether the selection is just the highlighted current match (goToHit
+ * selects it). Painted over the highlight, the selection's blue would turn
+ * its orange brown and the word unreadable.
+ */
+export function useSelectionIsMatch(docId: string): boolean {
+  const shown = useMatchesShown(docId)
+  const hit = useSearch((s) => s.hits[s.current])
+  useSelection() // re-render when the selection changes
+  const range = shown && hit ? selection.range(docId) : null
+  if (!range || !hit) return false
+  const [start, end] = range
+  return (
+    comparePos(start, { page: hit.page, ...hit.start }) === 0 &&
+    comparePos(end, { page: hit.page, ...hit.end }) === 0
+  )
+}
 
 function indexByPage(hits: readonly TextHit[]): Map<number, number[]> {
   const m = new Map<number, number[]>()

@@ -1,8 +1,7 @@
 import type { PageSize, ViewRotation } from '@shared/engine-types'
 import { pageToPixel, type PageView } from '@shared/geometry'
 import { CSS_PX_PER_PT } from '../core/layout'
-import { useUi } from '../ui-store'
-import { useSearch } from './search'
+import { useMatchesShown, useSearch } from './search'
 
 function polygon(q: readonly number[], view: PageView): string {
   const pts: [number, number][] = [
@@ -34,9 +33,8 @@ export function SearchHighlights({
   zoom: number
   rotation: ViewRotation
 }): React.JSX.Element | null {
-  // Shown while the find bar or the sidebar's Search tab is up.
-  const panel = useUi((u) => u.sidebarOpen && u.sidebarTab === 'search')
-  const indices = useSearch((s) => ((s.open || panel) && s.docId === docId ? s.byPage.get(page) : undefined))
+  const shown = useMatchesShown(docId)
+  const indices = useSearch((s) => (shown ? s.byPage.get(page) : undefined))
   const hits = useSearch((s) => s.hits)
   const current = useSearch((s) => s.current)
   if (!indices || indices.length === 0) return null

@@ -3,6 +3,7 @@ import type { PageSize, PageText, ViewRotation } from '@shared/engine-types'
 import { pageToPixel, type PageView } from '@shared/geometry'
 import { CSS_PX_PER_PT } from '../core/layout'
 import type { RenderService } from '../render-service'
+import { useSelectionIsMatch } from '../search/search'
 import { loadPageText, selection, useSelection } from './selection'
 
 /** Polygon (CSS px within the page box) covering chars [s, e) of a line. */
@@ -46,6 +47,7 @@ export function SelectionOverlay({
 }): React.JSX.Element | null {
   const [text, setText] = useState<PageText | null>(null)
   useSelection() // re-render when the selection changes
+  const isMatch = useSelectionIsMatch(docId)
   useEffect(() => {
     let live = true
     void loadPageText(render, docId, page).then((t) => {
@@ -57,7 +59,7 @@ export function SelectionOverlay({
   }, [render, docId, page])
 
   const range = selection.range(docId)
-  if (!text || !range) return null
+  if (!text || !range || isMatch) return null
   const [start, end] = range
   if (page < start.page || page > end.page) return null
   const view: PageView = {
